@@ -164,26 +164,60 @@ object GeminiExamService {
         }
     }
 
-    private fun buildBlueprintPrompt(
+    private fun buildPlannerPrompt(
         contestType: ContestType,
         grade: Int,
         profile: ContestProfile,
         targetRules: List<QuestionBlockRule>,
         referenceContext: String
     ): String {
-        val plan = targetRules.mapIndexed { index, rule ->
+        val rules = targetRules.mapIndexed { index, rule ->
             "${index + 1}. type=${rule.defaultType.typeId}, points=${rule.pointsPerQuestion}, difficulty=${rule.difficulty}"
         }.joinToString("\n")
 
-        val referenceSection = if (referenceContext.isBlank()) {
-            ""
-        } else {
-            """
-MATERIAŁ REFERENCYJNY UŻYTKOWNIKA:
-$referenceContext
-Użyj go wyłącznie do rozpoznania tematyki, poziomu i stylu. Nie kopiuj treści zadań.
-""".trimIndent()
-        }
+        return """
+Jesteś projektantem arkusza treningowego do konkursu ${contestType.displayName} (${contestType.shortName}), klasa $grade.
+Najpierw przygotuj WYŁĄCZNIE blueprint. Nie pisz jeszcze gotowych zadań, odpowiedzi ani rozwiązań.
+
+Profil konkursu:
+${profile.description}
+
+Wymagany układ:
+$rules
+
+Zaplanuj dla każdego numeru inną ideę matematyczną, inną mechanikę rozumowania i inną fabułę.
+Plan ma naśladować rodzaj rozumowania oraz poziom konkursu, ale nie może kopiować zdań, danych liczbowych ani konstrukcji konkretnego zadania referencyjnego.
+Nie planuj dwóch zadań będących tym samym schematem po zmianie liczb.
+
+${referenceSection(referenceContext)}
+
+Zwróć wyłącznie JSON:
+{
+  "plan": [
+    {
+      "number": 1,
+      "concept": "idea matematyczna",
+      "skill": "umiejętność",
+      "mechanism": "co uczeń musi zauważyć lub wywnioskować",
+      "story": "krótki pomysł na inną fabułę",
+      "avoid": "co odróżnia to zadanie od pozostałych"
+    }
+  ]
+}
+        """.trimIndent()
+    }
+
+    private fun buildGenerationPrompt(
+        contestType: ContestType,
+        grade: Int,
+        profile: ContestProfile,
+        targetRules: List<QuestionBlockRule>,
+        referenceContext: String,
+        blueprint: String
+    ): String {
+        val plan = targetRules.mapIndexed { index, rule ->
+            "${index + 1}. type=${rule.defaultType.typeId}, points=${rule.pointsPerQuestion}, difficulty=${rule.difficulty}"
+        }.joinToString("\n")
 
         return """
 Jesteś ekspertem układającym oryginalne zadania treningowe do polskich konkursów matematycznych dla szkoły podstawowej.
@@ -191,23 +225,28 @@ Konkurs docelowy: ${contestType.displayName} (${contestType.shortName}).
 Klasa: $grade.
 Opis profilu: ${profile.description}
 
-PLAN ARKUSZA — zachowaj dokładnie kolejność, typ, punkty i trudność każdego numeru:
+BLUEPRINT Z POPRZEDNIEGO, ODDZIELNEGO ETAPU:
+$blueprint
+
+PLAN TECHNICZNY ARKUSZA — zachowaj dokładnie kolejność, typ, punkty i trudność każdego numeru:
 $plan
 
 ZASADY:
 1. Zwróć dokładnie ${targetRules.size} zadań i żadnego więcej.
-2. Każde zadanie ma badać inny problem lub inną ideę; nie twórz prostych klonów przez zmianę samych liczb.
+2. Każde zadanie ma badać inną ideę lub mechanikę; nie twórz klonów przez zmianę samych liczb.
 3. Język ma być naturalny, jednoznaczny i odpowiedni dla klasy $grade.
-4. Do każdego zadania podaj pełne rozwiązanie. Nie ujawniaj rozwiązania w treści pytania.
+4. Do każdego zadania podaj pełne, matematycznie sprawdzalne rozwiązanie. Nie ujawniaj rozwiązania w treści pytania.
 5. Dla single_choice podaj dokładnie ${profile.optionCount} opcji i dokładnie jedną poprawną; correctAnswer to jedna litera.
 6. Dla multiple_choice podaj dokładnie ${profile.optionCount} opcji; poprawna może być jedna lub więcej; correctAnswer ma postać np. "A,C".
 7. Dla true_false_statements podaj dokładnie trzy niezależne stwierdzenia a, b, c w polu statements; correctAnswer ma format "a:T,b:N,c:T". Nie używaj pola options.
 8. Dla numeric i short_text nie używaj options; correctAnswer ma zawierać kanoniczny wynik.
 9. Dla open_reasoning nie używaj options; wymagaj toku rozumowania, podaj correctAnswer jako wynik końcowy oraz scoringRubric.
 10. distractorReasons podawaj tylko dla pytań z options.
-$referenceSection
+11. Materiał referencyjny służy jedynie do kalibracji stylu i poziomu. Nie kopiuj jego treści, nazw własnych, ciągów liczb ani charakterystycznych sformułowań.
 
-ZWRÓĆ WYŁĄCZNIE CZYSTY JSON, bez znaczników Markdown:
+${referenceSection(referenceContext)}
+
+ZWRÓĆ WYŁĄCZNIE CZYSTY JSON:
 {
   "questions": [
     {
@@ -229,10 +268,18 @@ ZWRÓĆ WYŁĄCZNIE CZYSTY JSON, bez znaczników Markdown:
         """.trimIndent()
     }
 
+    private fun referenceSection(referenceContext: String): String {
+        if (referenceContext.isBlank()) return "Brak dodatkowego materiału referencyjnego użytkownika."
+        return """
+MATERIAŁ REFERENCYJNY UŻYTKOWNIKA:
+$referenceContext
+        """.trimIndent()
+    }
+
     private fun buildReferenceContext(referenceText: String?, referenceUrls: List<String>): String {
         val parts = mutableListOf<String>()
         if (!referenceText.isNullOrBlank()) {
-            parts += "Wskazówki użytkownika:\n${referenceText.trim().take(12_000)}"
+            parts += "Wskazówki użytkownika:\n${referenceText.trim().take(MAX_REFERENCE_ITEM_CHARS)}"
         }
 
         referenceUrls
@@ -248,7 +295,7 @@ ZWRÓĆ WYŁĄCZNIE CZYSTY JSON, bez znaczników Markdown:
                 }
             }
 
-        return parts.joinToString("\n\n").take(30_000)
+        return parts.joinToString("\n\n").take(MAX_REFERENCE_CHARS)
     }
 
     private fun fetchPublicTextReference(url: String): String? {
@@ -270,7 +317,7 @@ ZWRÓĆ WYŁĄCZNIE CZYSTY JSON, bez znaczników Markdown:
                 if (!contentType.startsWith("text/") && !contentType.contains("html")) {
                     return@use null
                 }
-                val body = response.body?.string()?.take(40_000) ?: return@use null
+                val body = response.body?.string()?.take(MAX_REFERENCE_CHARS) ?: return@use null
                 body
                     .replace(Regex("(?is)<script.*?</script>"), " ")
                     .replace(Regex("(?is)<style.*?</style>"), " ")
@@ -281,7 +328,7 @@ ZWRÓĆ WYŁĄCZNIE CZYSTY JSON, bez znaczników Markdown:
                     .replace("&#39;", "'")
                     .replace(Regex("\\s+"), " ")
                     .trim()
-                    .take(12_000)
+                    .take(MAX_REFERENCE_ITEM_CHARS)
             }
         }.getOrNull()
     }
