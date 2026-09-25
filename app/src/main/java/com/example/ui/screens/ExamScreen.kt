@@ -33,7 +33,7 @@ fun ExamScreen(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val test = uiState.activeTest ?: return
+    val test = uiState.activeTest?.toClientTest() ?: return
     val totalQuestions = test.questions.size
     val currentIndex = uiState.currentQuestionIndex
     val currentQuestion = test.questions.getOrNull(currentIndex) ?: return
@@ -539,8 +539,14 @@ fun ExamScreen(
                             color = MaterialTheme.colorScheme.error,
                             fontWeight = FontWeight.Bold
                         )
+                        val scoringHint = when (test.scoringModel) {
+                            "kangur", "alfik" -> "Za brak odpowiedzi nie tracisz punktów; błędna odpowiedź zmniejsza wynik o 25% wartości zadania."
+                            "olimpus" -> "Całkowicie pominięte pytanie nie zmienia wyniku. Przy zaznaczeniu odpowiedzi oceniane są cztery decyzje A-D."
+                            "omj_test" -> "Każde z trzech stwierdzeń jest oceniane osobno jako Prawda/Fałsz."
+                            else -> "Przed oddaniem możesz wrócić do pytań bez odpowiedzi."
+                        }
                         Text(
-                            text = "W konkursach takich jak Kangur lub Alfik za brak odpowiedzi nie traci się punktów, a za błędną odpowiedź odejmowane jest 25% wartości zadania.",
+                            text = scoringHint,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.outline,
                             modifier = Modifier.padding(top = 4.dp)
