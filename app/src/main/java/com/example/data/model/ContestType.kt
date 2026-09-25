@@ -14,7 +14,7 @@ enum class ContestType(
         id = "kangur",
         displayName = "Kangur Matematyczny",
         shortName = "Kangur",
-        description = "Format inspirowany Kangurem: zadania za 3, 4 i 5 pkt, punkty startowe, kara -25% za błąd.",
+        description = "Format Kangura: zadania za 3, 4 i 5 pkt, punkty startowe, kara -25% za błąd. Myślenie przestrzenne i nieszablonowe.",
         defaultMinutes = 75,
         grades = listOf(2, 3, 4, 5, 6, 7, 8),
         organizer = "Towarzystwo Upowszechniania Wiedzy i Nauk Matematycznych",
@@ -24,7 +24,7 @@ enum class ContestType(
         id = "alfik",
         displayName = "Alfik Matematyczny",
         shortName = "Alfik",
-        description = "Format inspirowany Alfikiem: nieszablonowe myślenie, zadania za 3, 4 i 5 pkt, punkty startowe, kara -25%.",
+        description = "Format Alfika: nieszablonowe myślenie, zadania za 3, 4 i 5 pkt, punkty startowe równe liczbie zadań, kara -25%.",
         defaultMinutes = 75,
         grades = listOf(1, 2, 3, 4, 5, 6, 7, 8),
         organizer = "Łowcy Talentów – Jersz",
@@ -34,7 +34,7 @@ enum class ContestType(
         id = "leon",
         displayName = "Ogólnopolski Konkurs LEON",
         shortName = "LEON",
-        description = "Format inspirowany konkursem LEON: zadania jednokrotnego i wielokrotnego wyboru oraz otwarte.",
+        description = "Profil treningowy LEON: zadania jednokrotnego i wielokrotnego wyboru oraz otwarte dla szkół podstawowych.",
         defaultMinutes = 45,
         grades = listOf(1, 2, 3, 4, 5, 6, 7, 8),
         organizer = "Firma Edukacyjna LEON",
@@ -42,9 +42,9 @@ enum class ContestType(
     ),
     PUCHACZ(
         id = "puchacz",
-        displayName = "Wielka Liga Czytelników / Puchacz Piotr",
+        displayName = "Puchacz Piotr",
         shortName = "Puchacz Piotr",
-        description = "Format inspirowany konkursem Puchacz Piotr: klasy 1-3, zadania tekstowe, logiczne, geometria, czas i pieniądze.",
+        description = "Puchacz Piotr: konkurs dla klas 1-3. Zadania otwarte i półotwarte: czas, pieniądze, figury, ciągi, liczenie.",
         defaultMinutes = 60,
         grades = listOf(1, 2, 3),
         organizer = "Centrum Edukacji Puchacz Piotr",
@@ -54,18 +54,18 @@ enum class ContestType(
         id = "omj",
         displayName = "Olimpiada Matematyczna Juniorów (OMJ)",
         shortName = "OMJ",
-        description = "Trening olimpijski dla klas 6-8: głębokie rozumowanie, dowodzenie, własności liczb, geometria.",
-        defaultMinutes = 90,
+        description = "Trening olimpijski dla klas 6-8: test ze stwierdzeniami Prawda/Fałsz (T/N) lub olimpijskie zadania otwarte z uzasadnieniem.",
+        defaultMinutes = 75,
         grades = listOf(6, 7, 8),
         organizer = "Komitet Główny OMJ przy Stowarzyszeniu na rzecz Edukacji Matematycznej",
         officialUrl = "https://omj.edu.pl"
     ),
     OLIMPUS(
         id = "olimpus",
-        displayName = "Olimpus – Zadań Logicznych",
+        displayName = "Olimpus – Zadania Logiczne",
         shortName = "Olimpus",
-        description = "Zagadki logiczne, ciągi, dedukcja, orientacja przestrzenna, relacje i łamigłówki.",
-        defaultMinutes = 55,
+        description = "Test wielokrotnego wyboru: 26 pytań po 4 decyzje A-D, 104 punkty startowe, łamigłówki logiczne i wnioskowanie.",
+        defaultMinutes = 45,
         grades = listOf(1, 2, 3, 4, 5, 6, 7, 8),
         organizer = "Olimpus",
         officialUrl = "https://olimpus.edu.pl"
@@ -88,9 +88,10 @@ enum class ContestType(
 }
 
 enum class TestMode(val id: String, val title: String, val description: String) {
-    FULL("full", "Pełny arkusz", "Zgodny z regulaminem, liczbą zadań i punktacją wybranego konkursu"),
+    FULL("full", "Pełny arkusz", "Zgodny z liczbą zadań i punktacją wybranego konkursu"),
     QUICK("quick", "Szybki trening", "Krótka seria 5-20 zadań, osobny ranking treningowy"),
-    MISTAKE_TRAINING("mistake_training", "Trening błędów", "Zadania generowane na podstawie wcześniejszych pomyłek"),
+    PRACTICE("practice", "Przećwicz to", "Dokładnie 3 dedykowane zadania do wybranej umiejętności"),
+    MISTAKE_TRAINING("mistake_training", "Trening błędów", "Dokładnie 8 zadań generowanych na podstawie wcześniejszych pomyłek konkretnego dziecka"),
     OPEN_TRAINING("open_training", "Trening zadań otwartych", "Wpisywanie pełnego toku rozumowania z oceną rubrykową AI")
 }
 

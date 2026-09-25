@@ -20,9 +20,63 @@ interface AttemptDao {
         WHERE (:contestId IS NULL OR :contestId = '' OR contestId = :contestId)
           AND (:grade IS NULL OR :grade <= 0 OR grade = :grade)
           AND (:mode IS NULL OR :mode = '' OR :mode = 'all' OR mode = :mode)
+          AND (:category IS NULL OR :category = '' OR category = :category)
+          AND (:stage IS NULL OR :stage = '' OR stage = :stage)
+          AND (:scoringModel IS NULL OR :scoringModel = '' OR scoringModel = :scoringModel)
+          AND (:profileVersion IS NULL OR :profileVersion = '' OR profileVersion = :profileVersion)
+          AND isDemoOffline = 0
         ORDER BY totalPoints DESC, percentage DESC, durationSeconds ASC
     """)
-    fun getLeaderboard(contestId: String?, grade: Int?, mode: String?): Flow<List<AttemptEntity>>
+    fun getLeaderboard(
+        contestId: String?,
+        grade: Int?,
+        mode: String?,
+        category: String? = null,
+        stage: String? = null,
+        scoringModel: String? = null,
+        profileVersion: String? = null
+    ): Flow<List<AttemptEntity>>
+
+    @Query("""
+        SELECT COUNT(*) + 1 FROM attempts 
+        WHERE contestId = :contestId 
+          AND grade = :grade 
+          AND mode = :mode 
+          AND (:category IS NULL OR category = :category)
+          AND (:stage IS NULL OR stage = :stage)
+          AND scoringModel = :scoringModel
+          AND isDemoOffline = 0
+          AND (totalPoints > :points OR (totalPoints = :points AND durationSeconds < :durationSeconds))
+    """)
+    suspend fun calculateRankPosition(
+        contestId: String,
+        grade: Int,
+        mode: String,
+        category: String?,
+        stage: String?,
+        scoringModel: String,
+        points: Double,
+        durationSeconds: Long
+    ): Int
+
+    @Query("""
+        SELECT COUNT(*) FROM attempts 
+        WHERE contestId = :contestId 
+          AND grade = :grade 
+          AND mode = :mode 
+          AND (:category IS NULL OR category = :category)
+          AND (:stage IS NULL OR stage = :stage)
+          AND scoringModel = :scoringModel
+          AND isDemoOffline = 0
+    """)
+    suspend fun countParticipants(
+        contestId: String,
+        grade: Int,
+        mode: String,
+        category: String?,
+        stage: String?,
+        scoringModel: String
+    ): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAttempt(attempt: AttemptEntity)
@@ -33,16 +87,38 @@ interface AttemptDao {
     @Query("DELETE FROM attempts")
     suspend fun clearAllAttempts()
 
-    // Skill statistics
+    // Skill statistics - per student, contest and grade!
+    @Query("SELECT * FROM skill_stats WHERE studentNameNormalized = :studentNameNormalized ORDER BY wrong DESC")
+    fun getSkillStatsForStudent(studentNameNormalized: String): Flow<List<SkillStatEntity>>
+
     @Query("SELECT * FROM skill_stats ORDER BY wrong DESC")
     fun getAllSkillStats(): Flow<List<SkillStatEntity>>
 
-    @Query("SELECT * FROM skill_stats WHERE wrong > 0 ORDER BY wrong DESC")
-    suspend fun getWeakSkills(): List<SkillStatEntity>
+    @Query("""
+        SELECT * FROM skill_stats 
+        WHERE studentNameNormalized = :studentNameNormalized 
+          AND contestId = :contestId 
+          AND grade = :grade 
+          AND wrong > 0 
+        ORDER BY wrong DESC
+    """)
+    suspend fun getWeakSkills(studentNameNormalized: String, contestId: String, grade: Int): List<SkillStatEntity>
+
+    @Query("""
+        SELECT * FROM skill_stats 
+        WHERE studentNameNormalized = :studentNameNormalized 
+          AND contestId = :contestId 
+          AND grade = :grade 
+          AND skillName = :skill 
+        LIMIT 1
+    """)
+    suspend fun getSkillStat(
+        studentNameNormalized: String,
+        contestId: String,
+        grade: Int,
+        skill: String
+    ): SkillStatEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertSkillStat(skillStat: SkillStatEntity)
-
-    @Query("SELECT * FROM skill_stats WHERE skillName = :skill LIMIT 1")
-    suspend fun getSkillStat(skill: String): SkillStatEntity?
 }

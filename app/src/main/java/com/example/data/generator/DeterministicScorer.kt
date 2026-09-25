@@ -16,6 +16,9 @@ object DeterministicScorer {
         contestId: String,
         contestName: String,
         grade: Int,
+        category: String? = null,
+        stage: String? = null,
+        profileVersion: String = "4.0",
         mode: String,
         scoringModel: String,
         startPoints: Int,
@@ -34,29 +37,59 @@ object DeterministicScorer {
 
         for (q in questions) {
             val rawAnswer = studentAnswers[q.id]?.trim()
-            val isSkipped = rawAnswer.isNullOrEmpty()
+            val isSkipped = rawAnswer.isNullOrEmpty() || rawAnswer.equals("BRAK", ignoreCase = true)
 
-            val isCorrect = if (isSkipped) {
-                false
+            var isCorrect = false
+            var pointsAwarded = 0.0
+
+            if (isSkipped) {
+                skippedCount++
+                pointsAwarded = 0.0
             } else {
-                checkAnswer(q, rawAnswer!!)
-            }
-
-            val questionPoints = q.points.toDouble()
-            val pointsAwarded: Double = when {
-                isSkipped -> {
-                    skippedCount++
-                    0.0
-                }
-                isCorrect -> {
-                    correctCount++
-                    questionPoints
-                }
-                else -> {
-                    wrongCount++
-                    when (scoringModel) {
-                        "kangur", "alfik" -> -0.25 * questionPoints // negative penalty -25%
-                        else -> 0.0
+                when (scoringModel) {
+                    "olimpus" -> {
+                        // Olimpus: 4 independent decisions (+1 for correct decision, -1 for wrong decision)
+                        val expLetters = extractAllLetters(q.correctAnswer)
+                        val userLetters = extractAllLetters(rawAnswer!!)
+                        var qScore = 0.0
+                        for (opt in listOf("A", "B", "C", "D")) {
+                            val inExp = expLetters.contains(opt)
+                            val inUser = userLetters.contains(opt)
+                            if (inExp == inUser) qScore += 1.0 else qScore -= 1.0
+                        }
+                        pointsAwarded = qScore
+                        isCorrect = (qScore == 4.0)
+                        if (isCorrect) correctCount++ else wrongCount++
+                    }
+                    "omj_test" -> {
+                        // OMJ test: 3 statements (a, b, c), 1 pt per correct statement
+                        val expMap = parseStatementsAnswer(q.correctAnswer)
+                        val userMap = parseStatementsAnswer(rawAnswer!!)
+                        var matches = 0
+                        for (key in listOf("a", "b", "c")) {
+                            val expVal = expMap[key]
+                            val userVal = userMap[key]
+                            if (expVal != null && userVal != null && expVal == userVal) {
+                                matches++
+                            }
+                        }
+                        pointsAwarded = matches.toDouble()
+                        isCorrect = (matches == 3)
+                        if (isCorrect) correctCount++ else wrongCount++
+                    }
+                    else -> {
+                        isCorrect = checkAnswer(q, rawAnswer!!)
+                        val questionPoints = q.points.toDouble()
+                        if (isCorrect) {
+                            correctCount++
+                            pointsAwarded = questionPoints
+                        } else {
+                            wrongCount++
+                            pointsAwarded = when (scoringModel) {
+                                "kangur", "alfik" -> -0.25 * questionPoints // negative penalty -25%
+                                else -> 0.0
+                            }
+                        }
                     }
                 }
             }
@@ -97,6 +130,9 @@ object DeterministicScorer {
             contestId = contestId,
             contestName = contestName,
             grade = grade,
+            category = category,
+            stage = stage,
+            profileVersion = profileVersion,
             mode = mode,
             scoringModel = scoringModel,
             startPoints = startPoints,
@@ -113,6 +149,36 @@ object DeterministicScorer {
             evaluations = evaluations,
             isDemoOffline = isDemoOffline
         )
+    }
+
+    private fun parseStatementsAnswer(input: String): Map<String, Boolean> {
+        val res = mutableMapOf<String, Boolean>()
+        // matches like "a:T,b:N,c:T" or "a=P, b=F" or "1:T, 2:N"
+        val pairs = input.split(",", ";", " ")
+        val keys = listOf("a", "b", "c")
+        var autoIndex = 0
+        for (part in pairs) {
+            val p = part.trim()
+            if (p.isEmpty()) continue
+            if (p.contains(":") || p.contains("=")) {
+                val pieces = p.split(":", "=")
+                if (pieces.size == 2) {
+                    val k = pieces[0].trim().lowercase().replace("(", "").replace(")", "")
+                    val v = pieces[1].trim().uppercase()
+                    val boolVal = v.startsWith("T") || v.startsWith("P") || v == "1" || v.startsWith("TRUE") || v.startsWith("TAK")
+                    res[k] = boolVal
+                }
+            } else {
+                // Positional e.g. "T,N,T"
+                if (autoIndex < keys.size) {
+                    val v = p.uppercase()
+                    val boolVal = v.startsWith("T") || v.startsWith("P") || v == "1" || v.startsWith("TRUE") || v.startsWith("TAK")
+                    res[keys[autoIndex]] = boolVal
+                    autoIndex++
+                }
+            }
+        }
+        return res
     }
 
     /**

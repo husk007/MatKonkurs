@@ -571,9 +571,9 @@ fun HomeScreen(
 
             if (uiState.studentName.isBlank()) {
                 Text(
-                    text = "Wpisz imię na górze strony, aby rozpocząć test lub pobrać arkusz PDF.",
+                    text = "Możesz wpisać imię ucznia powyżej (domyślnie: Uczeń).",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+                    color = MaterialTheme.colorScheme.outline,
                     modifier = Modifier.padding(top = 4.dp, start = 4.dp)
                 )
             }

@@ -1,13 +1,16 @@
 package com.example.data.generator
 
 import com.example.data.model.ContestType
+import com.example.data.model.DifficultyLevel
+import com.example.data.model.QuestionType
 import com.squareup.moshi.JsonClass
 
 @JsonClass(generateAdapter = true)
 data class QuestionBlockRule(
     val count: Int,
     val pointsPerQuestion: Int,
-    val difficulty: Int
+    val difficulty: Int,
+    val defaultType: QuestionType = QuestionType.SINGLE_CHOICE
 )
 
 @JsonClass(generateAdapter = true)
@@ -17,7 +20,7 @@ data class ContestProfile(
     val categoryName: String,
     val stageName: String? = null,
     val durationMinutes: Int,
-    val scoringModel: String, // "kangur", "alfik", "leon", "puchacz", "omj", "olimpus", "standard"
+    val scoringModel: String, // "kangur", "alfik", "olimpus", "omj_test", "omj_open", "puchacz", "leon", "standard"
     val startPoints: Int,
     val questionBlocks: List<QuestionBlockRule>,
     val optionCount: Int = 5,
@@ -25,10 +28,24 @@ data class ContestProfile(
     val allowNumericOpen: Boolean = false,
     val allowReasoningOpen: Boolean = false,
     val description: String,
-    val skillsFocus: List<String>
+    val skillsFocus: List<String>,
+    val profileVersion: String = "4.0"
 ) {
     val totalQuestions: Int get() = questionBlocks.sumOf { it.count }
     val maxPoints: Int get() = startPoints + questionBlocks.sumOf { it.count * it.pointsPerQuestion }
+
+    fun applyDifficulty(level: DifficultyLevel): ContestProfile {
+        if (level == DifficultyLevel.CONTEST) return this
+        val adjustedBlocks = questionBlocks.map { block ->
+            val newDiff = when (level) {
+                DifficultyLevel.GENTLE -> (block.difficulty - 1).coerceAtLeast(1)
+                DifficultyLevel.HARD -> (block.difficulty + 1).coerceAtMost(5)
+                DifficultyLevel.CONTEST -> block.difficulty
+            }
+            block.copy(difficulty = newDiff)
+        }
+        return copy(questionBlocks = adjustedBlocks)
+    }
 }
 
 object ContestRegistry {
@@ -50,36 +67,36 @@ object ContestRegistry {
             2 -> Triple(
                 "Żaczek (kl. 2)",
                 listOf(
-                    QuestionBlockRule(7, 3, 2),
-                    QuestionBlockRule(7, 4, 3),
-                    QuestionBlockRule(7, 5, 4)
+                    QuestionBlockRule(7, 3, 2, QuestionType.SINGLE_CHOICE),
+                    QuestionBlockRule(7, 4, 3, QuestionType.SINGLE_CHOICE),
+                    QuestionBlockRule(7, 5, 4, QuestionType.SINGLE_CHOICE)
                 ),
                 21
             )
             3, 4 -> Triple(
                 "Maluch (kl. $grade)",
                 listOf(
-                    QuestionBlockRule(8, 3, 2),
-                    QuestionBlockRule(8, 4, 3),
-                    QuestionBlockRule(8, 5, 4)
+                    QuestionBlockRule(8, 3, 2, QuestionType.SINGLE_CHOICE),
+                    QuestionBlockRule(8, 4, 3, QuestionType.SINGLE_CHOICE),
+                    QuestionBlockRule(8, 5, 4, QuestionType.SINGLE_CHOICE)
                 ),
                 24
             )
             5, 6 -> Triple(
                 "Beniamin (kl. $grade)",
                 listOf(
-                    QuestionBlockRule(10, 3, 2),
-                    QuestionBlockRule(10, 4, 3),
-                    QuestionBlockRule(10, 5, 4)
+                    QuestionBlockRule(10, 3, 2, QuestionType.SINGLE_CHOICE),
+                    QuestionBlockRule(10, 4, 3, QuestionType.SINGLE_CHOICE),
+                    QuestionBlockRule(10, 5, 4, QuestionType.SINGLE_CHOICE)
                 ),
                 30
             )
             else -> Triple(
                 "Kadet (kl. $grade)",
                 listOf(
-                    QuestionBlockRule(10, 3, 2),
-                    QuestionBlockRule(10, 4, 3),
-                    QuestionBlockRule(10, 5, 5)
+                    QuestionBlockRule(10, 3, 2, QuestionType.SINGLE_CHOICE),
+                    QuestionBlockRule(10, 4, 3, QuestionType.SINGLE_CHOICE),
+                    QuestionBlockRule(10, 5, 5, QuestionType.SINGLE_CHOICE)
                 ),
                 30
             )
@@ -94,13 +111,13 @@ object ContestRegistry {
             startPoints = startPts,
             questionBlocks = blocks,
             optionCount = 5,
-            description = "Każde zadanie ma odpowiedzi A-E. Za poprawną otrzymujesz pełną liczbę punktów, za brak 0 pkt, a za błędną traci się 25% wartości zadania.",
+            description = "Każde zadanie ma 5 odpowiedzi A-E i dokładnie 1 poprawną. Punkty startowe równe liczbie pytań. Błędna odpowiedź: kara -25% wartości zadania. Brak: 0 pkt.",
             skillsFocus = listOf(
-                "Logika i dedukcja",
-                "Geometria i wyobraźnia przestrzenna",
-                "Wzorce i ciągi liczbowe",
-                "Kombinatoryka",
-                "Zadania tekstowe z pułapką"
+                "Logika i dedukcja przestrzenna",
+                "Własności figur i klocków",
+                "Sprytne zliczanie i łamigłówki",
+                "Wzorce liczbowe",
+                "Zadania z pułapką myślową"
             )
         )
     }
@@ -109,36 +126,36 @@ object ContestRegistry {
         val (blocks, startPts, optCount) = when (grade) {
             1 -> Triple(
                 listOf(
-                    QuestionBlockRule(7, 3, 1),
-                    QuestionBlockRule(7, 4, 2),
-                    QuestionBlockRule(7, 5, 3)
+                    QuestionBlockRule(7, 3, 1, QuestionType.SINGLE_CHOICE),
+                    QuestionBlockRule(7, 4, 2, QuestionType.SINGLE_CHOICE),
+                    QuestionBlockRule(7, 5, 3, QuestionType.SINGLE_CHOICE)
                 ),
                 21,
-                4 // A-D
+                4 // Klasa 1: wyłącznie A-D
             )
             2 -> Triple(
                 listOf(
-                    QuestionBlockRule(8, 3, 2),
-                    QuestionBlockRule(8, 4, 3),
-                    QuestionBlockRule(8, 5, 4)
+                    QuestionBlockRule(8, 3, 2, QuestionType.SINGLE_CHOICE),
+                    QuestionBlockRule(8, 4, 3, QuestionType.SINGLE_CHOICE),
+                    QuestionBlockRule(8, 5, 4, QuestionType.SINGLE_CHOICE)
                 ),
                 24,
                 5
             )
             3 -> Triple(
                 listOf(
-                    QuestionBlockRule(9, 3, 2),
-                    QuestionBlockRule(9, 4, 3),
-                    QuestionBlockRule(9, 5, 4)
+                    QuestionBlockRule(9, 3, 2, QuestionType.SINGLE_CHOICE),
+                    QuestionBlockRule(9, 4, 3, QuestionType.SINGLE_CHOICE),
+                    QuestionBlockRule(9, 5, 4, QuestionType.SINGLE_CHOICE)
                 ),
                 27,
                 5
             )
             else -> Triple(
                 listOf(
-                    QuestionBlockRule(10, 3, 2),
-                    QuestionBlockRule(10, 4, 3),
-                    QuestionBlockRule(10, 5, 5)
+                    QuestionBlockRule(10, 3, 2, QuestionType.SINGLE_CHOICE),
+                    QuestionBlockRule(10, 4, 3, QuestionType.SINGLE_CHOICE),
+                    QuestionBlockRule(10, 5, 5, QuestionType.SINGLE_CHOICE)
                 ),
                 30,
                 5
@@ -154,111 +171,13 @@ object ContestRegistry {
             startPoints = startPts,
             questionBlocks = blocks,
             optionCount = optCount,
-            description = "Nieszablonowe myślenie i twórcze kojarzenie faktów. Punkty startowe równe liczbie pytań. Błąd to -25% wartości zadania.",
+            description = "Nieszablonowe myślenie i kojarzenie faktów. Jedna poprawna odpowiedź. Punkty startowe = liczba zadań. Błąd: -25% wartości pytania, brak: 0.",
             skillsFocus = listOf(
                 "Nietypowe zależności liczbowe",
-                "Rozpoznawanie reguł i analogii",
-                "Zagadki logiczne",
-                "Planimetria i podziały figur",
-                "Szacowanie wielkości"
-            )
-        )
-    }
-
-    private fun getLeonProfile(grade: Int): ContestProfile {
-        return ContestProfile(
-            contestType = ContestType.LEON,
-            grade = grade,
-            categoryName = "LEON Matematyka - Klasa $grade",
-            durationMinutes = 45,
-            scoringModel = "leon",
-            startPoints = 0,
-            questionBlocks = listOf(
-                QuestionBlockRule(10, 2, 2),
-                QuestionBlockRule(8, 3, 3),
-                QuestionBlockRule(4, 5, 4)
-            ),
-            optionCount = 4,
-            allowMultipleChoice = true,
-            allowNumericOpen = true,
-            description = "Pytania jednokrotnego i wielokrotnego wyboru oraz krótkie zadania otwarte. Dokładnie czytaj polecenia!",
-            skillsFocus = listOf(
-                "Arytmetyka i kolejność działań",
-                "Pomiary, zegar i kalendarz",
-                "Podstawy geometrii",
-                "Zadania z treścią wieloetapowe"
-            )
-        )
-    }
-
-    private fun getPuchaczProfile(grade: Int, stage: String): ContestProfile {
-        val stageMultiplier = when (stage) {
-            "Etap 2" -> 3
-            "Etap 3 (Finał)" -> 4
-            else -> 2 // Etap 1
-        }
-        return ContestProfile(
-            contestType = ContestType.PUCHACZ,
-            grade = grade.coerceIn(1, 3),
-            categoryName = "Puchacz Piotr - $stage",
-            stageName = stage,
-            durationMinutes = 60,
-            scoringModel = "puchacz",
-            startPoints = 0,
-            questionBlocks = listOf(
-                QuestionBlockRule(5, 2, stageMultiplier),
-                QuestionBlockRule(5, 3, stageMultiplier + 1),
-                QuestionBlockRule(5, 4, stageMultiplier + 1)
-            ),
-            optionCount = 4,
-            allowNumericOpen = true,
-            description = "Zadania otwarte i półotwarte dla najmłodszych: liczenie, logiczne wnioskowanie, zegar, monety, ciągi i rysunki.",
-            skillsFocus = listOf(
-                "Zegar i upływ czasu",
-                "Monety i zakupy (pieniądze)",
-                "Ciągi koralików i kształtów",
-                "Podziały symetryczne i klocki",
-                "Sprytne dodawanie"
-            )
-        )
-    }
-
-    private fun getOmjProfile(grade: Int, submode: String): ContestProfile {
-        val isOpen = submode.contains("Otwarte", ignoreCase = true)
-        return ContestProfile(
-            contestType = ContestType.OMJ,
-            grade = grade.coerceIn(6, 8),
-            categoryName = "Olimpiada Matematyczna Juniorów - $submode",
-            stageName = submode,
-            durationMinutes = if (isOpen) 120 else 90,
-            scoringModel = if (isOpen) "omj_open" else "omj_test",
-            startPoints = 0,
-            questionBlocks = if (isOpen) {
-                listOf(
-                    QuestionBlockRule(2, 6, 5),
-                    QuestionBlockRule(2, 6, 5),
-                    QuestionBlockRule(1, 6, 5)
-                ) // 5 olimpijskich zadań otwartych po 6 pkt
-            } else {
-                listOf(
-                    QuestionBlockRule(5, 3, 4),
-                    QuestionBlockRule(5, 4, 5),
-                    QuestionBlockRule(5, 5, 5)
-                ) // 15 zadań testowych
-            },
-            optionCount = 5,
-            allowReasoningOpen = isOpen,
-            description = if (isOpen) {
-                "Zadania olimpijskie otwarte. Wymagają pełnego dowodu i uzasadnienia. AI ocenia według oficjalnych kryteriów rubrykowych."
-            } else {
-                "Test wieloetapowego rozumowania OMJ. Wymaga wnikliwej analizy przypadków i własności liczb."
-            },
-            skillsFocus = listOf(
-                "Teoria liczb i podzielność",
-                "Geometria euklidesowa i kąty",
+                "Cechy podzielności i reszty",
                 "Zasada szufladkowa Dirichleta",
-                "Niezmienniki i kolorowanie",
-                "Dowodzenie algebraiczne"
+                "Zegary i kalendarz",
+                "Prędkość, droga i czas"
             )
         )
     }
@@ -269,26 +188,151 @@ object ContestRegistry {
             grade <= 6 -> "Poziom 2 (kl. 4-6)"
             else -> "Poziom 3 (kl. 7-8)"
         }
+        val diffBase = when {
+            grade <= 3 -> 2
+            grade <= 6 -> 3
+            else -> 4
+        }
+
         return ContestProfile(
             contestType = ContestType.OLIMPUS,
             grade = grade,
             categoryName = "Olimpus Logiczny - $level",
-            durationMinutes = 55,
-            scoringModel = "standard",
+            durationMinutes = 45,
+            scoringModel = "olimpus",
+            startPoints = 104,
+            questionBlocks = listOf(
+                QuestionBlockRule(10, 4, diffBase - 1, QuestionType.MULTIPLE_CHOICE),
+                QuestionBlockRule(10, 4, diffBase, QuestionType.MULTIPLE_CHOICE),
+                QuestionBlockRule(6, 4, diffBase + 1, QuestionType.MULTIPLE_CHOICE)
+            ),
+            optionCount = 4, // Zawsze A-D
+            allowMultipleChoice = true,
+            description = "26 pytań wielokrotnego wyboru (A-D). Każda opcja to niezależna decyzja (+1 za trafioną, -1 za błąd). 104 punkty startowe (min 0, max 208). Pełny brak odpowiedzi na zadanie = 0.",
+            skillsFocus = listOf(
+                "Zagadki dedukcyjne",
+                "Ciągi symboli i liczb",
+                "Relacje przestrzenne i kolejności",
+                "Wnioskowanie logiczne",
+                "Parzystość i niezmienniki"
+            )
+        )
+    }
+
+    private fun getOmjProfile(grade: Int, stageOrSubmode: String): ContestProfile {
+        val isOpen = stageOrSubmode.contains("Otwarte", ignoreCase = true)
+        val validGrade = grade.coerceIn(6, 8)
+
+        return if (isOpen) {
+            ContestProfile(
+                contestType = ContestType.OMJ,
+                grade = validGrade,
+                categoryName = "OMJ – Zadania otwarte",
+                stageName = "Zadania otwarte",
+                durationMinutes = 100,
+                scoringModel = "omj_open",
+                startPoints = 0,
+                questionBlocks = listOf(
+                    QuestionBlockRule(7, 3, 5, QuestionType.OPEN_REASONING)
+                ),
+                allowReasoningOpen = true,
+                description = "7 olimpijskich zadań otwartych wymagających uzasadnienia (100 min). Za pełne poprawne rozwiązanie: 3 pkt, za istotny postęp: 1 pkt, brak/błąd: 0. Oceniane według rubryki.",
+                skillsFocus = listOf(
+                    "Dowodzenie i teoria liczb",
+                    "Geometria euklidesowa",
+                    "Nierówności i algebra",
+                    "Kombinatoryka i przykłady",
+                    "Zasada Dirichleta i niezmienniki"
+                )
+            )
+        } else {
+            ContestProfile(
+                contestType = ContestType.OMJ,
+                grade = validGrade,
+                categoryName = "OMJ – Część testowa",
+                stageName = "Test OMJ",
+                durationMinutes = 75,
+                scoringModel = "omj_test",
+                startPoints = 0,
+                questionBlocks = listOf(
+                    QuestionBlockRule(5, 3, 3, QuestionType.TRUE_FALSE_STATEMENTS),
+                    QuestionBlockRule(5, 3, 4, QuestionType.TRUE_FALSE_STATEMENTS),
+                    QuestionBlockRule(5, 3, 5, QuestionType.TRUE_FALSE_STATEMENTS)
+                ),
+                optionCount = 3, // Stwierdzenia a, b, c
+                description = "15 zadań testowych OMJ (75 min). Każde zadanie składa się z trzech zdań a, b, c. Każde zdanie należy ocenić jako Prawdziwe (T) lub Fałszywe (N). 1 pkt za każde trafione stwierdzenie (max 45 pkt).",
+                skillsFocus = listOf(
+                    "Teoria liczb i podzielność",
+                    "Własności trójkątów i wielokątów",
+                    "Równania diofantyczne",
+                    "Niezmienniki i kolorowanie",
+                    "Wnioskowanie ścisłe"
+                )
+            )
+        }
+    }
+
+    private fun getPuchaczProfile(grade: Int, stage: String): ContestProfile {
+        val validGrade = grade.coerceIn(1, 3)
+        val cleanStage = when {
+            stage.contains("2") -> "Etap 2"
+            stage.contains("3") || stage.contains("Finał", ignoreCase = true) -> "Etap 3 (Finał)"
+            else -> "Etap 1"
+        }
+        val diffBase = when (cleanStage) {
+            "Etap 1" -> 1
+            "Etap 2" -> 2
+            else -> 3
+        }
+
+        return ContestProfile(
+            contestType = ContestType.PUCHACZ,
+            grade = validGrade,
+            categoryName = "Puchacz Piotr – $cleanStage",
+            stageName = cleanStage,
+            durationMinutes = 60,
+            scoringModel = "puchacz",
             startPoints = 0,
             questionBlocks = listOf(
-                QuestionBlockRule(8, 2, 2),
-                QuestionBlockRule(8, 3, 3),
-                QuestionBlockRule(4, 4, 4)
+                QuestionBlockRule(5, 2, diffBase, QuestionType.NUMERIC),
+                QuestionBlockRule(5, 3, diffBase + 1, QuestionType.SHORT_TEXT),
+                QuestionBlockRule(5, 4, diffBase + 1, QuestionType.OPEN_REASONING)
+            ),
+            allowNumericOpen = true,
+            allowReasoningOpen = true,
+            description = "Konkurs Puchacz Piotr dla klas 1-3. Zadania otwarte i półotwarte: liczenie, logiczne wnioskowanie, zegar, monety, figury, ciągi i rysunki.",
+            skillsFocus = listOf(
+                "Zegar, upływ czasu i godziny",
+                "Pieniądze, zakupy i reszta",
+                "Ciągi koralików i kształtów",
+                "Podziały figur i symetria",
+                "Sprytne rachunki i piramidy liczb"
+            )
+        )
+    }
+
+    private fun getLeonProfile(grade: Int): ContestProfile {
+        return ContestProfile(
+            contestType = ContestType.LEON,
+            grade = grade,
+            categoryName = "Profil treningowy LEON – Klasa $grade",
+            durationMinutes = 45,
+            scoringModel = "leon",
+            startPoints = 0,
+            questionBlocks = listOf(
+                QuestionBlockRule(10, 2, 2, QuestionType.SINGLE_CHOICE),
+                QuestionBlockRule(6, 3, 3, QuestionType.MULTIPLE_CHOICE),
+                QuestionBlockRule(4, 4, 4, QuestionType.NUMERIC)
             ),
             optionCount = 4,
-            description = "Łamigłówki, ciągi logiczne, relacje przestrzenne, diagramy i wnioskowanie dedukcyjne.",
+            allowMultipleChoice = true,
+            allowNumericOpen = true,
+            description = "Profil treningowy LEON dla szkoły podstawowej (45 min). Zadania jednokrotnego i wielokrotnego wyboru oraz krótkie zadania otwarte z życia codziennego.",
             skillsFocus = listOf(
-                "Ciągi symboli i liczb",
-                "Relacje rodzinne i kolejności",
-                "Obrót i siatki figur",
-                "Dedukcja i prawda/fałsz",
-                "Równoważenie wag"
+                "Arytmetyka i kolejność działań",
+                "Pomiary, zegar i kalendarz",
+                "Podstawy geometrii i obwody",
+                "Wieloetapowe zadania z treścią"
             )
         )
     }
@@ -302,9 +346,9 @@ object ContestRegistry {
             scoringModel = "standard",
             startPoints = 0,
             questionBlocks = listOf(
-                QuestionBlockRule(5, 3, 2),
-                QuestionBlockRule(5, 4, 3),
-                QuestionBlockRule(5, 5, 4)
+                QuestionBlockRule(5, 3, 2, QuestionType.SINGLE_CHOICE),
+                QuestionBlockRule(5, 4, 3, QuestionType.SINGLE_CHOICE),
+                QuestionBlockRule(5, 5, 4, QuestionType.SINGLE_CHOICE)
             ),
             optionCount = 5,
             description = "Arkusz wygenerowany na podstawie materiałów i preferencji użytkownika.",

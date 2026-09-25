@@ -10,6 +10,9 @@ data class AttemptEntity(
     val contestId: String,
     val contestName: String,
     val grade: Int,
+    val category: String? = null,
+    val stage: String? = null,
+    val profileVersion: String = "4.0",
     val mode: String,
     val scoringModel: String,
     val startPoints: Int,
@@ -24,14 +27,22 @@ data class AttemptEntity(
     val durationSeconds: Long,
     val completedAt: String,
     val isDemoOffline: Boolean,
-    val evaluationsJson: String
+    val evaluationsJson: String,
+    val testJson: String = "" // Full GeneratedTest serialized to JSON
 )
 
-@Entity(tableName = "skill_stats")
+@Entity(
+    tableName = "skill_stats",
+    primaryKeys = ["studentNameNormalized", "contestId", "grade", "skillName"]
+)
 data class SkillStatEntity(
-    @PrimaryKey val skillName: String,
+    val studentNameNormalized: String,
+    val contestId: String,
+    val grade: Int,
+    val skillName: String,
     val attempts: Int = 0,
     val correct: Int = 0,
     val wrong: Int = 0,
+    val skipped: Int = 0,
     val lastAttemptTimestamp: Long = System.currentTimeMillis()
 )

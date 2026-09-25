@@ -98,6 +98,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
     private val moshi = Moshi.Builder().build()
     private val evalListType = Types.newParameterizedType(List::class.java, QuestionEvaluation::class.java)
     private val evalAdapter = moshi.adapter<List<QuestionEvaluation>>(evalListType)
+    private val testAdapter = moshi.adapter(GeneratedTest::class.java)
 
     init {
         // Restore last used name, contest, grade
@@ -299,14 +300,15 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
 
     fun generateMistakeTraining() {
         val state = _uiState.value
-        if (state.studentName.isBlank()) return
+        val currentName = if (state.studentName.isBlank()) "Uczeń" else state.studentName
 
-        _uiState.update { it.copy(isGenerating = true, selectedMode = TestMode.MISTAKE_TRAINING) }
+        _uiState.update { it.copy(studentName = currentName, isGenerating = true, selectedMode = TestMode.MISTAKE_TRAINING) }
         _currentScreen.value = Screen.Generating(step = 1, totalSteps = 4, message = "Analizuję wcześniejsze błędy i słabsze tematy...", elapsedSeconds = 0)
         startGeneratingTimer(state.selectedContest.displayName, state.selectedGrade)
 
         viewModelScope.launch {
-            val weak = dao.getWeakSkills()
+            val studentNorm = state.studentName.trim().lowercase()
+            val weak = dao.getWeakSkills(studentNorm, state.selectedContest.id, state.selectedGrade)
             val weakSkillNames = weak.map { it.skillName }.joinToString(", ")
             val referencePrompt = if (weakSkillNames.isNotBlank()) {
                 "Skup się przede wszystkim na tematach, w których uczeń popełniał błędy: $weakSkillNames"
@@ -443,12 +445,15 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         val state = _uiState.value
         val test = state.activeTest ?: return
 
-        val result = DeterministicScorer.scoreTest(
+        val initialResult = DeterministicScorer.scoreTest(
             testId = test.testId,
             studentName = state.studentName,
             contestId = test.contestId,
             contestName = test.contestName,
             grade = test.grade,
+            category = test.category,
+            stage = test.stage,
+            profileVersion = test.profileVersion,
             mode = test.mode,
             scoringModel = test.scoringModel,
             startPoints = test.startPoints,
@@ -462,59 +467,109 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         // Save to Room local database AND backup to SharedPreferences
         viewModelScope.launch {
             val jsonEval = try {
-                evalAdapter.toJson(result.evaluations)
+                evalAdapter.toJson(initialResult.evaluations)
             } catch (e: Exception) {
                 "[]"
             }
+            val jsonTest = try {
+                testAdapter.toJson(test)
+            } catch (e: Exception) {
+                ""
+            }
 
             val entity = AttemptEntity(
-                id = result.testId,
-                studentName = result.studentName,
-                contestId = result.contestId,
-                contestName = result.contestName,
-                grade = result.grade,
-                mode = result.mode,
-                scoringModel = result.scoringModel,
-                startPoints = result.startPoints,
-                earnedPoints = result.earnedPoints,
-                totalPoints = result.totalPoints,
-                maxPoints = result.maxPoints,
-                percentage = result.percentage,
-                correctCount = result.correctCount,
-                wrongCount = result.wrongCount,
-                skippedCount = result.skippedCount,
-                totalQuestions = result.totalQuestions,
-                durationSeconds = result.durationSeconds,
-                completedAt = result.completedAt,
+                id = initialResult.testId,
+                studentName = initialResult.studentName,
+                contestId = initialResult.contestId,
+                contestName = initialResult.contestName,
+                grade = initialResult.grade,
+                category = initialResult.category,
+                stage = initialResult.stage,
+                profileVersion = initialResult.profileVersion,
+                mode = initialResult.mode,
+                scoringModel = initialResult.scoringModel,
+                startPoints = initialResult.startPoints,
+                earnedPoints = initialResult.earnedPoints,
+                totalPoints = initialResult.totalPoints,
+                maxPoints = initialResult.maxPoints,
+                percentage = initialResult.percentage,
+                correctCount = initialResult.correctCount,
+                wrongCount = initialResult.wrongCount,
+                skippedCount = initialResult.skippedCount,
+                totalQuestions = initialResult.totalQuestions,
+                durationSeconds = initialResult.durationSeconds,
+                completedAt = initialResult.completedAt,
                 isDemoOffline = false,
-                evaluationsJson = jsonEval
+                evaluationsJson = jsonEval,
+                testJson = jsonTest
             )
             dao.insertAttempt(entity)
 
             // Local SharedPreferences backup counter and last result
             prefs.edit()
-                .putString("last_result_contest", result.contestId)
-                .putInt("last_result_grade", result.grade)
-                .putString("last_result_mode", result.mode)
-                .putString("last_result_student", result.studentName)
+                .putString("last_result_contest", initialResult.contestId)
+                .putInt("last_result_grade", initialResult.grade)
+                .putString("last_result_mode", initialResult.mode)
+                .putString("last_result_student", initialResult.studentName)
                 .apply()
 
-            // Update skill statistics
-            for (ev in result.evaluations) {
-                val currentStat = dao.getSkillStat(ev.skill)
+            // Update skill statistics per student, contest and grade
+            val studentNorm = initialResult.studentName.trim().lowercase()
+            for (ev in initialResult.evaluations) {
+                val currentStat = dao.getSkillStat(studentNorm, initialResult.contestId, initialResult.grade, ev.skill)
                 val attempts = (currentStat?.attempts ?: 0) + 1
                 val correct = (currentStat?.correct ?: 0) + (if (ev.isCorrect) 1 else 0)
                 val wrong = (currentStat?.wrong ?: 0) + (if (!ev.isCorrect && !ev.isSkipped) 1 else 0)
+                val skipped = (currentStat?.skipped ?: 0) + (if (ev.isSkipped) 1 else 0)
                 dao.insertSkillStat(
                     SkillStatEntity(
+                        studentNameNormalized = studentNorm,
+                        contestId = initialResult.contestId,
+                        grade = initialResult.grade,
                         skillName = ev.skill,
                         attempts = attempts,
                         correct = correct,
                         wrong = wrong,
+                        skipped = skipped,
                         lastAttemptTimestamp = System.currentTimeMillis()
                     )
                 )
             }
+
+            // Calculate ranking position & total participants
+            val rank = try {
+                dao.calculateRankPosition(
+                    contestId = initialResult.contestId,
+                    grade = initialResult.grade,
+                    mode = initialResult.mode,
+                    category = initialResult.category,
+                    stage = initialResult.stage,
+                    scoringModel = initialResult.scoringModel,
+                    points = initialResult.totalPoints,
+                    durationSeconds = initialResult.durationSeconds
+                )
+            } catch (e: Exception) {
+                1
+            }
+            val totalParticipants = try {
+                dao.countParticipants(
+                    contestId = initialResult.contestId,
+                    grade = initialResult.grade,
+                    mode = initialResult.mode,
+                    category = initialResult.category,
+                    stage = initialResult.stage,
+                    scoringModel = initialResult.scoringModel
+                )
+            } catch (e: Exception) {
+                1
+            }
+
+            val finalResult = initialResult.copy(
+                rankingPosition = rank,
+                totalRankParticipants = totalParticipants
+            )
+
+            _currentScreen.value = Screen.Result(finalResult)
         }
 
         _uiState.update {
@@ -525,7 +580,6 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 filterMode = test.mode
             )
         }
-        _currentScreen.value = Screen.Result(result)
     }
 
     fun openPastAttempt(attempt: AttemptEntity) {
@@ -541,6 +595,9 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             contestId = attempt.contestId,
             contestName = attempt.contestName,
             grade = attempt.grade,
+            category = attempt.category,
+            stage = attempt.stage,
+            profileVersion = attempt.profileVersion,
             mode = attempt.mode,
             scoringModel = attempt.scoringModel,
             startPoints = attempt.startPoints,

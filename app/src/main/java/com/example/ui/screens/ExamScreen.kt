@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.model.QuestionStatement
 import com.example.ui.components.MathText
 import com.example.ui.components.VisualSpecRenderer
 import com.example.ui.viewmodel.MatKonkursViewModel
@@ -401,6 +402,93 @@ fun ExamScreen(
                                                 text = opt.text,
                                                 style = MaterialTheme.typography.bodyLarge
                                             )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        "true_false_statements" -> {
+                            Text(
+                                text = "Oceń prawdziwość każdego z poniższych zdań (Prawda / Fałsz):",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.tertiary,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(bottom = 8.dp)
+                            )
+                            val parsedMap = remember(currentAnswer) {
+                                currentAnswer.split(",", ";", " ")
+                                    .filter { it.contains(":") }
+                                    .associate {
+                                        val p = it.split(":")
+                                        p[0].trim().lowercase() to p[1].trim().uppercase()
+                                    }
+                            }
+                            val statementsList = if (currentQuestion.statements.isNotEmpty()) {
+                                currentQuestion.statements
+                            } else {
+                                currentQuestion.options.map { QuestionStatement(it.id.lowercase(), it.text) }
+                            }
+
+                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                statementsList.forEach { stmt ->
+                                    val key = stmt.id.lowercase()
+                                    val chosen = parsedMap[key]
+                                    Surface(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                    ) {
+                                        Column(modifier = Modifier.padding(12.dp)) {
+                                            Row(verticalAlignment = Alignment.Top) {
+                                                Text(
+                                                    text = "${stmt.id})",
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = MaterialTheme.colorScheme.primary
+                                                )
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                MathText(
+                                                    text = stmt.text,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    modifier = Modifier.weight(1f)
+                                                )
+                                            }
+                                            Spacer(modifier = Modifier.height(8.dp))
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.End,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                FilterChip(
+                                                    selected = chosen == "T",
+                                                    onClick = {
+                                                        val newMap = parsedMap.toMutableMap()
+                                                        if (chosen == "T") newMap.remove(key) else newMap[key] = "T"
+                                                        val encoded = newMap.entries.joinToString(",") { "${it.key}:${it.value}" }
+                                                        viewModel.selectAnswer(currentQuestion.id, encoded)
+                                                    },
+                                                    label = { Text("PRAWDA (T)") },
+                                                    leadingIcon = if (chosen == "T") {
+                                                        { Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                                                    } else null
+                                                )
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                FilterChip(
+                                                    selected = chosen == "N",
+                                                    onClick = {
+                                                        val newMap = parsedMap.toMutableMap()
+                                                        if (chosen == "N") newMap.remove(key) else newMap[key] = "N"
+                                                        val encoded = newMap.entries.joinToString(",") { "${it.key}:${it.value}" }
+                                                        viewModel.selectAnswer(currentQuestion.id, encoded)
+                                                    },
+                                                    label = { Text("FAŁSZ (N)") },
+                                                    leadingIcon = if (chosen == "N") {
+                                                        { Icon(Icons.Default.Close, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                                                    } else null
+                                                )
+                                            }
                                         }
                                     }
                                 }

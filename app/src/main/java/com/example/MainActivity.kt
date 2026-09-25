@@ -47,7 +47,10 @@ fun MatKonkursApp(viewModel: MatKonkursViewModel) {
         }
     }
 
-    val showBottomNav = currentScreen !is Screen.Exam && currentScreen !is Screen.Generating && currentScreen !is Screen.PrintPreview
+    val showBottomNav = currentScreen !is Screen.Exam && 
+        currentScreen !is Screen.Generating && 
+        currentScreen !is Screen.PrintPreview && 
+        currentScreen !is Screen.Result
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),

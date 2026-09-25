@@ -11,7 +11,8 @@ data class QuestionEvaluation(
     val pointsAwarded: Double,
     val explanation: String,
     val distractorReason: String?,
-    val skill: String
+    val skill: String,
+    val openEvaluation: OpenEvaluationResult? = null
 )
 
 @JsonClass(generateAdapter = true)
@@ -21,6 +22,9 @@ data class TestResult(
     val contestId: String,
     val contestName: String,
     val grade: Int,
+    val category: String? = null,
+    val stage: String? = null,
+    val profileVersion: String = "4.0",
     val mode: String,
     val scoringModel: String,
     val startPoints: Int,
@@ -36,5 +40,6 @@ data class TestResult(
     val completedAt: String,
     val evaluations: List<QuestionEvaluation>,
     val isDemoOffline: Boolean = false,
-    val rankingPosition: Int? = null
+    val rankingPosition: Int? = null,
+    val totalRankParticipants: Int? = null
 )
