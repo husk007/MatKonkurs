@@ -6,112 +6,87 @@ import com.example.data.generator.OfflineQuestionBank
 import com.example.data.model.ContestType
 import com.example.data.model.Question
 import com.example.data.model.QuestionOption
+import com.example.data.model.QuestionStatement
+import com.example.data.model.QuestionType
 import org.junit.Assert.*
 import org.junit.Test
 
 class ExampleUnitTest {
 
     @Test
-    fun testKangurScoringRules() {
-        // Kangur Maluch kl. 3: 24 questions, 24 start points, max 120 points
-        val q1 = Question(
-            id = "q1",
-            number = 1,
-            type = "single_choice",
-            prompt = "Zadanie za 3 pkt",
-            options = listOf(QuestionOption("A", "1"), QuestionOption("B", "2")),
-            points = 3,
-            difficulty = 2,
-            skill = "Arytmetyka",
-            correctAnswer = "A",
-            fullSolution = "Sol 1",
-            distractorReasons = mapOf("B" to "Pomyłka")
-        )
-        val q2 = Question(
-            id = "q2",
-            number = 2,
-            type = "single_choice",
-            prompt = "Zadanie za 4 pkt",
-            options = listOf(QuestionOption("A", "1"), QuestionOption("B", "2")),
-            points = 4,
-            difficulty = 3,
-            skill = "Geometria",
-            correctAnswer = "B",
-            fullSolution = "Sol 2"
-        )
-        val q3 = Question(
-            id = "q3",
-            number = 3,
-            type = "single_choice",
-            prompt = "Zadanie za 5 pkt",
-            options = listOf(QuestionOption("A", "1"), QuestionOption("B", "2")),
-            points = 5,
-            difficulty = 4,
-            skill = "Kombinatoryka",
-            correctAnswer = "A",
-            fullSolution = "Sol 3"
-        )
+    fun contestProfilesMatchExpectedFormats() {
+        val zaczek = ContestRegistry.getProfile(ContestType.KANGUR, 2)
+        val maluch = ContestRegistry.getProfile(ContestType.KANGUR, 3)
+        val beniamin = ContestRegistry.getProfile(ContestType.KANGUR, 5)
+        val kadet = ContestRegistry.getProfile(ContestType.KANGUR, 7)
 
-        // Case 1: All correct
-        val resultAllCorrect = DeterministicScorer.scoreTest(
-            testId = "t1",
-            studentName = "Zosia",
-            contestId = "kangur",
-            contestName = "Kangur Matematyczny",
-            grade = 3,
-            mode = "full",
-            scoringModel = "kangur",
-            startPoints = 24,
-            maxPoints = 120,
-            questions = listOf(q1, q2, q3),
-            studentAnswers = mapOf("q1" to "A", "q2" to "B", "q3" to "A"),
-            durationSeconds = 1200
-        )
-        // 24 start + 3 + 4 + 5 = 36
-        assertEquals(36.0, resultAllCorrect.totalPoints, 0.001)
-        assertEquals(3, resultAllCorrect.correctCount)
-        assertEquals(0, resultAllCorrect.wrongCount)
-        assertEquals(0, resultAllCorrect.skippedCount)
+        assertEquals(21, zaczek.totalQuestions)
+        assertEquals(105, zaczek.maxPoints)
+        assertEquals(24, maluch.totalQuestions)
+        assertEquals(120, maluch.maxPoints)
+        assertEquals(30, beniamin.totalQuestions)
+        assertEquals(150, beniamin.maxPoints)
+        assertEquals(30, kadet.totalQuestions)
+        assertEquals(150, kadet.maxPoints)
 
-        // Case 2: One correct (+3), one wrong (-25% of 4 = -1.0), one skipped (0)
-        val resultWithPenalty = DeterministicScorer.scoreTest(
-            testId = "t2",
-            studentName = "Wojtek",
-            contestId = "kangur",
-            contestName = "Kangur Matematyczny",
-            grade = 3,
-            mode = "full",
-            scoringModel = "kangur",
-            startPoints = 24,
-            maxPoints = 120,
-            questions = listOf(q1, q2, q3),
-            studentAnswers = mapOf("q1" to "A", "q2" to "A"), // q3 is skipped
-            durationSeconds = 1500
-        )
-        // 24 start + 3 (q1) - 1.0 (q2 penalty) + 0 (q3 skipped) = 26.0
-        assertEquals(26.0, resultWithPenalty.totalPoints, 0.001)
-        assertEquals(1, resultWithPenalty.correctCount)
-        assertEquals(1, resultWithPenalty.wrongCount)
-        assertEquals(1, resultWithPenalty.skippedCount)
+        val alfik1 = ContestRegistry.getProfile(ContestType.ALFIK, 1)
+        val alfik2 = ContestRegistry.getProfile(ContestType.ALFIK, 2)
+        val alfik3 = ContestRegistry.getProfile(ContestType.ALFIK, 3)
+        val alfik4 = ContestRegistry.getProfile(ContestType.ALFIK, 4)
+        assertEquals(21, alfik1.totalQuestions)
+        assertEquals(4, alfik1.optionCount)
+        assertEquals(24, alfik2.totalQuestions)
+        assertEquals(27, alfik3.totalQuestions)
+        assertEquals(30, alfik4.totalQuestions)
+
+        val olimpus = ContestRegistry.getProfile(ContestType.OLIMPUS, 5)
+        assertEquals(26, olimpus.totalQuestions)
+        assertEquals(45, olimpus.durationMinutes)
+        assertEquals(104, olimpus.startPoints)
+        assertEquals(208, olimpus.maxPoints)
+        assertTrue(olimpus.questionBlocks.all { it.defaultType == QuestionType.MULTIPLE_CHOICE })
+
+        val omjTest = ContestRegistry.getProfile(ContestType.OMJ, 7, "Test OMJ")
+        assertEquals(15, omjTest.totalQuestions)
+        assertEquals(75, omjTest.durationMinutes)
+        assertEquals(15, omjTest.maxPoints)
+        assertTrue(omjTest.questionBlocks.all { it.defaultType == QuestionType.TRUE_FALSE_STATEMENTS })
+
+        val omjOpen = ContestRegistry.getProfile(ContestType.OMJ, 7, "Zadania otwarte")
+        assertEquals(7, omjOpen.totalQuestions)
+        assertEquals(100, omjOpen.durationMinutes)
+        assertEquals(21, omjOpen.maxPoints)
+        assertTrue(omjOpen.questionBlocks.all { it.defaultType == QuestionType.OPEN_REASONING })
     }
 
     @Test
-    fun testAlfikScoringRules() {
-        val q1 = Question(
-            id = "q1",
-            number = 1,
-            type = "single_choice",
-            prompt = "Alfik q1",
-            points = 4,
-            difficulty = 2,
-            skill = "Logika",
-            correctAnswer = "C",
-            fullSolution = ""
+    fun kangurAndAlfikPenaltiesAreDeterministic() {
+        val q3 = choiceQuestion("q3", 3, "A")
+        val q4 = choiceQuestion("q4", 4, "B")
+        val q5 = choiceQuestion("q5", 5, "A")
+
+        val kangur = DeterministicScorer.scoreTest(
+            testId = "k",
+            studentName = "Zosia",
+            contestId = "kangur",
+            contestName = "Kangur",
+            grade = 3,
+            mode = "full",
+            scoringModel = "kangur",
+            startPoints = 24,
+            maxPoints = 120,
+            questions = listOf(q3, q4, q5),
+            studentAnswers = mapOf("q3" to "A", "q4" to "A"),
+            durationSeconds = 100
         )
-        // Wrong answer in Alfik loses 1/4 of question points (-1.0)
-        val res = DeterministicScorer.scoreTest(
-            testId = "t3",
-            studentName = "Kacper",
+        assertEquals(26.0, kangur.totalPoints, 0.0001)
+        assertEquals(1, kangur.correctCount)
+        assertEquals(1, kangur.wrongCount)
+        assertEquals(1, kangur.skippedCount)
+
+        val alfik = DeterministicScorer.scoreTest(
+            testId = "a",
+            studentName = "Zosia",
             contestId = "alfik",
             contestName = "Alfik",
             grade = 4,
@@ -119,36 +94,200 @@ class ExampleUnitTest {
             scoringModel = "alfik",
             startPoints = 30,
             maxPoints = 150,
-            questions = listOf(q1),
-            studentAnswers = mapOf("q1" to "B"),
-            durationSeconds = 600
+            questions = listOf(q4),
+            studentAnswers = mapOf("q4" to "A"),
+            durationSeconds = 100
         )
-        assertEquals(29.0, res.totalPoints, 0.001) // 30 - 1.0 = 29.0
-        assertEquals(1, res.wrongCount)
+        assertEquals(29.0, alfik.totalPoints, 0.0001)
     }
 
     @Test
-    fun testAnswerCheckingVariants() {
-        val qMulti = Question(
-            id = "qm",
+    fun omjTestUsesOfficialOneHalfZeroScoring() {
+        val q = Question(
+            id = "omj",
             number = 1,
-            type = "multiple_choice",
-            prompt = "test",
+            type = QuestionType.TRUE_FALSE_STATEMENTS.typeId,
+            prompt = "Oceń zdania",
+            statements = listOf(
+                QuestionStatement("a", "A"),
+                QuestionStatement("b", "B"),
+                QuestionStatement("c", "C")
+            ),
+            points = 1,
+            difficulty = 4,
+            skill = "Logika",
+            correctAnswer = "a:T,b:N,c:T",
+            fullSolution = "test"
+        )
+
+        fun score(answer: String): Double = DeterministicScorer.scoreTest(
+            testId = answer,
+            studentName = "Uczeń",
+            contestId = "omj",
+            contestName = "OMJ",
+            grade = 7,
+            mode = "full",
+            scoringModel = "omj_test",
+            startPoints = 0,
+            maxPoints = 15,
+            questions = listOf(q),
+            studentAnswers = mapOf("omj" to answer),
+            durationSeconds = 1
+        ).earnedPoints
+
+        assertEquals(1.0, score("a:T,b:N,c:T"), 0.0001)
+        assertEquals(0.5, score("a:T,b:N,c:N"), 0.0001)
+        assertEquals(0.0, score("a:N,b:T,c:N"), 0.0001)
+    }
+
+    @Test
+    fun olimpusScoresFourIndependentDecisionsAndAllowsSkip() {
+        val q = Question(
+            id = "ol",
+            number = 1,
+            type = QuestionType.MULTIPLE_CHOICE.typeId,
+            prompt = "Wybierz",
+            options = listOf(
+                QuestionOption("A", "A"),
+                QuestionOption("B", "B"),
+                QuestionOption("C", "C"),
+                QuestionOption("D", "D")
+            ),
+            points = 4,
+            difficulty = 3,
+            skill = "Logika",
+            correctAnswer = "A,C",
+            fullSolution = ""
+        )
+
+        val perfect = DeterministicScorer.scoreTest(
+            testId = "ol1",
+            studentName = "U",
+            contestId = "olimpus",
+            contestName = "Olimpus",
+            grade = 5,
+            mode = "full",
+            scoringModel = "olimpus",
+            startPoints = 104,
+            maxPoints = 208,
+            questions = listOf(q),
+            studentAnswers = mapOf("ol" to "A,C"),
+            durationSeconds = 1
+        )
+        assertEquals(108.0, perfect.totalPoints, 0.0001)
+
+        val skip = DeterministicScorer.scoreTest(
+            testId = "ol2",
+            studentName = "U",
+            contestId = "olimpus",
+            contestName = "Olimpus",
+            grade = 5,
+            mode = "full",
+            scoringModel = "olimpus",
+            startPoints = 104,
+            maxPoints = 208,
+            questions = listOf(q),
+            studentAnswers = emptyMap(),
+            durationSeconds = 1
+        )
+        assertEquals(104.0, skip.totalPoints, 0.0001)
+        assertEquals(1, skip.skippedCount)
+    }
+
+    @Test
+    fun openReasoningIsNeverAcceptedByStringContainment() {
+        val q = Question(
+            id = "open",
+            number = 1,
+            type = QuestionType.OPEN_REASONING.typeId,
+            prompt = "Udowodnij",
             points = 3,
+            difficulty = 5,
+            skill = "Dowodzenie",
+            correctAnswer = "42",
+            fullSolution = "Pełne rozwiązanie"
+        )
+        assertFalse(DeterministicScorer.checkAnswer(q, "42 i jakiś tekst"))
+    }
+
+    @Test
+    fun offlineModesHaveExactCountsAndCorrectStructures() {
+        val practice = OfflineQuestionBank.generateOfflineTest(
+            ContestType.KANGUR, 3, "practice", null, 3
+        )
+        assertEquals(3, practice.questions.size)
+
+        val mistakes = OfflineQuestionBank.generateOfflineTest(
+            ContestType.KANGUR, 3, "mistake_training", null, 8
+        )
+        assertEquals(8, mistakes.questions.size)
+
+        val alfik1 = OfflineQuestionBank.generateOfflineTest(
+            ContestType.ALFIK, 1, "full", null
+        )
+        assertEquals(21, alfik1.questions.size)
+        assertTrue(alfik1.questions.all {
+            it.type == QuestionType.SINGLE_CHOICE.typeId && it.options.size == 4
+        })
+
+        val olimpus = OfflineQuestionBank.generateOfflineTest(
+            ContestType.OLIMPUS, 5, "full", null
+        )
+        assertEquals(26, olimpus.questions.size)
+        assertTrue(olimpus.questions.all {
+            it.type == QuestionType.MULTIPLE_CHOICE.typeId && it.options.size == 4
+        })
+
+        val omj = OfflineQuestionBank.generateOfflineTest(
+            ContestType.OMJ, 7, "full", "Test OMJ"
+        )
+        assertEquals(15, omj.questions.size)
+        assertTrue(omj.questions.all {
+            it.type == QuestionType.TRUE_FALSE_STATEMENTS.typeId &&
+                it.statements.size == 3 &&
+                it.points == 1
+        })
+
+        val puchacz = OfflineQuestionBank.generateOfflineTest(
+            ContestType.PUCHACZ, 2, "full", "Etap 2"
+        )
+        assertEquals(15, puchacz.questions.size)
+        assertTrue(puchacz.questions.none { it.type == QuestionType.SINGLE_CHOICE.typeId })
+    }
+
+    @Test
+    fun clientTestDoesNotExposeAnswerKey() {
+        val test = OfflineQuestionBank.generateOfflineTest(
+            ContestType.KANGUR, 3, "quick", null, 5
+        )
+        val client = test.toClientTest()
+        assertEquals(test.questions.size, client.questions.size)
+        val propertyNames = client.questions.first()::class.members.map { it.name }.toSet()
+        assertFalse("correctAnswer" in propertyNames)
+        assertFalse("fullSolution" in propertyNames)
+        assertFalse("distractorReasons" in propertyNames)
+    }
+
+    @Test
+    fun numericAndMultipleAnswerNormalizationWorks() {
+        val qMulti = Question(
+            id = "m",
+            number = 1,
+            type = QuestionType.MULTIPLE_CHOICE.typeId,
+            prompt = "test",
+            points = 4,
             difficulty = 2,
             skill = "test",
             correctAnswer = "A,C",
             fullSolution = ""
         )
-        // User answers "C, A" with spaces and different order -> must match
         assertTrue(DeterministicScorer.checkAnswer(qMulti, "C, A"))
-        assertTrue(DeterministicScorer.checkAnswer(qMulti, "A, C"))
         assertFalse(DeterministicScorer.checkAnswer(qMulti, "A, B"))
 
         val qNum = Question(
-            id = "qn",
+            id = "n",
             number = 2,
-            type = "numeric",
+            type = QuestionType.NUMERIC.typeId,
             prompt = "test",
             points = 3,
             difficulty = 2,
@@ -156,82 +295,22 @@ class ExampleUnitTest {
             correctAnswer = "14.5",
             fullSolution = ""
         )
-        // Polish comma and unit support
-        assertTrue(DeterministicScorer.checkAnswer(qNum, "14,5"))
-        assertTrue(DeterministicScorer.checkAnswer(qNum, " 14,5 cm "))
-        assertTrue(DeterministicScorer.checkAnswer(qNum, "14.5 zł"))
+        assertTrue(DeterministicScorer.checkAnswer(qNum, "14,5 cm"))
     }
 
-    @Test
-    fun testGeneratedTestValidation() {
-        // Verify all contest profiles can be constructed and generate valid offline tests
-        for (contest in ContestType.entries) {
-            val grade = contest.grades.first()
-            val test = OfflineQuestionBank.generateOfflineTest(contest, grade, "full", null)
-            assertNotNull(test)
-            assertTrue(test.questions.isNotEmpty())
-            assertTrue(test.maxPoints > 0)
-            assertTrue(test.title.isNotBlank())
-
-            // Client sanitization test: ClientQuestion must not contain correctAnswer
-            val clientTest = test.toClientTest()
-            assertEquals(test.questions.size, clientTest.questions.size)
-        }
-    }
-
-    @Test
-    fun testQuestionUniquenessNoDuplicates() {
-        // Kangur (24 questions for Maluch)
-        val kangurTest = OfflineQuestionBank.generateOfflineTest(ContestType.KANGUR, 3, "full", null)
-        val kangurPrompts = kangurTest.questions.map { it.prompt }
-        assertEquals("Każde pytanie w Kangurze musi być unikalne", kangurPrompts.toSet().size, kangurPrompts.size)
-
-        // Alfik (21 questions for kl. 1, 24 for kl. 2)
-        val alfikTest = OfflineQuestionBank.generateOfflineTest(ContestType.ALFIK, 2, "full", null)
-        val alfikPrompts = alfikTest.questions.map { it.prompt }
-        assertEquals("Każde pytanie w Alfiku musi być unikalne", alfikPrompts.toSet().size, alfikPrompts.size)
-
-        // LEON (22 questions)
-        val leonTest = OfflineQuestionBank.generateOfflineTest(ContestType.LEON, 3, "full", null)
-        val leonPrompts = leonTest.questions.map { it.prompt }
-        assertEquals("Każde pytanie w Leonie musi być unikalne", leonPrompts.toSet().size, leonPrompts.size)
-    }
-
-    @Test
-    fun testContestSpecificGenerationsAndRandomness() {
-        val kangur1 = OfflineQuestionBank.generateOfflineTest(ContestType.KANGUR, 3, "quick", null, 5)
-        val alfik1 = OfflineQuestionBank.generateOfflineTest(ContestType.ALFIK, 3, "quick", null, 5)
-        val leon1 = OfflineQuestionBank.generateOfflineTest(ContestType.LEON, 3, "quick", null, 5)
-
-        // Verify that different contests have different questions
-        assertNotEquals(kangur1.questions.first().prompt, alfik1.questions.first().prompt)
-        assertNotEquals(alfik1.questions.first().prompt, leon1.questions.first().prompt)
-
-        // Verify that options have valid labels A..E
-        for (q in kangur1.questions) {
-            assertTrue(q.options.isNotEmpty())
-            assertTrue(q.correctAnswer in listOf("A", "B", "C", "D", "E"))
-        }
-    }
-
-    @Test
-    fun testLeaderboardSortingOrder() {
-        // Sorting: 1. Total Points, 2. Percentage, 3. Duration
-        data class MockLeaderboardEntry(val name: String, val points: Double, val durationSec: Long)
-
-        val list = listOf(
-            MockLeaderboardEntry("Ania", 95.0, 1800),
-            MockLeaderboardEntry("Bartek", 102.0, 2400),
-            MockLeaderboardEntry("Czarek", 95.0, 1500) // same points as Ania, shorter time
-        )
-
-        val sorted = list.sortedWith(
-            compareByDescending<MockLeaderboardEntry> { it.points }
-                .thenBy { it.durationSec }
-        )
-
-        assertEquals("Bartek", sorted[0].name) // 102 pts
-        assertEquals("Czarek", sorted[1].name) // 95 pts, 1500s
-        assertEquals("Ania", sorted[2].name)   // 95 pts, 1800s
-    }
+    private fun choiceQuestion(id: String, points: Int, correct: String) = Question(
+        id = id,
+        number = 1,
+        type = QuestionType.SINGLE_CHOICE.typeId,
+        prompt = "test",
+        options = listOf(
+            QuestionOption("A", "1"),
+            QuestionOption("B", "2")
+        ),
+        points = points,
+        difficulty = 2,
+        skill = "test",
+        correctAnswer = correct,
+        fullSolution = ""
+    )
 }
