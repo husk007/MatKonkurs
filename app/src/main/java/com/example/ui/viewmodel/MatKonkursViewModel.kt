@@ -2,18 +2,22 @@ package com.example.ui.viewmodel
 
 import android.app.Application
 import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.generator.ContestRegistry
 import com.example.data.generator.DeterministicScorer
 import com.example.data.generator.GeminiExamService
 import com.example.data.generator.OfflineQuestionBank
+import com.example.data.generator.ReferenceAttachment
 import com.example.data.local.AttemptEntity
 import com.example.data.local.MatKonkursDatabase
 import com.example.data.local.SkillStatEntity
 import com.example.data.model.*
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
@@ -59,6 +63,8 @@ data class ExamUiState(
     val timerEnabled: Boolean = true,
     val referenceText: String = "",
     val referenceUrls: String = "",
+    val referenceAttachments: List<ReferenceAttachment> = emptyList(),
+    val referenceAttachmentError: String? = null,
     val useBuiltinProfile: Boolean = true,
     // Active solving
     val activeTest: GeneratedTest? = null,
@@ -212,6 +218,94 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         _uiState.update { it.copy(useBuiltinProfile = use) }
     }
 
+    fun addReferenceUris(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+
+        viewModelScope.launch(Dispatchers.IO) {
+            val resolver = getApplication<Application>().contentResolver
+            val loaded = mutableListOf<ReferenceAttachment>()
+            var error: String? = null
+
+            for (uri in uris.take(6)) {
+                try {
+                    val mime = resolver.getType(uri)?.lowercase()
+                        ?: "application/octet-stream"
+                    if (mime !in setOf(
+                            "application/pdf",
+                            "image/png",
+                            "image/jpeg",
+                            "image/jpg",
+                            "text/plain"
+                        )
+                    ) {
+                        error = "Pominięto nieobsługiwany typ pliku: $mime"
+                        continue
+                    }
+
+                    var displayName = uri.lastPathSegment ?: "materiał"
+                    resolver.query(
+                        uri,
+                        arrayOf(OpenableColumns.DISPLAY_NAME),
+                        null,
+                        null,
+                        null
+                    )?.use { cursor ->
+                        val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                        if (index >= 0 && cursor.moveToFirst()) {
+                            displayName = cursor.getString(index) ?: displayName
+                        }
+                    }
+
+                    val bytes = resolver.openInputStream(uri)?.use { input ->
+                        val buffer = ByteArray(8192)
+                        val output = java.io.ByteArrayOutputStream()
+                        var total = 0
+                        while (true) {
+                            val read = input.read(buffer)
+                            if (read < 0) break
+                            total += read
+                            if (total > 5 * 1024 * 1024) {
+                                throw IllegalArgumentException("Plik jest większy niż 5 MB")
+                            }
+                            output.write(buffer, 0, read)
+                        }
+                        output.toByteArray()
+                    } ?: continue
+
+                    loaded += ReferenceAttachment(
+                        displayName = displayName,
+                        mimeType = mime,
+                        bytes = bytes
+                    )
+                } catch (e: Exception) {
+                    error = "Nie udało się dodać jednego z plików: ${e.message ?: "nieznany błąd"}"
+                }
+            }
+
+            _uiState.update { state ->
+                state.copy(
+                    referenceAttachments = (state.referenceAttachments + loaded).take(6),
+                    referenceAttachmentError = error
+                )
+            }
+        }
+    }
+
+    fun removeReferenceAttachment(index: Int) {
+        _uiState.update { state ->
+            if (index !in state.referenceAttachments.indices) {
+                state
+            } else {
+                state.copy(
+                    referenceAttachments = state.referenceAttachments.toMutableList().also {
+                        it.removeAt(index)
+                    },
+                    referenceAttachmentError = null
+                )
+            }
+        }
+    }
+
     fun generateTest(openPrintDirectly: Boolean = false) {
         val state = _uiState.value
         if (state.isGenerating || state.studentName.isBlank()) return
@@ -232,6 +326,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 quickCount = state.quickQuestionCount,
                 referenceText = state.referenceText.ifBlank { null },
                 referenceUrls = urls,
+                referenceAttachments = state.referenceAttachments,
                 difficultyLevel = state.difficultyLevel,
                 useBuiltinProfile = state.useBuiltinProfile,
                 onProgressUpdate = { step, total, message ->
