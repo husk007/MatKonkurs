@@ -377,8 +377,34 @@ fun HomeScreen(
                         label = { Text("Publiczne adresy HTTPS do arkuszy referencyjnych") },
                         placeholder = { Text("https://...") },
                         modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
+                        minLines = 1
                     )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Użyj wbudowanego profilu konkursu",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = if (uiState.useBuiltinProfile)
+                                    "Materiały referencyjne doprecyzują profil konkursu."
+                                else
+                                    "Styl będzie oparty głównie na podanych materiałach.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = uiState.useBuiltinProfile,
+                            onCheckedChange = { viewModel.setUseBuiltinProfile(it) }
+                        )
+                    }
                 }
             }
         }
@@ -466,7 +492,7 @@ fun HomeScreen(
 
         // 8. Main Action Buttons: ROZWIĄŻ W APLIKACJI vs POBIERZ ARKUSZ PDF
         item {
-            val isReady = !uiState.isGenerating
+            val isReady = !uiState.isGenerating && uiState.studentName.isNotBlank()
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     text = "Co chcesz teraz zrobić?",
@@ -571,9 +597,9 @@ fun HomeScreen(
 
             if (uiState.studentName.isBlank()) {
                 Text(
-                    text = "Możesz wpisać imię ucznia powyżej (domyślnie: Uczeń).",
+                    text = "Wpisz imię lub pseudonim ucznia, aby rozpocząć.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline,
+                    color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(top = 4.dp, start = 4.dp)
                 )
             }
