@@ -113,7 +113,13 @@ fun MatKonkursApp(viewModel: MatKonkursViewModel) {
             is Screen.Leaderboard -> LeaderboardScreen(viewModel, modifier = Modifier.padding(innerPadding))
             is Screen.Stats -> StatsScreen(viewModel, modifier = Modifier.padding(innerPadding))
             is Screen.Sources -> SourcesScreen(modifier = Modifier.padding(innerPadding))
-            is Screen.PrintPreview -> PrintPreviewScreen(screen.test, screen.mode, viewModel, modifier = Modifier.padding(innerPadding))
+            is Screen.PrintPreview -> PrintPreviewScreen(
+                test = screen.test,
+                initialMode = screen.mode,
+                allowSolutions = screen.allowSolutions,
+                viewModel = viewModel,
+                modifier = Modifier.padding(innerPadding)
+            )
         }
     }
 }
