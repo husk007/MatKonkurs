@@ -47,8 +47,8 @@ enum class ContestType(
         description = "Puchacz Piotr: konkurs dla klas 1-3. Zadania otwarte i półotwarte: czas, pieniądze, figury, ciągi, liczenie.",
         defaultMinutes = 60,
         grades = listOf(1, 2, 3),
-        organizer = "Centrum Edukacji Puchacz Piotr",
-        officialUrl = "https://puchaczpiotr.pl"
+        organizer = "MathRiders Polska – OMEGA Małgorzata Grymuza",
+        officialUrl = "https://mathriders.pl/konkurs-matematyczny-puchacz-piotr/"
     ),
     OMJ(
         id = "omj",
