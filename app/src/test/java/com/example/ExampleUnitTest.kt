@@ -4,8 +4,10 @@ import com.example.data.generator.ContestRegistry
 import com.example.data.generator.DeterministicScorer
 import com.example.data.generator.OfflineQuestionBank
 import com.example.data.model.ContestType
+import com.example.data.model.DifficultyLevel
 import com.example.data.model.Question
 import com.example.data.model.QuestionOption
+import com.example.data.model.QuestionStatement
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -191,7 +193,7 @@ class ExampleUnitTest {
         val alfikPrompts = alfikTest.questions.map { it.prompt }
         assertEquals("Każde pytanie w Alfiku musi być unikalne", alfikPrompts.toSet().size, alfikPrompts.size)
 
-        // LEON (22 questions)
+        // LEON (profile-defined full sheet)
         val leonTest = OfflineQuestionBank.generateOfflineTest(ContestType.LEON, 3, "full", null)
         val leonPrompts = leonTest.questions.map { it.prompt }
         assertEquals("Każde pytanie w Leonie musi być unikalne", leonPrompts.toSet().size, leonPrompts.size)
@@ -212,6 +214,121 @@ class ExampleUnitTest {
             assertTrue(q.options.isNotEmpty())
             assertTrue(q.correctAnswer in listOf("A", "B", "C", "D", "E"))
         }
+    }
+
+
+    @Test
+    fun testOmjCurrentScoringRules() {
+        val profile = ContestRegistry.getProfile(ContestType.OMJ, 7, "Test OMJ")
+        assertEquals("OMJ test should have 15 tasks", 15, profile.totalQuestions)
+        assertEquals("OMJ test maximum should be 15 points", 15, profile.maxPoints)
+
+        val q = Question(
+            id = "omj1",
+            number = 1,
+            type = "true_false_statements",
+            prompt = "Oceń trzy stwierdzenia.",
+            statements = listOf(
+                QuestionStatement("a", "A"),
+                QuestionStatement("b", "B"),
+                QuestionStatement("c", "C")
+            ),
+            points = 1,
+            difficulty = 3,
+            skill = "Logika",
+            correctAnswer = "a:T,b:N,c:T",
+            fullSolution = "Uzasadnienie"
+        )
+
+        fun score(answer: String): Double = DeterministicScorer.scoreTest(
+            testId = "omj",
+            studentName = "Uczeń",
+            contestId = "omj",
+            contestName = "OMJ",
+            grade = 7,
+            mode = "full",
+            scoringModel = "omj_test",
+            startPoints = 0,
+            maxPoints = 1,
+            questions = listOf(q),
+            studentAnswers = mapOf("omj1" to answer),
+            durationSeconds = 30
+        ).earnedPoints
+
+        assertEquals(1.0, score("a:T,b:N,c:T"), 0.001)
+        assertEquals(0.5, score("a:T,b:N,c:N"), 0.001)
+        assertEquals(0.0, score("a:T,b:T,c:N"), 0.001)
+    }
+
+    @Test
+    fun testTrainingModesKeepRequestedCounts() {
+        val practice = OfflineQuestionBank.generateOfflineTest(
+            ContestType.KANGUR, 3, "practice", null, 3
+        )
+        val mistakes = OfflineQuestionBank.generateOfflineTest(
+            ContestType.KANGUR, 3, "mistake_training", null, 8
+        )
+
+        assertEquals(3, practice.questions.size)
+        assertEquals(8, mistakes.questions.size)
+        assertEquals(3, practice.startPoints)
+        assertEquals(8, mistakes.startPoints)
+    }
+
+    @Test
+    fun testOfflineQuestionTypesFollowContestProfiles() {
+        val omj = OfflineQuestionBank.generateOfflineTest(
+            ContestType.OMJ, 7, "full", "Test OMJ"
+        )
+        assertEquals(15, omj.questions.size)
+        assertTrue(omj.questions.all { it.type == "true_false_statements" })
+        assertTrue(omj.questions.all { it.statements.size == 3 })
+
+        val olimpus = OfflineQuestionBank.generateOfflineTest(
+            ContestType.OLIMPUS, 3, "full", null
+        )
+        assertEquals(26, olimpus.questions.size)
+        assertTrue(olimpus.questions.all { it.type == "multiple_choice" })
+        assertTrue(olimpus.questions.all { it.options.size == 4 })
+
+        val puchacz = OfflineQuestionBank.generateOfflineTest(
+            ContestType.PUCHACZ, 1, "full", "Etap 1"
+        )
+        assertEquals(8, puchacz.questions.size)
+        assertTrue(puchacz.questions.all { it.type == "open_reasoning" })
+
+        val leon = OfflineQuestionBank.generateOfflineTest(
+            ContestType.LEON, 3, "full", null
+        )
+        val typeCounts = leon.questions.groupingBy { it.type }.eachCount()
+        assertEquals(10, typeCounts["single_choice"])
+        assertEquals(6, typeCounts["multiple_choice"])
+        assertEquals(4, typeCounts["numeric"])
+    }
+
+    @Test
+    fun testDifficultySettingChangesGeneratedCurve() {
+        val gentle = OfflineQuestionBank.generateOfflineTest(
+            ContestType.KANGUR,
+            3,
+            "full",
+            null,
+            difficultyLevel = DifficultyLevel.GENTLE
+        )
+        val hard = OfflineQuestionBank.generateOfflineTest(
+            ContestType.KANGUR,
+            3,
+            "full",
+            null,
+            difficultyLevel = DifficultyLevel.HARD
+        )
+
+        assertTrue(gentle.questions.zip(hard.questions).all { (g, h) ->
+            g.difficulty <= h.difficulty
+        })
+        assertTrue(gentle.questions.zip(hard.questions).any { (g, h) ->
+            g.difficulty < h.difficulty
+        })
     }
 
     @Test
