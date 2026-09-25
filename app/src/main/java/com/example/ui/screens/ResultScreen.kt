@@ -34,6 +34,7 @@ fun ResultScreen(
     viewModel: MatKonkursViewModel,
     modifier: Modifier = Modifier
 ) {
+    val uiState by viewModel.uiState.collectAsState()
     val durationMinutes = testResult.durationSeconds / 60
     val durationSeconds = testResult.durationSeconds % 60
     val timeFormatted = String.format("%d min %02d s", durationMinutes, durationSeconds)
@@ -51,6 +52,7 @@ fun ResultScreen(
                 actions = {
                     IconButton(
                         onClick = { viewModel.openPrintPreview() },
+                        enabled = uiState.activeTest?.testId == testResult.testId,
                         modifier = Modifier.testTag("print_button")
                     ) {
                         Icon(Icons.Default.Print, contentDescription = "Drukuj arkusz")
