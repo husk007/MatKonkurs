@@ -1,0 +1,6 @@
+{
+  "name": "MatKonkurs",
+  "description": "Niezależny generator i trenażer do konkursów matematycznych (Kangur, Alfik, LEON, Puchacz Piotr, OMJ) z analizą błędów.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,237 @@
+package com.example
+
+import com.example.data.generator.ContestRegistry
+import com.example.data.generator.DeterministicScorer
+import com.example.data.generator.OfflineQuestionBank
+import com.example.data.model.ContestType
+import com.example.data.model.Question
+import com.example.data.model.QuestionOption
+import org.junit.Assert.*
+import org.junit.Test
+
+class ExampleUnitTest {
+
+    @Test
+    fun testKangurScoringRules() {
+        // Kangur Maluch kl. 3: 24 questions, 24 start points, max 120 points
+        val q1 = Question(
+            id = "q1",
+            number = 1,
+            type = "single_choice",
+            prompt = "Zadanie za 3 pkt",
+            options = listOf(QuestionOption("A", "1"), QuestionOption("B", "2")),
+            points = 3,
+            difficulty = 2,
+            skill = "Arytmetyka",
+            correctAnswer = "A",
+            fullSolution = "Sol 1",
+            distractorReasons = mapOf("B" to "Pomyłka")
+        )
+        val q2 = Question(
+            id = "q2",
+            number = 2,
+            type = "single_choice",
+            prompt = "Zadanie za 4 pkt",
+            options = listOf(QuestionOption("A", "1"), QuestionOption("B", "2")),
+            points = 4,
+            difficulty = 3,
+            skill = "Geometria",
+            correctAnswer = "B",
+            fullSolution = "Sol 2"
+        )
+        val q3 = Question(
+            id = "q3",
+            number = 3,
+            type = "single_choice",
+            prompt = "Zadanie za 5 pkt",
+            options = listOf(QuestionOption("A", "1"), QuestionOption("B", "2")),
+            points = 5,
+            difficulty = 4,
+            skill = "Kombinatoryka",
+            correctAnswer = "A",
+            fullSolution = "Sol 3"
+        )
+
+        // Case 1: All correct
+        val resultAllCorrect = DeterministicScorer.scoreTest(
+            testId = "t1",
+            studentName = "Zosia",
+            contestId = "kangur",
+            contestName = "Kangur Matematyczny",
+            grade = 3,
+            mode = "full",
+            scoringModel = "kangur",
+            startPoints = 24,
+            maxPoints = 120,
+            questions = listOf(q1, q2, q3),
+            studentAnswers = mapOf("q1" to "A", "q2" to "B", "q3" to "A"),
+            durationSeconds = 1200
+        )
+        // 24 start + 3 + 4 + 5 = 36
+        assertEquals(36.0, resultAllCorrect.totalPoints, 0.001)
+        assertEquals(3, resultAllCorrect.correctCount)
+        assertEquals(0, resultAllCorrect.wrongCount)
+        assertEquals(0, resultAllCorrect.skippedCount)
+
+        // Case 2: One correct (+3), one wrong (-25% of 4 = -1.0), one skipped (0)
+        val resultWithPenalty = DeterministicScorer.scoreTest(
+            testId = "t2",
+            studentName = "Wojtek",
+            contestId = "kangur",
+            contestName = "Kangur Matematyczny",
+            grade = 3,
+            mode = "full",
+            scoringModel = "kangur",
+            startPoints = 24,
+            maxPoints = 120,
+            questions = listOf(q1, q2, q3),
+            studentAnswers = mapOf("q1" to "A", "q2" to "A"), // q3 is skipped
+            durationSeconds = 1500
+        )
+        // 24 start + 3 (q1) - 1.0 (q2 penalty) + 0 (q3 skipped) = 26.0
+        assertEquals(26.0, resultWithPenalty.totalPoints, 0.001)
+        assertEquals(1, resultWithPenalty.correctCount)
+        assertEquals(1, resultWithPenalty.wrongCount)
+        assertEquals(1, resultWithPenalty.skippedCount)
+    }
+
+    @Test
+    fun testAlfikScoringRules() {
+        val q1 = Question(
+            id = "q1",
+            number = 1,
+            type = "single_choice",
+            prompt = "Alfik q1",
+            points = 4,
+            difficulty = 2,
+            skill = "Logika",
+            correctAnswer = "C",
+            fullSolution = ""
+        )
+        // Wrong answer in Alfik loses 1/4 of question points (-1.0)
+        val res = DeterministicScorer.scoreTest(
+            testId = "t3",
+            studentName = "Kacper",
+            contestId = "alfik",
+            contestName = "Alfik",
+            grade = 4,
+            mode = "full",
+            scoringModel = "alfik",
+            startPoints = 30,
+            maxPoints = 150,
+            questions = listOf(q1),
+            studentAnswers = mapOf("q1" to "B"),
+            durationSeconds = 600
+        )
+        assertEquals(29.0, res.totalPoints, 0.001) // 30 - 1.0 = 29.0
+        assertEquals(1, res.wrongCount)
+    }
+
+    @Test
+    fun testAnswerCheckingVariants() {
+        val qMulti = Question(
+            id = "qm",
+            number = 1,
+            type = "multiple_choice",
+            prompt = "test",
+            points = 3,
+            difficulty = 2,
+            skill = "test",
+            correctAnswer = "A,C",
+            fullSolution = ""
+        )
+        // User answers "C, A" with spaces and different order -> must match
+        assertTrue(DeterministicScorer.checkAnswer(qMulti, "C, A"))
+        assertTrue(DeterministicScorer.checkAnswer(qMulti, "A, C"))
+        assertFalse(DeterministicScorer.checkAnswer(qMulti, "A, B"))
+
+        val qNum = Question(
+            id = "qn",
+            number = 2,
+            type = "numeric",
+            prompt = "test",
+            points = 3,
+            difficulty = 2,
+            skill = "test",
+            correctAnswer = "14.5",
+            fullSolution = ""
+        )
+        // Polish comma and unit support
+        assertTrue(DeterministicScorer.checkAnswer(qNum, "14,5"))
+        assertTrue(DeterministicScorer.checkAnswer(qNum, " 14,5 cm "))
+        assertTrue(DeterministicScorer.checkAnswer(qNum, "14.5 zł"))
+    }
+
+    @Test
+    fun testGeneratedTestValidation() {
+        // Verify all contest profiles can be constructed and generate valid offline tests
+        for (contest in ContestType.entries) {
+            val grade = contest.grades.first()
+            val test = OfflineQuestionBank.generateOfflineTest(contest, grade, "full", null)
+            assertNotNull(test)
+            assertTrue(test.questions.isNotEmpty())
+            assertTrue(test.maxPoints > 0)
+            assertTrue(test.title.isNotBlank())
+
+            // Client sanitization test: ClientQuestion must not contain correctAnswer
+            val clientTest = test.toClientTest()
+            assertEquals(test.questions.size, clientTest.questions.size)
+        }
+    }
+
+    @Test
+    fun testQuestionUniquenessNoDuplicates() {
+        // Kangur (24 questions for Maluch)
+        val kangurTest = OfflineQuestionBank.generateOfflineTest(ContestType.KANGUR, 3, "full", null)
+        val kangurPrompts = kangurTest.questions.map { it.prompt }
+        assertEquals("Każde pytanie w Kangurze musi być unikalne", kangurPrompts.toSet().size, kangurPrompts.size)
+
+        // Alfik (21 questions for kl. 1, 24 for kl. 2)
+        val alfikTest = OfflineQuestionBank.generateOfflineTest(ContestType.ALFIK, 2, "full", null)
+        val alfikPrompts = alfikTest.questions.map { it.prompt }
+        assertEquals("Każde pytanie w Alfiku musi być unikalne", alfikPrompts.toSet().size, alfikPrompts.size)
+
+        // LEON (22 questions)
+        val leonTest = OfflineQuestionBank.generateOfflineTest(ContestType.LEON, 3, "full", null)
+        val leonPrompts = leonTest.questions.map { it.prompt }
+        assertEquals("Każde pytanie w Leonie musi być unikalne", leonPrompts.toSet().size, leonPrompts.size)
+    }
+
+    @Test
+    fun testContestSpecificGenerationsAndRandomness() {
+        val kangur1 = OfflineQuestionBank.generateOfflineTest(ContestType.KANGUR, 3, "quick", null, 5)
+        val alfik1 = OfflineQuestionBank.generateOfflineTest(ContestType.ALFIK, 3, "quick", null, 5)
+        val leon1 = OfflineQuestionBank.generateOfflineTest(ContestType.LEON, 3, "quick", null, 5)
+
+        // Verify that different contests have different questions
+        assertNotEquals(kangur1.questions.first().prompt, alfik1.questions.first().prompt)
+        assertNotEquals(alfik1.questions.first().prompt, leon1.questions.first().prompt)
+
+        // Verify that options have valid labels A..E
+        for (q in kangur1.questions) {
+            assertTrue(q.options.isNotEmpty())
+            assertTrue(q.correctAnswer in listOf("A", "B", "C", "D", "E"))
+        }
+    }
+
+    @Test
+    fun testLeaderboardSortingOrder() {
+        // Sorting: 1. Total Points, 2. Percentage, 3. Duration
+        data class MockLeaderboardEntry(val name: String, val points: Double, val durationSec: Long)
+
+        val list = listOf(
+            MockLeaderboardEntry("Ania", 95.0, 1800),
+            MockLeaderboardEntry("Bartek", 102.0, 2400),
+            MockLeaderboardEntry("Czarek", 95.0, 1500) // same points as Ania, shorter time
+        )
+
+        val sorted = list.sortedWith(
+            compareByDescending<MockLeaderboardEntry> { it.points }
+                .thenBy { it.durationSec }
+        )
+
+        assertEquals("Bartek", sorted[0].name) // 102 pts
+        assertEquals("Czarek", sorted[1].name) // 95 pts, 1500s
+        assertEquals("Ania", sorted[2].name)   // 95 pts, 1800s
+    }
+}

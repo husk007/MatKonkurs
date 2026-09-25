@@ -1,0 +1,236 @@
+package com.example.ui.screens
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.data.local.SkillStatEntity
+import com.example.ui.viewmodel.MatKonkursViewModel
+
+@Composable
+fun StatsScreen(
+    viewModel: MatKonkursViewModel,
+    modifier: Modifier = Modifier
+) {
+    val stats by viewModel.skillStats.collectAsState()
+    val attempts by viewModel.allAttempts.collectAsState()
+
+    val totalTests = attempts.size
+    val totalQuestions = attempts.sumOf { it.totalQuestions }
+    val totalCorrect = attempts.sumOf { it.correctCount }
+    val accuracy = if (totalQuestions > 0) ((totalCorrect.toDouble() / totalQuestions) * 100).toInt() else 0
+
+    val wellDoneSkills = stats.filter { stat ->
+        stat.attempts >= 2 && (stat.correct.toDouble() / stat.attempts) >= 0.7
+    }
+    val needsPracticeSkills = stats.filter { stat ->
+        stat.wrong > 0 && (stat.correct.toDouble() / stat.attempts) < 0.7
+    }
+
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(top = 16.dp, bottom = 96.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        // Overall Dashboard Card
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp)
+                ) {
+                    Text(
+                        text = "Twoje Postępy Matematyczne",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceAround
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = totalTests.toString(),
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text("Rozwiązane testy", style = MaterialTheme.typography.labelSmall)
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = totalQuestions.toString(),
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text("Rozwiązane zadania", style = MaterialTheme.typography.labelSmall)
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = "$accuracy%",
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF16A34A)
+                            )
+                            Text("Skuteczność", style = MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
+            }
+        }
+
+        // Trening błędów quick action button
+        item {
+            Button(
+                onClick = { viewModel.generateMistakeTraining() },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(Icons.Default.FitnessCenter, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "URUCHOM TRENING BŁĘDÓW",
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        // Section: "Dobrze idzie"
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF16A34A))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Dobrze idzie",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        if (wellDoneSkills.isEmpty()) {
+            item {
+                Text(
+                    text = "Rozwiąż jeszcze kilka testów, aby odblokować opanowane umiejętności!",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline,
+                    modifier = Modifier.padding(start = 28.dp)
+                )
+            }
+        } else {
+            items(wellDoneSkills) { skill ->
+                SkillBadgeCard(skill = skill, isPositive = true)
+            }
+        }
+
+        // Section: "Warto poćwiczyć"
+        item {
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.TrendingUp, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Warto poćwiczyć",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+
+        if (needsPracticeSkills.isEmpty()) {
+            item {
+                Text(
+                    text = "Świetna robota! Brak umiejętności wymagających natychmiastowej poprawy.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline,
+                    modifier = Modifier.padding(start = 28.dp)
+                )
+            }
+        } else {
+            items(needsPracticeSkills) { skill ->
+                SkillBadgeCard(
+                    skill = skill,
+                    isPositive = false,
+                    onPracticeClick = { viewModel.practiceSpecificSkill(skill.skillName) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun SkillBadgeCard(
+    skill: SkillStatEntity,
+    isPositive: Boolean,
+    onPracticeClick: (() -> Unit)? = null
+) {
+    val rate = if (skill.attempts > 0) ((skill.correct.toDouble() / skill.attempts) * 100).toInt() else 0
+    val cardColor = if (isPositive) Color(0xFF16A34A).copy(alpha = 0.1f) else MaterialTheme.colorScheme.surface
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(containerColor = cardColor),
+        border = androidx.compose.foundation.BorderStroke(
+            width = 1.dp,
+            color = if (isPositive) Color(0xFF16A34A).copy(alpha = 0.4f) else MaterialTheme.colorScheme.outlineVariant
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = skill.skillName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "Próby: ${skill.attempts} • Poprawne: ${skill.correct} • Pomyłki: ${skill.wrong} ($rate%)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            if (onPracticeClick != null) {
+                OutlinedButton(
+                    onClick = onPracticeClick,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                ) {
+                    Text("Ćwicz", style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
+    }
+}
