@@ -1,7 +1,6 @@
 package com.example.data.generator
 
 import android.util.Log
-import com.example.BuildConfig
 import com.example.data.model.ContestType
 import com.example.data.model.DifficultyLevel
 import com.example.data.model.GeneratedTest
@@ -9,12 +8,13 @@ import com.example.data.model.Question
 import com.example.data.model.QuestionOption
 import com.example.data.model.QuestionStatement
 import com.example.data.model.QuestionType
+import com.google.firebase.Firebase
+import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.GenerativeBackend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URI
@@ -24,16 +24,11 @@ import java.util.concurrent.TimeUnit
 object GeminiExamService {
 
     private const val TAG = "GeminiExamService"
-    private const val BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models/"
-    private const val MODEL_NAME = "gemini-2.5-flash"
+    private const val MODEL_NAME = "gemini-3.8-flash"
+    private const val MAX_REFERENCE_CHARS = 30_000
+    private const val MAX_REFERENCE_ITEM_CHARS = 12_000
 
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(45, TimeUnit.SECONDS)
-        .writeTimeout(30, TimeUnit.SECONDS)
-        .build()
-
-    private val referenceClient = client.newBuilder()
+    private val referenceClient = OkHttpClient.Builder()
         .followRedirects(false)
         .followSslRedirects(false)
         .connectTimeout(10, TimeUnit.SECONDS)
