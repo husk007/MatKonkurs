@@ -758,9 +758,9 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         } catch (_: Exception) {
             null
         }
-        if (restoredTest != null) {
-            _uiState.update { it.copy(activeTest = restoredTest) }
-        }
+        // Older migrated attempts may not contain a serialized test. In that case
+        // clear activeTest rather than accidentally printing a different, newer test.
+        _uiState.update { it.copy(activeTest = restoredTest) }
 
         _currentScreen.value = Screen.Result(testResult)
     }
