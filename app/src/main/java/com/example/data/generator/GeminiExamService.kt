@@ -2,6 +2,15 @@ package com.example.data.generator
 
 import android.util.Log
 import com.example.data.model.ContestType
+import com.example.data.model.BarChartSpec
+import com.example.data.model.ClockSpec
+import com.example.data.model.CubeNetSpec
+import com.example.data.model.GridSpec
+import com.example.data.model.MatchsticksSpec
+import com.example.data.model.NumberLineSpec
+import com.example.data.model.PolygonSpec
+import com.example.data.model.TableSpec
+import com.example.data.model.VisualSpec
 import com.example.data.model.DifficultyLevel
 import com.example.data.model.GeneratedTest
 import com.example.data.model.OpenEvaluationResult
@@ -57,7 +66,8 @@ object GeminiExamService {
         val points: Int,
         val difficulty: Int,
         val type: QuestionType,
-        val skill: String
+        val skill: String,
+        val wantsVisual: Boolean
     )
 
     private data class BinaryReference(
@@ -273,7 +283,8 @@ Zwróć WYŁĄCZNIE JSON:
                     points = block.pointsPerQuestion,
                     difficulty = block.difficulty.coerceIn(1, 5),
                     type = block.defaultType,
-                    skill = profile.skillsFocus[(number - 2) % profile.skillsFocus.size]
+                    skill = profile.skillsFocus[(number - 2) % profile.skillsFocus.size],
+                    wantsVisual = shouldPreferVisual(profile.contestType, number - 1)
                 )
             }
         }
@@ -306,6 +317,7 @@ Zwróć WYŁĄCZNIE JSON:
                     put("type", item.type.typeId)
                     put("skill", item.skill)
                     put("optionCount", profile.optionCount)
+                    put("wantsVisual", item.wantsVisual)
                 })
             }
         }.toString()
@@ -341,8 +353,11 @@ ZASADY:
 7. short_text: krótka jednoznaczna odpowiedź; options puste.
 8. open_reasoning: wymaga rozumowania; dodaj scoringRubric; options puste.
 9. Do zadań wyboru przygotuj sensowne dystraktory, a nie losowe liczby.
-10. Język naturalny, poprawna polszczyzna, poziom odpowiedni dla klasy $grade.
-11. Rozwiązanie ma być matematycznie kompletne i zgodne z treścią.
+10. Jeśli wantsVisual=true, zadanie powinno wykorzystywać bezpieczny VisualSpec. Nie twórz HTML ani SVG.
+11. Dozwolone visual.type: number_line, clock, polygon, grid, bar_chart, matchsticks, cube_net, table.
+12. Jeśli wantsVisual=false, visual może być null.
+13. Język naturalny, poprawna polszczyzna, poziom odpowiedni dla klasy $grade.
+14. Rozwiązanie ma być matematycznie kompletne i zgodne z treścią.
 
 MATERIAŁ REFERENCYJNY / UWAGI:
 ${referencesText.ifBlank { "(brak dodatkowego tekstu referencyjnego)" }}
@@ -360,6 +375,11 @@ Zwróć WYŁĄCZNIE JSON:
       "fullSolution": "...",
       "distractorReasons": {"B":"..."},
       "subskills": ["..."],
+      "visual": {
+        "type": "grid",
+        "title": "opcjonalny tytuł",
+        "grid": {"rows": 3, "cols": 4, "filledCells": [[0,0],[0,1]], "highlightedCells": []}
+      },
       "scoringRubric": null
     }
   ]
@@ -659,7 +679,7 @@ Zwróć WYŁĄCZNIE JSON:
                 difficulty = item.difficulty,
                 skill = obj.optString("skill", item.skill).ifBlank { item.skill },
                 subskills = obj.optJSONArray("subskills").toStringList(),
-                visual = null,
+                visual = parseVisualSpec(obj.optJSONObject("visual")),
                 correctAnswer = obj.optString("correctAnswer", "").trim(),
                 fullSolution = obj.optString("fullSolution", "").trim(),
                 distractorReasons = distractors,
@@ -667,6 +687,188 @@ Zwróć WYŁĄCZNIE JSON:
             )
         }
 
+        return result
+    }
+
+    private fun shouldPreferVisual(contestType: ContestType, number: Int): Boolean =
+        when (contestType) {
+            ContestType.KANGUR -> number % 3 == 0
+            ContestType.PUCHACZ -> number % 3 == 0
+            ContestType.OLIMPUS -> number % 4 == 0
+            ContestType.LEON -> number % 5 == 0
+            ContestType.ALFIK -> number % 5 == 0
+            ContestType.OMJ -> number % 5 == 0
+            ContestType.CUSTOM -> number % 4 == 0
+        }
+
+    private fun parseVisualSpec(obj: JSONObject?): VisualSpec? {
+        if (obj == null) return null
+        val type = obj.optString("type", "").trim()
+        if (type.isBlank()) return null
+
+        return try {
+            when (type) {
+                "number_line" -> {
+                    val spec = obj.optJSONObject("numberLine") ?: return null
+                    VisualSpec(
+                        type = type,
+                        title = obj.optString("title").ifBlank { null },
+                        numberLine = NumberLineSpec(
+                            min = spec.optDouble("min", 0.0),
+                            max = spec.optDouble("max", 10.0),
+                            step = spec.optDouble("step", 1.0).takeIf { it > 0 } ?: 1.0,
+                            labeledPoints = spec.optJSONObject("labeledPoints").toDoubleMap(),
+                            highlightInterval = spec.optJSONArray("highlightInterval").toDoubleList()
+                                .takeIf { it.size == 2 }
+                        )
+                    )
+                }
+                "clock" -> {
+                    val spec = obj.optJSONObject("clock") ?: return null
+                    VisualSpec(
+                        type = type,
+                        title = obj.optString("title").ifBlank { null },
+                        clock = ClockSpec(
+                            hours = spec.optInt("hours", 12).coerceIn(0, 23),
+                            minutes = spec.optInt("minutes", 0).coerceIn(0, 59),
+                            showNumbers = spec.optBoolean("showNumbers", true)
+                        )
+                    )
+                }
+                "polygon" -> {
+                    val spec = obj.optJSONObject("polygon") ?: return null
+                    VisualSpec(
+                        type = type,
+                        title = obj.optString("title").ifBlank { null },
+                        polygon = PolygonSpec(
+                            shapeType = spec.optString("shapeType", "rectangle"),
+                            width = spec.optDouble("width", 100.0).toFloat(),
+                            height = spec.optDouble("height", 100.0).toFloat(),
+                            sideLabels = spec.optJSONObject("sideLabels").toStringMap(),
+                            shadedFraction = spec.optDouble("shadedFraction", 0.0)
+                                .toFloat().coerceIn(0f, 1f),
+                            angleDegrees = spec.optJSONArray("angleDegrees").toIntList()
+                        )
+                    )
+                }
+                "grid" -> {
+                    val spec = obj.optJSONObject("grid") ?: return null
+                    VisualSpec(
+                        type = type,
+                        title = obj.optString("title").ifBlank { null },
+                        grid = GridSpec(
+                            rows = spec.optInt("rows", 3).coerceIn(1, 12),
+                            cols = spec.optInt("cols", 3).coerceIn(1, 12),
+                            filledCells = spec.optJSONArray("filledCells").toIntPairs(),
+                            highlightedCells = spec.optJSONArray("highlightedCells").toIntPairs(),
+                            cellSize = spec.optInt("cellSize", 32).coerceIn(16, 64)
+                        )
+                    )
+                }
+                "bar_chart" -> {
+                    val spec = obj.optJSONObject("barChart") ?: return null
+                    VisualSpec(
+                        type = type,
+                        title = obj.optString("title").ifBlank { null },
+                        barChart = BarChartSpec(
+                            title = spec.optString("title", ""),
+                            categories = spec.optJSONArray("categories").toStringList(),
+                            values = spec.optJSONArray("values").toFloatList(),
+                            yMax = spec.optDouble("yMax", 10.0).toFloat(),
+                            yUnit = spec.optString("yUnit", "")
+                        )
+                    )
+                }
+                "matchsticks" -> {
+                    val spec = obj.optJSONObject("matchsticks") ?: return null
+                    VisualSpec(
+                        type = type,
+                        title = obj.optString("title").ifBlank { null },
+                        matchsticks = MatchsticksSpec(
+                            equationText = spec.optString("equationText", ""),
+                            description = spec.optString("description", "")
+                        )
+                    )
+                }
+                "cube_net" -> {
+                    val spec = obj.optJSONObject("cubeNet") ?: return null
+                    VisualSpec(
+                        type = type,
+                        title = obj.optString("title").ifBlank { null },
+                        cubeNet = CubeNetSpec(
+                            faceLabels = spec.optJSONArray("faceLabels").toStringList().take(6)
+                        )
+                    )
+                }
+                "table" -> {
+                    val spec = obj.optJSONObject("table") ?: return null
+                    val rows = mutableListOf<List<String>>()
+                    spec.optJSONArray("rows")?.let { arr ->
+                        for (i in 0 until arr.length()) {
+                            rows += arr.optJSONArray(i).toStringList()
+                        }
+                    }
+                    VisualSpec(
+                        type = type,
+                        title = obj.optString("title").ifBlank { null },
+                        table = TableSpec(
+                            headers = spec.optJSONArray("headers").toStringList(),
+                            rows = rows
+                        )
+                    )
+                }
+                else -> null
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun JSONObject?.toStringMap(): Map<String, String> {
+        if (this == null) return emptyMap()
+        val result = mutableMapOf<String, String>()
+        val keys = keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            result[key] = optString(key)
+        }
+        return result
+    }
+
+    private fun JSONObject?.toDoubleMap(): Map<String, Double> {
+        if (this == null) return emptyMap()
+        val result = mutableMapOf<String, Double>()
+        val keys = keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            val value = optDouble(key, Double.NaN)
+            if (!value.isNaN()) result[key] = value
+        }
+        return result
+    }
+
+    private fun JSONArray?.toIntList(): List<Int> {
+        if (this == null) return emptyList()
+        return (0 until length()).map { optInt(it) }
+    }
+
+    private fun JSONArray?.toDoubleList(): List<Double> {
+        if (this == null) return emptyList()
+        return (0 until length()).mapNotNull {
+            optDouble(it, Double.NaN).takeIf { value -> !value.isNaN() }
+        }
+    }
+
+    private fun JSONArray?.toFloatList(): List<Float> =
+        toDoubleList().map { it.toFloat() }
+
+    private fun JSONArray?.toIntPairs(): List<List<Int>> {
+        if (this == null) return emptyList()
+        val result = mutableListOf<List<Int>>()
+        for (i in 0 until length()) {
+            val pair = optJSONArray(i) ?: continue
+            if (pair.length() >= 2) result += listOf(pair.optInt(0), pair.optInt(1))
+        }
         return result
     }
 
