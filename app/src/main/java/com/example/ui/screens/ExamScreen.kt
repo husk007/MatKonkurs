@@ -542,7 +542,7 @@ fun ExamScreen(
                         val scoringHint = when (test.scoringModel) {
                             "kangur", "alfik" -> "Za brak odpowiedzi nie tracisz punktów; błędna odpowiedź zmniejsza wynik o 25% wartości zadania."
                             "olimpus" -> "Całkowicie pominięte pytanie nie zmienia wyniku. Przy zaznaczeniu odpowiedzi oceniane są cztery decyzje A-D."
-                            "omj_test" -> "Każde z trzech stwierdzeń jest oceniane osobno jako Prawda/Fałsz."
+                            "omj_test" -> "W każdym zadaniu oceń trzy stwierdzenia. Za 3/3 poprawne rozstrzygnięcia otrzymujesz 1 pkt, za 2/3 – 0,5 pkt, a w pozostałych przypadkach 0 pkt."
                             else -> "Przed oddaniem możesz wrócić do pytań bez odpowiedzi."
                         }
                         Text(
