@@ -322,7 +322,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 contestType = state.selectedContest,
                 grade = state.selectedGrade,
                 mode = "mistake_training",
-                submodeOrStage = null,
+                submodeOrStage = state.selectedStage,
                 quickCount = 8,
                 referenceText = referencePrompt,
                 referenceUrls = emptyList(),
