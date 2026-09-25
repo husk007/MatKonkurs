@@ -938,7 +938,7 @@ Zwróć WYŁĄCZNIE JSON:
                                 .replace(Regex("<[^>]+>"), " ")
                                 .replace(Regex("\\s+"), " ")
                                 .take(MAX_REFERENCE_TEXT_CHARS)
-                            textParts += "Źródło: $url\\n$text"
+                            textParts += "Źródło: $url\n$text"
                         }
 
                         else -> textParts += "Pominięto nieobsługiwany typ materiału $mime: $url"
@@ -951,7 +951,7 @@ Zwróć WYŁĄCZNIE JSON:
         }
 
         return ReferenceBundle(
-            text = textParts.joinToString("\\n\\n").take(MAX_REFERENCE_TEXT_CHARS),
+            text = textParts.joinToString("\n\n").take(MAX_REFERENCE_TEXT_CHARS),
             binaries = binaries
         )
     }
