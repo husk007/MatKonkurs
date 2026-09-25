@@ -262,10 +262,10 @@ class ExampleUnitTest {
         )
         val client = test.toClientTest()
         assertEquals(test.questions.size, client.questions.size)
-        val propertyNames = client.questions.first()::class.members.map { it.name }.toSet()
-        assertFalse("correctAnswer" in propertyNames)
-        assertFalse("fullSolution" in propertyNames)
-        assertFalse("distractorReasons" in propertyNames)
+        val fieldNames = client.questions.first().javaClass.declaredFields.map { it.name }.toSet()
+        assertFalse("correctAnswer" in fieldNames)
+        assertFalse("fullSolution" in fieldNames)
+        assertFalse("distractorReasons" in fieldNames)
     }
 
     @Test
