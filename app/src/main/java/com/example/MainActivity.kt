@@ -19,11 +19,6 @@ import com.example.ui.screens.*
 import com.example.ui.theme.MatKonkursTheme
 import com.example.ui.viewmodel.MatKonkursViewModel
 import com.example.ui.viewmodel.Screen
-import com.google.firebase.Firebase
-import com.google.firebase.appcheck.appCheck
-import com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory
-import com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory
-import com.google.firebase.initialize
 
 class MainActivity : ComponentActivity() {
 
@@ -31,14 +26,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Firebase.initialize(this)
-        Firebase.appCheck.installAppCheckProviderFactory(
-            if (BuildConfig.DEBUG) {
-                DebugAppCheckProviderFactory.getInstance()
-            } else {
-                PlayIntegrityAppCheckProviderFactory.getInstance()
-            }
-        )
+        AppCheckInitializer.install(this)
         enableEdgeToEdge()
         setContent {
             MatKonkursTheme {
