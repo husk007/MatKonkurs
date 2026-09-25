@@ -212,7 +212,7 @@ fun HomeScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Uwaga: Olimpiada Matematyczna Juniorów przeznaczona jest dla klas 7-8 i wymaga ponadstandardowych umiejętności olimpijskich.",
+                            text = "OMJ jest otwarta dla uczniów szkół podstawowych, a organizator szczególnie wskazuje klasy VI-VIII. Zadania mają poziom olimpijski i wymagają ponadstandardowego rozumowania.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
