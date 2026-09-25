@@ -328,7 +328,7 @@ object OfflineQuestionBank {
             .take(180)
 
     private fun extractFirstNumber(value: String): String? =
-        Regex("""-?\\d+(?:[.,]\\d+)?""")
+        Regex("""-?\d+(?:[.,]\d+)?""")
             .find(value)
             ?.value
             ?.replace(",", ".")
