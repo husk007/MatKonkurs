@@ -108,7 +108,13 @@ object GeminiExamService {
                 useBuiltinProfile = useBuiltinProfile
             )
 
-            val maxPoints = profile.startPoints + checked.sumOf { it.points }
+            val effectiveStartPoints = when {
+                mode == "full" -> profile.startPoints
+                profile.scoringModel == "kangur" || profile.scoringModel == "alfik" -> questionCount
+                profile.scoringModel == "olimpus" -> questionCount * 4
+                else -> 0
+            }
+            val maxPoints = effectiveStartPoints + checked.sumOf { it.points }
             onProgressUpdate(4, 4, "Arkusz zweryfikowany i gotowy.")
 
             GeneratedTest(
@@ -123,7 +129,7 @@ object GeminiExamService {
                 title = buildTitle(contestType, grade, mode),
                 durationMinutes = durationForMode(mode, questionCount, profile),
                 scoringModel = profile.scoringModel,
-                startPoints = profile.startPoints,
+                startPoints = effectiveStartPoints,
                 maxPoints = maxPoints,
                 generatedAt = System.currentTimeMillis().toString(),
                 instructions = listOf(
