@@ -80,6 +80,13 @@ object OfflineQuestionBank {
             else -> "Pełny arkusz"
         }
 
+        val effectiveStartPoints = when {
+            mode == "full" -> profile.startPoints
+            profile.scoringModel == "kangur" || profile.scoringModel == "alfik" -> desiredCount
+            profile.scoringModel == "olimpus" -> desiredCount * 4
+            else -> 0
+        }
+
         return GeneratedTest(
             testId = UUID.randomUUID().toString(),
             contestId = contestType.id,
@@ -97,8 +104,8 @@ object OfflineQuestionBank {
                 else -> profile.durationMinutes
             },
             scoringModel = profile.scoringModel,
-            startPoints = profile.startPoints,
-            maxPoints = profile.startPoints + questions.sumOf { it.points },
+            startPoints = effectiveStartPoints,
+            maxPoints = effectiveStartPoints + questions.sumOf { it.points },
             generatedAt = System.currentTimeMillis().toString(),
             instructions = buildList {
                 add(profile.description)
