@@ -683,7 +683,22 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         val cleanContest = if (contestId == "all" || contestId.isNullOrBlank()) null else contestId
         val cleanGrade = if (grade == null || grade <= 0) null else grade
         val cleanMode = if (mode == "all" || mode.isNullOrBlank()) null else mode
-        return dao.getLeaderboard(cleanContest, cleanGrade, cleanMode)
+
+        val active = _uiState.value.activeTest
+        val sameContext = active != null &&
+            cleanContest == active.contestId &&
+            cleanGrade == active.grade &&
+            cleanMode == active.mode
+
+        return dao.getLeaderboard(
+            contestId = cleanContest,
+            grade = cleanGrade,
+            mode = cleanMode,
+            category = if (sameContext) active?.category else null,
+            stage = if (sameContext) active?.stage else null,
+            scoringModel = if (sameContext) active?.scoringModel else null,
+            profileVersion = if (sameContext) active?.profileVersion else null
+        )
     }
 
     fun viewResultInLeaderboard(testResult: TestResult) {
