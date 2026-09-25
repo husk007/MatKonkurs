@@ -6,8 +6,6 @@ import android.print.PrintAttributes
 import android.print.PrintManager
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -29,7 +27,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.GeneratedTest
-import com.example.ui.components.MathText
+import com.example.data.model.Question
+import com.example.data.model.QuestionType
 import com.example.ui.components.VisualSpecRenderer
 import com.example.ui.viewmodel.MatKonkursViewModel
 import com.example.ui.viewmodel.PrintMode
@@ -43,19 +42,37 @@ import java.util.Locale
 fun PrintPreviewScreen(
     test: GeneratedTest,
     initialMode: PrintMode,
+    allowSolutions: Boolean,
     viewModel: MatKonkursViewModel,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    var currentPrintMode by remember { mutableStateOf(initialMode) }
     val uiState by viewModel.uiState.collectAsState()
+    val safeInitial = if (!allowSolutions && initialMode == PrintMode.WITH_SOLUTIONS) {
+        PrintMode.WITHOUT_ANSWERS
+    } else {
+        initialMode
+    }
+    var currentPrintMode by remember(test.testId, allowSolutions) {
+        mutableStateOf(safeInitial)
+    }
 
+    val availableModes = remember(allowSolutions) {
+        if (allowSolutions) PrintMode.entries
+        else PrintMode.entries.filterNot { it == PrintMode.WITH_SOLUTIONS }
+    }
     val todayStr = SimpleDateFormat("dd.MM.yyyy", Locale("pl", "PL")).format(Date())
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Pobierz arkusz PDF", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) },
+                title = {
+                    Text(
+                        "Arkusz PDF / druk",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
                 navigationIcon = {
                     IconButton(onClick = { viewModel.navigateTo(Screen.Home) }) {
                         Icon(Icons.Default.ArrowBack, contentDescription = "Wróć")
@@ -63,22 +80,26 @@ fun PrintPreviewScreen(
                 },
                 actions = {
                     IconButton(
-                        onClick = {
-                            shareTestAsText(context, test, currentPrintMode)
-                        }
+                        onClick = { shareTestAsText(context, test, currentPrintMode) }
                     ) {
                         Icon(Icons.Default.Share, contentDescription = "Udostępnij")
                     }
                     Button(
                         onClick = {
-                            launchAndroidPrint(context, test, uiState.studentName, currentPrintMode, todayStr)
+                            launchAndroidPrint(
+                                context = context,
+                                test = test,
+                                studentName = uiState.studentName,
+                                mode = currentPrintMode,
+                                dateStr = todayStr
+                            )
                         },
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                         modifier = Modifier.padding(end = 4.dp)
                     ) {
                         Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Drukuj / PDF", fontSize = 13.sp, maxLines = 1)
+                        Text("Drukuj / PDF", fontSize = 13.sp)
                     }
                 }
             )
@@ -92,7 +113,6 @@ fun PrintPreviewScreen(
             contentPadding = PaddingValues(top = 16.dp, bottom = 48.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // PDF Download Instructions Banner
             item {
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer,
@@ -106,242 +126,173 @@ fun PrintPreviewScreen(
                         Icon(
                             Icons.Default.Info,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(24.dp)
+                            tint = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = "Jak pobrać plik PDF na telefonie:",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Text(
-                                text = "Kliknij niebieski przycisk „Drukuj / PDF” powyżej, a w oknie systemowym jako drukarkę wybierz „Zapisz jako PDF” i kliknij ikonę pobierania.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.9f)
-                            )
-                        }
+                        Text(
+                            text = if (allowSolutions) {
+                                "Możesz wydrukować arkusz, kartę odpowiedzi albo wersję z rozwiązaniami."
+                            } else {
+                                "Podczas aktywnego testu rozwiązania są zablokowane. Możesz wydrukować arkusz lub pustą kartę odpowiedzi."
+                            },
+                            style = MaterialTheme.typography.bodySmall
+                        )
                     }
                 }
             }
 
-            // Mode Selector
             item {
-                Column {
-                    Text(
-                        text = "Wybierz wariant arkusza do druku:",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    LazyRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(PrintMode.entries) { mode ->
-                            val isSel = currentPrintMode == mode
-                            FilterChip(
-                                selected = isSel,
-                                onClick = { currentPrintMode = mode },
-                                label = { Text(mode.label, fontSize = 13.sp) }
-                            )
-                        }
+                Text(
+                    "Wariant wydruku",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(availableModes) { mode ->
+                        FilterChip(
+                            selected = currentPrintMode == mode,
+                            onClick = { currentPrintMode = mode },
+                            label = { Text(mode.label, fontSize = 13.sp) }
+                        )
                     }
                 }
             }
 
-            // Direct Big Action Button
             item {
                 Button(
                     onClick = {
-                        launchAndroidPrint(context, test, uiState.studentName, currentPrintMode, todayStr)
+                        launchAndroidPrint(
+                            context,
+                            test,
+                            uiState.studentName,
+                            currentPrintMode,
+                            todayStr
+                        )
                     },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(12.dp)
                 ) {
                     Icon(Icons.Default.Download, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("POBIERZ ARKUSZ PDF / DRUKUJ", fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+                    Text("ZAPISZ JAKO PDF / DRUKUJ", fontWeight = FontWeight.Bold)
                 }
             }
 
-            // Simulated A4 Monochrome Page Container
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color.LightGray)
+                    shape = RoundedCornerShape(8.dp)
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp)
-                    ) {
-                        // Print Header
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = test.title.uppercase(),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.Black
-                                )
-                                Text(
-                                    text = "Konkurs: ${test.contestName} • Klasa ${test.grade}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color.DarkGray
-                                )
-                            }
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text(
-                                    text = "Uczeń: ${uiState.studentName.ifBlank { "..................." }}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.Black
-                                )
-                                Text(
-                                    text = "Data: $todayStr",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = Color.DarkGray
-                                )
-                            }
-                        }
-
+                    Column(modifier = Modifier.padding(20.dp)) {
+                        Text(
+                            test.title.uppercase(),
+                            color = Color.Black,
+                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        Text(
+                            "Konkurs: ${test.contestName} • Klasa ${test.grade} • Data: $todayStr",
+                            color = Color.DarkGray,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Text(
+                            "Uczeń: ${uiState.studentName.ifBlank { "...................." }}",
+                            color = Color.Black,
+                            style = MaterialTheme.typography.bodySmall
+                        )
                         HorizontalDivider(
                             modifier = Modifier.padding(vertical = 12.dp),
-                            color = Color.Black,
-                            thickness = 1.5.dp
+                            color = Color.Black
                         )
 
-                        // Bubble grid if answer key requested
                         if (currentPrintMode == PrintMode.WITH_ANSWER_KEY) {
-                            Surface(
-                                color = Color(0xFFF8FAFC),
-                                shape = RoundedCornerShape(6.dp),
-                                border = androidx.compose.foundation.BorderStroke(1.dp, Color.Black),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(bottom = 16.dp)
-                            ) {
-                                Column(modifier = Modifier.padding(10.dp)) {
-                                    Text(
-                                        text = "KARTA ODPOWIEDZI UCZNIA:",
-                                        fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = Color.Black
-                                    )
-                                    Spacer(modifier = Modifier.height(6.dp))
-                                    Text(
-                                        text = test.questions.joinToString("   ") { q ->
-                                            "Zad. ${q.number}: [A] [B] [C] [D] [E]"
-                                        },
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = Color.DarkGray,
-                                        lineHeight = 22.sp
-                                    )
-                                }
-                            }
-                        }
-
-                        // Questions list
-                        test.questions.forEach { q ->
-                            Column(modifier = Modifier.padding(vertical = 8.dp)) {
-                                Row(verticalAlignment = Alignment.Top) {
-                                    Text(
-                                        text = "${q.number}.",
-                                        fontWeight = FontWeight.Bold,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = Color.Black,
-                                        modifier = Modifier.width(28.dp)
-                                    )
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = "(${q.points} pkt) ${q.prompt}",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = Color.Black,
-                                            lineHeight = 20.sp
-                                        )
-
-                                        q.visual?.let {
-                                            Spacer(modifier = Modifier.height(6.dp))
-                                            VisualSpecRenderer(visual = it)
-                                        }
-
-                                        if (q.options.isNotEmpty()) {
-                                            Spacer(modifier = Modifier.height(6.dp))
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                            ) {
-                                                q.options.forEach { opt ->
-                                                    Text(
-                                                        text = "${opt.id}) ${opt.text}",
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = Color.Black
-                                                    )
-                                                }
-                                            }
-                                        }
-
-                                        if (currentPrintMode == PrintMode.WITH_SOLUTIONS) {
-                                            Spacer(modifier = Modifier.height(6.dp))
-                                            Surface(
-                                                color = Color(0xFFF1F5F9),
-                                                shape = RoundedCornerShape(4.dp),
-                                                modifier = Modifier.fillMaxWidth()
-                                            ) {
-                                                Column(modifier = Modifier.padding(6.dp)) {
-                                                    Text(
-                                                        text = "Prawidłowa odpowiedź: ${q.correctAnswer}",
-                                                        fontWeight = FontWeight.Bold,
-                                                        style = MaterialTheme.typography.labelSmall,
-                                                        color = Color(0xFF16A34A)
-                                                    )
-                                                    Text(
-                                                        text = "Rozwiązanie: ${q.fullSolution}",
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = Color.Black
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(top = 10.dp),
-                                    color = Color.LightGray,
-                                    thickness = 0.5.dp
+                            Text(
+                                "KARTA ODPOWIEDZI UCZNIA",
+                                color = Color.Black,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            test.questions.forEach { q ->
+                                Text(
+                                    answerSheetLine(q),
+                                    color = Color.DarkGray,
+                                    style = MaterialTheme.typography.bodySmall
                                 )
                             }
+                            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
                         }
 
-                        // Footer
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
+                        test.questions.forEach { q ->
                             Text(
-                                text = "MatKonkurs – Niezależne narzędzie treningowe",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.Gray
+                                "Zadanie ${q.number}. (${q.points} pkt) ${q.prompt}",
+                                color = Color.Black,
+                                style = MaterialTheme.typography.bodyMedium
                             )
-                            Text(
-                                text = "Strona 1 z 1",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.Gray
+
+                            q.visual?.let {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                VisualSpecRenderer(visual = it)
+                            }
+
+                            q.statements.forEach { statement ->
+                                Text(
+                                    "${statement.id}) ${statement.text}    [T] [N]",
+                                    color = Color.Black,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+
+                            q.options.forEach { option ->
+                                Text(
+                                    "${option.id}) ${option.text}",
+                                    color = Color.Black,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+
+                            if (q.options.isEmpty() && q.statements.isEmpty()) {
+                                Text(
+                                    if (q.type == QuestionType.OPEN_REASONING.typeId)
+                                        "Rozwiązanie: __________________________________________________________"
+                                    else
+                                        "Odpowiedź: ______________________________",
+                                    color = Color.DarkGray,
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+
+                            if (currentPrintMode == PrintMode.WITH_SOLUTIONS && allowSolutions) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Surface(color = Color(0xFFF1F5F9), shape = RoundedCornerShape(4.dp)) {
+                                    Column(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
+                                        Text(
+                                            "Prawidłowa odpowiedź: ${q.correctAnswer}",
+                                            color = Color(0xFF166534),
+                                            fontWeight = FontWeight.Bold,
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                        Text(
+                                            "Rozwiązanie: ${q.fullSolution}",
+                                            color = Color.Black,
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    }
+                                }
+                            }
+
+                            HorizontalDivider(
+                                modifier = Modifier.padding(vertical = 10.dp),
+                                color = Color.LightGray
                             )
                         }
+
+                        Text(
+                            "MatKonkurs – niezależne narzędzie treningowe",
+                            color = Color.Gray,
+                            style = MaterialTheme.typography.labelSmall
+                        )
                     }
                 }
             }
@@ -351,23 +302,22 @@ fun PrintPreviewScreen(
 
 fun shareTestAsText(context: Context, test: GeneratedTest, mode: PrintMode) {
     val sb = StringBuilder()
-    sb.appendLine("${test.title.uppercase()}")
+    sb.appendLine(test.title.uppercase())
     sb.appendLine("Konkurs: ${test.contestName} • Klasa ${test.grade}")
-    sb.appendLine("Czas: ${test.durationMinutes} min • Punkty: ${test.maxPoints}")
+    sb.appendLine("Czas: ${test.durationMinutes} min • Maksimum: ${test.maxPoints} pkt")
     sb.appendLine("----------------------------------------")
+
     test.questions.forEach { q ->
-        sb.appendLine("\nZadanie ${q.number}. (${q.points} pkt)")
+        sb.appendLine()
+        sb.appendLine("Zadanie ${q.number}. (${q.points} pkt)")
         sb.appendLine(q.prompt)
-        q.options.forEach { opt ->
-            sb.appendLine("  ${opt.id}) ${opt.text}")
-        }
+        q.statements.forEach { sb.appendLine("  ${it.id}) ${it.text} [T/N]") }
+        q.options.forEach { sb.appendLine("  ${it.id}) ${it.text}") }
         if (mode == PrintMode.WITH_SOLUTIONS) {
-            sb.appendLine(">> Odpowiedź: ${q.correctAnswer}")
-            sb.appendLine(">> Rozwiązanie: ${q.fullSolution}")
+            sb.appendLine("Odpowiedź: ${q.correctAnswer}")
+            sb.appendLine("Rozwiązanie: ${q.fullSolution}")
         }
     }
-    sb.appendLine("\n----------------------------------------")
-    sb.appendLine("Wygenerowano w aplikacji MatKonkurs")
 
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
@@ -385,123 +335,121 @@ fun launchAndroidPrint(
     dateStr: String
 ) {
     val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return
-
-    val htmlBuilder = StringBuilder()
-    htmlBuilder.append("""
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<title>${test.title}</title>
-<style>
-  @page {
-    size: A4;
-    margin: 14mm;
-  }
-  body {
-    font-family: Arial, sans-serif;
-    color: #000;
-    line-height: 1.4;
-    font-size: 13px;
-  }
-  .header {
-    border-bottom: 2px solid #000;
-    padding-bottom: 8px;
-    margin-bottom: 16px;
-    display: flex;
-    justify-content: space-between;
-  }
-  .q-block {
-    margin-bottom: 12px;
-    page-break-inside: avoid;
-    border-bottom: 1px dotted #ccc;
-    padding-bottom: 8px;
-  }
-  .q-num {
-    font-weight: bold;
-  }
-  .options {
-    margin-top: 6px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-  }
-  .sol-box {
-    margin-top: 6px;
-    background: #f4f4f4;
-    padding: 6px;
-    border-left: 3px solid #333;
-    font-size: 11px;
-  }
-  .bubble-grid {
-    border: 1px solid #000;
-    padding: 8px;
-    margin-bottom: 16px;
-    font-size: 11px;
-  }
-  .footer {
-    margin-top: 20px;
-    font-size: 10px;
-    color: #666;
-    text-align: center;
-  }
-</style>
-</head>
-<body>
-<div class="header">
-  <div>
-    <h2 style="margin: 0 0 4px 0;">${test.title}</h2>
-    <div>Konkurs: ${test.contestName} • Klasa ${test.grade} • Czas: ${test.durationMinutes} min</div>
-  </div>
-  <div style="text-align: right;">
-    <div><strong>Uczeń:</strong> ${studentName.ifBlank { "......................." }}</div>
-    <div><strong>Data:</strong> $dateStr</div>
-  </div>
-</div>
-    """.trimIndent())
-
-    if (mode == PrintMode.WITH_ANSWER_KEY) {
-        htmlBuilder.append("<div class='bubble-grid'><strong>KARTA ODPOWIEDZI UCZNIA:</strong><br>")
-        test.questions.forEach { q ->
-            htmlBuilder.append("Zad. ${q.number}: [A] [B] [C] [D] [E] &nbsp;&nbsp;&nbsp; ")
-        }
-        htmlBuilder.append("</div>")
-    }
-
-    test.questions.forEach { q ->
-        htmlBuilder.append("<div class='q-block'>")
-        htmlBuilder.append("<div><span class='q-num'>Zadanie ${q.number}.</span> (${q.points} pkt) ${q.prompt}</div>")
-        if (q.options.isNotEmpty()) {
-            htmlBuilder.append("<div class='options'>")
-            q.options.forEach { opt ->
-                htmlBuilder.append("<span><strong>${opt.id})</strong> ${opt.text}</span>")
-            }
-            htmlBuilder.append("</div>")
-        } else {
-            htmlBuilder.append("<div style='margin-top: 8px;'>Odpowiedź: ................................................................</div>")
-        }
-
-        if (mode == PrintMode.WITH_SOLUTIONS) {
-            htmlBuilder.append("<div class='sol-box'>")
-            htmlBuilder.append("<strong>Prawidłowa odpowiedź: ${q.correctAnswer}</strong><br>")
-            htmlBuilder.append("Rozwiązanie: ${q.fullSolution}")
-            htmlBuilder.append("</div>")
-        }
-        htmlBuilder.append("</div>")
-    }
-
-    htmlBuilder.append("""
-<div class="footer">MatKonkurs – Niezależne narzędzie treningowe do konkursów matematycznych</div>
-</body>
-</html>
-    """.trimIndent())
+    val html = buildPrintableHtml(test, studentName, mode, dateStr)
 
     val webView = WebView(context)
     webView.webViewClient = object : WebViewClient() {
         override fun onPageFinished(view: WebView?, url: String?) {
             val printAdapter = webView.createPrintDocumentAdapter("MatKonkurs-${test.contestId}")
-            printManager.print("MatKonkurs Arkusz", printAdapter, PrintAttributes.Builder().build())
+            printManager.print(
+                "MatKonkurs Arkusz",
+                printAdapter,
+                PrintAttributes.Builder().build()
+            )
         }
     }
-    webView.loadDataWithBaseURL(null, htmlBuilder.toString(), "text/html", "utf-8", null)
+    webView.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
 }
+
+private fun buildPrintableHtml(
+    test: GeneratedTest,
+    studentName: String,
+    mode: PrintMode,
+    dateStr: String
+): String {
+    val out = StringBuilder()
+    out.append(
+        """
+        <!DOCTYPE html>
+        <html>
+        <head>
+        <meta charset="utf-8">
+        <style>
+          @page { size: A4; margin: 14mm; }
+          body { font-family: Arial, sans-serif; color:#000; line-height:1.4; font-size:13px; }
+          .header { border-bottom:2px solid #000; padding-bottom:8px; margin-bottom:16px; }
+          .q { page-break-inside:avoid; border-bottom:1px dotted #bbb; padding:8px 0 12px; }
+          .answers { margin:6px 0; }
+          .answer-card { border:1px solid #000; padding:8px; margin-bottom:16px; }
+          .solution { background:#f3f4f6; border-left:3px solid #333; padding:8px; margin-top:8px; }
+          .write-line { margin-top:10px; border-bottom:1px solid #777; height:20px; }
+          .footer { margin-top:20px; font-size:10px; color:#666; text-align:center; }
+        </style>
+        </head>
+        <body>
+        """.trimIndent()
+    )
+
+    out.append("<div class='header'>")
+    out.append("<h2>${escapeHtml(test.title)}</h2>")
+    out.append("<div>Konkurs: ${escapeHtml(test.contestName)} • Klasa ${test.grade} • Czas: ${test.durationMinutes ?: 0} min</div>")
+    out.append("<div><strong>Uczeń:</strong> ${escapeHtml(studentName.ifBlank { "...................." })} &nbsp; <strong>Data:</strong> ${escapeHtml(dateStr)}</div>")
+    out.append("</div>")
+
+    if (mode == PrintMode.WITH_ANSWER_KEY) {
+        out.append("<div class='answer-card'><strong>KARTA ODPOWIEDZI UCZNIA</strong><br>")
+        test.questions.forEach { q ->
+            out.append(escapeHtml(answerSheetLine(q)))
+            out.append("<br>")
+        }
+        out.append("</div>")
+    }
+
+    test.questions.forEach { q ->
+        out.append("<div class='q'>")
+        out.append("<div><strong>Zadanie ${q.number}.</strong> (${q.points} pkt) ${escapeHtml(q.prompt)}</div>")
+
+        if (q.statements.isNotEmpty()) {
+            out.append("<div class='answers'>")
+            q.statements.forEach {
+                out.append("<div><strong>${escapeHtml(it.id)})</strong> ${escapeHtml(it.text)} &nbsp; [T] [N]</div>")
+            }
+            out.append("</div>")
+        }
+
+        if (q.options.isNotEmpty()) {
+            out.append("<div class='answers'>")
+            q.options.forEach {
+                out.append("<div><strong>${escapeHtml(it.id)})</strong> ${escapeHtml(it.text)}</div>")
+            }
+            out.append("</div>")
+        }
+
+        if (q.options.isEmpty() && q.statements.isEmpty()) {
+            val lines = if (q.type == QuestionType.OPEN_REASONING.typeId) 5 else 1
+            repeat(lines) { out.append("<div class='write-line'></div>") }
+        }
+
+        if (mode == PrintMode.WITH_SOLUTIONS) {
+            out.append("<div class='solution'><strong>Odpowiedź: ${escapeHtml(q.correctAnswer)}</strong><br>")
+            out.append("${escapeHtml(q.fullSolution)}</div>")
+        }
+        out.append("</div>")
+    }
+
+    out.append("<div class='footer'>MatKonkurs – niezależne narzędzie treningowe</div>")
+    out.append("</body></html>")
+    return out.toString()
+}
+
+private fun answerSheetLine(question: Question): String = when (question.type) {
+    QuestionType.TRUE_FALSE_STATEMENTS.typeId ->
+        "Zad. ${question.number}: a [T][N]  b [T][N]  c [T][N]"
+
+    QuestionType.SINGLE_CHOICE.typeId,
+    QuestionType.MULTIPLE_CHOICE.typeId ->
+        "Zad. ${question.number}: " + question.options.joinToString(" ") { "[${it.id}]" }
+
+    QuestionType.OPEN_REASONING.typeId ->
+        "Zad. ${question.number}: rozwiązanie na arkuszu"
+
+    else ->
+        "Zad. ${question.number}: __________________"
+}
+
+private fun escapeHtml(value: String): String =
+    value.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+        .replace("\"", "&quot;")
+        .replace("'", "&#39;")
