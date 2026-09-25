@@ -27,6 +27,12 @@ import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
+data class ReferenceAttachment(
+    val displayName: String,
+    val mimeType: String,
+    val bytes: ByteArray
+)
+
 object GeminiExamService {
 
     private const val TAG = "GeminiExamService"
@@ -72,6 +78,7 @@ object GeminiExamService {
         quickCount: Int,
         referenceText: String?,
         referenceUrls: List<String>,
+        referenceAttachments: List<ReferenceAttachment> = emptyList(),
         difficultyLevel: DifficultyLevel = DifficultyLevel.CONTEST,
         useBuiltinProfile: Boolean = true,
         onProgressUpdate: (step: Int, totalSteps: Int, message: String) -> Unit
@@ -83,7 +90,7 @@ object GeminiExamService {
 
         try {
             onProgressUpdate(1, 4, "Analizuję profil ${contestType.shortName} i materiały referencyjne...")
-            val references = loadReferences(referenceText, referenceUrls)
+            val references = loadReferences(referenceText, referenceUrls, referenceAttachments)
 
             onProgressUpdate(2, 4, "Generuję $questionCount zadań zgodnie z formatem konkursu...")
             val prompt = buildGenerationPrompt(
@@ -665,13 +672,39 @@ Zwróć WYŁĄCZNIE JSON:
 
     private suspend fun loadReferences(
         referenceText: String?,
-        urls: List<String>
+        urls: List<String>,
+        attachments: List<ReferenceAttachment>
     ): ReferenceBundle {
         val textParts = mutableListOf<String>()
         val binaries = mutableListOf<BinaryReference>()
 
         if (!referenceText.isNullOrBlank()) {
             textParts += referenceText.take(MAX_REFERENCE_TEXT_CHARS)
+        }
+
+        attachments.take(6).forEach { attachment ->
+            if (attachment.bytes.size > MAX_REFERENCE_BYTES) {
+                textParts += "Pominięto zbyt duży plik: ${attachment.displayName}"
+                return@forEach
+            }
+            when (attachment.mimeType.lowercase(Locale.ROOT)) {
+                "application/pdf", "image/png", "image/jpeg", "image/jpg" -> {
+                    binaries += BinaryReference(
+                        bytes = attachment.bytes,
+                        mimeType = if (attachment.mimeType.equals("image/jpg", true)) {
+                            "image/jpeg"
+                        } else {
+                            attachment.mimeType
+                        }
+                    )
+                    textParts += "Dołączono plik referencyjny: ${attachment.displayName} (${attachment.mimeType})"
+                }
+                "text/plain" -> {
+                    textParts += "Plik ${attachment.displayName}:\n" +
+                        attachment.bytes.toString(Charsets.UTF_8).take(MAX_REFERENCE_TEXT_CHARS)
+                }
+                else -> textParts += "Pominięto nieobsługiwany plik: ${attachment.displayName}"
+            }
         }
 
         for (url in urls.distinct().take(4)) {
