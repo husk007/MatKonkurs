@@ -80,7 +80,11 @@ object DeterministicScorer {
                         for (key in listOf("a", "b", "c")) {
                             if (expected[key] != null && expected[key] == user[key]) matches++
                         }
-                        pointsAwarded = matches.toDouble()
+                        pointsAwarded = when (matches) {
+                            3 -> 1.0
+                            2 -> 0.5
+                            else -> 0.0
+                        }
                         isCorrect = matches == 3
                         if (isCorrect) correctCount++ else wrongCount++
                     }
