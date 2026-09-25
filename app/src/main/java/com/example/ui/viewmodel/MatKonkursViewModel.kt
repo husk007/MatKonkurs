@@ -36,7 +36,8 @@ sealed interface Screen {
     object Sources : Screen
     data class PrintPreview(
         val test: GeneratedTest,
-        val mode: PrintMode = PrintMode.WITHOUT_ANSWERS
+        val mode: PrintMode = PrintMode.WITHOUT_ANSWERS,
+        val allowSolutions: Boolean = false
     ) : Screen
 }
 
@@ -90,7 +91,19 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
     val allAttempts: StateFlow<List<AttemptEntity>> = dao.getAllAttempts()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    val skillStats: StateFlow<List<SkillStatEntity>> = dao.getAllSkillStats()
+    val skillStats: StateFlow<List<SkillStatEntity>> = _uiState
+        .map { state ->
+            Triple(
+                state.studentName.trim().lowercase(),
+                state.selectedContest.id,
+                state.selectedGrade
+            )
+        }
+        .distinctUntilChanged()
+        .flatMapLatest { (student, contestId, grade) ->
+            if (student.isBlank()) flowOf(emptyList())
+            else dao.getSkillStatsForContext(student, contestId, grade)
+        }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private var timerJob: Job? = null
@@ -201,10 +214,9 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
 
     fun generateTest(openPrintDirectly: Boolean = false) {
         val state = _uiState.value
-        if (state.isGenerating) return
+        if (state.isGenerating || state.studentName.isBlank()) return
 
-        val currentName = if (state.studentName.isBlank()) "Uczeń" else state.studentName
-        _uiState.update { it.copy(studentName = currentName, isGenerating = true) }
+        _uiState.update { it.copy(isGenerating = true) }
         _currentScreen.value = Screen.Generating(step = 1, totalSteps = 4, message = "Inicjalizuję profil ${state.selectedContest.displayName}...", elapsedSeconds = 0)
 
         startGeneratingTimer(state.selectedContest.displayName, state.selectedGrade)
@@ -220,6 +232,8 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 quickCount = state.quickQuestionCount,
                 referenceText = state.referenceText.ifBlank { null },
                 referenceUrls = urls,
+                difficultyLevel = state.difficultyLevel,
+                useBuiltinProfile = state.useBuiltinProfile,
                 onProgressUpdate = { step, total, message ->
                     val elapsed = (_currentScreen.value as? Screen.Generating)?.elapsedSeconds ?: 0
                     _currentScreen.value = Screen.Generating(step, total, message, elapsed)
@@ -230,7 +244,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             _uiState.update { it.copy(isGenerating = false, activeTest = generatedTest) }
 
             if (openPrintDirectly) {
-                _currentScreen.value = Screen.PrintPreview(generatedTest, PrintMode.WITHOUT_ANSWERS)
+                _currentScreen.value = Screen.PrintPreview(generatedTest, PrintMode.WITHOUT_ANSWERS, allowSolutions = false)
             } else {
                 startExam(generatedTest)
             }
@@ -239,17 +253,20 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
 
     fun forceOfflineGenerate(openPrintDirectly: Boolean = false) {
         val state = _uiState.value
+        if (state.studentName.isBlank()) return
         stopGeneratingTimer()
         val test = OfflineQuestionBank.generateOfflineTest(
             contestType = state.selectedContest,
             grade = state.selectedGrade,
             mode = state.selectedMode.id,
             submodeOrStage = state.selectedStage,
-            quickCount = state.quickQuestionCount
+            quickCount = state.quickQuestionCount,
+            difficultyLevel = state.difficultyLevel,
+            markAsDemo = true
         )
         _uiState.update { it.copy(isGenerating = false, activeTest = test) }
         if (openPrintDirectly) {
-            _currentScreen.value = Screen.PrintPreview(test, PrintMode.WITHOUT_ANSWERS)
+            _currentScreen.value = Screen.PrintPreview(test, PrintMode.WITHOUT_ANSWERS, allowSolutions = false)
         } else {
             startExam(test)
         }
@@ -262,7 +279,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             val dynamicMessages = listOf(
                 "Krok 1/4: Analizuję strukturę konkursu $contestName dla klasy $grade...",
                 "Krok 2/4: Dobieram oryginalne zadania logiczne i arytmetyczne...",
-                "Krok 2/4: Przygotowuję warianty odpowiedzi A-E oraz rysunki...",
+                "Krok 2/4: Przygotowuję właściwy format odpowiedzi i rysunki...",
                 "Krok 3/4: Sprawdzam jednoznaczność rozwiązań i eliminuję duplikaty...",
                 "Krok 3/4: Obliczam punktację, wyjaśnienia i typowe pułapki...",
                 "Krok 4/4: Finalizuję i formatuję arkusz treningowy..."
@@ -300,9 +317,9 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
 
     fun generateMistakeTraining() {
         val state = _uiState.value
-        val currentName = if (state.studentName.isBlank()) "Uczeń" else state.studentName
+        if (state.studentName.isBlank()) return
 
-        _uiState.update { it.copy(studentName = currentName, isGenerating = true, selectedMode = TestMode.MISTAKE_TRAINING) }
+        _uiState.update { it.copy(isGenerating = true, selectedMode = TestMode.MISTAKE_TRAINING) }
         _currentScreen.value = Screen.Generating(step = 1, totalSteps = 4, message = "Analizuję wcześniejsze błędy i słabsze tematy...", elapsedSeconds = 0)
         startGeneratingTimer(state.selectedContest.displayName, state.selectedGrade)
 
@@ -324,6 +341,8 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 quickCount = 8,
                 referenceText = referencePrompt,
                 referenceUrls = emptyList(),
+                difficultyLevel = state.difficultyLevel,
+                useBuiltinProfile = true,
                 onProgressUpdate = { step, total, message ->
                     val elapsed = (_currentScreen.value as? Screen.Generating)?.elapsedSeconds ?: 0
                     _currentScreen.value = Screen.Generating(step, total, message, elapsed)
@@ -338,7 +357,8 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
 
     fun practiceSpecificSkill(skillName: String) {
         val state = _uiState.value
-        _uiState.update { it.copy(isGenerating = true, selectedMode = TestMode.QUICK) }
+        if (state.studentName.isBlank()) return
+        _uiState.update { it.copy(isGenerating = true, selectedMode = TestMode.PRACTICE) }
         _currentScreen.value = Screen.Generating(step = 1, totalSteps = 3, message = "Generuję 3 zadania do umiejętności: $skillName...", elapsedSeconds = 0)
         startGeneratingTimer(state.selectedContest.displayName, state.selectedGrade)
 
@@ -346,11 +366,13 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             val test = GeminiExamService.generateExam(
                 contestType = state.selectedContest,
                 grade = state.selectedGrade,
-                mode = "quick",
-                submodeOrStage = null,
+                mode = "practice",
+                submodeOrStage = state.selectedStage,
                 quickCount = 3,
                 referenceText = "Wygeneruj dokładnie 3 zadania ćwiczące umiejętność: $skillName",
                 referenceUrls = emptyList(),
+                difficultyLevel = state.difficultyLevel,
+                useBuiltinProfile = true,
                 onProgressUpdate = { step, total, message ->
                     val elapsed = (_currentScreen.value as? Screen.Generating)?.elapsedSeconds ?: 0
                     _currentScreen.value = Screen.Generating(step, total, message, elapsed)
@@ -444,36 +466,57 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         timerJob?.cancel()
         val state = _uiState.value
         val test = state.activeTest ?: return
+        _uiState.update { it.copy(showSubmitConfirmDialog = false) }
 
-        val initialResult = DeterministicScorer.scoreTest(
-            testId = test.testId,
-            studentName = state.studentName,
-            contestId = test.contestId,
-            contestName = test.contestName,
-            grade = test.grade,
-            category = test.category,
-            stage = test.stage,
-            profileVersion = test.profileVersion,
-            mode = test.mode,
-            scoringModel = test.scoringModel,
-            startPoints = test.startPoints,
-            maxPoints = test.maxPoints,
-            questions = test.questions,
-            studentAnswers = state.studentAnswers,
-            durationSeconds = state.elapsedSeconds,
-            isDemoOffline = false
-        )
-
-        // Save to Room local database AND backup to SharedPreferences
         viewModelScope.launch {
+            val hasOpenAnswers = test.questions.any {
+                it.type == QuestionType.OPEN_REASONING.typeId &&
+                    !state.studentAnswers[it.id].isNullOrBlank()
+            }
+
+            if (hasOpenAnswers) {
+                _currentScreen.value = Screen.Generating(
+                    step = 1,
+                    totalSteps = 1,
+                    message = "Oceniam rozwiązania zadań otwartych...",
+                    elapsedSeconds = 0
+                )
+            }
+
+            val openEvaluations = if (hasOpenAnswers) {
+                GeminiExamService.evaluateOpenAnswers(test.questions, state.studentAnswers)
+            } else {
+                emptyMap()
+            }
+
+            val initialResult = DeterministicScorer.scoreTest(
+                testId = test.testId,
+                studentName = state.studentName,
+                contestId = test.contestId,
+                contestName = test.contestName,
+                grade = test.grade,
+                category = test.category,
+                stage = test.stage,
+                profileVersion = test.profileVersion,
+                mode = test.mode,
+                scoringModel = test.scoringModel,
+                startPoints = test.startPoints,
+                maxPoints = test.maxPoints,
+                questions = test.questions,
+                studentAnswers = state.studentAnswers,
+                durationSeconds = state.elapsedSeconds,
+                isDemoOffline = test.isDemoOffline,
+                openEvaluations = openEvaluations
+            )
+
             val jsonEval = try {
                 evalAdapter.toJson(initialResult.evaluations)
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 "[]"
             }
             val jsonTest = try {
                 testAdapter.toJson(test)
-            } catch (e: Exception) {
+            } catch (_: Exception) {
                 ""
             }
 
@@ -499,13 +542,12 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 totalQuestions = initialResult.totalQuestions,
                 durationSeconds = initialResult.durationSeconds,
                 completedAt = initialResult.completedAt,
-                isDemoOffline = false,
+                isDemoOffline = initialResult.isDemoOffline,
                 evaluationsJson = jsonEval,
                 testJson = jsonTest
             )
             dao.insertAttempt(entity)
 
-            // Local SharedPreferences backup counter and last result
             prefs.edit()
                 .putString("last_result_contest", initialResult.contestId)
                 .putInt("last_result_grade", initialResult.grade)
@@ -513,31 +555,30 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 .putString("last_result_student", initialResult.studentName)
                 .apply()
 
-            // Update skill statistics per student, contest and grade
             val studentNorm = initialResult.studentName.trim().lowercase()
             for (ev in initialResult.evaluations) {
-                val currentStat = dao.getSkillStat(studentNorm, initialResult.contestId, initialResult.grade, ev.skill)
-                val attempts = (currentStat?.attempts ?: 0) + 1
-                val correct = (currentStat?.correct ?: 0) + (if (ev.isCorrect) 1 else 0)
-                val wrong = (currentStat?.wrong ?: 0) + (if (!ev.isCorrect && !ev.isSkipped) 1 else 0)
-                val skipped = (currentStat?.skipped ?: 0) + (if (ev.isSkipped) 1 else 0)
+                val currentStat = dao.getSkillStat(
+                    studentNorm,
+                    initialResult.contestId,
+                    initialResult.grade,
+                    ev.skill
+                )
                 dao.insertSkillStat(
                     SkillStatEntity(
                         studentNameNormalized = studentNorm,
                         contestId = initialResult.contestId,
                         grade = initialResult.grade,
                         skillName = ev.skill,
-                        attempts = attempts,
-                        correct = correct,
-                        wrong = wrong,
-                        skipped = skipped,
+                        attempts = (currentStat?.attempts ?: 0) + 1,
+                        correct = (currentStat?.correct ?: 0) + if (ev.isCorrect) 1 else 0,
+                        wrong = (currentStat?.wrong ?: 0) + if (!ev.isCorrect && !ev.isSkipped) 1 else 0,
+                        skipped = (currentStat?.skipped ?: 0) + if (ev.isSkipped) 1 else 0,
                         lastAttemptTimestamp = System.currentTimeMillis()
                     )
                 )
             }
 
-            // Calculate ranking position & total participants
-            val rank = try {
+            val rank = if (initialResult.isDemoOffline) null else try {
                 dao.calculateRankPosition(
                     contestId = initialResult.contestId,
                     grade = initialResult.grade,
@@ -545,39 +586,41 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                     category = initialResult.category,
                     stage = initialResult.stage,
                     scoringModel = initialResult.scoringModel,
+                    profileVersion = initialResult.profileVersion,
                     points = initialResult.totalPoints,
+                    percentage = initialResult.percentage,
                     durationSeconds = initialResult.durationSeconds
                 )
-            } catch (e: Exception) {
-                1
+            } catch (_: Exception) {
+                null
             }
-            val totalParticipants = try {
+
+            val totalParticipants = if (initialResult.isDemoOffline) null else try {
                 dao.countParticipants(
                     contestId = initialResult.contestId,
                     grade = initialResult.grade,
                     mode = initialResult.mode,
                     category = initialResult.category,
                     stage = initialResult.stage,
-                    scoringModel = initialResult.scoringModel
+                    scoringModel = initialResult.scoringModel,
+                    profileVersion = initialResult.profileVersion
                 )
-            } catch (e: Exception) {
-                1
+            } catch (_: Exception) {
+                null
             }
 
-            val finalResult = initialResult.copy(
-                rankingPosition = rank,
-                totalRankParticipants = totalParticipants
-            )
-
-            _currentScreen.value = Screen.Result(finalResult)
-        }
-
-        _uiState.update {
-            it.copy(
-                showSubmitConfirmDialog = false,
-                filterContestId = test.contestId,
-                filterGrade = test.grade,
-                filterMode = test.mode
+            _uiState.update {
+                it.copy(
+                    filterContestId = test.contestId,
+                    filterGrade = test.grade,
+                    filterMode = test.mode
+                )
+            }
+            _currentScreen.value = Screen.Result(
+                initialResult.copy(
+                    rankingPosition = rank,
+                    totalRankParticipants = totalParticipants
+                )
             )
         }
     }
@@ -615,12 +658,25 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             isDemoOffline = attempt.isDemoOffline
         )
 
+        val restoredTest = try {
+            if (attempt.testJson.isNotBlank()) testAdapter.fromJson(attempt.testJson) else null
+        } catch (_: Exception) {
+            null
+        }
+        if (restoredTest != null) {
+            _uiState.update { it.copy(activeTest = restoredTest) }
+        }
+
         _currentScreen.value = Screen.Result(testResult)
     }
 
     fun openPrintPreview(mode: PrintMode = PrintMode.WITHOUT_ANSWERS) {
         val test = _uiState.value.activeTest ?: return
-        _currentScreen.value = Screen.PrintPreview(test, mode)
+        val allowSolutions = _currentScreen.value is Screen.Result
+        val safeMode = if (allowSolutions) mode else {
+            if (mode == PrintMode.WITH_SOLUTIONS) PrintMode.WITHOUT_ANSWERS else mode
+        }
+        _currentScreen.value = Screen.PrintPreview(test, safeMode, allowSolutions)
     }
 
     fun getLeaderboardFlow(contestId: String?, grade: Int?, mode: String?): Flow<List<AttemptEntity>> {
