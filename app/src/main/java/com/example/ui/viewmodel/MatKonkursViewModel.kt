@@ -432,7 +432,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 contestType = state.selectedContest,
                 grade = state.selectedGrade,
                 mode = "mistake_training",
-                submodeOrStage = null,
+                submodeOrStage = state.selectedStage,
                 quickCount = 8,
                 referenceText = referencePrompt,
                 referenceUrls = emptyList(),
@@ -651,7 +651,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 .apply()
 
             val studentNorm = initialResult.studentName.trim().lowercase()
-            for (ev in initialResult.evaluations) {
+            if (!initialResult.isDemoOffline) for (ev in initialResult.evaluations) {
                 val currentStat = dao.getSkillStat(
                     studentNorm,
                     initialResult.contestId,
