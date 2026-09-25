@@ -255,12 +255,12 @@ object ContestRegistry {
                 scoringModel = "omj_test",
                 startPoints = 0,
                 questionBlocks = listOf(
-                    QuestionBlockRule(5, 3, 3, QuestionType.TRUE_FALSE_STATEMENTS),
-                    QuestionBlockRule(5, 3, 4, QuestionType.TRUE_FALSE_STATEMENTS),
-                    QuestionBlockRule(5, 3, 5, QuestionType.TRUE_FALSE_STATEMENTS)
+                    QuestionBlockRule(5, 1, 3, QuestionType.TRUE_FALSE_STATEMENTS),
+                    QuestionBlockRule(5, 1, 4, QuestionType.TRUE_FALSE_STATEMENTS),
+                    QuestionBlockRule(5, 1, 5, QuestionType.TRUE_FALSE_STATEMENTS)
                 ),
                 optionCount = 3, // Stwierdzenia a, b, c
-                description = "15 zadań testowych OMJ (75 min). Każde zadanie składa się z trzech zdań a, b, c. Każde zdanie należy ocenić jako Prawdziwe (T) lub Fałszywe (N). 1 pkt za każde trafione stwierdzenie (max 45 pkt).",
+                description = "15 zadań testowych OMJ (75 min). Każde zadanie składa się z trzech zdań a, b, c. 1 pkt za trzy poprawne rozstrzygnięcia, 0,5 pkt za dwa, 0 pkt w pozostałych przypadkach (max 15 pkt).",
                 skillsFocus = listOf(
                     "Teoria liczb i podzielność",
                     "Własności trójkątów i wielokątów",
