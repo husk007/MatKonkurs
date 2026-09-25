@@ -302,8 +302,16 @@ fun LeaderboardScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = if (isCurrentStudent) FontWeight.Bold else FontWeight.Medium
                             )
+                            val modeLabel = when (entry.mode) {
+                                "quick" -> "Szybki"
+                                "mistake_training" -> "Błędy"
+                                "practice" -> "Ćwiczenie"
+                                "open_training" -> "Otwarte"
+                                else -> "Pełny"
+                            }
+                            val dateLabel = entry.completedAt.take(10)
                             Text(
-                                text = "${entry.contestName} • Kl. ${entry.grade} (${if (entry.mode == "quick") "Szybki" else if (entry.mode == "mistake_training") "Błędy" else "Pełny"})",
+                                text = "${entry.contestName} • Kl. ${entry.grade} • $dateLabel • $modeLabel",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.outline,
                                 maxLines = 1
