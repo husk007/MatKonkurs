@@ -30,7 +30,7 @@ import kotlin.math.abs
 object GeminiExamService {
 
     private const val TAG = "GeminiExamService"
-    private const val MODEL_NAME = "gemini-2.5-flash"
+    private const val MODEL_NAME = "gemini-3.8-flash"
     private const val MAX_REFERENCE_BYTES = 5 * 1024 * 1024
     private const val MAX_REFERENCE_TEXT_CHARS = 45_000
 
@@ -749,13 +749,14 @@ Zwróć WYŁĄCZNIE JSON:
         return output.toByteArray()
     }
 
-    private fun cleanJson(raw: String): String =
-        raw.trim()
-            .removePrefix("~~~json")
-            .removePrefix("~~~")
-            .removeSuffix("~~~")
-            .replace("~~~", "")
-            .trim()
+    private fun cleanJson(raw: String): String {
+        val stripped = raw.trim().replace("`", "").trim()
+        return if (stripped.startsWith("json", ignoreCase = true)) {
+            stripped.removePrefix("json").trim()
+        } else {
+            stripped
+        }
+    }
 
     private fun semanticSignature(prompt: String): String =
         normalizeText(prompt)
