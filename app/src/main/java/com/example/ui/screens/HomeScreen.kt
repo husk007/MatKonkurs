@@ -573,7 +573,14 @@ fun HomeScreen(
 
         // 8. Main Action Buttons: ROZWIĄŻ W APLIKACJI vs POBIERZ ARKUSZ PDF
         item {
-            val isReady = !uiState.isGenerating && uiState.studentName.isNotBlank()
+            val hasReferences = uiState.referenceText.isNotBlank() ||
+                uiState.referenceUrls.isNotBlank() ||
+                uiState.referenceAttachments.isNotEmpty()
+            val referencesRequired = uiState.selectedContest == ContestType.CUSTOM ||
+                !uiState.useBuiltinProfile
+            val isReady = !uiState.isGenerating &&
+                uiState.studentName.isNotBlank() &&
+                (!referencesRequired || hasReferences)
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     text = "Co chcesz teraz zrobić?",
@@ -679,6 +686,14 @@ fun HomeScreen(
             if (uiState.studentName.isBlank()) {
                 Text(
                     text = "Wpisz imię lub pseudonim ucznia, aby rozpocząć.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 4.dp, start = 4.dp)
+                )
+            }
+            if (uiState.studentName.isNotBlank() && referencesRequired && !hasReferences) {
+                Text(
+                    text = "Dodaj opis, URL albo plik referencyjny. Jest wymagany dla profilu własnego lub po wyłączeniu profilu wbudowanego.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(top = 4.dp, start = 4.dp)
