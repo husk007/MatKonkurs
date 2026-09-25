@@ -255,12 +255,12 @@ object ContestRegistry {
                 scoringModel = "omj_test",
                 startPoints = 0,
                 questionBlocks = listOf(
-                    QuestionBlockRule(5, 3, 3, QuestionType.TRUE_FALSE_STATEMENTS),
-                    QuestionBlockRule(5, 3, 4, QuestionType.TRUE_FALSE_STATEMENTS),
-                    QuestionBlockRule(5, 3, 5, QuestionType.TRUE_FALSE_STATEMENTS)
+                    QuestionBlockRule(5, 1, 3, QuestionType.TRUE_FALSE_STATEMENTS),
+                    QuestionBlockRule(5, 1, 4, QuestionType.TRUE_FALSE_STATEMENTS),
+                    QuestionBlockRule(5, 1, 5, QuestionType.TRUE_FALSE_STATEMENTS)
                 ),
                 optionCount = 3, // Stwierdzenia a, b, c
-                description = "15 zadań testowych OMJ (75 min). Każde zadanie składa się z trzech zdań a, b, c. Każde zdanie należy ocenić jako Prawdziwe (T) lub Fałszywe (N). 1 pkt za każde trafione stwierdzenie (max 45 pkt).",
+                description = "15 zadań testowych OMJ (75 min). Każde zadanie zawiera trzy niezależne stwierdzenia. 3 poprawne oceny = 1 pkt, 2 poprawne = 0,5 pkt, 0-1 poprawna = 0 pkt (max 15 pkt).",
                 skillsFocus = listOf(
                     "Teoria liczb i podzielność",
                     "Własności trójkątów i wielokątów",
@@ -279,10 +279,27 @@ object ContestRegistry {
             stage.contains("3") || stage.contains("Finał", ignoreCase = true) -> "Etap 3 (Finał)"
             else -> "Etap 1"
         }
-        val diffBase = when (cleanStage) {
-            "Etap 1" -> 1
-            "Etap 2" -> 2
-            else -> 3
+        val difficulty = when (cleanStage) {
+            "Etap 1" -> 2
+            "Etap 2" -> 3
+            else -> 4
+        }
+
+        // The 2026 official papers do not use a fixed 15-question multiple-choice
+        // layout. They contain numbered open / semi-open tasks and the count
+        // differs by grade and stage.
+        val questionCount = when (cleanStage) {
+            "Etap 1" -> if (validGrade == 1) 8 else 9
+            "Etap 2" -> when (validGrade) {
+                1 -> 9
+                2 -> 8
+                else -> 10
+            }
+            else -> when (validGrade) {
+                1 -> 11
+                2 -> 9
+                else -> 11
+            }
         }
 
         return ContestProfile(
@@ -291,22 +308,20 @@ object ContestRegistry {
             categoryName = "Puchacz Piotr – $cleanStage",
             stageName = cleanStage,
             durationMinutes = 60,
-            scoringModel = "puchacz",
+            scoringModel = "puchacz_training",
             startPoints = 0,
             questionBlocks = listOf(
-                QuestionBlockRule(5, 2, diffBase, QuestionType.NUMERIC),
-                QuestionBlockRule(5, 3, diffBase + 1, QuestionType.SHORT_TEXT),
-                QuestionBlockRule(5, 4, diffBase + 1, QuestionType.OPEN_REASONING)
+                QuestionBlockRule(questionCount, 1, difficulty, QuestionType.OPEN_REASONING)
             ),
             allowNumericOpen = true,
             allowReasoningOpen = true,
-            description = "Konkurs Puchacz Piotr dla klas 1-3. Zadania otwarte i półotwarte: liczenie, logiczne wnioskowanie, zegar, monety, figury, ciągi i rysunki.",
+            description = "Profil 2026: 60 minut i $questionCount numerowanych zadań otwartych lub półotwartych. W arkuszach oficjalnych zadania mają różne wagi punktowe; w treningu aplikacji każde numerowane zadanie liczy się jako 1 pkt, aby nie udawać nieistniejącej stałej punktacji.",
             skillsFocus = listOf(
                 "Zegar, upływ czasu i godziny",
                 "Pieniądze, zakupy i reszta",
-                "Ciągi koralików i kształtów",
-                "Podziały figur i symetria",
-                "Sprytne rachunki i piramidy liczb"
+                "Ciągi, tabele i zależności",
+                "Figury, pomiary i symetria",
+                "Sprytne rachunki i zadania wieloetapowe"
             )
         )
     }
