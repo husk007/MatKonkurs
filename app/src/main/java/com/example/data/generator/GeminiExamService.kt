@@ -686,7 +686,7 @@ Zwróć WYŁĄCZNIE JSON:
                 correctAnswer = obj.optString("correctAnswer", "").trim(),
                 fullSolution = obj.optString("fullSolution", "").trim(),
                 distractorReasons = distractors,
-                scoringRubric = obj.optString("scoringRubric", "").ifBlank { null }
+                scoringRubric = obj.optString("scoringRubric", "").takeIf { it.isNotBlank() }
             )
         }
 
@@ -715,7 +715,7 @@ Zwróć WYŁĄCZNIE JSON:
                     val spec = obj.optJSONObject("numberLine") ?: return null
                     VisualSpec(
                         type = type,
-                        title = obj.optString("title").ifBlank { null },
+                        title = obj.optString("title").takeIf { it.isNotBlank() },
                         numberLine = NumberLineSpec(
                             min = spec.optDouble("min", 0.0),
                             max = spec.optDouble("max", 10.0),
@@ -730,7 +730,7 @@ Zwróć WYŁĄCZNIE JSON:
                     val spec = obj.optJSONObject("clock") ?: return null
                     VisualSpec(
                         type = type,
-                        title = obj.optString("title").ifBlank { null },
+                        title = obj.optString("title").takeIf { it.isNotBlank() },
                         clock = ClockSpec(
                             hours = spec.optInt("hours", 12).coerceIn(0, 23),
                             minutes = spec.optInt("minutes", 0).coerceIn(0, 59),
@@ -742,7 +742,7 @@ Zwróć WYŁĄCZNIE JSON:
                     val spec = obj.optJSONObject("polygon") ?: return null
                     VisualSpec(
                         type = type,
-                        title = obj.optString("title").ifBlank { null },
+                        title = obj.optString("title").takeIf { it.isNotBlank() },
                         polygon = PolygonSpec(
                             shapeType = spec.optString("shapeType", "rectangle"),
                             width = spec.optDouble("width", 100.0).toFloat(),
@@ -758,7 +758,7 @@ Zwróć WYŁĄCZNIE JSON:
                     val spec = obj.optJSONObject("grid") ?: return null
                     VisualSpec(
                         type = type,
-                        title = obj.optString("title").ifBlank { null },
+                        title = obj.optString("title").takeIf { it.isNotBlank() },
                         grid = GridSpec(
                             rows = spec.optInt("rows", 3).coerceIn(1, 12),
                             cols = spec.optInt("cols", 3).coerceIn(1, 12),
@@ -772,7 +772,7 @@ Zwróć WYŁĄCZNIE JSON:
                     val spec = obj.optJSONObject("barChart") ?: return null
                     VisualSpec(
                         type = type,
-                        title = obj.optString("title").ifBlank { null },
+                        title = obj.optString("title").takeIf { it.isNotBlank() },
                         barChart = BarChartSpec(
                             title = spec.optString("title", ""),
                             categories = spec.optJSONArray("categories").toStringList(),
@@ -786,7 +786,7 @@ Zwróć WYŁĄCZNIE JSON:
                     val spec = obj.optJSONObject("matchsticks") ?: return null
                     VisualSpec(
                         type = type,
-                        title = obj.optString("title").ifBlank { null },
+                        title = obj.optString("title").takeIf { it.isNotBlank() },
                         matchsticks = MatchsticksSpec(
                             equationText = spec.optString("equationText", ""),
                             description = spec.optString("description", "")
@@ -797,7 +797,7 @@ Zwróć WYŁĄCZNIE JSON:
                     val spec = obj.optJSONObject("cubeNet") ?: return null
                     VisualSpec(
                         type = type,
-                        title = obj.optString("title").ifBlank { null },
+                        title = obj.optString("title").takeIf { it.isNotBlank() },
                         cubeNet = CubeNetSpec(
                             faceLabels = spec.optJSONArray("faceLabels").toStringList().take(6)
                         )
@@ -813,7 +813,7 @@ Zwróć WYŁĄCZNIE JSON:
                     }
                     VisualSpec(
                         type = type,
-                        title = obj.optString("title").ifBlank { null },
+                        title = obj.optString("title").takeIf { it.isNotBlank() },
                         table = TableSpec(
                             headers = spec.optJSONArray("headers").toStringList(),
                             rows = rows
