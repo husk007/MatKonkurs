@@ -55,58 +55,55 @@ object GeminiExamService {
             targetRules = targetRules.map { it.copy(defaultType = QuestionType.OPEN_REASONING) }
         }
 
-        val apiKey = try {
-            BuildConfig.GEMINI_API_KEY
-        } catch (_: Throwable) {
-            ""
-        }
-
-        if (apiKey.isBlank() || apiKey == "MY_GEMINI_API_KEY") {
-            Log.w(TAG, "Gemini API key is not configured, using the local contest-specific generator.")
-            onProgressUpdate(1, 4, "Przygotowuję profil ${contestType.displayName}...")
-            kotlinx.coroutines.delay(300)
-            onProgressUpdate(2, 4, "Układam $questionCount zadań zgodnych z formatem konkursu...")
-            kotlinx.coroutines.delay(400)
-            onProgressUpdate(3, 4, "Sprawdzam format odpowiedzi, punktację i brak powtórzeń...")
-            kotlinx.coroutines.delay(300)
-            onProgressUpdate(4, 4, "Arkusz gotowy!")
-            return@withContext OfflineQuestionBank.generateOfflineTest(
-                contestType = contestType,
-                grade = grade,
-                mode = mode,
-                submodeOrStage = submodeOrStage,
-                quickCount = quickCount,
-                difficultyLevel = difficultyLevel
-            )
-        }
-
         try {
-            onProgressUpdate(1, 4, "Krok 1/4: Analizuję profil ${contestType.shortName} dla klasy $grade...")
             val referenceContext = buildReferenceContext(referenceText, referenceUrls)
-            val blueprintPrompt = buildBlueprintPrompt(
-                contestType = contestType,
-                grade = grade,
+
+            onProgressUpdate(1, 4, "Krok 1/4: Tworzę blueprint arkusza ${contestType.shortName} dla klasy $grade...")
+            val blueprint = callFirebaseGemini(
+                buildPlannerPrompt(
+                    contestType = contestType,
+                    grade = grade,
+                    profile = profile,
+                    targetRules = targetRules,
+                    referenceContext = referenceContext
+                )
+            )
+
+            onProgressUpdate(2, 4, "Krok 2/4: Generuję $questionCount nowych zadań według blueprintu...")
+            val generatedQuestionsJson = callFirebaseGemini(
+                buildGenerationPrompt(
+                    contestType = contestType,
+                    grade = grade,
+                    profile = profile,
+                    targetRules = targetRules,
+                    referenceContext = referenceContext,
+                    blueprint = blueprint
+                )
+            )
+            val parsedQuestions = parseQuestionsFromJson(generatedQuestionsJson)
+
+            onProgressUpdate(3, 4, "Krok 3/4: Niezależnie sprawdzam rozwiązania i podobieństwo...")
+            val structurallyValid = validateAndDeduplicate(
+                questions = parsedQuestions,
                 profile = profile,
                 targetRules = targetRules,
                 referenceContext = referenceContext
             )
-
-            onProgressUpdate(2, 4, "Krok 2/4: Generuję $questionCount zadań w formacie ${contestType.shortName}...")
-            val generatedQuestionsJson = callGeminiJson(apiKey, blueprintPrompt)
-            val parsedQuestions = parseQuestionsFromJson(generatedQuestionsJson)
-
-            onProgressUpdate(3, 4, "Krok 3/4: Waliduję typy pytań, klucz i unikalność...")
-            val verified = verifyAndDeduplicate(
-                questions = parsedQuestions,
-                profile = profile,
-                targetRules = targetRules,
+            val verifierAccepted = independentlyVerifyQuestions(structurallyValid)
+            val verified = fillWithOffline(
+                accepted = structurallyValid.filter { it.number in verifierAccepted },
                 targetCount = questionCount,
                 contestType = contestType,
                 grade = grade,
                 mode = mode,
                 submodeOrStage = submodeOrStage,
-                difficultyLevel = difficultyLevel
+                difficultyLevel = difficultyLevel,
+                referenceContext = referenceContext
             )
+
+            if (verified.size != questionCount) {
+                throw IllegalStateException("Nie udało się zbudować pełnego, zweryfikowanego arkusza.")
+            }
 
             onProgressUpdate(4, 4, "Krok 4/4: Arkusz gotowy!")
 
@@ -134,7 +131,7 @@ object GeminiExamService {
                 testId = UUID.randomUUID().toString(),
                 contestId = contestType.id,
                 contestName = contestType.displayName,
-                profileVersion = "${profile.profileVersion}-gemini",
+                profileVersion = "${profile.profileVersion}-firebase-ai",
                 grade = grade,
                 category = profile.categoryName,
                 stage = profile.stageName,
@@ -148,13 +145,13 @@ object GeminiExamService {
                 instructions = listOf(
                     "Oryginalny arkusz treningowy wygenerowany dla konkursu ${contestType.displayName}.",
                     profile.description,
-                    "Format odpowiedzi, liczba zadań i krzywa trudności są walidowane przed rozpoczęciem testu."
+                    "Każde zadanie przechodzi walidację formatu, kontrolę podobieństwa i niezależne sprawdzenie rozwiązania przed rozpoczęciem testu."
                 ),
                 questions = verified,
                 isDemoOffline = false
             )
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to generate exam via Gemini: ${e.message}", e)
+            Log.e(TAG, "Firebase AI generation failed: ${e.message}", e)
             onProgressUpdate(3, 4, "Generator online nie przeszedł walidacji. Używam banku offline...")
             OfflineQuestionBank.generateOfflineTest(
                 contestType = contestType,
