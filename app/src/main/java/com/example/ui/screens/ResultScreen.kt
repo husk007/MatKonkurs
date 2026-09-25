@@ -112,10 +112,10 @@ fun ResultScreen(
             contentPadding = PaddingValues(top = 16.dp, bottom = 100.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Local Database Success Banner
             item {
+                val demo = testResult.isDemoOffline
                 Surface(
-                    color = Color(0xFFDCFCE7),
+                    color = if (demo) Color(0xFFFEF3C7) else Color(0xFFDCFCE7),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -123,13 +123,27 @@ fun ResultScreen(
                         modifier = Modifier.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF16A34A))
+                        Icon(
+                            if (demo) Icons.Default.WarningAmber else Icons.Default.CheckCircle,
+                            contentDescription = null,
+                            tint = if (demo) Color(0xFF92400E) else Color(0xFF16A34A)
+                        )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Wynik został pomyślnie zapisany w lokalnym rankingu i historii na tym urządzeniu.",
+                            text = if (demo) {
+                                "Tryb awaryjny offline. Wynik zapisano w historii, ale nie jest uwzględniany w rankingu."
+                            } else {
+                                val rank = testResult.rankingPosition
+                                val total = testResult.totalRankParticipants
+                                if (rank != null && total != null) {
+                                    "Wynik zapisano. Miejsce w porównywalnym rankingu treningowym: $rank z $total."
+                                } else {
+                                    "Wynik został zapisany w historii i rankingu na tym urządzeniu."
+                                }
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
-                            color = Color(0xFF14532D)
+                            color = if (demo) Color(0xFF78350F) else Color(0xFF14532D)
                         )
                     }
                 }
@@ -155,8 +169,15 @@ fun ResultScreen(
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
+                        val modeLabel = when (testResult.mode) {
+                            "quick" -> "Szybki trening"
+                            "practice" -> "Przećwicz to"
+                            "mistake_training" -> "Trening błędów"
+                            "open_training" -> "Trening zadań otwartych"
+                            else -> "Pełny arkusz"
+                        }
                         Text(
-                            text = "${testResult.contestName} (${if (testResult.mode == "quick") "Szybki trening" else "Pełny arkusz"})",
+                            text = "${testResult.contestName} ($modeLabel)",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                         )
@@ -214,6 +235,7 @@ fun ResultScreen(
 
                         Button(
                             onClick = { viewModel.viewResultInLeaderboard(testResult) },
+                            enabled = !testResult.isDemoOffline,
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.fillMaxWidth()
@@ -455,6 +477,43 @@ fun EvaluationCard(
                                     )
                                 }
                             }
+                        }
+                    }
+                }
+            }
+
+            eval.openEvaluation?.let { openEval ->
+                Spacer(modifier = Modifier.height(12.dp))
+                Surface(
+                    color = if (openEval.needsHumanReview) Color(0xFFFEF3C7)
+                    else MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
+                    shape = RoundedCornerShape(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Text(
+                            text = if (openEval.needsHumanReview)
+                                "Ocena treningowa AI — wymaga weryfikacji"
+                            else
+                                "Ocena rozwiązania otwartego",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Punkty: ${openEval.awardedPoints} / ${openEval.maxPoints}",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        if (openEval.feedbackForStudent.isNotBlank()) {
+                            Text(
+                                text = openEval.feedbackForStudent,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        if (openEval.missingCriteria.isNotEmpty()) {
+                            Text(
+                                text = "Do uzupełnienia: ${openEval.missingCriteria.joinToString("; ")}",
+                                style = MaterialTheme.typography.bodySmall
+                            )
                         }
                     }
                 }
