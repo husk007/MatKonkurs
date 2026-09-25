@@ -94,7 +94,7 @@ fun ResultScreen(
                     }
 
                     Button(
-                        onClick = { viewModel.generateTest() },
+                        onClick = { viewModel.navigateTo(Screen.Home) },
                         modifier = Modifier.weight(1.1f),
                         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
                     ) {
