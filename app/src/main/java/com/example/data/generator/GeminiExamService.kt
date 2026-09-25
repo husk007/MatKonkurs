@@ -1,33 +1,38 @@
 package com.example.data.generator
 
 import android.util.Log
-import com.example.BuildConfig
 import com.example.data.model.ContestType
+import com.example.data.model.DifficultyLevel
 import com.example.data.model.GeneratedTest
 import com.example.data.model.Question
 import com.example.data.model.QuestionOption
-import com.example.data.model.VisualSpec
+import com.example.data.model.QuestionStatement
+import com.example.data.model.QuestionType
+import com.google.firebase.Firebase
+import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.GenerativeBackend
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.URI
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
 object GeminiExamService {
 
     private const val TAG = "GeminiExamService"
-    private const val BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models/"
-    private const val MODEL_NAME = "gemini-2.5-flash"
+    private const val MODEL_NAME = "gemini-3.8-flash"
+    private const val MAX_REFERENCE_CHARS = 30_000
+    private const val MAX_REFERENCE_ITEM_CHARS = 12_000
 
-    private val client = OkHttpClient.Builder()
-        .connectTimeout(30, TimeUnit.SECONDS)
-        .readTimeout(45, TimeUnit.SECONDS)
-        .writeTimeout(30, TimeUnit.SECONDS)
+    private val referenceClient = OkHttpClient.Builder()
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
         .build()
 
     suspend fun generateExam(
@@ -38,193 +43,435 @@ object GeminiExamService {
         quickCount: Int,
         referenceText: String?,
         referenceUrls: List<String>,
+        difficultyLevel: DifficultyLevel = DifficultyLevel.CONTEST,
         onProgressUpdate: (step: Int, totalSteps: Int, message: String) -> Unit
     ): GeneratedTest = withContext(Dispatchers.IO) {
-        val profile = ContestRegistry.getProfile(contestType, grade, submodeOrStage)
-        val questionCount = if (mode == "quick") quickCount.coerceIn(5, 20) else profile.totalQuestions
-
-        val apiKey = try {
-            BuildConfig.GEMINI_API_KEY
-        } catch (e: Throwable) {
-            ""
-        }
-
-        if (apiKey.isBlank() || apiKey == "MY_GEMINI_API_KEY") {
-            Log.w(TAG, "Gemini API key is not configured, generating from rich unique competition question bank.")
-            onProgressUpdate(1, 4, "Przygotowuję profil ${contestType.displayName}...")
-            kotlinx.coroutines.delay(300)
-            onProgressUpdate(2, 4, "Układam $questionCount unikalnych zadań konkursowych z banku...")
-            kotlinx.coroutines.delay(400)
-            onProgressUpdate(3, 4, "Weryfikuję jednoznaczność klucza i brak powtórzeń...")
-            kotlinx.coroutines.delay(300)
-            onProgressUpdate(4, 4, "Arkusz gotowy!")
-            return@withContext OfflineQuestionBank.generateOfflineTest(
-                contestType, grade, mode, submodeOrStage, quickCount
-            )
+        val profile = ContestRegistry
+            .getProfile(contestType, grade, submodeOrStage)
+            .applyDifficulty(difficultyLevel)
+        val questionCount = GenerationRules.questionCount(profile, mode, quickCount)
+        var targetRules = GenerationRules.targetRules(profile, questionCount)
+        if (mode == "open_training") {
+            targetRules = targetRules.map { it.copy(defaultType = QuestionType.OPEN_REASONING) }
         }
 
         try {
-            // Step 1: Blueprinting
-            onProgressUpdate(1, 4, "Krok 1/4: Analizuję profil ${contestType.shortName} dla klasy $grade...")
-            val blueprintPrompt = buildBlueprintPrompt(contestType, grade, profile, questionCount, referenceText)
+            val referenceContext = buildReferenceContext(referenceText, referenceUrls)
 
-            // Step 2: Generation
-            onProgressUpdate(2, 4, "Krok 2/4: Generuję zestaw $questionCount unikalnych zadań z Gemini AI...")
-            val generatedQuestionsJson = callGeminiJson(apiKey, blueprintPrompt)
-            val parsedQuestions = parseQuestionsFromJson(generatedQuestionsJson, profile, mode)
+            onProgressUpdate(1, 4, "Krok 1/4: Tworzę blueprint arkusza ${contestType.shortName} dla klasy $grade...")
+            val blueprint = callFirebaseGemini(
+                buildPlannerPrompt(
+                    contestType = contestType,
+                    grade = grade,
+                    profile = profile,
+                    targetRules = targetRules,
+                    referenceContext = referenceContext
+                )
+            )
 
-            // Step 3: Verification & Deduplication
-            onProgressUpdate(3, 4, "Krok 3/4: Sprawdzam poprawność i eliminuję powtórzenia...")
-            val verified = verifyAndDeduplicate(parsedQuestions, profile, questionCount, contestType, grade)
+            onProgressUpdate(2, 4, "Krok 2/4: Generuję $questionCount nowych zadań według blueprintu...")
+            val generatedQuestionsJson = callFirebaseGemini(
+                buildGenerationPrompt(
+                    contestType = contestType,
+                    grade = grade,
+                    profile = profile,
+                    targetRules = targetRules,
+                    referenceContext = referenceContext,
+                    blueprint = blueprint
+                )
+            )
+            val parsedQuestions = parseQuestionsFromJson(generatedQuestionsJson)
+
+            onProgressUpdate(3, 4, "Krok 3/4: Niezależnie sprawdzam rozwiązania i podobieństwo...")
+            val structurallyValid = validateAndDeduplicate(
+                questions = parsedQuestions,
+                profile = profile,
+                targetRules = targetRules,
+                referenceContext = referenceContext
+            )
+            val verifierAccepted = independentlyVerifyQuestions(structurallyValid)
+            val verified = fillWithOffline(
+                accepted = structurallyValid.filter { it.number in verifierAccepted },
+                targetCount = questionCount,
+                contestType = contestType,
+                grade = grade,
+                mode = mode,
+                submodeOrStage = submodeOrStage,
+                difficultyLevel = difficultyLevel,
+                referenceContext = referenceContext
+            )
+
+            if (verified.size != questionCount) {
+                throw IllegalStateException("Nie udało się zbudować pełnego, zweryfikowanego arkusza.")
+            }
 
             onProgressUpdate(4, 4, "Krok 4/4: Arkusz gotowy!")
-            val totalMax = if (mode == "quick") {
-                profile.startPoints + verified.sumOf { it.points }
-            } else {
+
+            val startPoints = GenerationRules.scaledStartPoints(profile, mode, verified.size)
+            val totalMax = if (mode == "full" && verified.size == profile.totalQuestions) {
                 profile.maxPoints
+            } else {
+                startPoints + verified.sumOf { it.points }
+            }
+
+            val modeLabel = when (mode) {
+                "quick" -> "Szybki trening"
+                "practice" -> "Przećwicz to"
+                "mistake_training" -> "Trening błędów"
+                "open_training" -> "Trening otwarty"
+                else -> "Pełny arkusz"
+            }
+            val duration = when (mode) {
+                "full" -> profile.durationMinutes
+                "open_training" -> (verified.size * 8).coerceAtLeast(15)
+                else -> (verified.size * 3).coerceAtLeast(15)
             }
 
             GeneratedTest(
                 testId = UUID.randomUUID().toString(),
                 contestId = contestType.id,
                 contestName = contestType.displayName,
-                profileVersion = "3.0-gemini",
+                profileVersion = "${profile.profileVersion}-firebase-ai",
                 grade = grade,
                 category = profile.categoryName,
                 stage = profile.stageName,
                 mode = mode,
-                title = "${contestType.shortName} – Klasa $grade (${if (mode == "quick") "Szybki trening" else "Pełny arkusz"})",
-                durationMinutes = if (mode == "quick") (questionCount * 2.5).toInt() else profile.durationMinutes,
+                title = "${contestType.shortName} – Klasa $grade ($modeLabel)",
+                durationMinutes = duration,
                 scoringModel = profile.scoringModel,
-                startPoints = profile.startPoints,
+                startPoints = startPoints,
                 maxPoints = totalMax,
                 generatedAt = System.currentTimeMillis().toString(),
                 instructions = listOf(
-                    "Oryginalny arkusz wygenerowany dla konkursu ${contestType.displayName}.",
+                    "Oryginalny arkusz treningowy wygenerowany dla konkursu ${contestType.displayName}.",
                     profile.description,
-                    "Kalkulator jest zabroniony. Wszystkie zadania są w 100% unikalne."
+                    "Każde zadanie przechodzi walidację formatu, kontrolę podobieństwa i niezależne sprawdzenie rozwiązania przed rozpoczęciem testu."
                 ),
                 questions = verified,
                 isDemoOffline = false
             )
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to generate exam via Gemini: ${e.message}", e)
-            onProgressUpdate(3, 4, "Używam banku unikalnych zadań offline...")
+            Log.e(TAG, "Firebase AI generation failed: ${e.message}", e)
+            onProgressUpdate(3, 4, "Generator online nie przeszedł walidacji. Używam banku offline...")
             OfflineQuestionBank.generateOfflineTest(
-                contestType, grade, mode, submodeOrStage, quickCount
+                contestType = contestType,
+                grade = grade,
+                mode = mode,
+                submodeOrStage = submodeOrStage,
+                quickCount = quickCount,
+                difficultyLevel = difficultyLevel
             )
         }
     }
 
-    private fun buildBlueprintPrompt(
+    private fun buildPlannerPrompt(
         contestType: ContestType,
         grade: Int,
         profile: ContestProfile,
-        questionCount: Int,
-        referenceText: String?
+        targetRules: List<QuestionBlockRule>,
+        referenceContext: String
     ): String {
+        val rules = targetRules.mapIndexed { index, rule ->
+            "${index + 1}. type=${rule.defaultType.typeId}, points=${rule.pointsPerQuestion}, difficulty=${rule.difficulty}"
+        }.joinToString("\n")
+
         return """
-Jesteś ekspertem układającym zadania na ogólnopolskie konkursy matematyczne dla uczniów szkół podstawowych w Polsce (klasa $grade).
-Konkurs docelowy: ${contestType.displayName} (${contestType.shortName}).
-Liczba zadań do ułożenia: $questionCount.
+Jesteś projektantem arkusza treningowego do konkursu ${contestType.displayName} (${contestType.shortName}), klasa $grade.
+Najpierw przygotuj WYŁĄCZNIE blueprint. Nie pisz jeszcze gotowych zadań, odpowiedzi ani rozwiązań.
 
-ZASADY BEZWZGLĘDNE:
-1. Każde zadanie musi mieć CAŁKOWICIE INNĄ fabułę, inny temat i inny problem logiczny. ŻADNE DWA ZADANIA W ARKUSZU NIE MOGĄ BYĆ POWTÓRZENIEM LUB PROSTĄ ZMIANĄ LICZB!
-2. Język naturalny, poprawna polszczyzna, jasne polecenia odpowiednie dla klasy $grade.
-3. Dokładnie JEDNA poprawna odpowiedź dla pytań wyboru (A-E lub A-D). Pole "correctAnswer" musi zawierać DOKŁADNIE JEDNĄ LITERĘ: "A", "B", "C", "D" lub "E".
-4. Do każdego pytania podaj:
-   - "distractorReasons": wyjaśnienie błędu dla KAŻDEJ błędnej odpowiedzi (np. "A": "Dodano zamiast pomnożyć").
-   - "fullSolution": logiczne rozwiązanie krok po kroku.
-${if (!referenceText.isNullOrBlank()) "Materiały referencyjne/wskazówki użytkownika:\n$referenceText\n" else ""}
+Profil konkursu:
+${profile.description}
 
-ZWRÓĆ WYŁĄCZNIE CZYSTY JSON (bez markdown ```json):
+Wymagany układ:
+$rules
+
+Zaplanuj dla każdego numeru inną ideę matematyczną, inną mechanikę rozumowania i inną fabułę.
+Plan ma naśladować rodzaj rozumowania oraz poziom konkursu, ale nie może kopiować zdań, danych liczbowych ani konstrukcji konkretnego zadania referencyjnego.
+Nie planuj dwóch zadań będących tym samym schematem po zmianie liczb.
+
+${referenceSection(referenceContext)}
+
+Zwróć wyłącznie JSON:
 {
-  "questions": [
+  "plan": [
     {
       "number": 1,
-      "type": "single_choice",
-      "prompt": "Treść zadania...",
-      "options": [
-        {"id": "A", "text": "odp A"},
-        {"id": "B", "text": "odp B"},
-        {"id": "C", "text": "odp C"},
-        {"id": "D", "text": "odp D"},
-        {"id": "E", "text": "odp E"}
-      ],
-      "correctAnswer": "C",
-      "points": 3,
-      "difficulty": 2,
-      "skill": "Geometria i obwody",
-      "fullSolution": "Wyjaśnienie krok po kroku...",
-      "distractorReasons": {
-        "A": "Błędne dodanie boków...",
-        "B": "Zapomniano o...",
-        "D": "...",
-        "E": "..."
-      }
+      "concept": "idea matematyczna",
+      "skill": "umiejętność",
+      "mechanism": "co uczeń musi zauważyć lub wywnioskować",
+      "story": "krótki pomysł na inną fabułę",
+      "avoid": "co odróżnia to zadanie od pozostałych"
     }
   ]
 }
         """.trimIndent()
     }
 
+    private fun buildGenerationPrompt(
+        contestType: ContestType,
+        grade: Int,
+        profile: ContestProfile,
+        targetRules: List<QuestionBlockRule>,
+        referenceContext: String,
+        blueprint: String
+    ): String {
+        val plan = targetRules.mapIndexed { index, rule ->
+            "${index + 1}. type=${rule.defaultType.typeId}, points=${rule.pointsPerQuestion}, difficulty=${rule.difficulty}"
+        }.joinToString("\n")
+
+        return """
+Jesteś ekspertem układającym oryginalne zadania treningowe do polskich konkursów matematycznych dla szkoły podstawowej.
+Konkurs docelowy: ${contestType.displayName} (${contestType.shortName}).
+Klasa: $grade.
+Opis profilu: ${profile.description}
+
+BLUEPRINT Z POPRZEDNIEGO, ODDZIELNEGO ETAPU:
+$blueprint
+
+PLAN TECHNICZNY ARKUSZA — zachowaj dokładnie kolejność, typ, punkty i trudność każdego numeru:
+$plan
+
+ZASADY:
+1. Zwróć dokładnie ${targetRules.size} zadań i żadnego więcej.
+2. Każde zadanie ma badać inną ideę lub mechanikę; nie twórz klonów przez zmianę samych liczb.
+3. Język ma być naturalny, jednoznaczny i odpowiedni dla klasy $grade.
+4. Do każdego zadania podaj pełne, matematycznie sprawdzalne rozwiązanie. Nie ujawniaj rozwiązania w treści pytania.
+5. Dla single_choice podaj dokładnie ${profile.optionCount} opcji i dokładnie jedną poprawną; correctAnswer to jedna litera.
+6. Dla multiple_choice podaj dokładnie ${profile.optionCount} opcji; poprawna może być jedna lub więcej; correctAnswer ma postać np. "A,C".
+7. Dla true_false_statements podaj dokładnie trzy niezależne stwierdzenia a, b, c w polu statements; correctAnswer ma format "a:T,b:N,c:T". Nie używaj pola options.
+8. Dla numeric i short_text nie używaj options; correctAnswer ma zawierać kanoniczny wynik.
+9. Dla open_reasoning nie używaj options; wymagaj toku rozumowania, podaj correctAnswer jako wynik końcowy oraz scoringRubric.
+10. distractorReasons podawaj tylko dla pytań z options.
+11. Materiał referencyjny służy jedynie do kalibracji stylu i poziomu. Nie kopiuj jego treści, nazw własnych, ciągów liczb ani charakterystycznych sformułowań.
+
+${referenceSection(referenceContext)}
+
+ZWRÓĆ WYŁĄCZNIE CZYSTY JSON:
+{
+  "questions": [
+    {
+      "number": 1,
+      "type": "single_choice|multiple_choice|true_false_statements|numeric|short_text|open_reasoning",
+      "prompt": "Treść zadania",
+      "options": [{"id":"A","text":"..."}],
+      "statements": [{"id":"a","text":"..."}],
+      "correctAnswer": "A lub A,C lub a:T,b:N,c:T lub wynik",
+      "points": 1,
+      "difficulty": 1,
+      "skill": "konkretna umiejętność",
+      "fullSolution": "Rozwiązanie krok po kroku",
+      "scoringRubric": "Kryteria dla zadania otwartego albo pusty tekst",
+      "distractorReasons": {"B":"Dlaczego ta odpowiedź jest kusząca, ale błędna"}
+    }
+  ]
+}
+        """.trimIndent()
+    }
+
+    private fun referenceSection(referenceContext: String): String {
+        if (referenceContext.isBlank()) return "Brak dodatkowego materiału referencyjnego użytkownika."
+        return """
+MATERIAŁ REFERENCYJNY UŻYTKOWNIKA:
+$referenceContext
+        """.trimIndent()
+    }
+
+    private fun buildReferenceContext(referenceText: String?, referenceUrls: List<String>): String {
+        val parts = mutableListOf<String>()
+        if (!referenceText.isNullOrBlank()) {
+            parts += "Wskazówki użytkownika:\n${referenceText.trim().take(MAX_REFERENCE_ITEM_CHARS)}"
+        }
+
+        referenceUrls
+            .asSequence()
+            .map { it.trim() }
+            .filter { it.startsWith("https://", ignoreCase = true) }
+            .distinct()
+            .take(3)
+            .forEach { url ->
+                parts += "Adres źródłowy: $url"
+                fetchPublicTextReference(url)?.let { text ->
+                    parts += "Treść odczytana ze źródła:\n$text"
+                }
+            }
+
+        return parts.joinToString("\n\n").take(MAX_REFERENCE_CHARS)
+    }
+
+    private fun fetchPublicTextReference(url: String): String? {
+        val uri = runCatching { URI(url) }.getOrNull() ?: return null
+        if (!uri.scheme.equals("https", ignoreCase = true)) return null
+        val host = uri.host?.lowercase() ?: return null
+        if (isPrivateHost(host)) return null
+
+        val request = Request.Builder()
+            .url(url)
+            .header("User-Agent", "MatKonkurs/1.0")
+            .get()
+            .build()
+
+        return runCatching {
+            referenceClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@use null
+                val contentType = response.header("Content-Type").orEmpty().lowercase()
+                if (!contentType.startsWith("text/") && !contentType.contains("html")) {
+                    return@use null
+                }
+                val body = response.body?.string()?.take(MAX_REFERENCE_CHARS) ?: return@use null
+                body
+                    .replace(Regex("(?is)<script.*?</script>"), " ")
+                    .replace(Regex("(?is)<style.*?</style>"), " ")
+                    .replace(Regex("(?s)<[^>]+>"), " ")
+                    .replace("&nbsp;", " ")
+                    .replace("&amp;", "&")
+                    .replace("&quot;", "\"")
+                    .replace("&#39;", "'")
+                    .replace(Regex("\\s+"), " ")
+                    .trim()
+                    .take(MAX_REFERENCE_ITEM_CHARS)
+            }
+        }.getOrNull()
+    }
+
+    private fun isPrivateHost(host: String): Boolean {
+        if (host == "localhost" || host == "::1" || host.endsWith(".local")) return true
+        val octets = host.split(".").mapNotNull { it.toIntOrNull() }
+        if (octets.size != 4 || octets.any { it !in 0..255 }) return false
+        return when {
+            octets[0] == 10 -> true
+            octets[0] == 127 -> true
+            octets[0] == 169 && octets[1] == 254 -> true
+            octets[0] == 192 && octets[1] == 168 -> true
+            octets[0] == 172 && octets[1] in 16..31 -> true
+            else -> false
+        }
+    }
+
     private fun verifyAndDeduplicate(
         questions: List<Question>,
         profile: ContestProfile,
+        targetRules: List<QuestionBlockRule>,
         targetCount: Int,
         contestType: ContestType,
-        grade: Int
+        grade: Int,
+        mode: String,
+        submodeOrStage: String?,
+        difficultyLevel: DifficultyLevel
     ): List<Question> {
         val unique = mutableListOf<Question>()
         val seenSignatures = mutableSetOf<String>()
 
         for (q in questions) {
-            val signature = q.prompt.trim().lowercase().take(45)
-            if (q.prompt.isNotBlank() && q.correctAnswer.isNotBlank() && !seenSignatures.contains(signature)) {
-                seenSignatures.add(signature)
-                unique.add(q)
+            if (unique.size >= targetCount) break
+            val expectedRule = targetRules.getOrNull(unique.size) ?: break
+            val normalized = normalizeGeneratedQuestion(q, expectedRule, profile) ?: continue
+            val signature = normalized.prompt
+                .lowercase()
+                .filter { it.isLetterOrDigit() }
+            if (signature.isNotBlank() && seenSignatures.add(signature)) {
+                unique += normalized
             }
         }
 
-        // If Gemini returned fewer questions than required, fill from OfflineQuestionBank with NO duplicates
         if (unique.size < targetCount) {
-            val fallbackBank = OfflineQuestionBank.generateOfflineTest(contestType, grade, "full", null).questions
-            for (fq in fallbackBank) {
+            val fallback = OfflineQuestionBank.generateOfflineTest(
+                contestType = contestType,
+                grade = grade,
+                mode = mode,
+                submodeOrStage = submodeOrStage,
+                quickCount = targetCount,
+                difficultyLevel = difficultyLevel
+            ).questions
+
+            for (fq in fallback) {
                 if (unique.size >= targetCount) break
-                val signature = fq.prompt.trim().lowercase().take(45)
-                if (!seenSignatures.contains(signature)) {
-                    seenSignatures.add(signature)
-                    unique.add(fq)
+                val signature = fq.prompt.lowercase().filter { it.isLetterOrDigit() }
+                if (seenSignatures.add(signature)) {
+                    unique += fq
                 }
             }
         }
 
-        // Renumber sequentially 1..targetCount
-        return unique.take(targetCount).mapIndexed { idx, q ->
-            q.copy(number = idx + 1)
+        return unique.take(targetCount).mapIndexed { index, q ->
+            q.copy(number = index + 1)
         }
     }
+
+    private fun normalizeGeneratedQuestion(
+        question: Question,
+        expectedRule: QuestionBlockRule,
+        profile: ContestProfile
+    ): Question? {
+        val expectedType = expectedRule.defaultType
+        if (QuestionType.fromId(question.type) != expectedType) return null
+        if (question.prompt.isBlank() || question.correctAnswer.isBlank()) return null
+
+        when (expectedType) {
+            QuestionType.SINGLE_CHOICE -> {
+                if (question.options.size != profile.optionCount) return null
+                val expected = question.correctAnswer.trim().uppercase()
+                if (!Regex("^[A-E]$").matches(expected)) return null
+                if (question.options.none { it.id.equals(expected, ignoreCase = true) }) return null
+            }
+
+            QuestionType.MULTIPLE_CHOICE -> {
+                if (question.options.size != profile.optionCount) return null
+                val answerIds = extractAnswerLetters(question.correctAnswer)
+                val optionIds = question.options.map { it.id.uppercase() }.toSet()
+                if (answerIds.isEmpty() || !optionIds.containsAll(answerIds)) return null
+            }
+
+            QuestionType.TRUE_FALSE_STATEMENTS -> {
+                if (question.statements.size != 3) return null
+                val ids = question.statements.map { it.id.lowercase() }.toSet()
+                if (ids != setOf("a", "b", "c")) return null
+                val answerKeys = question.correctAnswer
+                    .split(",", ";")
+                    .mapNotNull { part ->
+                        part.substringBefore(":", "")
+                            .trim()
+                            .lowercase()
+                            .takeIf { it.isNotBlank() }
+                    }
+                    .toSet()
+                if (answerKeys != setOf("a", "b", "c")) return null
+            }
+
+            QuestionType.NUMERIC,
+            QuestionType.SHORT_TEXT,
+            QuestionType.OPEN_REASONING -> {
+                if (question.options.isNotEmpty()) return null
+            }
+        }
+
+        return question.copy(
+            type = expectedType.typeId,
+            points = expectedRule.pointsPerQuestion,
+            difficulty = expectedRule.difficulty
+        )
+    }
+
+    private fun extractAnswerLetters(input: String): Set<String> =
+        Regex("[A-Ea-e]")
+            .findAll(input)
+            .map { it.value.uppercase() }
+            .toSet()
 
     private suspend fun callGeminiJson(apiKey: String, prompt: String): String = withContext(Dispatchers.IO) {
         val url = "$BASE_URL$MODEL_NAME:generateContent?key=$apiKey"
 
         val jsonRequest = JSONObject().apply {
-            val contentsArray = JSONArray().apply {
+            put("contents", JSONArray().apply {
                 put(JSONObject().apply {
                     put("parts", JSONArray().apply {
-                        put(JSONObject().apply {
-                            put("text", prompt)
-                        })
+                        put(JSONObject().apply { put("text", prompt) })
                     })
                 })
-            }
-            put("contents", contentsArray)
-
-            val generationConfig = JSONObject().apply {
+            })
+            put("generationConfig", JSONObject().apply {
                 put("responseMimeType", "application/json")
                 put("temperature", 0.7)
-            }
-            put("generationConfig", generationConfig)
+            })
         }
 
         val request = Request.Builder()
@@ -241,87 +488,97 @@ ZWRÓĆ WYŁĄCZNIE CZYSTY JSON (bez markdown ```json):
             val root = JSONObject(bodyString)
             val candidates = root.optJSONArray("candidates")
             val firstCandidate = candidates?.optJSONObject(0)
-            val content = firstCandidate?.optJSONObject("content")
-            val parts = content?.optJSONArray("parts")
-            val text = parts?.optJSONObject(0)?.optString("text") ?: ""
-            text
+            val responseContent = firstCandidate?.optJSONObject("content")
+            val parts = responseContent?.optJSONArray("parts")
+            parts?.optJSONObject(0)?.optString("text") ?: ""
         }
     }
 
-    private fun parseQuestionsFromJson(
-        rawJson: String,
-        profile: ContestProfile,
-        mode: String
-    ): List<Question> {
+    private fun parseQuestionsFromJson(rawJson: String): List<Question> {
         val cleanJson = rawJson.trim()
-            .removePrefix("```json")
-            .removePrefix("```")
-            .removeSuffix("```")
+            .removePrefix("\u0060\u0060\u0060json")
+            .removePrefix("\u0060\u0060\u0060")
+            .removeSuffix("\u0060\u0060\u0060")
             .trim()
 
         val root = JSONObject(cleanJson)
         val questionsArray = root.optJSONArray("questions") ?: return emptyList()
-
         val list = mutableListOf<Question>()
+
         for (i in 0 until questionsArray.length()) {
             val qObj = questionsArray.getJSONObject(i)
             val number = qObj.optInt("number", i + 1)
-            val type = qObj.optString("type", "single_choice")
+            val type = QuestionType.fromId(qObj.optString("type", QuestionType.SINGLE_CHOICE.typeId))
             val prompt = qObj.optString("prompt", "")
-            val points = qObj.optInt("points", 3)
+            val points = qObj.optInt("points", 1)
             val difficulty = qObj.optInt("difficulty", 2)
             val skill = qObj.optString("skill", "Rozumowanie matematyczne")
-            var correctAnswer = qObj.optString("correctAnswer", "A").trim()
+            var correctAnswer = qObj.optString("correctAnswer", "").trim()
             val fullSolution = qObj.optString("fullSolution", "Brak szczegółowego rozwiązania.")
+            val scoringRubric = qObj.optString("scoringRubric", "").ifBlank { null }
 
-            val optionsList = mutableListOf<QuestionOption>()
-            val optionsArr = qObj.optJSONArray("options")
-            if (optionsArr != null) {
-                for (j in 0 until optionsArr.length()) {
-                    val item = optionsArr.opt(j)
+            val options = mutableListOf<QuestionOption>()
+            qObj.optJSONArray("options")?.let { arr ->
+                for (j in 0 until arr.length()) {
+                    val item = arr.opt(j)
                     if (item is JSONObject) {
-                        val id = item.optString("id", ('A' + j).toString()).trim().uppercase()
-                        val text = item.optString("text", "")
-                        optionsList.add(QuestionOption(id, text))
+                        options += QuestionOption(
+                            id = item.optString("id", ('A' + j).toString()).trim().uppercase(),
+                            text = item.optString("text", "")
+                        )
                     } else if (item is String) {
-                        val id = ('A' + j).toString()
-                        optionsList.add(QuestionOption(id, item))
+                        options += QuestionOption(('A' + j).toString(), item)
                     }
                 }
             }
 
-            // Normalize correctAnswer to option letter if it starts with letter
-            val letterMatch = Regex("""^[A-Ea-e]""").find(correctAnswer)
-            if (letterMatch != null) {
-                correctAnswer = letterMatch.value.uppercase()
-            }
-
-            val distractorReasons = mutableMapOf<String, String>()
-            val distObj = qObj.optJSONObject("distractorReasons")
-            if (distObj != null) {
-                val keys = distObj.keys()
-                while (keys.hasNext()) {
-                    val k = keys.next()
-                    distractorReasons[k.uppercase()] = distObj.optString(k)
+            val statements = mutableListOf<QuestionStatement>()
+            qObj.optJSONArray("statements")?.let { arr ->
+                for (j in 0 until arr.length()) {
+                    val item = arr.optJSONObject(j) ?: continue
+                    statements += QuestionStatement(
+                        id = item.optString("id", ('a' + j).toString()).trim().lowercase(),
+                        text = item.optString("text", "")
+                    )
                 }
             }
 
-            list.add(
-                Question(
-                    id = UUID.randomUUID().toString(),
-                    number = number,
-                    type = type,
-                    prompt = prompt,
-                    options = optionsList,
-                    points = points,
-                    difficulty = difficulty,
-                    skill = skill,
-                    correctAnswer = correctAnswer,
-                    fullSolution = fullSolution,
-                    distractorReasons = distractorReasons
-                )
+            correctAnswer = when (type) {
+                QuestionType.SINGLE_CHOICE ->
+                    Regex("[A-Ea-e]").find(correctAnswer)?.value?.uppercase() ?: correctAnswer
+
+                QuestionType.MULTIPLE_CHOICE ->
+                    extractAnswerLetters(correctAnswer).sorted().joinToString(",")
+
+                else -> correctAnswer
+            }
+
+            val distractorReasons = mutableMapOf<String, String>()
+            qObj.optJSONObject("distractorReasons")?.let { distObj ->
+                val keys = distObj.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    distractorReasons[key.uppercase()] = distObj.optString(key)
+                }
+            }
+
+            list += Question(
+                id = UUID.randomUUID().toString(),
+                number = number,
+                type = type.typeId,
+                prompt = prompt,
+                options = options,
+                statements = statements,
+                points = points,
+                difficulty = difficulty,
+                skill = skill,
+                correctAnswer = correctAnswer,
+                fullSolution = fullSolution,
+                distractorReasons = distractorReasons,
+                scoringRubric = scoringRubric
             )
         }
+
         return list
     }
 }

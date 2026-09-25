@@ -62,7 +62,9 @@ object DeterministicScorer {
                         if (isCorrect) correctCount++ else wrongCount++
                     }
                     "omj_test" -> {
-                        // OMJ test: 3 statements (a, b, c), 1 pt per correct statement
+                        // Current OMJ test rules: each task has 3 independent
+                        // statements. 3/3 correct = 1 pt, 2/3 = 0.5 pt,
+                        // 0-1/3 = 0 pt.
                         val expMap = parseStatementsAnswer(q.correctAnswer)
                         val userMap = parseStatementsAnswer(rawAnswer!!)
                         var matches = 0
@@ -73,7 +75,11 @@ object DeterministicScorer {
                                 matches++
                             }
                         }
-                        pointsAwarded = matches.toDouble()
+                        pointsAwarded = when (matches) {
+                            3 -> 1.0
+                            2 -> 0.5
+                            else -> 0.0
+                        }
                         isCorrect = (matches == 3)
                         if (isCorrect) correctCount++ else wrongCount++
                     }
@@ -306,20 +312,12 @@ object DeterministicScorer {
     }
 
     private fun normalizeNumber(input: String): Double? {
-        val cleaned = input
-            .replace(" ", "")
-            .replace("zł", "", ignoreCase = true)
-            .replace("cm", "", ignoreCase = true)
-            .replace("m", "", ignoreCase = true)
-            .replace("kg", "", ignoreCase = true)
-            .replace("g", "", ignoreCase = true)
-            .replace("km/h", "", ignoreCase = true)
-            .replace("km", "", ignoreCase = true)
-            .replace("°", "")
-            .replace("%", "")
-            .replace(",", ".")
-            .trim()
-        return cleaned.toDoubleOrNull()
+        // Numeric questions often carry a unit or a short label ("8 godzin",
+        // "13 cm", "2,5 zł"). Extract the first standalone numeric value
+        // instead of maintaining an incomplete list of units.
+        val normalized = input.replace(',', '.')
+        val match = Regex("""[-+]?\\d+(?:\\.\\d+)?""").find(normalized) ?: return null
+        return match.value.toDoubleOrNull()
     }
 
     private fun normalizeText(input: String): String {

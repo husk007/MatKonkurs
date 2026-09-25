@@ -220,6 +220,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 quickCount = state.quickQuestionCount,
                 referenceText = state.referenceText.ifBlank { null },
                 referenceUrls = urls,
+                difficultyLevel = state.difficultyLevel,
                 onProgressUpdate = { step, total, message ->
                     val elapsed = (_currentScreen.value as? Screen.Generating)?.elapsedSeconds ?: 0
                     _currentScreen.value = Screen.Generating(step, total, message, elapsed)
@@ -245,7 +246,8 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             grade = state.selectedGrade,
             mode = state.selectedMode.id,
             submodeOrStage = state.selectedStage,
-            quickCount = state.quickQuestionCount
+            quickCount = state.quickQuestionCount,
+            difficultyLevel = state.difficultyLevel
         )
         _uiState.update { it.copy(isGenerating = false, activeTest = test) }
         if (openPrintDirectly) {
@@ -320,10 +322,11 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 contestType = state.selectedContest,
                 grade = state.selectedGrade,
                 mode = "mistake_training",
-                submodeOrStage = null,
+                submodeOrStage = state.selectedStage,
                 quickCount = 8,
                 referenceText = referencePrompt,
                 referenceUrls = emptyList(),
+                difficultyLevel = state.difficultyLevel,
                 onProgressUpdate = { step, total, message ->
                     val elapsed = (_currentScreen.value as? Screen.Generating)?.elapsedSeconds ?: 0
                     _currentScreen.value = Screen.Generating(step, total, message, elapsed)
@@ -338,7 +341,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
 
     fun practiceSpecificSkill(skillName: String) {
         val state = _uiState.value
-        _uiState.update { it.copy(isGenerating = true, selectedMode = TestMode.QUICK) }
+        _uiState.update { it.copy(isGenerating = true, selectedMode = TestMode.PRACTICE) }
         _currentScreen.value = Screen.Generating(step = 1, totalSteps = 3, message = "Generuję 3 zadania do umiejętności: $skillName...", elapsedSeconds = 0)
         startGeneratingTimer(state.selectedContest.displayName, state.selectedGrade)
 
@@ -346,11 +349,12 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             val test = GeminiExamService.generateExam(
                 contestType = state.selectedContest,
                 grade = state.selectedGrade,
-                mode = "quick",
-                submodeOrStage = null,
+                mode = "practice",
+                submodeOrStage = state.selectedStage,
                 quickCount = 3,
                 referenceText = "Wygeneruj dokładnie 3 zadania ćwiczące umiejętność: $skillName",
                 referenceUrls = emptyList(),
+                difficultyLevel = state.difficultyLevel,
                 onProgressUpdate = { step, total, message ->
                     val elapsed = (_currentScreen.value as? Screen.Generating)?.elapsedSeconds ?: 0
                     _currentScreen.value = Screen.Generating(step, total, message, elapsed)
