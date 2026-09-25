@@ -16,7 +16,7 @@ interface AttemptDao {
     suspend fun getAttemptById(id: String): AttemptEntity?
 
     @Query("""
-        SELECT * FROM attempts 
+        SELECT * FROM attempts
         WHERE (:contestId IS NULL OR :contestId = '' OR contestId = :contestId)
           AND (:grade IS NULL OR :grade <= 0 OR grade = :grade)
           AND (:mode IS NULL OR :mode = '' OR :mode = 'all' OR mode = :mode)
@@ -38,15 +38,20 @@ interface AttemptDao {
     ): Flow<List<AttemptEntity>>
 
     @Query("""
-        SELECT COUNT(*) + 1 FROM attempts 
-        WHERE contestId = :contestId 
-          AND grade = :grade 
-          AND mode = :mode 
+        SELECT COUNT(*) + 1 FROM attempts
+        WHERE contestId = :contestId
+          AND grade = :grade
+          AND mode = :mode
           AND (:category IS NULL OR category = :category)
           AND (:stage IS NULL OR stage = :stage)
           AND scoringModel = :scoringModel
+          AND profileVersion = :profileVersion
           AND isDemoOffline = 0
-          AND (totalPoints > :points OR (totalPoints = :points AND durationSeconds < :durationSeconds))
+          AND (
+              totalPoints > :points OR
+              (totalPoints = :points AND percentage > :percentage) OR
+              (totalPoints = :points AND percentage = :percentage AND durationSeconds < :durationSeconds)
+          )
     """)
     suspend fun calculateRankPosition(
         contestId: String,
@@ -55,18 +60,21 @@ interface AttemptDao {
         category: String?,
         stage: String?,
         scoringModel: String,
+        profileVersion: String,
         points: Double,
+        percentage: Double,
         durationSeconds: Long
     ): Int
 
     @Query("""
-        SELECT COUNT(*) FROM attempts 
-        WHERE contestId = :contestId 
-          AND grade = :grade 
-          AND mode = :mode 
+        SELECT COUNT(*) FROM attempts
+        WHERE contestId = :contestId
+          AND grade = :grade
+          AND mode = :mode
           AND (:category IS NULL OR category = :category)
           AND (:stage IS NULL OR stage = :stage)
           AND scoringModel = :scoringModel
+          AND profileVersion = :profileVersion
           AND isDemoOffline = 0
     """)
     suspend fun countParticipants(
@@ -75,7 +83,8 @@ interface AttemptDao {
         mode: String,
         category: String?,
         stage: String?,
-        scoringModel: String
+        scoringModel: String,
+        profileVersion: String
     ): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -87,29 +96,42 @@ interface AttemptDao {
     @Query("DELETE FROM attempts")
     suspend fun clearAllAttempts()
 
-    // Skill statistics - per student, contest and grade!
-    @Query("SELECT * FROM skill_stats WHERE studentNameNormalized = :studentNameNormalized ORDER BY wrong DESC")
-    fun getSkillStatsForStudent(studentNameNormalized: String): Flow<List<SkillStatEntity>>
+    @Query("""
+        SELECT * FROM skill_stats
+        WHERE studentNameNormalized = :studentNameNormalized
+          AND contestId = :contestId
+          AND grade = :grade
+        ORDER BY wrong DESC, attempts DESC
+    """)
+    fun getSkillStatsForContext(
+        studentNameNormalized: String,
+        contestId: String,
+        grade: Int
+    ): Flow<List<SkillStatEntity>>
 
     @Query("SELECT * FROM skill_stats ORDER BY wrong DESC")
     fun getAllSkillStats(): Flow<List<SkillStatEntity>>
 
     @Query("""
-        SELECT * FROM skill_stats 
-        WHERE studentNameNormalized = :studentNameNormalized 
-          AND contestId = :contestId 
-          AND grade = :grade 
-          AND wrong > 0 
-        ORDER BY wrong DESC
+        SELECT * FROM skill_stats
+        WHERE studentNameNormalized = :studentNameNormalized
+          AND contestId = :contestId
+          AND grade = :grade
+          AND wrong > 0
+        ORDER BY wrong DESC, attempts DESC
     """)
-    suspend fun getWeakSkills(studentNameNormalized: String, contestId: String, grade: Int): List<SkillStatEntity>
+    suspend fun getWeakSkills(
+        studentNameNormalized: String,
+        contestId: String,
+        grade: Int
+    ): List<SkillStatEntity>
 
     @Query("""
-        SELECT * FROM skill_stats 
-        WHERE studentNameNormalized = :studentNameNormalized 
-          AND contestId = :contestId 
-          AND grade = :grade 
-          AND skillName = :skill 
+        SELECT * FROM skill_stats
+        WHERE studentNameNormalized = :studentNameNormalized
+          AND contestId = :contestId
+          AND grade = :grade
+          AND skillName = :skill
         LIMIT 1
     """)
     suspend fun getSkillStat(
