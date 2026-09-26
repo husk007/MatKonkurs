@@ -441,7 +441,7 @@ private fun ReferenceMetadataDialog(
                 OutlinedTextField(
                     value = yearText,
                     onValueChange = { value ->
-                        yearText = value.filter(Char::isDigit).take(4)
+                        yearText = value.filter { it.isDigit() }.take(4)
                     },
                     label = { Text("Rok (opcjonalnie)") },
                     singleLine = true,
