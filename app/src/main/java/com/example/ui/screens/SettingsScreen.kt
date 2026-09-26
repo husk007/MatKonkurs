@@ -381,7 +381,6 @@ private fun ReferenceMetadataDialog(
             ReferenceArchiveService.decodeGrades(sheet.gradesCsv)
                 .filter { it in selectedContest.grades }
                 .toSet()
-                .ifEmpty { setOf(selectedContest.grades.first()) }
         )
     }
     var stage by remember(sheet.id) { mutableStateOf(sheet.stage.orEmpty()) }
@@ -418,8 +417,7 @@ private fun ReferenceMetadataDialog(
                                 text = { Text(contest.displayName) },
                                 onClick = {
                                     contestId = contest.id
-                                    val compatibleGrades = selectedGrades.filter { it in contest.grades }.toSet()
-                                    selectedGrades = compatibleGrades.ifEmpty { setOf(contest.grades.first()) }
+                                    selectedGrades = selectedGrades.filter { it in contest.grades }.toSet()
                                     stage = when (contest) {
                                         ContestType.PUCHACZ -> stage.takeIf {
                                             it in setOf("Etap 1", "Etap 2", "Etap 3 (Finał)")
