@@ -307,7 +307,7 @@ object DeterministicScorer {
     }
 
     private fun extractAllLetters(str: String): Set<String> {
-        val regex = Regex("""[A-Ea-e]""")
+        val regex = Regex("""(?i)\\b[A-E]\\b""")
         return regex.findAll(str).map { it.value.uppercase() }.toSet()
     }
 
