@@ -40,7 +40,7 @@ abstract class MatKonkursDatabase : RoomDatabase() {
                         sourceLabel TEXT NOT NULL,
                         sourceUrl TEXT,
                         contestId TEXT,
-                        grade INTEGER,
+                        gradesCsv TEXT NOT NULL,
                         stage TEXT,
                         year INTEGER,
                         confidence REAL NOT NULL,
@@ -54,7 +54,7 @@ abstract class MatKonkursDatabase : RoomDatabase() {
                     """.trimIndent()
                 )
                 db.execSQL(
-                    "CREATE INDEX IF NOT EXISTS index_reference_sheets_contestId_grade ON reference_sheets(contestId, grade)"
+                    "CREATE INDEX IF NOT EXISTS index_reference_sheets_contestId ON reference_sheets(contestId)"
                 )
                 db.execSQL(
                     "CREATE UNIQUE INDEX IF NOT EXISTS index_reference_sheets_contentHash ON reference_sheets(contentHash)"
