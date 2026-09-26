@@ -343,6 +343,7 @@ private fun ReferenceSheetCard(
     val confidence = (sheet.confidence * 100).toInt().coerceIn(0, 100)
     val grades = ReferenceArchiveService.decodeGrades(sheet.gradesCsv)
     val isShared = sheet.sourceType == SharedReferenceLibraryService.SOURCE_TYPE_SHARED
+    val canShare = SharedReferenceLibraryService.isShareable(sheet)
 
     Card(
         colors = CardDefaults.cardColors(
@@ -413,7 +414,8 @@ private fun ReferenceSheetCard(
                 Text(
                     when {
                         isShared -> "Wspólna baza • cache lokalny"
-                        sheet.isConfirmed -> "Używany lokalnie • oczekuje na synchronizację"
+                        sheet.isConfirmed && canShare -> "Używany lokalnie • oczekuje na synchronizację"
+                        sheet.isConfirmed -> "Używany lokalnie"
                         else -> "Wymaga potwierdzenia metadanych"
                     },
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
