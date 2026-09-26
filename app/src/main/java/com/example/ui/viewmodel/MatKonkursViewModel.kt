@@ -309,7 +309,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         startGeneratingTimer(state.selectedContest.displayName, state.selectedGrade)
 
         viewModelScope.launch {
-            val studentNorm = state.studentName.trim().lowercase()
+            val studentNorm = currentName.trim().lowercase()
             val weak = dao.getWeakSkills(studentNorm, state.selectedContest.id, state.selectedGrade)
             val weakSkillNames = weak.map { it.skillName }.joinToString(", ")
             val referencePrompt = if (weakSkillNames.isNotBlank()) {
@@ -465,7 +465,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             questions = test.questions,
             studentAnswers = state.studentAnswers,
             durationSeconds = state.elapsedSeconds,
-            isDemoOffline = false
+            isDemoOffline = test.isDemoOffline
         )
 
         // Save to Room local database AND backup to SharedPreferences
@@ -503,7 +503,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 totalQuestions = initialResult.totalQuestions,
                 durationSeconds = initialResult.durationSeconds,
                 completedAt = initialResult.completedAt,
-                isDemoOffline = false,
+                isDemoOffline = initialResult.isDemoOffline,
                 evaluationsJson = jsonEval,
                 testJson = jsonTest
             )
