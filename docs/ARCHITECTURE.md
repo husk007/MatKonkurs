@@ -1,0 +1,187 @@
+# Architektura MatKonkurs
+
+## Cel architektury
+
+Aplikacja ma generować oryginalne zadania możliwie dobrze dopasowane do rzeczywistych konkursów, a jednocześnie:
+
+- nie kopiować historycznych zadań,
+- zachować działanie offline,
+- trzymać dane ucznia lokalnie,
+- współdzielić pomiędzy instalacjami wyłącznie abstrakcyjną wiedzę o konkursach,
+- mieć deterministyczne zasady punktacji niezależne od modelu AI.
+
+## Warstwy
+
+### UI
+
+Jetpack Compose odpowiada za ekrany, formularze, tryb rozwiązywania, historię, statystyki, źródła i ustawienia.
+
+Główne wejście:
+
+- `MainActivity.kt`
+- `ui/screens/*`
+
+Nawigacja jest utrzymywana przez typ `Screen` w `MatKonkursViewModel`.
+
+### ViewModel / orkiestracja
+
+`MatKonkursViewModel` łączy UI z:
+
+- Room,
+- generatorem AI,
+- generatorem offline,
+- analizą PDF,
+- synchronizacją Firestore,
+- historią i statystykami.
+
+ViewModel nie powinien implementować zasad konkretnego konkursu. Te należą do warstwy profili/generatora.
+
+### Profile konkursów
+
+`ContestType` definiuje dostępne konkursy i zakres klas.
+
+`ContestRegistry` buduje dokładny `ContestProfile`, m.in.:
+
+- liczbę zadań,
+- czas,
+- typy pytań,
+- punktację,
+- poziom trudności,
+- kategorię lub etap,
+- zakres umiejętności.
+
+Zmiana zasad konkursu powinna być w pierwszej kolejności wykonana tutaj i objęta testami.
+
+### Generowanie online
+
+`GeminiExamService` realizuje wieloetapowy pipeline:
+
+1. blueprint arkusza,
+2. wygenerowanie zadań,
+3. walidacja struktury i deduplikacja,
+4. niezależna weryfikacja rozwiązań,
+5. uzupełnienie braków generatorem offline, jeśli AI nie dostarczy pełnego poprawnego zestawu.
+
+Materiał referencyjny jest kontekstem kalibracyjnym, nie źródłem treści do kopiowania.
+
+### Generator offline
+
+`OfflineQuestionBank` jest fallbackiem, gdy Firebase AI jest niedostępny lub wynik nie przejdzie walidacji.
+
+Offline generator powinien zawsze respektować `ContestProfile` i liczbę pytań wynikającą z trybu.
+
+### Analiza arkuszy PDF
+
+`ReferenceArchiveService`:
+
+- pobiera lub odczytuje PDF,
+- sprawdza format i limit rozmiaru,
+- dla URL wymusza HTTPS i blokuje adresy prywatne/lokalne,
+- przekazuje PDF do Firebase AI Logic,
+- oczyszcza wynik przez whitelistę pól,
+- usuwa potencjalną treść zadania,
+- wylicza/obsługuje SHA-256,
+- tworzy profil wykorzystywany przez generator.
+
+PDF nie jest zapisywany w Room ani Firestore.
+
+### Wspólna biblioteka Firestore
+
+`SharedReferenceLibraryService` odpowiada wyłącznie za wspólne profile konkursowe.
+
+Cloud Firestore jest źródłem wspólnej wiedzy, a Room jest cache'em.
+
+Dokument Firestore:
+
+- jest identyfikowany SHA-256 PDF,
+- można utworzyć tylko wtedy, gdy jeszcze nie istnieje,
+- z aplikacji mobilnej nie można go później edytować ani usunąć,
+- nie zawiera danych ucznia ani lokalnych danych źródłowych.
+
+Po publikacji klient pobiera kanoniczny dokument z Firestore. Dzięki temu dwa urządzenia analizujące ten sam PDF nie utrzymują rozbieżnych wersji w cache.
+
+### Dane lokalne
+
+Room przechowuje:
+
+- `attempts` — historię testów,
+- `skill_stats` — statystyki umiejętności,
+- `reference_sheets` — lokalne profile i cache profili wspólnych.
+
+Migracje Room są jawne. Nie wolno zastępować ich destrukcyjną migracją w celu „naprawienia” schematu.
+
+## Przepływ generowania testu
+
+```mermaid
+sequenceDiagram
+    participant UI
+    participant VM as ViewModel
+    participant DB as Room
+    participant AI as GeminiExamService
+    participant FAI as Firebase AI Logic
+    participant OFF as OfflineQuestionBank
+
+    UI->>VM: Generuj test
+    VM->>DB: Pobierz pasujące potwierdzone profile
+    DB-->>VM: reference_sheets
+    VM->>AI: Profil konkursu + kontekst referencyjny
+    AI->>FAI: Blueprint
+    FAI-->>AI: Plan
+    AI->>FAI: Generowanie
+    FAI-->>AI: Zadania
+    AI->>FAI: Niezależna weryfikacja
+    FAI-->>AI: Wynik walidacji
+    alt Braki lub odrzucone pytania
+        AI->>OFF: Uzupełnij brakujące
+        OFF-->>AI: Pytania offline
+    end
+    AI-->>VM: GeneratedTest
+    VM-->>UI: Arkusz
+```
+
+## Przepływ importu PDF
+
+```mermaid
+sequenceDiagram
+    participant UI
+    participant VM as ViewModel
+    participant REF as ReferenceArchiveService
+    participant FAI as Firebase AI Logic
+    participant DB as Room
+    participant FS as Firestore
+
+    UI->>VM: PDF / HTTPS URL
+    VM->>REF: Odczytaj i przeanalizuj
+    REF->>FAI: PDF + bezpieczny prompt analityczny
+    FAI-->>REF: JSON analizy
+    REF-->>VM: Oczyszczony profil
+    VM->>DB: Zapis lokalny
+
+    alt Profil potwierdzony i współdzielony
+        VM->>FS: create SHA-256 document
+        FS-->>VM: dokument istnieje / utworzony
+        VM->>FS: pobierz kanoniczny profil
+        FS-->>VM: profil
+        VM->>DB: zaktualizuj cache
+    end
+```
+
+## Granice odpowiedzialności
+
+- AI nie decyduje o końcowej punktacji.
+- Firestore nie jest magazynem historii ucznia.
+- Room nie jest źródłem prawdy dla wspólnej wiedzy po udanej synchronizacji.
+- UI nie powinien zawierać logiki konkursowej.
+- Parser materiałów referencyjnych nie może przepuszczać pełnych treści zadań do wspólnej biblioteki.
+
+## Rozszerzanie projektu
+
+Dodając nowy konkurs należy co najmniej:
+
+1. rozszerzyć `ContestType`,
+2. dodać profil w `ContestRegistry`,
+3. dodać/zmienić generator offline,
+4. rozszerzyć walidację importów,
+5. zaktualizować allowlistę Firestore, jeśli konkurs ma być współdzielony,
+6. dodać testy punktacji, struktury pełnego arkusza i trybów treningowych,
+7. zaktualizować README oraz dokumentację modelu danych, jeśli zmienia się schemat.
