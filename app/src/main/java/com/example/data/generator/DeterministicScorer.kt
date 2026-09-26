@@ -307,7 +307,7 @@ object DeterministicScorer {
     }
 
     private fun extractAllLetters(str: String): Set<String> {
-        val regex = Regex("""[A-Ea-e]""")
+        val regex = Regex("""(?i)\b[A-E]\b""")
         return regex.findAll(str).map { it.value.uppercase() }.toSet()
     }
 
@@ -316,7 +316,7 @@ object DeterministicScorer {
         // "13 cm", "2,5 zł"). Extract the first standalone numeric value
         // instead of maintaining an incomplete list of units.
         val normalized = input.replace(',', '.')
-        val match = Regex("""[-+]?\\d+(?:\\.\\d+)?""").find(normalized) ?: return null
+        val match = Regex("""[-+]?\d+(?:\.\d+)?""").find(normalized) ?: return null
         return match.value.toDoubleOrNull()
     }
 

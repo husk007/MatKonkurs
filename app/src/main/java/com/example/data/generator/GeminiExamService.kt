@@ -11,12 +11,14 @@ import com.example.data.model.QuestionType
 import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.InetAddress
 import java.net.URI
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -150,6 +152,8 @@ object GeminiExamService {
                 questions = verified,
                 isDemoOffline = false
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "Firebase AI generation failed: ${e.message}", e)
             onProgressUpdate(3, 4, "Generator online nie przeszedł walidacji. Używam banku offline...")
@@ -335,46 +339,153 @@ $referenceContext
 
     private fun isPrivateHost(host: String): Boolean {
         if (host == "localhost" || host == "::1" || host.endsWith(".local")) return true
+
         val octets = host.split(".").mapNotNull { it.toIntOrNull() }
-        if (octets.size != 4 || octets.any { it !in 0..255 }) return false
-        return when {
-            octets[0] == 10 -> true
-            octets[0] == 127 -> true
-            octets[0] == 169 && octets[1] == 254 -> true
-            octets[0] == 192 && octets[1] == 168 -> true
-            octets[0] == 172 && octets[1] in 16..31 -> true
-            else -> false
+        if (octets.size == 4 && octets.all { it in 0..255 }) {
+            if (octets[0] == 10) return true
+            if (octets[0] == 127) return true
+            if (octets[0] == 169 && octets[1] == 254) return true
+            if (octets[0] == 192 && octets[1] == 168) return true
+            if (octets[0] == 172 && octets[1] in 16..31) return true
+        }
+
+        val addresses = runCatching { InetAddress.getAllByName(host).toList() }
+            .getOrElse { return true }
+
+        return addresses.any { address ->
+            val raw = address.address
+            val isUniqueLocalIpv6 = raw.size == 16 && ((raw[0].toInt() and 0xFE) == 0xFC)
+            address.isAnyLocalAddress ||
+                address.isLoopbackAddress ||
+                address.isLinkLocalAddress ||
+                address.isSiteLocalAddress ||
+                address.isMulticastAddress ||
+                isUniqueLocalIpv6
         }
     }
 
-    private fun verifyAndDeduplicate(
+
+    private suspend fun callFirebaseGemini(prompt: String): String {
+        val model = Firebase.ai(backend = GenerativeBackend.googleAI())
+            .generativeModel(MODEL_NAME)
+        val response = model.generateContent(prompt)
+        return response.text
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?: throw IllegalStateException("Firebase AI returned an empty response.")
+    }
+
+    private fun validateAndDeduplicate(
         questions: List<Question>,
         profile: ContestProfile,
         targetRules: List<QuestionBlockRule>,
+        referenceContext: String
+    ): List<Question> {
+        val accepted = mutableListOf<Question>()
+        val usedSlots = mutableSetOf<Int>()
+        val seenSignatures = mutableSetOf<String>()
+
+        questions.forEachIndexed { index, question ->
+            val slot = (question.number - 1)
+                .takeIf { it in targetRules.indices }
+                ?: index.takeIf { it in targetRules.indices }
+                ?: return@forEachIndexed
+
+            if (slot in usedSlots) return@forEachIndexed
+
+            val normalized = normalizeGeneratedQuestion(
+                question = question,
+                expectedRule = targetRules[slot],
+                profile = profile
+            ) ?: return@forEachIndexed
+
+            usedSlots += slot
+            val signature = promptSignature(normalized.prompt)
+            if (signature.isBlank() || !seenSignatures.add(signature)) return@forEachIndexed
+            if (isTooSimilarToReference(normalized.prompt, referenceContext)) return@forEachIndexed
+
+            accepted += normalized.copy(number = slot + 1)
+        }
+
+        return accepted.sortedBy { it.number }
+    }
+
+    private suspend fun independentlyVerifyQuestions(questions: List<Question>): Set<Int> {
+        if (questions.isEmpty()) return emptySet()
+
+        val payload = JSONArray()
+        questions.forEach { question ->
+            payload.put(JSONObject().apply {
+                put("number", question.number)
+                put("type", question.type)
+                put("prompt", question.prompt.take(2_000))
+                put("correctAnswer", question.correctAnswer.take(500))
+                put("fullSolution", question.fullSolution.take(3_000))
+                put("options", JSONArray().apply {
+                    question.options.forEach { option ->
+                        put(JSONObject().apply {
+                            put("id", option.id)
+                            put("text", option.text.take(750))
+                        })
+                    }
+                })
+                put("statements", JSONArray().apply {
+                    question.statements.forEach { statement ->
+                        put(JSONObject().apply {
+                            put("id", statement.id)
+                            put("text", statement.text.take(1_000))
+                        })
+                    }
+                })
+            })
+        }
+
+        val verifierPrompt = """
+Jesteś niezależnym weryfikatorem zadań matematycznych. Nie ufaj podanemu kluczowi ani rozwiązaniu: każde zadanie przelicz samodzielnie.
+
+Dla każdego zadania sprawdź:
+- czy treść jest jednoznaczna i kompletna,
+- czy podana odpowiedź jest matematycznie poprawna,
+- czy rozwiązanie faktycznie prowadzi do tej odpowiedzi,
+- czy dla pytań wyboru istnieje właściwa liczba poprawnych odpowiedzi,
+- czy zadanie nie ujawnia odpowiedzi w treści.
+
+Zwróć wyłącznie JSON:
+{
+  "accepted": [1, 2],
+  "rejected": [{"number": 3, "reason": "krótki powód"}]
+}
+
+ZADANIA DO WERYFIKACJI:
+""".trimIndent() + "\n" + payload.toString()
+
+        val raw = callFirebaseGemini(verifierPrompt)
+        val root = JSONObject(cleanJsonPayload(raw))
+        val acceptedArray = root.optJSONArray("accepted")
+            ?: throw IllegalStateException("Verifier response does not contain accepted[]")
+
+        val available = questions.map { it.number }.toSet()
+        return buildSet {
+            for (i in 0 until acceptedArray.length()) {
+                val number = acceptedArray.optInt(i, -1)
+                if (number in available) add(number)
+            }
+        }
+    }
+
+    private fun fillWithOffline(
+        accepted: List<Question>,
         targetCount: Int,
         contestType: ContestType,
         grade: Int,
         mode: String,
         submodeOrStage: String?,
-        difficultyLevel: DifficultyLevel
+        difficultyLevel: DifficultyLevel,
+        referenceContext: String
     ): List<Question> {
-        val unique = mutableListOf<Question>()
-        val seenSignatures = mutableSetOf<String>()
-
-        for (q in questions) {
-            if (unique.size >= targetCount) break
-            val expectedRule = targetRules.getOrNull(unique.size) ?: break
-            val normalized = normalizeGeneratedQuestion(q, expectedRule, profile) ?: continue
-            val signature = normalized.prompt
-                .lowercase()
-                .filter { it.isLetterOrDigit() }
-            if (signature.isNotBlank() && seenSignatures.add(signature)) {
-                unique += normalized
-            }
-        }
-
-        if (unique.size < targetCount) {
-            val fallback = OfflineQuestionBank.generateOfflineTest(
+        val acceptedByNumber = accepted.associateBy { it.number }
+        val fallbackSets = List(3) {
+            OfflineQuestionBank.generateOfflineTest(
                 contestType = contestType,
                 grade = grade,
                 mode = mode,
@@ -382,19 +493,32 @@ $referenceContext
                 quickCount = targetCount,
                 difficultyLevel = difficultyLevel
             ).questions
+        }
 
-            for (fq in fallback) {
-                if (unique.size >= targetCount) break
-                val signature = fq.prompt.lowercase().filter { it.isLetterOrDigit() }
-                if (seenSignatures.add(signature)) {
-                    unique += fq
+        val result = mutableListOf<Question>()
+        val seenSignatures = mutableSetOf<String>()
+
+        for (slot in 1..targetCount) {
+            val online = acceptedByNumber[slot]
+                ?.takeUnless { isTooSimilarToReference(it.prompt, referenceContext) }
+
+            val candidates = buildList {
+                if (online != null) add(online)
+                fallbackSets.forEach { set ->
+                    set.getOrNull(slot - 1)?.let(::add)
                 }
             }
+
+            val chosen = candidates.firstOrNull { candidate ->
+                val signature = promptSignature(candidate.prompt)
+                signature.isNotBlank() && signature !in seenSignatures
+            } ?: return result
+
+            seenSignatures += promptSignature(chosen.prompt)
+            result += chosen.copy(number = slot)
         }
 
-        return unique.take(targetCount).mapIndexed { index, q ->
-            q.copy(number = index + 1)
-        }
+        return result
     }
 
     private fun normalizeGeneratedQuestion(
@@ -404,43 +528,60 @@ $referenceContext
     ): Question? {
         val expectedType = expectedRule.defaultType
         if (QuestionType.fromId(question.type) != expectedType) return null
-        if (question.prompt.isBlank() || question.correctAnswer.isBlank()) return null
+        if (question.prompt.isBlank() || question.correctAnswer.isBlank() || question.fullSolution.isBlank()) {
+            return null
+        }
 
         when (expectedType) {
             QuestionType.SINGLE_CHOICE -> {
-                if (question.options.size != profile.optionCount) return null
+                val expectedIds = (0 until profile.optionCount)
+                    .map { ('A' + it).toString() }
+                    .toSet()
+                val optionIds = question.options.map { it.id.uppercase() }.toSet()
+                if (question.options.size != profile.optionCount || optionIds != expectedIds) return null
+                if (question.options.any { it.text.isBlank() }) return null
+
                 val expected = question.correctAnswer.trim().uppercase()
-                if (!Regex("^[A-E]$").matches(expected)) return null
-                if (question.options.none { it.id.equals(expected, ignoreCase = true) }) return null
+                if (!Regex("^[A-E]$").matches(expected) || expected !in optionIds) return null
             }
 
             QuestionType.MULTIPLE_CHOICE -> {
-                if (question.options.size != profile.optionCount) return null
-                val answerIds = extractAnswerLetters(question.correctAnswer)
+                val expectedIds = (0 until profile.optionCount)
+                    .map { ('A' + it).toString() }
+                    .toSet()
                 val optionIds = question.options.map { it.id.uppercase() }.toSet()
+                if (question.options.size != profile.optionCount || optionIds != expectedIds) return null
+                if (question.options.any { it.text.isBlank() }) return null
+
+                val answerIds = extractAnswerLetters(question.correctAnswer)
                 if (answerIds.isEmpty() || !optionIds.containsAll(answerIds)) return null
             }
 
             QuestionType.TRUE_FALSE_STATEMENTS -> {
-                if (question.statements.size != 3) return null
+                if (question.statements.size != 3 || question.statements.any { it.text.isBlank() }) return null
                 val ids = question.statements.map { it.id.lowercase() }.toSet()
                 if (ids != setOf("a", "b", "c")) return null
-                val answerKeys = question.correctAnswer
+
+                val pairs = question.correctAnswer
                     .split(",", ";")
                     .mapNotNull { part ->
-                        part.substringBefore(":", "")
-                            .trim()
-                            .lowercase()
-                            .takeIf { it.isNotBlank() }
+                        val pieces = part.split(":", "=", limit = 2)
+                        if (pieces.size != 2) null
+                        else pieces[0].trim().lowercase() to pieces[1].trim().uppercase()
                     }
-                    .toSet()
-                if (answerKeys != setOf("a", "b", "c")) return null
+                    .toMap()
+                if (pairs.keys != setOf("a", "b", "c")) return null
+                if (pairs.values.any { it !in setOf("T", "N", "P", "F") }) return null
             }
 
             QuestionType.NUMERIC,
-            QuestionType.SHORT_TEXT,
+            QuestionType.SHORT_TEXT -> {
+                if (question.options.isNotEmpty() || question.statements.isNotEmpty()) return null
+            }
+
             QuestionType.OPEN_REASONING -> {
-                if (question.options.isNotEmpty()) return null
+                if (question.options.isNotEmpty() || question.statements.isNotEmpty()) return null
+                if (question.scoringRubric.isNullOrBlank()) return null
             }
         }
 
@@ -452,63 +593,67 @@ $referenceContext
     }
 
     private fun extractAnswerLetters(input: String): Set<String> =
-        Regex("[A-Ea-e]")
+        Regex("""(?i)\b[A-E]\b""")
             .findAll(input)
             .map { it.value.uppercase() }
             .toSet()
 
-    private suspend fun callGeminiJson(apiKey: String, prompt: String): String = withContext(Dispatchers.IO) {
-        val url = "$BASE_URL$MODEL_NAME:generateContent?key=$apiKey"
+    private fun extractSingleAnswerLetter(input: String): String? =
+        Regex("""(?i)\b[A-E]\b""")
+            .find(input)
+            ?.value
+            ?.uppercase()
 
-        val jsonRequest = JSONObject().apply {
-            put("contents", JSONArray().apply {
-                put(JSONObject().apply {
-                    put("parts", JSONArray().apply {
-                        put(JSONObject().apply { put("text", prompt) })
-                    })
-                })
-            })
-            put("generationConfig", JSONObject().apply {
-                put("responseMimeType", "application/json")
-                put("temperature", 0.7)
-            })
+    private fun promptSignature(prompt: String): String =
+        prompt.lowercase()
+            .filter { it.isLetterOrDigit() }
+
+    private fun isTooSimilarToReference(prompt: String, referenceContext: String): Boolean {
+        if (referenceContext.isBlank()) return false
+
+        fun tokens(text: String): Set<String> =
+            text.lowercase()
+                .split(Regex("""[^\p{L}\p{N}]+"""))
+                .asSequence()
+                .filter { it.length >= 4 }
+                .toSet()
+
+        val promptTokens = tokens(prompt)
+        if (promptTokens.size < 6) return false
+
+        val referenceTokens = tokens(referenceContext)
+        if (referenceTokens.isEmpty()) return false
+
+        val overlap = promptTokens.count { it in referenceTokens }.toDouble() / promptTokens.size.toDouble()
+        return overlap >= 0.85
+    }
+
+    private fun cleanJsonPayload(raw: String): String {
+        val trimmed = raw.trim()
+            .removePrefix("```json")
+            .removePrefix("```")
+            .removeSuffix("```")
+            .trim()
+
+        val start = trimmed.indexOf('{')
+        val end = trimmed.lastIndexOf('}')
+        if (start < 0 || end <= start) {
+            throw IllegalArgumentException("AI response is not a JSON object")
         }
-
-        val request = Request.Builder()
-            .url(url)
-            .post(jsonRequest.toString().toRequestBody("application/json".toMediaType()))
-            .build()
-
-        client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) {
-                val errorBody = response.body?.string() ?: ""
-                throw IllegalStateException("Gemini API error ${response.code}: $errorBody")
-            }
-            val bodyString = response.body?.string() ?: ""
-            val root = JSONObject(bodyString)
-            val candidates = root.optJSONArray("candidates")
-            val firstCandidate = candidates?.optJSONObject(0)
-            val responseContent = firstCandidate?.optJSONObject("content")
-            val parts = responseContent?.optJSONArray("parts")
-            parts?.optJSONObject(0)?.optString("text") ?: ""
-        }
+        return trimmed.substring(start, end + 1)
     }
 
     private fun parseQuestionsFromJson(rawJson: String): List<Question> {
-        val cleanJson = rawJson.trim()
-            .removePrefix("\u0060\u0060\u0060json")
-            .removePrefix("\u0060\u0060\u0060")
-            .removeSuffix("\u0060\u0060\u0060")
-            .trim()
-
-        val root = JSONObject(cleanJson)
+        val root = JSONObject(cleanJsonPayload(rawJson))
         val questionsArray = root.optJSONArray("questions") ?: return emptyList()
         val list = mutableListOf<Question>()
 
         for (i in 0 until questionsArray.length()) {
             val qObj = questionsArray.getJSONObject(i)
             val number = qObj.optInt("number", i + 1)
-            val type = QuestionType.fromId(qObj.optString("type", QuestionType.SINGLE_CHOICE.typeId))
+            val rawType = qObj.optString("type", "").trim()
+            val type = QuestionType.entries.find { it.typeId.equals(rawType, ignoreCase = true) }
+                ?: continue
             val prompt = qObj.optString("prompt", "")
             val points = qObj.optInt("points", 1)
             val difficulty = qObj.optInt("difficulty", 2)
@@ -545,7 +690,7 @@ $referenceContext
 
             correctAnswer = when (type) {
                 QuestionType.SINGLE_CHOICE ->
-                    Regex("[A-Ea-e]").find(correctAnswer)?.value?.uppercase() ?: correctAnswer
+                    extractSingleAnswerLetter(correctAnswer) ?: correctAnswer
 
                 QuestionType.MULTIPLE_CHOICE ->
                     extractAnswerLetters(correctAnswer).sorted().joinToString(",")

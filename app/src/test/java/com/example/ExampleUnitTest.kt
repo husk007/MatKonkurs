@@ -2,6 +2,7 @@ package com.example
 
 import com.example.data.generator.ContestRegistry
 import com.example.data.generator.DeterministicScorer
+import com.example.data.generator.GenerationRules
 import com.example.data.generator.OfflineQuestionBank
 import com.example.data.model.ContestType
 import com.example.data.model.DifficultyLevel
@@ -263,16 +264,20 @@ class ExampleUnitTest {
     @Test
     fun testTrainingModesKeepRequestedCounts() {
         val practice = OfflineQuestionBank.generateOfflineTest(
-            ContestType.KANGUR, 3, "practice", null, 3
+            ContestType.KANGUR, 3, "practice", null, 17
         )
         val mistakes = OfflineQuestionBank.generateOfflineTest(
-            ContestType.KANGUR, 3, "mistake_training", null, 8
+            ContestType.KANGUR, 3, "mistake_training", null, 1
         )
 
         assertEquals(3, practice.questions.size)
         assertEquals(8, mistakes.questions.size)
         assertEquals(3, practice.startPoints)
         assertEquals(8, mistakes.startPoints)
+
+        val profile = ContestRegistry.getProfile(ContestType.KANGUR, 3)
+        assertEquals(3, GenerationRules.questionCount(profile, "practice", 17))
+        assertEquals(8, GenerationRules.questionCount(profile, "mistake_training", 1))
     }
 
     @Test

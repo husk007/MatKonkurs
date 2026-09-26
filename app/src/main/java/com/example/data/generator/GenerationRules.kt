@@ -12,7 +12,9 @@ object GenerationRules {
     fun questionCount(profile: ContestProfile, mode: String, requestedCount: Int): Int {
         return when (mode) {
             "quick" -> requestedCount.coerceIn(5, 20)
-            "practice", "mistake_training", "open_training" -> requestedCount.coerceIn(1, 20)
+            "practice" -> 3
+            "mistake_training" -> 8
+            "open_training" -> requestedCount.coerceIn(1, 20)
             else -> profile.totalQuestions
         }
     }
