@@ -345,7 +345,7 @@ class ExampleUnitTest {
             {
               "title": "Kangur 2025",
               "contestId": "kangur",
-              "grade": 3,
+              "grades": [3, 4],
               "stage": null,
               "year": 2025,
               "confidence": 0.96,
@@ -394,7 +394,9 @@ class ExampleUnitTest {
         val analysis = ReferenceArchiveService.parseAnalysis(raw)
 
         assertEquals("kangur", analysis.contestId)
-        assertEquals(3, analysis.grade)
+        assertEquals(listOf(3, 4), analysis.grades)
+        assertEquals("3,4", ReferenceArchiveService.encodeGrades(analysis.grades))
+        assertEquals(listOf(3, 4), ReferenceArchiveService.decodeGrades("4,3,4"))
         assertEquals(2025, analysis.year)
         assertEquals(0.96, analysis.confidence, 0.001)
         assertTrue(ReferenceArchiveService.isAutoConfirmable(analysis))
@@ -410,7 +412,7 @@ class ExampleUnitTest {
             sourceType = "file",
             sourceLabel = "kangur.pdf",
             contestId = analysis.contestId,
-            grade = analysis.grade,
+            gradesCsv = ReferenceArchiveService.encodeGrades(analysis.grades),
             stage = analysis.stage,
             year = analysis.year,
             confidence = analysis.confidence,
@@ -436,7 +438,7 @@ class ExampleUnitTest {
             {
               "title": "Nieznany arkusz",
               "contestId": null,
-              "grade": null,
+              "grades": [],
               "stage": null,
               "year": null,
               "confidence": 0.42,
@@ -455,7 +457,7 @@ class ExampleUnitTest {
         val analysis = ReferenceArchiveService.parseAnalysis(raw)
         assertFalse(ReferenceArchiveService.isAutoConfirmable(analysis))
         assertNull(analysis.contestId)
-        assertNull(analysis.grade)
+        assertTrue(analysis.grades.isEmpty())
     }
 
 
@@ -465,7 +467,7 @@ class ExampleUnitTest {
             {
               "title": "Puchacz",
               "contestId": "puchacz",
-              "grade": 2,
+              "grades": [2],
               "stage": null,
               "year": 2025,
               "confidence": 0.98,
