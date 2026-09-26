@@ -412,6 +412,15 @@ private fun ReferenceMetadataDialog(
                                 onClick = {
                                     contestId = contest.id
                                     if (grade !in contest.grades) grade = contest.grades.first()
+                                    stage = when (contest) {
+                                        ContestType.PUCHACZ -> stage.takeIf {
+                                            it in setOf("Etap 1", "Etap 2", "Etap 3 (Finał)")
+                                        } ?: "Etap 1"
+                                        ContestType.OMJ -> stage.takeIf {
+                                            it in setOf("Test OMJ", "Zadania otwarte")
+                                        } ?: "Test OMJ"
+                                        else -> stage
+                                    }
                                     contestMenuExpanded = false
                                 }
                             )
@@ -430,13 +439,45 @@ private fun ReferenceMetadataDialog(
                     }
                 }
 
-                OutlinedTextField(
-                    value = stage,
-                    onValueChange = { stage = it },
-                    label = { Text("Etap / podtyp (opcjonalnie)") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                when (selectedContest) {
+                    ContestType.PUCHACZ -> {
+                        val stages = listOf("Etap 1", "Etap 2", "Etap 3 (Finał)")
+                        if (stage !in stages) stage = stages.first()
+                        Text("Etap", fontWeight = FontWeight.Medium)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(stages) { value ->
+                                FilterChip(
+                                    selected = stage == value,
+                                    onClick = { stage = value },
+                                    label = { Text(value) }
+                                )
+                            }
+                        }
+                    }
+                    ContestType.OMJ -> {
+                        val stages = listOf("Test OMJ", "Zadania otwarte")
+                        if (stage !in stages) stage = stages.first()
+                        Text("Podtyp", fontWeight = FontWeight.Medium)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(stages) { value ->
+                                FilterChip(
+                                    selected = stage == value,
+                                    onClick = { stage = value },
+                                    label = { Text(value) }
+                                )
+                            }
+                        }
+                    }
+                    else -> {
+                        OutlinedTextField(
+                            value = stage,
+                            onValueChange = { stage = it },
+                            label = { Text("Etap / podtyp (opcjonalnie)") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
 
                 OutlinedTextField(
                     value = yearText,
