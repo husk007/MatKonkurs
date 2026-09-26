@@ -95,6 +95,12 @@ object ReferenceArchiveService {
         throw IllegalArgumentException("Zbyt wiele przekierowań podczas pobierania PDF.")
     }
 
+    fun readPdf(inputStream: InputStream): ByteArray {
+        val bytes = inputStream.readLimited(MAX_PDF_BYTES)
+        requirePdf(bytes)
+        return bytes
+    }
+
     fun hashPdf(pdfBytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256")
             .digest(pdfBytes)
