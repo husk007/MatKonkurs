@@ -109,8 +109,15 @@ Szczegółowy opis odpowiedzialności warstw: [docs/ARCHITECTURE.md](docs/ARCHIT
 - [SECURITY_AND_PRIVACY.md](docs/SECURITY_AND_PRIVACY.md) — granice danych, bezpieczeństwo importu i zasady prywatności.
 - [DEVELOPMENT.md](docs/DEVELOPMENT.md) — środowisko, build, testy i zasady zmian.
 - [FIREBASE_REFERENCE_LIBRARY.md](docs/FIREBASE_REFERENCE_LIBRARY.md) — wdrożenie wspólnej biblioteki Firestore.
+- [USER_GUIDE.md](docs/USER_GUIDE.md) — obsługa aplikacji z perspektywy użytkownika.
+- [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — diagnozowanie typowych problemów.
 - [AGENTS.md](AGENTS.md) — instrukcje dla agentów AI i automatycznych zmian w repo.
+- [CONTRIBUTING.md](CONTRIBUTING.md) — zasady zmian i pull requestów.
 - [ROADMAP.md](ROADMAP.md) — dalszy plan rozwoju w pakietach.
+
+## Zastrzeżenie
+
+MatKonkurs jest niezależnym narzędziem treningowym i nie jest oficjalną aplikacją organizatorów wymienionych konkursów. Nazwy konkursów służą do identyfikacji formatów treningowych. Aktualny regulamin, terminy, kategorie i zasady punktacji należy zawsze potwierdzić w oficjalnych materiałach organizatora.
 
 ## Zasady dotyczące materiałów konkursowych
 
