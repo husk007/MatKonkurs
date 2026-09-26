@@ -46,3 +46,30 @@ data class SkillStatEntity(
     val skipped: Int = 0,
     val lastAttemptTimestamp: Long = System.currentTimeMillis()
 )
+
+
+@Entity(
+    tableName = "reference_sheets",
+    indices = [
+        androidx.room.Index(value = ["contestId"]),
+        androidx.room.Index(value = ["contentHash"], unique = true)
+    ]
+)
+data class ReferenceSheetEntity(
+    @PrimaryKey val id: String,
+    val contentHash: String,
+    val title: String,
+    val sourceType: String,
+    val sourceLabel: String,
+    val sourceUrl: String? = null,
+    val contestId: String? = null,
+    val gradesCsv: String = "",
+    val stage: String? = null,
+    val year: Int? = null,
+    val confidence: Double = 0.0,
+    val isConfirmed: Boolean = false,
+    val questionCount: Int? = null,
+    val analysisJson: String,
+    val generationProfile: String,
+    val importedAt: Long = System.currentTimeMillis()
+)

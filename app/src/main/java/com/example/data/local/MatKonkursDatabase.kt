@@ -8,13 +8,14 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [AttemptEntity::class, SkillStatEntity::class],
-    version = 2,
+    entities = [AttemptEntity::class, SkillStatEntity::class, ReferenceSheetEntity::class],
+    version = 3,
     exportSchema = false
 )
 abstract class MatKonkursDatabase : RoomDatabase() {
 
     abstract fun attemptDao(): AttemptDao
+    abstract fun referenceSheetDao(): ReferenceSheetDao
 
     companion object {
         @Volatile
@@ -24,6 +25,40 @@ abstract class MatKonkursDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 migrateAttemptsIfNeeded(db)
                 migrateSkillStatsIfNeeded(db)
+            }
+        }
+
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS reference_sheets (
+                        id TEXT NOT NULL,
+                        contentHash TEXT NOT NULL,
+                        title TEXT NOT NULL,
+                        sourceType TEXT NOT NULL,
+                        sourceLabel TEXT NOT NULL,
+                        sourceUrl TEXT,
+                        contestId TEXT,
+                        gradesCsv TEXT NOT NULL,
+                        stage TEXT,
+                        year INTEGER,
+                        confidence REAL NOT NULL,
+                        isConfirmed INTEGER NOT NULL,
+                        questionCount INTEGER,
+                        analysisJson TEXT NOT NULL,
+                        generationProfile TEXT NOT NULL,
+                        importedAt INTEGER NOT NULL,
+                        PRIMARY KEY(id)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS index_reference_sheets_contestId ON reference_sheets(contestId)"
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS index_reference_sheets_contentHash ON reference_sheets(contentHash)"
+                )
             }
         }
 
@@ -143,7 +178,7 @@ abstract class MatKonkursDatabase : RoomDatabase() {
                     MatKonkursDatabase::class.java,
                     "matkonkurs_database"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                 INSTANCE = instance
                 instance

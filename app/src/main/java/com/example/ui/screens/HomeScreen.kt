@@ -24,6 +24,7 @@ import com.example.data.model.ContestType
 import com.example.data.model.DifficultyLevel
 import com.example.data.model.TestMode
 import com.example.ui.viewmodel.MatKonkursViewModel
+import com.example.ui.viewmodel.Screen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,7 +64,7 @@ fun HomeScreen(
                         tint = MaterialTheme.colorScheme.primary
                     )
                     Spacer(modifier = Modifier.width(12.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "MatKonkurs",
                             style = MaterialTheme.typography.headlineMedium,
@@ -74,6 +75,13 @@ fun HomeScreen(
                             text = "Trening do konkursów matematycznych szkół podstawowych",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                        )
+                    }
+                    IconButton(onClick = { viewModel.navigateTo(Screen.Settings) }) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Ustawienia i baza arkuszy",
+                            tint = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -346,44 +354,7 @@ fun HomeScreen(
             }
         }
 
-        // 6. Reference Materials (Collapsible)
-        item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                ),
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text(
-                        text = "Materiały referencyjne i wytyczne (opcjonalne)",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = uiState.referenceText,
-                        onValueChange = { viewModel.setReferenceText(it) },
-                        label = { Text("Wklej tematy, wskazówki lub nazwy arkuszy") },
-                        placeholder = { Text("np. więcej zadań z zegarem, wagami i podziałem figur") },
-                        modifier = Modifier.fillMaxWidth(),
-                        minLines = 2
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = uiState.referenceUrls,
-                        onValueChange = { viewModel.setReferenceUrls(it) },
-                        label = { Text("Publiczne adresy HTTPS do arkuszy referencyjnych") },
-                        placeholder = { Text("https://...") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-                }
-            }
-        }
-
-        // 7. Advanced Settings Accordion
+        // 6. Advanced Settings Accordion
         item {
             Surface(
                 modifier = Modifier

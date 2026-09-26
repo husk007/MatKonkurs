@@ -4,6 +4,8 @@ import com.example.data.generator.ContestRegistry
 import com.example.data.generator.DeterministicScorer
 import com.example.data.generator.GenerationRules
 import com.example.data.generator.OfflineQuestionBank
+import com.example.data.generator.ReferenceArchiveService
+import com.example.data.local.ReferenceSheetEntity
 import com.example.data.model.ContestType
 import com.example.data.model.DifficultyLevel
 import com.example.data.model.Question
@@ -334,6 +336,158 @@ class ExampleUnitTest {
         assertTrue(gentle.questions.zip(hard.questions).any { (g, h) ->
             g.difficulty < h.difficulty
         })
+    }
+
+
+    @Test
+    fun testReferenceArchiveSanitizesAndAggregatesPatterns() {
+        val raw = """
+            {
+              "title": "Kangur 2025",
+              "contestId": "kangur",
+              "grades": [3, 4],
+              "stage": null,
+              "year": 2025,
+              "confidence": 0.96,
+              "questionCount": 2,
+              "profile": {
+                "formatSummary": "Zadania zamknięte o rosnącej trudności",
+                "scoringPattern": "bloki punktowe",
+                "difficultyCurve": "od prostszych do trudniejszych",
+                "skillsDistribution": [
+                  {
+                    "skill": "geometria",
+                    "sharePercent": 50,
+                    "mechanisms": ["porównanie pól"]
+                  }
+                ],
+                "questionPatterns": [
+                  {
+                    "number": 1,
+                    "skill": "geometria",
+                    "mechanism": "porównanie pól po przekształceniu figury",
+                    "reasoningSteps": 2,
+                    "answerFormat": "jednokrotny wybór",
+                    "visualElements": "figura",
+                    "trapType": "mylenie pola z obwodem",
+                    "difficulty": 2,
+                    "prompt": "COPY_ME"
+                  },
+                  {
+                    "number": 2,
+                    "skill": "arytmetyka",
+                    "mechanism": "wnioskowanie z reszty z dzielenia",
+                    "reasoningSteps": 3,
+                    "answerFormat": "jednokrotny wybór",
+                    "visualElements": "brak",
+                    "trapType": "zbyt wczesne zaokrąglenie",
+                    "difficulty": 4
+                  }
+                ],
+                "generationGuidance": [
+                  "preferuj krótki tekst i istotny krok rozumowania"
+                ]
+              }
+            }
+        """.trimIndent()
+
+        val analysis = ReferenceArchiveService.parseAnalysis(raw)
+
+        assertEquals("kangur", analysis.contestId)
+        assertEquals(listOf(3, 4), analysis.grades)
+        assertEquals("3,4", ReferenceArchiveService.encodeGrades(analysis.grades))
+        assertEquals(listOf(3, 4), ReferenceArchiveService.decodeGrades("4,3,4"))
+        assertEquals(2025, analysis.year)
+        assertEquals(0.96, analysis.confidence, 0.001)
+        assertTrue(ReferenceArchiveService.isAutoConfirmable(analysis))
+        assertFalse(
+            "Sanitized profile must never persist original task wording",
+            analysis.analysisJson.contains("COPY_ME")
+        )
+
+        val sheet = ReferenceSheetEntity(
+            id = "ref-1",
+            contentHash = "hash-1",
+            title = analysis.title,
+            sourceType = "file",
+            sourceLabel = "kangur.pdf",
+            contestId = analysis.contestId,
+            gradesCsv = ReferenceArchiveService.encodeGrades(analysis.grades),
+            stage = analysis.stage,
+            year = analysis.year,
+            confidence = analysis.confidence,
+            isConfirmed = true,
+            questionCount = analysis.questionCount,
+            analysisJson = analysis.analysisJson,
+            generationProfile = analysis.generationProfile
+        )
+
+        val context = ReferenceArchiveService.buildGenerationContext(listOf(sheet))
+
+        assertTrue(context.contains("Liczba potwierdzonych arkuszy: 1"))
+        assertTrue(context.contains("Liczba przeanalizowanych zadań: 2"))
+        assertTrue(context.contains("geometria"))
+        assertTrue(context.contains("porównanie pól po przekształceniu figury"))
+        assertTrue(context.contains("Krzywa trudności"))
+        assertFalse(context.contains("COPY_ME"))
+    }
+
+    @Test
+    fun testReferenceArchiveRequiresManualConfirmationWhenMetadataIsUncertain() {
+        val raw = """
+            {
+              "title": "Nieznany arkusz",
+              "contestId": null,
+              "grades": [],
+              "stage": null,
+              "year": null,
+              "confidence": 0.42,
+              "questionCount": 8,
+              "profile": {
+                "formatSummary": "arkusz mieszany",
+                "scoringPattern": "",
+                "difficultyCurve": "",
+                "skillsDistribution": [],
+                "questionPatterns": [],
+                "generationGuidance": []
+              }
+            }
+        """.trimIndent()
+
+        val analysis = ReferenceArchiveService.parseAnalysis(raw)
+        assertFalse(ReferenceArchiveService.isAutoConfirmable(analysis))
+        assertNull(analysis.contestId)
+        assertTrue(analysis.grades.isEmpty())
+    }
+
+
+    @Test
+    fun testReferenceArchiveRequiresStageForStageSpecificContest() {
+        val raw = """
+            {
+              "title": "Puchacz",
+              "contestId": "puchacz",
+              "grades": [2],
+              "stage": null,
+              "year": 2025,
+              "confidence": 0.98,
+              "questionCount": 8,
+              "profile": {
+                "formatSummary": "",
+                "scoringPattern": "",
+                "difficultyCurve": "",
+                "skillsDistribution": [],
+                "questionPatterns": [],
+                "generationGuidance": []
+              }
+            }
+        """.trimIndent()
+
+        val analysis = ReferenceArchiveService.parseAnalysis(raw)
+        assertFalse(
+            "Puchacz sheet without a recognized stage must require manual confirmation",
+            ReferenceArchiveService.isAutoConfirmable(analysis)
+        )
     }
 
     @Test

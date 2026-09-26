@@ -2,22 +2,29 @@ package com.example.ui.viewmodel
 
 import android.app.Application
 import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.generator.ContestRegistry
 import com.example.data.generator.DeterministicScorer
 import com.example.data.generator.GeminiExamService
 import com.example.data.generator.OfflineQuestionBank
+import com.example.data.generator.ReferenceArchiveService
 import com.example.data.local.AttemptEntity
 import com.example.data.local.MatKonkursDatabase
+import com.example.data.local.ReferenceSheetEntity
 import com.example.data.local.SkillStatEntity
 import com.example.data.model.*
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.UUID
 
 sealed interface Screen {
@@ -34,6 +41,7 @@ sealed interface Screen {
     object Leaderboard : Screen
     object Stats : Screen
     object Sources : Screen
+    object Settings : Screen
     data class PrintPreview(
         val test: GeneratedTest,
         val mode: PrintMode = PrintMode.WITHOUT_ANSWERS
@@ -57,8 +65,6 @@ data class ExamUiState(
     val quickQuestionCount: Int = 10,
     val timerEnabled: Boolean = true,
     val referenceText: String = "",
-    val referenceUrls: String = "",
-    val useBuiltinProfile: Boolean = true,
     // Active solving
     val activeTest: GeneratedTest? = null,
     val currentQuestionIndex: Int = 0,
@@ -75,10 +81,17 @@ data class ExamUiState(
     val filterMode: String? = null
 )
 
+data class ReferenceImportUiState(
+    val isImporting: Boolean = false,
+    val statusMessage: String? = null,
+    val errorMessage: String? = null
+)
+
 class MatKonkursViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db = MatKonkursDatabase.getDatabase(application)
     private val dao = db.attemptDao()
+    private val referenceDao = db.referenceSheetDao()
     private val prefs = application.getSharedPreferences("matkonkurs_prefs", Context.MODE_PRIVATE)
 
     private val _currentScreen = MutableStateFlow<Screen>(Screen.Home)
@@ -93,6 +106,12 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
     val skillStats: StateFlow<List<SkillStatEntity>> = dao.getAllSkillStats()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val referenceSheets: StateFlow<List<ReferenceSheetEntity>> = referenceDao.observeAll()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _referenceImportState = MutableStateFlow(ReferenceImportUiState())
+    val referenceImportState: StateFlow<ReferenceImportUiState> = _referenceImportState.asStateFlow()
+
     private var timerJob: Job? = null
     private var generatingTimerJob: Job? = null
     private val moshi = Moshi.Builder().build()
@@ -105,6 +124,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         val savedName = prefs.getString("saved_name", "") ?: ""
         val savedContestId = prefs.getString("saved_contest", ContestType.KANGUR.id) ?: ContestType.KANGUR.id
         val savedGrade = prefs.getInt("saved_grade", 3)
+        val savedReferenceText = prefs.getString("reference_notes", "") ?: ""
         val contest = ContestType.fromId(savedContestId)
         val validGrade = if (contest.grades.contains(savedGrade)) savedGrade else contest.grades.first()
         val profile = ContestRegistry.getProfile(contest, validGrade)
@@ -116,6 +136,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 selectedGrade = validGrade,
                 selectedCategory = profile.categoryName,
                 selectedStage = profile.stageName,
+                referenceText = savedReferenceText,
                 filterContestId = contest.id,
                 filterGrade = validGrade,
                 filterMode = "all"
@@ -189,14 +210,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
 
     fun setReferenceText(text: String) {
         _uiState.update { it.copy(referenceText = text) }
-    }
-
-    fun setReferenceUrls(urls: String) {
-        _uiState.update { it.copy(referenceUrls = urls) }
-    }
-
-    fun setUseBuiltinProfile(use: Boolean) {
-        _uiState.update { it.copy(useBuiltinProfile = use) }
+        prefs.edit().putString("reference_notes", text).apply()
     }
 
     fun generateTest(openPrintDirectly: Boolean = false) {
@@ -210,7 +224,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         startGeneratingTimer(state.selectedContest.displayName, state.selectedGrade)
 
         viewModelScope.launch {
-            val urls = state.referenceUrls.split("\n", ",").map { it.trim() }.filter { it.startsWith("http") }
+            val referenceContext = buildReferenceContext(state)
 
             val generatedTest = GeminiExamService.generateExam(
                 contestType = state.selectedContest,
@@ -218,8 +232,8 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 mode = state.selectedMode.id,
                 submodeOrStage = state.selectedStage,
                 quickCount = state.quickQuestionCount,
-                referenceText = state.referenceText.ifBlank { null },
-                referenceUrls = urls,
+                referenceText = referenceContext,
+                referenceUrls = emptyList(),
                 difficultyLevel = state.difficultyLevel,
                 onProgressUpdate = { step, total, message ->
                     val elapsed = (_currentScreen.value as? Screen.Generating)?.elapsedSeconds ?: 0
@@ -235,6 +249,199 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             } else {
                 startExam(generatedTest)
             }
+        }
+    }
+
+    private suspend fun buildReferenceContext(
+        state: ExamUiState,
+        extraInstruction: String? = null
+    ): String? {
+        val importedSheets = referenceDao.getForGeneration(
+            contestId = state.selectedContest.id,
+            grade = state.selectedGrade,
+            stage = state.selectedStage
+        )
+        val archiveContext = ReferenceArchiveService.buildGenerationContext(importedSheets)
+        return listOf(
+            archiveContext,
+            state.referenceText.trim(),
+            extraInstruction?.trim().orEmpty()
+        )
+            .filter { it.isNotBlank() }
+            .joinToString("\n\n")
+            .take(24_000)
+            .takeIf { it.isNotBlank() }
+    }
+
+    fun importReferencePdf(uri: Uri) {
+        if (_referenceImportState.value.isImporting) return
+        viewModelScope.launch {
+            runReferenceImport {
+                _referenceImportState.value = ReferenceImportUiState(
+                    isImporting = true,
+                    statusMessage = "Odczytuję plik PDF z urządzenia..."
+                )
+                val resolver = getApplication<Application>().contentResolver
+                val sourceLabel = resolver.query(
+                    uri,
+                    arrayOf(OpenableColumns.DISPLAY_NAME),
+                    null,
+                    null,
+                    null
+                )?.use { cursor ->
+                    val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (cursor.moveToFirst() && index >= 0) cursor.getString(index) else null
+                } ?: "arkusz.pdf"
+
+                val bytes = withContext(Dispatchers.IO) {
+                    resolver.openInputStream(uri)?.use { ReferenceArchiveService.readPdf(it) }
+                        ?: throw IllegalArgumentException("Nie udało się otworzyć wybranego pliku.")
+                }
+                analyzeAndStoreReferencePdf(
+                    bytes = bytes,
+                    sourceType = "file",
+                    sourceLabel = sourceLabel,
+                    sourceUrl = null
+                )
+            }
+        }
+    }
+
+    fun importReferencePdfUrl(url: String) {
+        if (_referenceImportState.value.isImporting) return
+        val cleanUrl = url.trim()
+        viewModelScope.launch {
+            runReferenceImport {
+                _referenceImportState.value = ReferenceImportUiState(
+                    isImporting = true,
+                    statusMessage = "Pobieram PDF z internetu..."
+                )
+                val bytes = ReferenceArchiveService.downloadPdf(cleanUrl)
+                val safeSourceUrl = cleanUrl.substringBefore('?').substringBefore('#')
+                val sourceLabel = runCatching {
+                    Uri.parse(safeSourceUrl).lastPathSegment
+                }.getOrNull()?.takeIf { it.isNotBlank() } ?: "arkusz.pdf"
+
+                analyzeAndStoreReferencePdf(
+                    bytes = bytes,
+                    sourceType = "url",
+                    sourceLabel = sourceLabel,
+                    sourceUrl = safeSourceUrl
+                )
+            }
+        }
+    }
+
+    private suspend fun analyzeAndStoreReferencePdf(
+        bytes: ByteArray,
+        sourceType: String,
+        sourceLabel: String,
+        sourceUrl: String?
+    ) {
+        val hash = ReferenceArchiveService.hashPdf(bytes)
+        val existing = referenceDao.getByContentHash(hash)
+        if (existing != null) {
+            _referenceImportState.value = ReferenceImportUiState(
+                isImporting = false,
+                statusMessage = "Ten arkusz jest już w bazie: ${existing.title}."
+            )
+            return
+        }
+
+        _referenceImportState.value = ReferenceImportUiState(
+            isImporting = true,
+            statusMessage = "AI analizuje konkurs, klasę, etap i wzorce wszystkich zadań..."
+        )
+        val analysis = ReferenceArchiveService.analyzePdf(bytes, sourceLabel)
+        val autoConfirmed = ReferenceArchiveService.isAutoConfirmable(analysis)
+
+        referenceDao.insert(
+            ReferenceSheetEntity(
+                id = UUID.randomUUID().toString(),
+                contentHash = hash,
+                title = analysis.title,
+                sourceType = sourceType,
+                sourceLabel = sourceLabel,
+                sourceUrl = sourceUrl,
+                contestId = analysis.contestId,
+                gradesCsv = ReferenceArchiveService.encodeGrades(analysis.grades),
+                stage = analysis.stage,
+                year = analysis.year,
+                confidence = analysis.confidence,
+                isConfirmed = autoConfirmed,
+                questionCount = analysis.questionCount,
+                analysisJson = analysis.analysisJson,
+                generationProfile = analysis.generationProfile
+            )
+        )
+
+        _referenceImportState.value = ReferenceImportUiState(
+            isImporting = false,
+            statusMessage = if (autoConfirmed) {
+                "Arkusz przeanalizowany i dodany do profilu generatora."
+            } else {
+                "Arkusz przeanalizowany, ale AI nie jest dość pewne metadanych. Uzupełnij je na liście poniżej."
+            }
+        )
+    }
+
+    private suspend fun runReferenceImport(block: suspend () -> Unit) {
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _referenceImportState.value = ReferenceImportUiState(
+                isImporting = false,
+                errorMessage = e.message ?: "Nie udało się zaimportować arkusza PDF."
+            )
+        }
+    }
+
+    fun confirmReferenceMetadata(
+        id: String,
+        contestId: String,
+        grades: List<Int>,
+        stage: String?,
+        year: Int?
+    ) {
+        val contest = ContestType.entries.firstOrNull { it.id == contestId } ?: return
+        val normalizedGrades = grades
+            .filter { it in contest.grades }
+            .distinct()
+            .sorted()
+        if (normalizedGrades.isEmpty() || normalizedGrades.size != grades.distinct().size) return
+
+        val normalizedStage = when (contest) {
+            ContestType.PUCHACZ -> stage
+                ?.takeIf { it in setOf("Etap 1", "Etap 2", "Etap 3 (Finał)") }
+                ?: return
+            ContestType.OMJ -> stage
+                ?.takeIf { it in setOf("Test OMJ", "Zadania otwarte") }
+                ?: return
+            else -> stage?.trim()?.takeIf { it.isNotBlank() }
+        }
+
+        viewModelScope.launch {
+            referenceDao.confirmMetadata(
+                id = id,
+                contestId = contest.id,
+                gradesCsv = ReferenceArchiveService.encodeGrades(normalizedGrades),
+                stage = normalizedStage,
+                year = year?.takeIf { it in 1990..2100 }
+            )
+            _referenceImportState.value = ReferenceImportUiState(
+                statusMessage = "Metadane zapisane. Arkusz jest teraz używany przez generator."
+            )
+        }
+    }
+
+    fun deleteReferenceSheet(id: String) {
+        viewModelScope.launch {
+            referenceDao.deleteById(id)
+            _referenceImportState.value = ReferenceImportUiState(
+                statusMessage = "Arkusz usunięty z bazy referencyjnej."
+            )
         }
     }
 
@@ -317,6 +524,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             } else {
                 "Trening ogólnych umiejętności matematycznych"
             }
+            val referenceContext = buildReferenceContext(state, referencePrompt)
 
             val test = GeminiExamService.generateExam(
                 contestType = state.selectedContest,
@@ -324,7 +532,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 mode = "mistake_training",
                 submodeOrStage = state.selectedStage,
                 quickCount = 8,
-                referenceText = referencePrompt,
+                referenceText = referenceContext,
                 referenceUrls = emptyList(),
                 difficultyLevel = state.difficultyLevel,
                 onProgressUpdate = { step, total, message ->
@@ -346,13 +554,17 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         startGeneratingTimer(state.selectedContest.displayName, state.selectedGrade)
 
         viewModelScope.launch {
+            val referenceContext = buildReferenceContext(
+                state,
+                "Wygeneruj dokładnie 3 zadania ćwiczące umiejętność: $skillName"
+            )
             val test = GeminiExamService.generateExam(
                 contestType = state.selectedContest,
                 grade = state.selectedGrade,
                 mode = "practice",
                 submodeOrStage = state.selectedStage,
                 quickCount = 3,
-                referenceText = "Wygeneruj dokładnie 3 zadania ćwiczące umiejętność: $skillName",
+                referenceText = referenceContext,
                 referenceUrls = emptyList(),
                 difficultyLevel = state.difficultyLevel,
                 onProgressUpdate = { step, total, message ->
