@@ -19,7 +19,7 @@ interface ReferenceSheetDao {
         SELECT * FROM reference_sheets
         WHERE isConfirmed = 1
           AND contestId = :contestId
-          AND grade = :grade
+          AND (',' || gradesCsv || ',') LIKE '%,' || CAST(:grade AS TEXT) || ',%'
           AND (
               :stage IS NULL OR :stage = '' OR
               stage IS NULL OR stage = '' OR
@@ -39,7 +39,7 @@ interface ReferenceSheetDao {
     @Query("""
         UPDATE reference_sheets
         SET contestId = :contestId,
-            grade = :grade,
+            gradesCsv = :gradesCsv,
             stage = :stage,
             year = :year,
             isConfirmed = 1
@@ -48,7 +48,7 @@ interface ReferenceSheetDao {
     suspend fun confirmMetadata(
         id: String,
         contestId: String,
-        grade: Int,
+        gradesCsv: String,
         stage: String?,
         year: Int?
     )
