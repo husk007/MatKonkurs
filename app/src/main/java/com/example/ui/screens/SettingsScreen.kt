@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.generator.ReferenceArchiveService
+import com.example.data.generator.SharedReferenceLibraryService
 import com.example.data.local.ReferenceSheetEntity
 import com.example.data.model.ContestType
 import com.example.ui.viewmodel.MatKonkursViewModel
@@ -36,7 +37,12 @@ fun SettingsScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val importState by viewModel.referenceImportState.collectAsState()
+    val syncState by viewModel.referenceLibrarySyncState.collectAsState()
     val sheets by viewModel.referenceSheets.collectAsState()
+    val sharedCount = sheets.count {
+        it.sourceType == SharedReferenceLibraryService.SOURCE_TYPE_SHARED
+    }
+    val localCount = sheets.size - sharedCount
     var pdfUrl by rememberSaveable { mutableStateOf("") }
     var editingSheet by remember { mutableStateOf<ReferenceSheetEntity?>(null) }
 
@@ -79,9 +85,61 @@ fun SettingsScreen(
                         )
                         Spacer(Modifier.height(6.dp))
                         Text(
-                            "Zaimportowany PDF jest analizowany przez AI tylko po to, aby zbudować abstrakcyjny profil konkursu. Aplikacja zapisuje metadane i cechy zadań, a nie pełną treść arkusza. Potwierdzone arkusze automatycznie wpływają na kolejne generowane zestawy dla tej samej klasy i konkursu.",
+                            "Zaimportowany PDF jest analizowany przez AI tylko po to, aby zbudować abstrakcyjny profil konkursu. Potwierdzone profile standardowych konkursów są synchronizowane ze wspólną bazą Firestore, dzięki czemu wszystkie instalacje korzystają z tej samej wiedzy. Do chmury nie trafia PDF, lokalna nazwa pliku, adres źródłowy ani dane dziecka.",
                             style = MaterialTheme.typography.bodyMedium
                         )
+                    }
+                }
+            }
+
+            item {
+                Card {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            "Wspólna baza MatKonkurs",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "Wspólne profile w cache: $sharedCount • lokalne: $localCount",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            "Firestore jest źródłem wspólnej wiedzy, a Room przechowuje jej lokalną kopię do działania offline.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        if (syncState.isSyncing) {
+                            Spacer(Modifier.height(10.dp))
+                            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        }
+                        syncState.statusMessage?.takeIf { it.isNotBlank() }?.let { message ->
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                message,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        syncState.errorMessage?.takeIf { it.isNotBlank() }?.let { message ->
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                message,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+
+                        Spacer(Modifier.height(10.dp))
+                        OutlinedButton(
+                            onClick = viewModel::syncSharedReferenceLibrary,
+                            enabled = !syncState.isSyncing,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (syncState.isSyncing) "Synchronizacja..." else "Synchronizuj teraz")
+                        }
                     }
                 }
             }
@@ -219,12 +277,12 @@ fun SettingsScreen(
                 val pending = sheets.size - confirmed
                 Column {
                     Text(
-                        "Zaimportowane arkusze",
+                        "Arkusze na tym urządzeniu",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        "Potwierdzone: $confirmed • do sprawdzenia: $pending",
+                        "Wspólne: $sharedCount • potwierdzone łącznie: $confirmed • do sprawdzenia: $pending",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -243,10 +301,12 @@ fun SettingsScreen(
                 }
             } else {
                 items(sheets, key = { it.id }) { sheet ->
+                    val isShared =
+                        sheet.sourceType == SharedReferenceLibraryService.SOURCE_TYPE_SHARED
                     ReferenceSheetCard(
                         sheet = sheet,
-                        onEdit = { editingSheet = sheet },
-                        onDelete = { viewModel.deleteReferenceSheet(sheet.id) }
+                        onEdit = if (isShared) null else ({ editingSheet = sheet }),
+                        onDelete = if (isShared) null else ({ viewModel.deleteReferenceSheet(sheet.id) })
                     )
                 }
             }
@@ -274,14 +334,15 @@ fun SettingsScreen(
 @Composable
 private fun ReferenceSheetCard(
     sheet: ReferenceSheetEntity,
-    onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onEdit: (() -> Unit)?,
+    onDelete: (() -> Unit)?
 ) {
     val contest = sheet.contestId?.let { id ->
         ContestType.entries.firstOrNull { it.id == id }
     }
     val confidence = (sheet.confidence * 100).toInt().coerceIn(0, 100)
     val grades = ReferenceArchiveService.decodeGrades(sheet.gradesCsv)
+    val isShared = sheet.sourceType == SharedReferenceLibraryService.SOURCE_TYPE_SHARED
 
     Card(
         colors = CardDefaults.cardColors(
@@ -314,8 +375,10 @@ private fun ReferenceSheetCard(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                IconButton(onClick = onDelete) {
-                    Icon(Icons.Default.Delete, contentDescription = "Usuń arkusz")
+                if (onDelete != null) {
+                    IconButton(onClick = onDelete) {
+                        Icon(Icons.Default.Delete, contentDescription = "Usuń arkusz")
+                    }
                 }
             }
 
@@ -340,25 +403,31 @@ private fun ReferenceSheetCard(
 
             Spacer(Modifier.height(8.dp))
             Surface(
-                color = if (sheet.isConfirmed) {
-                    MaterialTheme.colorScheme.secondaryContainer
-                } else {
-                    MaterialTheme.colorScheme.errorContainer
+                color = when {
+                    isShared -> MaterialTheme.colorScheme.primaryContainer
+                    sheet.isConfirmed -> MaterialTheme.colorScheme.secondaryContainer
+                    else -> MaterialTheme.colorScheme.errorContainer
                 },
                 shape = MaterialTheme.shapes.small
             ) {
                 Text(
-                    if (sheet.isConfirmed) "Używany przez generator" else "Wymaga potwierdzenia metadanych",
+                    when {
+                        isShared -> "Wspólna baza • cache lokalny"
+                        sheet.isConfirmed -> "Używany lokalnie • oczekuje na synchronizację"
+                        else -> "Wymaga potwierdzenia metadanych"
+                    },
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                     style = MaterialTheme.typography.labelMedium
                 )
             }
 
-            Spacer(Modifier.height(8.dp))
-            TextButton(onClick = onEdit) {
-                Icon(Icons.Default.Edit, contentDescription = null)
-                Spacer(Modifier.width(6.dp))
-                Text(if (sheet.isConfirmed) "Edytuj metadane" else "Uzupełnij i potwierdź")
+            if (onEdit != null) {
+                Spacer(Modifier.height(8.dp))
+                TextButton(onClick = onEdit) {
+                    Icon(Icons.Default.Edit, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (sheet.isConfirmed) "Edytuj metadane" else "Uzupełnij i potwierdź")
+                }
             }
         }
     }
