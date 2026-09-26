@@ -51,7 +51,7 @@ data class SkillStatEntity(
 @Entity(
     tableName = "reference_sheets",
     indices = [
-        androidx.room.Index(value = ["contestId", "grade"]),
+        androidx.room.Index(value = ["contestId"]),
         androidx.room.Index(value = ["contentHash"], unique = true)
     ]
 )
@@ -63,7 +63,7 @@ data class ReferenceSheetEntity(
     val sourceLabel: String,
     val sourceUrl: String? = null,
     val contestId: String? = null,
-    val grade: Int? = null,
+    val gradesCsv: String = "",
     val stage: String? = null,
     val year: Int? = null,
     val confidence: Double = 0.0,
