@@ -28,7 +28,7 @@ object GeminiExamService {
     private const val TAG = "GeminiExamService"
     private const val MODEL_NAME = "gemini-3.8-flash"
     private const val MAX_REFERENCE_CHARS = 30_000
-    private const val MAX_REFERENCE_ITEM_CHARS = 12_000
+    private const val MAX_REFERENCE_ITEM_CHARS = 24_000
 
     private val referenceClient = OkHttpClient.Builder()
         .followRedirects(false)
