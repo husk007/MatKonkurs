@@ -309,11 +309,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 val localConfirmed = referenceDao.getConfirmedLocalSheets()
                 for (sheet in localConfirmed) {
                     if (!SharedReferenceLibraryService.isShareable(sheet)) continue
-                    if (SharedReferenceLibraryService.publish(sheet)) {
-                        referenceDao.insert(
-                            SharedReferenceLibraryService.asSharedLocalCache(sheet)
-                        )
-                    }
+                    SharedReferenceLibraryService.publish(sheet)
                 }
 
                 // Firestore is the source of truth; Room remains the offline cache.
@@ -341,11 +337,8 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 _referenceLibrarySyncState.value = ReferenceLibrarySyncUiState(
                     isSyncing = false,
                     sharedCount = referenceDao.countSharedSheets(),
-                    errorMessage = if (showStatus) {
+                    errorMessage =
                         "Nie udało się zsynchronizować wspólnej bazy. Aplikacja nadal używa lokalnego cache."
-                    } else {
-                        null
-                    }
                 )
             }
         }
@@ -356,15 +349,16 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
 
         return try {
             val published = SharedReferenceLibraryService.publish(sheet)
-            if (published) {
-                referenceDao.insert(
-                    SharedReferenceLibraryService.asSharedLocalCache(sheet)
-                )
-                _referenceLibrarySyncState.value = ReferenceLibrarySyncUiState(
-                    sharedCount = referenceDao.countSharedSheets()
-                )
-            }
-            published
+            if (!published) return false
+
+            val canonical = SharedReferenceLibraryService.downloadSharedProfile(
+                sheet.contentHash
+            ) ?: return false
+            referenceDao.insert(canonical.copy(id = sheet.id))
+            _referenceLibrarySyncState.value = ReferenceLibrarySyncUiState(
+                sharedCount = referenceDao.countSharedSheets()
+            )
+            true
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -546,12 +540,23 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             )
 
             val updated = referenceDao.getById(id)
-            val shared = updated?.let { publishConfirmedReference(it) } == true
+            val canShare = updated?.let {
+                SharedReferenceLibraryService.isShareable(it)
+            } == true
+            val shared = if (canShare && updated != null) {
+                publishConfirmedReference(updated)
+            } else {
+                false
+            }
+
             _referenceImportState.value = ReferenceImportUiState(
-                statusMessage = if (shared) {
-                    "Metadane zapisane. Arkusz opublikowano we wspólnej bazie MatKonkurs."
-                } else {
-                    "Metadane zapisane. Arkusz jest używany lokalnie; synchronizacja wspólnej bazy spróbuje ponownie później."
+                statusMessage = when {
+                    shared ->
+                        "Metadane zapisane. Arkusz opublikowano we wspólnej bazie MatKonkurs."
+                    canShare ->
+                        "Metadane zapisane lokalnie; synchronizacja wspólnej bazy spróbuje ponownie później."
+                    else ->
+                        "Metadane zapisane. Ten profil pozostaje lokalny i nie jest publikowany do wspólnej bazy."
                 }
             )
         }
