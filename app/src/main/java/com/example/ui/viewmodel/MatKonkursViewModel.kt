@@ -364,7 +364,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 sourceLabel = sourceLabel,
                 sourceUrl = sourceUrl,
                 contestId = analysis.contestId,
-                grade = analysis.grade,
+                gradesCsv = ReferenceArchiveService.encodeGrades(analysis.grades),
                 stage = analysis.stage,
                 year = analysis.year,
                 confidence = analysis.confidence,
@@ -401,12 +401,16 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
     fun confirmReferenceMetadata(
         id: String,
         contestId: String,
-        grade: Int,
+        grades: List<Int>,
         stage: String?,
         year: Int?
     ) {
         val contest = ContestType.entries.firstOrNull { it.id == contestId } ?: return
-        if (grade !in contest.grades) return
+        val normalizedGrades = grades
+            .filter { it in contest.grades }
+            .distinct()
+            .sorted()
+        if (normalizedGrades.isEmpty() || normalizedGrades.size != grades.distinct().size) return
 
         val normalizedStage = when (contest) {
             ContestType.PUCHACZ -> stage
@@ -422,7 +426,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             referenceDao.confirmMetadata(
                 id = id,
                 contestId = contest.id,
-                grade = grade,
+                gradesCsv = ReferenceArchiveService.encodeGrades(normalizedGrades),
                 stage = normalizedStage,
                 year = year?.takeIf { it in 1990..2100 }
             )
