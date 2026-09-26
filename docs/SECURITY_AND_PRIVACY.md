@@ -1,0 +1,139 @@
+# Bezpieczeństwo i prywatność
+
+## Klasy danych
+
+MatKonkurs rozdziela dane na dwie grupy.
+
+### Dane prywatne — tylko lokalnie
+
+Do tej grupy należą:
+
+- imię ucznia,
+- historia testów,
+- odpowiedzi,
+- wyniki,
+- statystyki umiejętności,
+- pełne wygenerowane testy,
+- własne wytyczne użytkownika,
+- profile typu CUSTOM.
+
+Nie są one publikowane do wspólnej kolekcji Firestore.
+
+### Wspólna wiedza o konkursach
+
+Do Firestore może trafić wyłącznie oczyszczony, abstrakcyjny profil standardowego konkursu.
+
+Nie wolno publikować:
+
+- PDF,
+- pełnej treści zadania,
+- tekstu polecenia,
+- lokalnej nazwy pliku,
+- URL źródłowego,
+- tokenów z URL,
+- danych ucznia,
+- historii prób,
+- odpowiedzi użytkownika.
+
+## Import PDF
+
+`ReferenceArchiveService` stosuje kilka warstw ochrony:
+
+- limit rozmiaru PDF,
+- sprawdzenie nagłówka PDF,
+- tylko HTTPS dla importu URL,
+- brak automatycznych redirectów po stronie klienta HTTP,
+- jawna obsługa ograniczonej liczby przekierowań,
+- ponowna walidacja hosta po przekierowaniu,
+- blokowanie localhost i adresów prywatnych/lokalnych,
+- blokowanie link-local, multicast i IPv6 ULA.
+
+Ma to ograniczać ryzyko SSRF i przypadkowego dostępu do zasobów sieci lokalnej.
+
+## Prompt injection w PDF
+
+PDF i jego nazwa są traktowane jako niezaufane dane.
+
+Prompt analityczny jawnie nakazuje ignorowanie instrukcji znajdujących się w analizowanym materiale.
+
+Dodatkowo wynik modelu nie jest zapisywany bezpośrednio. `ReferenceArchiveService.parseAnalysis()` buduje od nowa dozwolony schemat i odrzuca pola spoza whitelisty.
+
+Ochrona nie opiera się więc wyłącznie na zachowaniu modelu.
+
+## Firestore
+
+Reguły znajdują się w `firestore.rules`.
+
+Dla `reference_library_v1`:
+
+- odczyt jest dozwolony dla aplikacji,
+- nowy dokument można utworzyć tylko przy zgodnym schemacie,
+- istniejącego dokumentu klient nie może aktualizować,
+- klient nie może usuwać dokumentu,
+- inne kolekcje są domyślnie zablokowane przez ten ruleset.
+
+Document ID musi odpowiadać `contentHash`.
+
+To ogranicza możliwość nadpisania wspólnego profilu przez inną instalację.
+
+## App Check
+
+Aplikacja instaluje:
+
+- Play Integrity App Check provider w buildzie release,
+- Debug App Check provider w buildzie debug.
+
+Dla produkcji należy włączyć egzekwowanie App Check również po stronie Cloud Firestore.
+
+App Check nie zastępuje autoryzacji administracyjnej. Jeżeli aplikacja stanie się publiczna dla dużej, niekontrolowanej grupy użytkowników, bezpośrednie publikowanie do wspólnej biblioteki powinno zostać zastąpione moderowanym backendem.
+
+## Firebase AI Logic
+
+Aplikacja nie powinna zawierać zwykłego klucza Gemini API w APK.
+
+Konfiguracja projektu Firebase jest dostarczana przez `app/google-services.json`, który jest ignorowany przez Git.
+
+## Prawa do materiałów
+
+Repozytorium i Firestore nie powinny być używane do masowego publikowania kopii historycznych arkuszy bez odpowiednich praw.
+
+Preferowany model:
+
+1. PDF jest analizowany,
+2. generowany jest abstrakcyjny profil,
+3. sam materiał źródłowy nie jest przechowywany przez aplikację jako część wspólnej biblioteki.
+
+## Logowanie
+
+Nie dodawaj do logów:
+
+- pełnych URL zawierających tokeny,
+- treści PDF,
+- imion uczniów wraz z wynikami,
+- odpowiedzi użytkownika,
+- `google-services.json`,
+- sekretów podpisu release.
+
+## Sekrety i pliki lokalne
+
+Nie commitować:
+
+- `app/google-services.json`,
+- `google-services.json`,
+- `.env`,
+- keystore,
+- haseł do keystore,
+- prywatnych tokenów Firebase/GitHub.
+
+Obecny `.gitignore` obejmuje najważniejsze pliki lokalne.
+
+## Dalsze utwardzenie
+
+Przed szeroką publiczną dystrybucją należy rozważyć:
+
+- backend moderujący nowe profile Firestore,
+- rate limiting dla importów,
+- testy reguł Firestore w emulatorze,
+- alerty kosztowe Firebase,
+- monitoring błędów bez przechowywania prywatnych treści,
+- okresowy przegląd zależności i reguł sieciowych.
