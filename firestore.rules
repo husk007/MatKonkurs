@@ -55,9 +55,15 @@ service cloud.firestore {
         data.generationProfile is string &&
         data.generationProfile.size() <= 12000 &&
         data.publishedAt is int &&
-        (!('stage' in data) || data.stage is string) &&
-        (!('year' in data) || data.year is int) &&
-        (!('questionCount' in data) || data.questionCount is int);
+        data.publishedAt > 0 &&
+        (!('stage' in data) ||
+          (data.stage is string && data.stage.size() <= 100)) &&
+        (!('year' in data) ||
+          (data.year is int && data.year >= 1990 && data.year <= 2100)) &&
+        (!('questionCount' in data) ||
+          (data.questionCount is int &&
+            data.questionCount >= 1 &&
+            data.questionCount <= 100));
     }
 
     match /reference_library_v1/{hash} {
