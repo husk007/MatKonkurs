@@ -270,7 +270,7 @@ Cele:
 2. Dla KAŻDEGO zadania zapisz wyłącznie abstrakcyjne cechy potrzebne do budowy statystycznego profilu.
 3. Nie kopiuj treści zadań, fragmentów poleceń, nazw własnych z fabuł ani charakterystycznych ciągów liczb.
 4. Nie rozwiązuj zadania przez przepisanie jego treści. Opisuj mechanizm: np. "porównanie pól po rozcięciu figury", "wieloetapowe dzielenie z resztą", "inwariant parzystości".
-5. Pole grades ma zawierać WSZYSTKIE klasy szkoły podstawowej, dla których przeznaczony jest ten konkretny arkusz. Jeżeli arkusz jest wspólny dla kilku klas (np. kategoria konkursowa obejmuje dwa roczniki albo OMJ obejmuje klasy 6-8), zwróć wszystkie właściwe klasy. Jeżeli nie da się ich wiarygodnie ustalić, zwróć pustą tablicę i obniż confidence.
+5. Pole grades ma zawierać WSZYSTKIE klasy szkoły podstawowej, dla których przeznaczony jest ten konkretny arkusz. Jeżeli arkusz jest wspólny dla kilku klas, zwróć wszystkie właściwe klasy. Dla Kangura używaj mapowania: Żaczek=[2], Maluch=[3,4], Beniamin=[5,6], Kadet=[7,8]. Dla OMJ przeznaczonego dla szkół podstawowych używaj [6,7,8], o ile dokument nie wskazuje węższego zakresu. Jeżeli klas nie da się wiarygodnie ustalić, zwróć pustą tablicę i obniż confidence.
 6. Jeżeli dokument obejmuje kilka etapów i nie da się wskazać jednego, ustaw stage na null i obniż confidence.
 7. contestId może mieć tylko jedną z wartości: kangur, alfik, leon, puchacz, omj, olimpus albo null.
 8. confidence to liczba 0..1 oznaczająca pewność rozpoznania metadanych.
