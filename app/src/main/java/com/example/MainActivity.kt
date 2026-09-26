@@ -47,10 +47,11 @@ fun MatKonkursApp(viewModel: MatKonkursViewModel) {
         }
     }
 
-    val showBottomNav = currentScreen !is Screen.Exam && 
-        currentScreen !is Screen.Generating && 
-        currentScreen !is Screen.PrintPreview && 
-        currentScreen !is Screen.Result
+    val showBottomNav = currentScreen !is Screen.Exam &&
+        currentScreen !is Screen.Generating &&
+        currentScreen !is Screen.PrintPreview &&
+        currentScreen !is Screen.Result &&
+        currentScreen !is Screen.Settings
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -100,6 +101,7 @@ fun MatKonkursApp(viewModel: MatKonkursViewModel) {
             is Screen.Leaderboard -> LeaderboardScreen(viewModel, modifier = Modifier.padding(innerPadding))
             is Screen.Stats -> StatsScreen(viewModel, modifier = Modifier.padding(innerPadding))
             is Screen.Sources -> SourcesScreen(modifier = Modifier.padding(innerPadding))
+            is Screen.Settings -> SettingsScreen(viewModel, modifier = Modifier.padding(innerPadding))
             is Screen.PrintPreview -> PrintPreviewScreen(screen.test, screen.mode, viewModel, modifier = Modifier.padding(innerPadding))
         }
     }
