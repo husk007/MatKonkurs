@@ -293,7 +293,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 } ?: "arkusz.pdf"
 
                 val bytes = withContext(Dispatchers.IO) {
-                    resolver.openInputStream(uri)?.use(ReferenceArchiveService::readPdf)
+                    resolver.openInputStream(uri)?.use { ReferenceArchiveService.readPdf(it) }
                         ?: throw IllegalArgumentException("Nie udało się otworzyć wybranego pliku.")
                 }
                 analyzeAndStoreReferencePdf(
