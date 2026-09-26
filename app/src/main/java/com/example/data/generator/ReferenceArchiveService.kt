@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit
 data class ImportedReferenceAnalysis(
     val title: String,
     val contestId: String?,
-    val grade: Int?,
+    val grades: List<Int>,
     val stage: String?,
     val year: Int?,
     val confidence: Double,
@@ -111,8 +111,8 @@ object ReferenceArchiveService {
         val contest = analysis.contestId?.let { id ->
             ContestType.entries.firstOrNull { it.id == id && it != ContestType.CUSTOM }
         } ?: return false
-        val grade = analysis.grade ?: return false
-        if (analysis.confidence < 0.80 || grade !in contest.grades) return false
+        if (analysis.confidence < 0.80) return false
+        if (analysis.grades.isEmpty() || analysis.grades.any { it !in contest.grades }) return false
 
         return when (contest) {
             ContestType.PUCHACZ -> analysis.stage in setOf("Etap 1", "Etap 2", "Etap 3 (Finał)")
@@ -218,7 +218,7 @@ object ReferenceArchiveService {
             ?.lowercase()
             ?.takeIf { id -> ContestType.entries.any { it.id == id && it != ContestType.CUSTOM } }
 
-        val grade = source.optInt("grade", 0).takeIf { it in 1..8 }
+        val grades = parseGrades(source)
         val year = source.optInt("year", 0).takeIf { it in 1990..2100 }
         val confidence = source.optDouble("confidence", 0.0).coerceIn(0.0, 1.0)
         val questionCount = source.optInt("questionCount", 0).takeIf { it in 1..100 }
@@ -238,7 +238,7 @@ object ReferenceArchiveService {
         val normalizedRoot = JSONObject().apply {
             put("title", title)
             put("contestId", contestId ?: JSONObject.NULL)
-            put("grade", grade ?: JSONObject.NULL)
+            put("grades", JSONArray().apply { grades.forEach { put(it) } })
             put("stage", stage ?: JSONObject.NULL)
             put("year", year ?: JSONObject.NULL)
             put("confidence", confidence)
@@ -249,7 +249,7 @@ object ReferenceArchiveService {
         return ImportedReferenceAnalysis(
             title = title,
             contestId = contestId,
-            grade = grade,
+            grades = grades,
             stage = stage,
             year = year,
             confidence = confidence,
@@ -270,17 +270,18 @@ Cele:
 2. Dla KAŻDEGO zadania zapisz wyłącznie abstrakcyjne cechy potrzebne do budowy statystycznego profilu.
 3. Nie kopiuj treści zadań, fragmentów poleceń, nazw własnych z fabuł ani charakterystycznych ciągów liczb.
 4. Nie rozwiązuj zadania przez przepisanie jego treści. Opisuj mechanizm: np. "porównanie pól po rozcięciu figury", "wieloetapowe dzielenie z resztą", "inwariant parzystości".
-5. Jeżeli dokument obejmuje kilka klas lub kilka etapów i nie da się wskazać jednej wartości, ustaw odpowiednie pole na null i obniż confidence.
-6. contestId może mieć tylko jedną z wartości: kangur, alfik, leon, puchacz, omj, olimpus albo null.
-7. confidence to liczba 0..1 oznaczająca pewność rozpoznania metadanych.
-8. Dla Puchacza normalizuj stage do: "Etap 1", "Etap 2" lub "Etap 3 (Finał)".
-9. Dla OMJ normalizuj stage według formatu zadań do: "Test OMJ" albo "Zadania otwarte". Dla pozostałych konkursów użyj etapu tylko wtedy, gdy dokument wyraźnie go określa.
+5. Pole grades ma zawierać WSZYSTKIE klasy szkoły podstawowej, dla których przeznaczony jest ten konkretny arkusz. Jeżeli arkusz jest wspólny dla kilku klas (np. kategoria konkursowa obejmuje dwa roczniki albo OMJ obejmuje klasy 6-8), zwróć wszystkie właściwe klasy. Jeżeli nie da się ich wiarygodnie ustalić, zwróć pustą tablicę i obniż confidence.
+6. Jeżeli dokument obejmuje kilka etapów i nie da się wskazać jednego, ustaw stage na null i obniż confidence.
+7. contestId może mieć tylko jedną z wartości: kangur, alfik, leon, puchacz, omj, olimpus albo null.
+8. confidence to liczba 0..1 oznaczająca pewność rozpoznania metadanych.
+9. Dla Puchacza normalizuj stage do: "Etap 1", "Etap 2" lub "Etap 3 (Finał)".
+10. Dla OMJ normalizuj stage według formatu zadań do: "Test OMJ" albo "Zadania otwarte". Dla pozostałych konkursów użyj etapu tylko wtedy, gdy dokument wyraźnie go określa.
 
 Zwróć WYŁĄCZNIE JSON:
 {
   "title": "krótka nazwa arkusza",
   "contestId": "kangur|alfik|leon|puchacz|omj|olimpus|null",
-  "grade": 1,
+  "grades": [3, 4],
   "stage": "etap lub podtyp albo null",
   "year": 2025,
   "confidence": 0.95,
@@ -314,6 +315,30 @@ Zwróć WYŁĄCZNIE JSON:
   }
 }
 """.trimIndent()
+
+    private fun parseGrades(source: JSONObject): List<Int> {
+        val values = linkedSetOf<Int>()
+        val array = source.optJSONArray("grades")
+        if (array != null) {
+            for (i in 0 until array.length()) {
+                array.optInt(i, 0).takeIf { it in 1..8 }?.let(values::add)
+            }
+        }
+
+        // Tolerate older/simplified model output containing a singular grade.
+        source.optInt("grade", 0).takeIf { it in 1..8 }?.let(values::add)
+        return values.sorted()
+    }
+
+    fun encodeGrades(grades: Collection<Int>): String =
+        grades.filter { it in 1..8 }.distinct().sorted().joinToString(",")
+
+    fun decodeGrades(gradesCsv: String): List<Int> =
+        gradesCsv.split(",")
+            .mapNotNull { it.trim().toIntOrNull() }
+            .filter { it in 1..8 }
+            .distinct()
+            .sorted()
 
     private fun normalizeSkills(array: JSONArray?): JSONArray {
         val result = JSONArray()
