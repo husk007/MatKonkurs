@@ -6,6 +6,7 @@ import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
 import com.google.firebase.ai.type.content
+import com.google.firebase.ai.type.inlineData
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -264,6 +265,8 @@ Cele:
 5. Jeżeli dokument obejmuje kilka klas lub kilka etapów i nie da się wskazać jednej wartości, ustaw odpowiednie pole na null i obniż confidence.
 6. contestId może mieć tylko jedną z wartości: kangur, alfik, leon, puchacz, omj, olimpus albo null.
 7. confidence to liczba 0..1 oznaczająca pewność rozpoznania metadanych.
+8. Dla Puchacza normalizuj stage do: "Etap 1", "Etap 2" lub "Etap 3 (Finał)".
+9. Dla OMJ normalizuj stage według formatu zadań do: "Test OMJ" albo "Zadania otwarte". Dla pozostałych konkursów użyj etapu tylko wtedy, gdy dokument wyraźnie go określa.
 
 Zwróć WYŁĄCZNIE JSON:
 {
