@@ -599,7 +599,7 @@ class ExampleUnitTest {
         )
         assertFalse(
             SharedReferenceLibraryService.isShareable(
-                base.copy(gradesCsv = "8")
+                base.copy(gradesCsv = "1")
             )
         )
         assertNull(
