@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.data.generator.ReferenceArchiveService
 import com.example.data.local.ReferenceSheetEntity
 import com.example.data.model.ContestType
 import com.example.ui.viewmodel.MatKonkursViewModel
@@ -256,11 +257,11 @@ fun SettingsScreen(
         ReferenceMetadataDialog(
             sheet = sheet,
             onDismiss = { editingSheet = null },
-            onConfirm = { contestId, grade, stage, year ->
+            onConfirm = { contestId, grades, stage, year ->
                 viewModel.confirmReferenceMetadata(
                     id = sheet.id,
                     contestId = contestId,
-                    grade = grade,
+                    grades = grades,
                     stage = stage,
                     year = year
                 )
@@ -280,6 +281,7 @@ private fun ReferenceSheetCard(
         ContestType.entries.firstOrNull { it.id == id }
     }
     val confidence = (sheet.confidence * 100).toInt().coerceIn(0, 100)
+    val grades = ReferenceArchiveService.decodeGrades(sheet.gradesCsv)
 
     Card(
         colors = CardDefaults.cardColors(
@@ -321,7 +323,10 @@ private fun ReferenceSheetCard(
             Text(
                 buildString {
                     append(contest?.displayName ?: "Konkurs nierozpoznany")
-                    sheet.grade?.let { append(" • klasa $it") }
+                    when {
+                        grades.size == 1 -> append(" • klasa ${grades.first()}")
+                        grades.size > 1 -> append(" • klasy ${grades.joinToString(", ")}")
+                    }
                     sheet.stage?.takeIf { it.isNotBlank() }?.let { append(" • $it") }
                     sheet.year?.let { append(" • $it") }
                 },
@@ -363,7 +368,7 @@ private fun ReferenceSheetCard(
 private fun ReferenceMetadataDialog(
     sheet: ReferenceSheetEntity,
     onDismiss: () -> Unit,
-    onConfirm: (contestId: String, grade: Int, stage: String?, year: Int?) -> Unit
+    onConfirm: (contestId: String, grades: List<Int>, stage: String?, year: Int?) -> Unit
 ) {
     var contestId by remember(sheet.id) {
         mutableStateOf(sheet.contestId ?: ContestType.KANGUR.id)
@@ -371,10 +376,12 @@ private fun ReferenceMetadataDialog(
     var contestMenuExpanded by remember { mutableStateOf(false) }
     val selectedContest = ContestType.entries.firstOrNull { it.id == contestId } ?: ContestType.KANGUR
 
-    var grade by remember(sheet.id) {
-        mutableIntStateOf(
-            sheet.grade?.takeIf { it in selectedContest.grades }
-                ?: selectedContest.grades.first()
+    var selectedGrades by remember(sheet.id) {
+        mutableStateOf(
+            ReferenceArchiveService.decodeGrades(sheet.gradesCsv)
+                .filter { it in selectedContest.grades }
+                .toSet()
+                .ifEmpty { setOf(selectedContest.grades.first()) }
         )
     }
     var stage by remember(sheet.id) {
@@ -419,7 +426,8 @@ private fun ReferenceMetadataDialog(
                                 text = { Text(contest.displayName) },
                                 onClick = {
                                     contestId = contest.id
-                                    if (grade !in contest.grades) grade = contest.grades.first()
+                                    val compatibleGrades = selectedGrades.filter { it in contest.grades }.toSet()
+                                    selectedGrades = compatibleGrades.ifEmpty { setOf(contest.grades.first()) }
                                     stage = when (contest) {
                                         ContestType.PUCHACZ -> stage.takeIf {
                                             it in setOf("Etap 1", "Etap 2", "Etap 3 (Finał)")
@@ -436,12 +444,24 @@ private fun ReferenceMetadataDialog(
                     }
                 }
 
-                Text("Klasa", fontWeight = FontWeight.Medium)
+                Text("Klasy objęte arkuszem", fontWeight = FontWeight.Medium)
+                Text(
+                    "Możesz zaznaczyć więcej niż jedną klasę, jeśli ten sam arkusz obowiązuje kilka roczników.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(selectedContest.grades) { value ->
+                        val isSelected = value in selectedGrades
                         FilterChip(
-                            selected = grade == value,
-                            onClick = { grade = value },
+                            selected = isSelected,
+                            onClick = {
+                                selectedGrades = if (isSelected) {
+                                    if (selectedGrades.size > 1) selectedGrades - value else selectedGrades
+                                } else {
+                                    selectedGrades + value
+                                }
+                            },
                             label = { Text(value.toString()) }
                         )
                     }
@@ -463,7 +483,6 @@ private fun ReferenceMetadataDialog(
                     }
                     ContestType.OMJ -> {
                         val stages = listOf("Test OMJ", "Zadania otwarte")
-                        if (stage !in stages) stage = stages.first()
                         Text("Podtyp", fontWeight = FontWeight.Medium)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             items(stages) { value ->
@@ -502,7 +521,7 @@ private fun ReferenceMetadataDialog(
                 onClick = {
                     onConfirm(
                         contestId,
-                        grade,
+                        selectedGrades.sorted(),
                         stage.trim().takeIf { it.isNotBlank() },
                         yearText.toIntOrNull()?.takeIf { it in 1990..2100 }
                     )
