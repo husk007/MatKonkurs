@@ -458,6 +458,36 @@ class ExampleUnitTest {
         assertNull(analysis.grade)
     }
 
+
+    @Test
+    fun testReferenceArchiveRequiresStageForStageSpecificContest() {
+        val raw = """
+            {
+              "title": "Puchacz",
+              "contestId": "puchacz",
+              "grade": 2,
+              "stage": null,
+              "year": 2025,
+              "confidence": 0.98,
+              "questionCount": 8,
+              "profile": {
+                "formatSummary": "",
+                "scoringPattern": "",
+                "difficultyCurve": "",
+                "skillsDistribution": [],
+                "questionPatterns": [],
+                "generationGuidance": []
+              }
+            }
+        """.trimIndent()
+
+        val analysis = ReferenceArchiveService.parseAnalysis(raw)
+        assertFalse(
+            "Puchacz sheet without a recognized stage must require manual confirmation",
+            ReferenceArchiveService.isAutoConfirmable(analysis)
+        )
+    }
+
     @Test
     fun testLeaderboardSortingOrder() {
         // Sorting: 1. Total Points, 2. Percentage, 3. Duration
