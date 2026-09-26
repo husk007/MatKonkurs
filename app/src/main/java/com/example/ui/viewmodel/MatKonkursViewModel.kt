@@ -11,6 +11,7 @@ import com.example.data.generator.DeterministicScorer
 import com.example.data.generator.GeminiExamService
 import com.example.data.generator.OfflineQuestionBank
 import com.example.data.generator.ReferenceArchiveService
+import com.example.data.generator.SharedReferenceLibraryService
 import com.example.data.local.AttemptEntity
 import com.example.data.local.MatKonkursDatabase
 import com.example.data.local.ReferenceSheetEntity
@@ -87,6 +88,13 @@ data class ReferenceImportUiState(
     val errorMessage: String? = null
 )
 
+data class ReferenceLibrarySyncUiState(
+    val isSyncing: Boolean = false,
+    val sharedCount: Int = 0,
+    val statusMessage: String? = null,
+    val errorMessage: String? = null
+)
+
 class MatKonkursViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db = MatKonkursDatabase.getDatabase(application)
@@ -112,8 +120,13 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
     private val _referenceImportState = MutableStateFlow(ReferenceImportUiState())
     val referenceImportState: StateFlow<ReferenceImportUiState> = _referenceImportState.asStateFlow()
 
+    private val _referenceLibrarySyncState = MutableStateFlow(ReferenceLibrarySyncUiState())
+    val referenceLibrarySyncState: StateFlow<ReferenceLibrarySyncUiState> =
+        _referenceLibrarySyncState.asStateFlow()
+
     private var timerJob: Job? = null
     private var generatingTimerJob: Job? = null
+    private var referenceSyncJob: Job? = null
     private val moshi = Moshi.Builder().build()
     private val evalListType = Types.newParameterizedType(List::class.java, QuestionEvaluation::class.java)
     private val evalAdapter = moshi.adapter<List<QuestionEvaluation>>(evalListType)
@@ -142,6 +155,8 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 filterMode = "all"
             )
         }
+
+        startSharedReferenceSync(showStatus = false)
     }
 
     fun navigateTo(screen: Screen) {
@@ -273,6 +288,94 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             .takeIf { it.isNotBlank() }
     }
 
+
+    fun syncSharedReferenceLibrary() {
+        startSharedReferenceSync(showStatus = true)
+    }
+
+    private fun startSharedReferenceSync(showStatus: Boolean) {
+        if (referenceSyncJob?.isActive == true) return
+
+        referenceSyncJob = viewModelScope.launch {
+            _referenceLibrarySyncState.value = ReferenceLibrarySyncUiState(
+                isSyncing = true,
+                sharedCount = referenceDao.countSharedSheets(),
+                statusMessage = if (showStatus) "Synchronizuję wspólną bazę arkuszy..." else null
+            )
+
+            try {
+                // Upgrade path: confirmed sheets imported before this feature are
+                // published once and then converted into local shared-cache rows.
+                val localConfirmed = referenceDao.getConfirmedLocalSheets()
+                for (sheet in localConfirmed) {
+                    if (!SharedReferenceLibraryService.isShareable(sheet)) continue
+                    if (SharedReferenceLibraryService.publish(sheet)) {
+                        referenceDao.insert(
+                            SharedReferenceLibraryService.asSharedLocalCache(sheet)
+                        )
+                    }
+                }
+
+                // Firestore is the source of truth; Room remains the offline cache.
+                val remoteSheets = SharedReferenceLibraryService.downloadSharedLibrary()
+                for (remoteSheet in remoteSheets) {
+                    val existing = referenceDao.getByContentHash(remoteSheet.contentHash)
+                    referenceDao.insert(
+                        remoteSheet.copy(id = existing?.id ?: remoteSheet.id)
+                    )
+                }
+
+                val sharedCount = referenceDao.countSharedSheets()
+                _referenceLibrarySyncState.value = ReferenceLibrarySyncUiState(
+                    isSyncing = false,
+                    sharedCount = sharedCount,
+                    statusMessage = if (showStatus) {
+                        "Wspólna baza zsynchronizowana: $sharedCount arkuszy."
+                    } else {
+                        null
+                    }
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _referenceLibrarySyncState.value = ReferenceLibrarySyncUiState(
+                    isSyncing = false,
+                    sharedCount = referenceDao.countSharedSheets(),
+                    errorMessage = if (showStatus) {
+                        "Nie udało się zsynchronizować wspólnej bazy. Aplikacja nadal używa lokalnego cache."
+                    } else {
+                        null
+                    }
+                )
+            }
+        }
+    }
+
+    private suspend fun publishConfirmedReference(sheet: ReferenceSheetEntity): Boolean {
+        if (!SharedReferenceLibraryService.isShareable(sheet)) return false
+
+        return try {
+            val published = SharedReferenceLibraryService.publish(sheet)
+            if (published) {
+                referenceDao.insert(
+                    SharedReferenceLibraryService.asSharedLocalCache(sheet)
+                )
+                _referenceLibrarySyncState.value = ReferenceLibrarySyncUiState(
+                    sharedCount = referenceDao.countSharedSheets()
+                )
+            }
+            published
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _referenceLibrarySyncState.value = ReferenceLibrarySyncUiState(
+                sharedCount = referenceDao.countSharedSheets(),
+                errorMessage = "Arkusz został zapisany lokalnie, ale publikacja do wspólnej bazy nie powiodła się. Synchronizacja spróbuje ponownie później."
+            )
+            false
+        }
+    }
+
     fun importReferencePdf(uri: Uri) {
         if (_referenceImportState.value.isImporting) return
         viewModelScope.launch {
@@ -355,32 +458,35 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         val analysis = ReferenceArchiveService.analyzePdf(bytes, sourceLabel)
         val autoConfirmed = ReferenceArchiveService.isAutoConfirmable(analysis)
 
-        referenceDao.insert(
-            ReferenceSheetEntity(
-                id = UUID.randomUUID().toString(),
-                contentHash = hash,
-                title = analysis.title,
-                sourceType = sourceType,
-                sourceLabel = sourceLabel,
-                sourceUrl = sourceUrl,
-                contestId = analysis.contestId,
-                gradesCsv = ReferenceArchiveService.encodeGrades(analysis.grades),
-                stage = analysis.stage,
-                year = analysis.year,
-                confidence = analysis.confidence,
-                isConfirmed = autoConfirmed,
-                questionCount = analysis.questionCount,
-                analysisJson = analysis.analysisJson,
-                generationProfile = analysis.generationProfile
-            )
+        val sheet = ReferenceSheetEntity(
+            id = UUID.randomUUID().toString(),
+            contentHash = hash,
+            title = analysis.title,
+            sourceType = sourceType,
+            sourceLabel = sourceLabel,
+            sourceUrl = sourceUrl,
+            contestId = analysis.contestId,
+            gradesCsv = ReferenceArchiveService.encodeGrades(analysis.grades),
+            stage = analysis.stage,
+            year = analysis.year,
+            confidence = analysis.confidence,
+            isConfirmed = autoConfirmed,
+            questionCount = analysis.questionCount,
+            analysisJson = analysis.analysisJson,
+            generationProfile = analysis.generationProfile
         )
+        referenceDao.insert(sheet)
 
+        val shared = if (autoConfirmed) publishConfirmedReference(sheet) else false
         _referenceImportState.value = ReferenceImportUiState(
             isImporting = false,
-            statusMessage = if (autoConfirmed) {
-                "Arkusz przeanalizowany i dodany do profilu generatora."
-            } else {
-                "Arkusz przeanalizowany, ale AI nie jest dość pewne metadanych. Uzupełnij je na liście poniżej."
+            statusMessage = when {
+                shared ->
+                    "Arkusz przeanalizowany i dodany do wspólnej bazy MatKonkurs."
+                autoConfirmed ->
+                    "Arkusz przeanalizowany i zapisany lokalnie. Wspólna baza zostanie uzupełniona przy kolejnej udanej synchronizacji."
+                else ->
+                    "Arkusz przeanalizowany, ale AI nie jest dość pewne metadanych. Uzupełnij je na liście poniżej."
             }
         )
     }
@@ -423,6 +529,14 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         }
 
         viewModelScope.launch {
+            val current = referenceDao.getById(id) ?: return@launch
+            if (current.sourceType == SharedReferenceLibraryService.SOURCE_TYPE_SHARED) {
+                _referenceImportState.value = ReferenceImportUiState(
+                    statusMessage = "Wspólna biblioteka jest tylko do odczytu na urządzeniu."
+                )
+                return@launch
+            }
+
             referenceDao.confirmMetadata(
                 id = id,
                 contestId = contest.id,
@@ -430,17 +544,32 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 stage = normalizedStage,
                 year = year?.takeIf { it in 1990..2100 }
             )
+
+            val updated = referenceDao.getById(id)
+            val shared = updated?.let { publishConfirmedReference(it) } == true
             _referenceImportState.value = ReferenceImportUiState(
-                statusMessage = "Metadane zapisane. Arkusz jest teraz używany przez generator."
+                statusMessage = if (shared) {
+                    "Metadane zapisane. Arkusz opublikowano we wspólnej bazie MatKonkurs."
+                } else {
+                    "Metadane zapisane. Arkusz jest używany lokalnie; synchronizacja wspólnej bazy spróbuje ponownie później."
+                }
             )
         }
     }
 
     fun deleteReferenceSheet(id: String) {
         viewModelScope.launch {
+            val sheet = referenceDao.getById(id) ?: return@launch
+            if (sheet.sourceType == SharedReferenceLibraryService.SOURCE_TYPE_SHARED) {
+                _referenceImportState.value = ReferenceImportUiState(
+                    statusMessage = "Ten arkusz należy do wspólnej biblioteki i nie może być usunięty tylko na jednym urządzeniu."
+                )
+                return@launch
+            }
+
             referenceDao.deleteById(id)
             _referenceImportState.value = ReferenceImportUiState(
-                statusMessage = "Arkusz usunięty z bazy referencyjnej."
+                statusMessage = "Lokalny arkusz usunięty z bazy referencyjnej."
             )
         }
     }
