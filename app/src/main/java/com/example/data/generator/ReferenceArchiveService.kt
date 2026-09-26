@@ -164,7 +164,7 @@ object ReferenceArchiveService {
         val reportedQuestions = sheets.sumOf { it.questionCount ?: 0 }
         val questionBase = maxOf(patternCount, reportedQuestions)
         val years = sheets.mapNotNull { it.year }.distinct().sorted()
-        val stages = sheets.mapNotNull { it.stage?.takeIf(String::isNotBlank) }.distinct().sorted()
+        val stages = sheets.mapNotNull { it.stage?.takeIf { stage -> stage.isNotBlank() } }.distinct().sorted()
 
         val lines = mutableListOf<String>()
         lines += "STATYSTYCZNY PROFIL Z ZAIMPORTOWANYCH ARKUSZY REFERENCYJNYCH"
