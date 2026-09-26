@@ -257,7 +257,8 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
     ): String? {
         val importedSheets = referenceDao.getForGeneration(
             contestId = state.selectedContest.id,
-            grade = state.selectedGrade
+            grade = state.selectedGrade,
+            stage = state.selectedStage
         )
         val archiveContext = ReferenceArchiveService.buildGenerationContext(importedSheets)
         return listOf(
