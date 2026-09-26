@@ -407,12 +407,22 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         val contest = ContestType.entries.firstOrNull { it.id == contestId } ?: return
         if (grade !in contest.grades) return
 
+        val normalizedStage = when (contest) {
+            ContestType.PUCHACZ -> stage
+                ?.takeIf { it in setOf("Etap 1", "Etap 2", "Etap 3 (Finał)") }
+                ?: return
+            ContestType.OMJ -> stage
+                ?.takeIf { it in setOf("Test OMJ", "Zadania otwarte") }
+                ?: return
+            else -> stage?.trim()?.takeIf { it.isNotBlank() }
+        }
+
         viewModelScope.launch {
             referenceDao.confirmMetadata(
                 id = id,
                 contestId = contest.id,
                 grade = grade,
-                stage = stage?.trim()?.takeIf { it.isNotBlank() },
+                stage = normalizedStage,
                 year = year?.takeIf { it in 1990..2100 }
             )
             _referenceImportState.value = ReferenceImportUiState(
