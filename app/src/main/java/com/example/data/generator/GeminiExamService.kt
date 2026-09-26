@@ -17,6 +17,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.InetAddress
 import java.net.URI
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -335,15 +336,28 @@ $referenceContext
 
     private fun isPrivateHost(host: String): Boolean {
         if (host == "localhost" || host == "::1" || host.endsWith(".local")) return true
+
         val octets = host.split(".").mapNotNull { it.toIntOrNull() }
-        if (octets.size != 4 || octets.any { it !in 0..255 }) return false
-        return when {
-            octets[0] == 10 -> true
-            octets[0] == 127 -> true
-            octets[0] == 169 && octets[1] == 254 -> true
-            octets[0] == 192 && octets[1] == 168 -> true
-            octets[0] == 172 && octets[1] in 16..31 -> true
-            else -> false
+        if (octets.size == 4 && octets.all { it in 0..255 }) {
+            if (octets[0] == 10) return true
+            if (octets[0] == 127) return true
+            if (octets[0] == 169 && octets[1] == 254) return true
+            if (octets[0] == 192 && octets[1] == 168) return true
+            if (octets[0] == 172 && octets[1] in 16..31) return true
+        }
+
+        val addresses = runCatching { InetAddress.getAllByName(host).toList() }
+            .getOrElse { return true }
+
+        return addresses.any { address ->
+            val raw = address.address
+            val isUniqueLocalIpv6 = raw.size == 16 && ((raw[0].toInt() and 0xFE) == 0xFC)
+            address.isAnyLocalAddress ||
+                address.isLoopbackAddress ||
+                address.isLinkLocalAddress ||
+                address.isSiteLocalAddress ||
+                address.isMulticastAddress ||
+                isUniqueLocalIpv6
         }
     }
 
