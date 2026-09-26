@@ -119,6 +119,19 @@ object SharedReferenceLibraryService {
         }
     }
 
+    suspend fun downloadSharedProfile(contentHash: String): ReferenceSheetEntity? =
+        withContext(Dispatchers.IO) {
+            if (!hashRegex.matches(contentHash)) return@withContext null
+
+            val document = Tasks.await(
+                firestore.collection(COLLECTION_NAME).document(contentHash).get(),
+                REQUEST_TIMEOUT_SECONDS,
+                TimeUnit.SECONDS
+            )
+            if (!document.exists()) return@withContext null
+            fromFirestorePayload(document.id, document.data.orEmpty())
+        }
+
     fun asSharedLocalCache(sheet: ReferenceSheetEntity): ReferenceSheetEntity =
         sheet.copy(
             sourceType = SOURCE_TYPE_SHARED,
@@ -148,7 +161,7 @@ object SharedReferenceLibraryService {
             "publishedAt" to publishedAt
         )
 
-        sheet.stage?.trim()?.takeIf { it.isNotBlank() }?.let { payload["stage"] = it }
+        sheet.stage?.trim()?.takeIf { it.isNotBlank() }?.take(100)?.let { payload["stage"] = it }
         sheet.year?.takeIf { it in 1990..2100 }?.let { payload["year"] = it }
         sheet.questionCount?.takeIf { it in 1..100 }?.let { payload["questionCount"] = it }
 
