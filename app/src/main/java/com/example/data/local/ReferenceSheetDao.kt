@@ -20,9 +20,18 @@ interface ReferenceSheetDao {
         WHERE isConfirmed = 1
           AND contestId = :contestId
           AND grade = :grade
+          AND (
+              :stage IS NULL OR :stage = '' OR
+              stage IS NULL OR stage = '' OR
+              LOWER(stage) = LOWER(:stage)
+          )
         ORDER BY importedAt DESC
     """)
-    suspend fun getForGeneration(contestId: String, grade: Int): List<ReferenceSheetEntity>
+    suspend fun getForGeneration(
+        contestId: String,
+        grade: Int,
+        stage: String?
+    ): List<ReferenceSheetEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(sheet: ReferenceSheetEntity)
