@@ -11,6 +11,7 @@ import com.example.data.model.QuestionType
 import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -151,6 +152,8 @@ object GeminiExamService {
                 questions = verified,
                 isDemoOffline = false
             )
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "Firebase AI generation failed: ${e.message}", e)
             onProgressUpdate(3, 4, "Generator online nie przeszedł walidacji. Używam banku offline...")
@@ -388,7 +391,7 @@ $referenceContext
                 ?: index.takeIf { it in targetRules.indices }
                 ?: return@forEachIndexed
 
-            if (!usedSlots.add(slot)) return@forEachIndexed
+            if (slot in usedSlots) return@forEachIndexed
 
             val normalized = normalizeGeneratedQuestion(
                 question = question,
@@ -396,6 +399,7 @@ $referenceContext
                 profile = profile
             ) ?: return@forEachIndexed
 
+            usedSlots += slot
             val signature = promptSignature(normalized.prompt)
             if (signature.isBlank() || !seenSignatures.add(signature)) return@forEachIndexed
             if (isTooSimilarToReference(normalized.prompt, referenceContext)) return@forEachIndexed
