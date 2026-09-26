@@ -53,6 +53,20 @@ interface ReferenceSheetDao {
         year: Int?
     )
 
+    @Query("SELECT * FROM reference_sheets WHERE id = :id LIMIT 1")
+    suspend fun getById(id: String): ReferenceSheetEntity?
+
+    @Query("""
+        SELECT * FROM reference_sheets
+        WHERE isConfirmed = 1
+          AND sourceType != 'shared'
+        ORDER BY importedAt ASC
+    """)
+    suspend fun getConfirmedLocalSheets(): List<ReferenceSheetEntity>
+
+    @Query("SELECT COUNT(*) FROM reference_sheets WHERE sourceType = 'shared' AND isConfirmed = 1")
+    suspend fun countSharedSheets(): Int
+
     @Query("DELETE FROM reference_sheets WHERE id = :id")
     suspend fun deleteById(id: String)
 }

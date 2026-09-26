@@ -5,6 +5,7 @@ import com.example.data.generator.DeterministicScorer
 import com.example.data.generator.GenerationRules
 import com.example.data.generator.OfflineQuestionBank
 import com.example.data.generator.ReferenceArchiveService
+import com.example.data.generator.SharedReferenceLibraryService
 import com.example.data.local.ReferenceSheetEntity
 import com.example.data.model.ContestType
 import com.example.data.model.DifficultyLevel
@@ -487,6 +488,125 @@ class ExampleUnitTest {
         assertFalse(
             "Puchacz sheet without a recognized stage must require manual confirmation",
             ReferenceArchiveService.isAutoConfirmable(analysis)
+        )
+    }
+
+    @Test
+    fun testSharedReferencePayloadNeverContainsPrivateSourceData() {
+        val raw = """
+            {
+              "title": "Kangur 2025",
+              "contestId": "kangur",
+              "grades": [3, 4],
+              "stage": null,
+              "year": 2025,
+              "confidence": 0.91,
+              "questionCount": 24,
+              "profile": {
+                "formatSummary": "profil",
+                "scoringPattern": "",
+                "difficultyCurve": "",
+                "skillsDistribution": [],
+                "questionPatterns": [],
+                "generationGuidance": []
+              }
+            }
+        """.trimIndent()
+        val analysis = ReferenceArchiveService.parseAnalysis(raw)
+        val hash = "a".repeat(64)
+        val sheet = ReferenceSheetEntity(
+            id = "local-id",
+            contentHash = hash,
+            title = analysis.title,
+            sourceType = "url",
+            sourceLabel = "Bruno-prywatny-arkusz.pdf",
+            sourceUrl = "https://example.com/file.pdf?token=SECRET",
+            contestId = "kangur",
+            gradesCsv = "3,4",
+            year = 2025,
+            confidence = 0.91,
+            isConfirmed = true,
+            questionCount = 24,
+            analysisJson = analysis.analysisJson,
+            generationProfile = analysis.generationProfile
+        )
+
+        assertTrue(SharedReferenceLibraryService.isShareable(sheet))
+
+        val payload = SharedReferenceLibraryService.toFirestorePayload(
+            sheet,
+            publishedAt = 123456L
+        )
+
+        assertFalse(payload.containsKey("sourceLabel"))
+        assertFalse(payload.containsKey("sourceUrl"))
+        assertFalse(payload.containsKey("studentName"))
+        assertFalse(payload.values.filterIsInstance<String>().any { it.contains("Bruno") })
+        assertFalse(payload.values.filterIsInstance<String>().any { it.contains("SECRET") })
+
+        val restored = SharedReferenceLibraryService.fromFirestorePayload(hash, payload)
+        assertNotNull(restored)
+        assertEquals(SharedReferenceLibraryService.SOURCE_TYPE_SHARED, restored!!.sourceType)
+        assertEquals(SharedReferenceLibraryService.SHARED_SOURCE_LABEL, restored.sourceLabel)
+        assertNull(restored.sourceUrl)
+        assertEquals(listOf(3, 4), ReferenceArchiveService.decodeGrades(restored.gradesCsv))
+    }
+
+    @Test
+    fun testSharedReferenceLibraryRejectsInvalidOrPrivateProfiles() {
+        val raw = """
+            {
+              "title": "Profil",
+              "contestId": "kangur",
+              "grades": [3],
+              "stage": null,
+              "year": 2025,
+              "confidence": 0.40,
+              "questionCount": 1,
+              "profile": {
+                "formatSummary": "",
+                "scoringPattern": "",
+                "difficultyCurve": "",
+                "skillsDistribution": [],
+                "questionPatterns": [],
+                "generationGuidance": []
+              }
+            }
+        """.trimIndent()
+        val analysis = ReferenceArchiveService.parseAnalysis(raw)
+        val base = ReferenceSheetEntity(
+            id = "local",
+            contentHash = "b".repeat(64),
+            title = "Profil",
+            sourceType = "file",
+            sourceLabel = "local.pdf",
+            contestId = "kangur",
+            gradesCsv = "3",
+            confidence = 0.40,
+            isConfirmed = true,
+            questionCount = 1,
+            analysisJson = analysis.analysisJson,
+            generationProfile = analysis.generationProfile
+        )
+
+        // Low AI confidence is allowed after explicit user confirmation.
+        assertTrue(SharedReferenceLibraryService.isShareable(base))
+
+        assertFalse(
+            SharedReferenceLibraryService.isShareable(
+                base.copy(contestId = ContestType.CUSTOM.id)
+            )
+        )
+        assertFalse(
+            SharedReferenceLibraryService.isShareable(
+                base.copy(gradesCsv = "1")
+            )
+        )
+        assertNull(
+            SharedReferenceLibraryService.fromFirestorePayload(
+                "c".repeat(64),
+                SharedReferenceLibraryService.toFirestorePayload(base)
+            )
         )
     }
 
