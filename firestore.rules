@@ -1,0 +1,81 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function validReferenceFields(data) {
+      return data.keys().hasAll([
+          'schemaVersion',
+          'contentHash',
+          'title',
+          'contestId',
+          'gradesCsv',
+          'confidence',
+          'isConfirmed',
+          'analysisJson',
+          'generationProfile',
+          'publishedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'schemaVersion',
+          'contentHash',
+          'title',
+          'contestId',
+          'gradesCsv',
+          'confidence',
+          'isConfirmed',
+          'analysisJson',
+          'generationProfile',
+          'publishedAt',
+          'stage',
+          'year',
+          'questionCount'
+        ]);
+    }
+
+    function validReferenceTypes(data, hash) {
+      return data.schemaVersion == 1 &&
+        data.contentHash is string &&
+        data.contentHash == hash &&
+        data.contentHash.size() == 64 &&
+        data.title is string &&
+        data.title.size() > 0 &&
+        data.title.size() <= 180 &&
+        data.contestId is string &&
+        data.contestId in ['kangur', 'alfik', 'leon', 'puchacz', 'omj', 'olimpus'] &&
+        data.gradesCsv is string &&
+        data.gradesCsv.size() > 0 &&
+        data.gradesCsv.size() <= 15 &&
+        data.confidence is number &&
+        data.confidence >= 0 &&
+        data.confidence <= 1 &&
+        data.isConfirmed == true &&
+        data.analysisJson is string &&
+        data.analysisJson.size() > 0 &&
+        data.analysisJson.size() <= 100000 &&
+        data.generationProfile is string &&
+        data.generationProfile.size() <= 12000 &&
+        data.publishedAt is int &&
+        (!('stage' in data) || data.stage is string) &&
+        (!('year' in data) || data.year is int) &&
+        (!('questionCount' in data) || data.questionCount is int);
+    }
+
+    match /reference_library_v1/{hash} {
+      // Shared contest knowledge is public to app installations.
+      allow read: if true;
+
+      // Mobile clients can contribute a new, immutable profile. The SHA-256
+      // document id deduplicates the same PDF across devices.
+      allow create: if validReferenceFields(request.resource.data) &&
+        validReferenceTypes(request.resource.data, hash);
+
+      // Existing shared profiles cannot be changed or removed from a client.
+      allow update, delete: if false;
+    }
+
+    // No other Firestore data is exposed by this ruleset.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
