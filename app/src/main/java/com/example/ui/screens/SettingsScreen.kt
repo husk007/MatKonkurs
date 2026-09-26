@@ -377,7 +377,15 @@ private fun ReferenceMetadataDialog(
                 ?: selectedContest.grades.first()
         )
     }
-    var stage by remember(sheet.id) { mutableStateOf(sheet.stage.orEmpty()) }
+    var stage by remember(sheet.id) {
+        mutableStateOf(
+            sheet.stage ?: when (sheet.contestId) {
+                ContestType.PUCHACZ.id -> "Etap 1"
+                ContestType.OMJ.id -> "Test OMJ"
+                else -> ""
+            }
+        )
+    }
     var yearText by remember(sheet.id) { mutableStateOf(sheet.year?.toString().orEmpty()) }
 
     AlertDialog(
@@ -442,7 +450,6 @@ private fun ReferenceMetadataDialog(
                 when (selectedContest) {
                     ContestType.PUCHACZ -> {
                         val stages = listOf("Etap 1", "Etap 2", "Etap 3 (Finał)")
-                        if (stage !in stages) stage = stages.first()
                         Text("Etap", fontWeight = FontWeight.Medium)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             items(stages) { value ->
