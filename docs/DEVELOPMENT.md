@@ -1,0 +1,135 @@
+# Development
+
+## Wymagania
+
+Projekt jest aplikacją Android.
+
+Rekomendowane środowisko:
+
+- JDK 17,
+- Android SDK 36,
+- build-tools 36.0.0,
+- Android Studio zgodne z używaną wersją AGP/Kotlin,
+- Git.
+
+CI używa obecnie Gradle 9.3.1 przez `gradle/actions/setup-gradle`.
+
+## Firebase
+
+Dla pełnej funkcjonalności potrzebny jest `app/google-services.json` z właściwego projektu Firebase.
+
+Plik nie jest commitowany.
+
+Bez konfiguracji Firebase aplikacja powinna zachować możliwość korzystania z generatora offline, ale:
+
+- Firebase AI Logic nie będzie działać,
+- synchronizacja wspólnej biblioteki Firestore nie będzie działać.
+
+Instrukcja Firestore: [FIREBASE_REFERENCE_LIBRARY.md](FIREBASE_REFERENCE_LIBRARY.md).
+
+## Build
+
+Komendy odpowiadające workflow CI:
+
+```bash
+gradle --no-daemon testDebugUnitTest
+gradle --no-daemon assembleDebug
+```
+
+Jeżeli lokalne środowisko używa wrappera Gradle w przyszłości, należy preferować `./gradlew` / `gradlew.bat` i zaktualizować również CI.
+
+## Testy
+
+Przy zmianach generatora lub profili konkursowych wymagane są testy dotyczące co najmniej:
+
+- liczby zadań,
+- typów pytań,
+- punktacji,
+- kar za błędy,
+- poziomu trudności,
+- unikalności pytań,
+- trybów treningowych.
+
+Przy zmianach biblioteki referencyjnej wymagane są testy:
+
+- whitelisty parsera,
+- braku pełnej treści zadań,
+- wieloklasowych profili,
+- etapów Puchacza i OMJ,
+- prywatności payloadu Firestore,
+- konfliktu/zgodności SHA-256.
+
+## Zasady zmian w Room
+
+1. Nie usuwaj danych użytkownika bez wyraźnej potrzeby.
+2. Przy zmianie schematu zwiększ wersję Room.
+3. Dodaj jawną migrację.
+4. Nie używaj destrukcyjnej migracji jako skrótu.
+5. Dodaj test lub co najmniej walidację SQL migracji.
+
+## Zasady zmian w Firestore
+
+Przed dodaniem pola do `reference_library_v1` trzeba równocześnie zaktualizować:
+
+- `SharedReferenceLibraryService`,
+- `firestore.rules`,
+- dokumentację modelu danych,
+- testy serializacji/deserializacji.
+
+Zmiana formatu wspólnej kolekcji powinna zwiększyć `schemaVersion` lub użyć nowej kolekcji wersjonowanej, jeśli nie da się zachować kompatybilności.
+
+## Zasady generatora AI
+
+Nie usuwaj pipeline'u wieloetapowego tylko po to, aby uprościć kod.
+
+Docelowy przepływ:
+
+1. planner/blueprint,
+2. generation,
+3. structural validation + deduplication,
+4. independent verification,
+5. offline fill/fallback.
+
+Prompt powinien wymagać nowych zadań, a nie przeróbek istniejących przez zmianę liczb.
+
+## Zasady importu URL
+
+Nie osłabiaj zabezpieczeń SSRF.
+
+Każdy redirect musi zostać ponownie zwalidowany.
+
+Nie włączaj bezwarunkowo `followRedirects(true)` w kliencie importującym materiały referencyjne.
+
+## Pull request
+
+PR powinien zawierać:
+
+- opis celu,
+- listę najważniejszych zmian,
+- wpływ na prywatność/dane, jeśli występuje,
+- opis testów,
+- informację o migracjach,
+- ograniczenia walidacji.
+
+Jeśli GitHub Actions kończy job z `steps=[]`, oznacza to, że nie ma dowodu na wykonanie testów. Nie opisuj takiego runu jako „testy przeszły” ani jako potwierdzony błąd kodu.
+
+## Release signing
+
+Release używa:
+
+- `KEYSTORE_PATH`
+- `STORE_PASSWORD`
+- `KEY_PASSWORD`
+- aliasu `upload`
+
+Sekrety nie mogą trafiać do repozytorium.
+
+## Checklist przed mergem
+
+- branch jest aktualny względem `main`,
+- PR jest bez konfliktów,
+- testy zostały faktycznie wykonane albo ograniczenie CI jest jasno opisane,
+- brak sekretów,
+- brak pełnych historycznych arkuszy w commitach,
+- dokumentacja odpowiada zmianom architektury,
+- migracje baz danych są zachowane.
