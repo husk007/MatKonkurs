@@ -384,15 +384,7 @@ private fun ReferenceMetadataDialog(
                 .ifEmpty { setOf(selectedContest.grades.first()) }
         )
     }
-    var stage by remember(sheet.id) {
-        mutableStateOf(
-            sheet.stage ?: when (sheet.contestId) {
-                ContestType.PUCHACZ.id -> "Etap 1"
-                ContestType.OMJ.id -> "Test OMJ"
-                else -> ""
-            }
-        )
-    }
+    var stage by remember(sheet.id) { mutableStateOf(sheet.stage.orEmpty()) }
     var yearText by remember(sheet.id) { mutableStateOf(sheet.year?.toString().orEmpty()) }
 
     AlertDialog(
@@ -431,10 +423,10 @@ private fun ReferenceMetadataDialog(
                                     stage = when (contest) {
                                         ContestType.PUCHACZ -> stage.takeIf {
                                             it in setOf("Etap 1", "Etap 2", "Etap 3 (Finał)")
-                                        } ?: "Etap 1"
+                                        }.orEmpty()
                                         ContestType.OMJ -> stage.takeIf {
                                             it in setOf("Test OMJ", "Zadania otwarte")
-                                        } ?: "Test OMJ"
+                                        }.orEmpty()
                                         else -> stage
                                     }
                                     contestMenuExpanded = false
@@ -517,7 +509,13 @@ private fun ReferenceMetadataDialog(
             }
         },
         confirmButton = {
+            val stageIsValid = when (selectedContest) {
+                ContestType.PUCHACZ -> stage in setOf("Etap 1", "Etap 2", "Etap 3 (Finał)")
+                ContestType.OMJ -> stage in setOf("Test OMJ", "Zadania otwarte")
+                else -> true
+            }
             Button(
+                enabled = selectedGrades.isNotEmpty() && stageIsValid,
                 onClick = {
                     onConfirm(
                         contestId,
