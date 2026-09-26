@@ -264,10 +264,10 @@ class ExampleUnitTest {
     @Test
     fun testTrainingModesKeepRequestedCounts() {
         val practice = OfflineQuestionBank.generateOfflineTest(
-            ContestType.KANGUR, 3, "practice", null, 3
+            ContestType.KANGUR, 3, "practice", null, 17
         )
         val mistakes = OfflineQuestionBank.generateOfflineTest(
-            ContestType.KANGUR, 3, "mistake_training", null, 8
+            ContestType.KANGUR, 3, "mistake_training", null, 1
         )
 
         assertEquals(3, practice.questions.size)
