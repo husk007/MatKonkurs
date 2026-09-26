@@ -112,7 +112,13 @@ object ReferenceArchiveService {
             ContestType.entries.firstOrNull { it.id == id && it != ContestType.CUSTOM }
         } ?: return false
         val grade = analysis.grade ?: return false
-        return analysis.confidence >= 0.80 && grade in contest.grades
+        if (analysis.confidence < 0.80 || grade !in contest.grades) return false
+
+        return when (contest) {
+            ContestType.PUCHACZ -> analysis.stage in setOf("Etap 1", "Etap 2", "Etap 3 (Finał)")
+            ContestType.OMJ -> analysis.stage in setOf("Test OMJ", "Zadania otwarte")
+            else -> true
+        }
     }
 
     fun buildGenerationContext(sheets: List<ReferenceSheetEntity>): String {
