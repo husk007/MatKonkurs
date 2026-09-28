@@ -131,6 +131,8 @@ Workflow `.github/workflows/android-ci.yml` uruchamia testy jednostkowe i debug 
 
 Jeżeli job kończy się bez żadnych wykonanych kroków, należy najpierw zweryfikować dostępność/limit runnera GitHub Actions zamiast traktować taki status jako błąd kompilacji.
 
+Testy reguł Firestore można uruchomić osobno przez emulator; instrukcja znajduje się w [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
 ## Status projektu
 
 Projekt jest aktywnie rozwijany. Bieżące priorytety znajdują się w [ROADMAP.md](ROADMAP.md).

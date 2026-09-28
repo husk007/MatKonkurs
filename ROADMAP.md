@@ -65,7 +65,7 @@ Warunki zakończenia:
 
 ## Pakiet 3 — Testy infrastruktury Firebase
 
-Status: **NEXT**
+Status: **IN PR**
 
 Cel: móc automatycznie udowodnić, że reguły Firestore i synchronizacja są bezpieczne.
 
@@ -75,8 +75,9 @@ Zakres:
 - testy reguł create/read/update/delete,
 - testy nieprawidłowych pól i zakresów,
 - test równoczesnego importu tego samego SHA,
-- test cache offline → online,
+- test cache offline → online (test pojednania rekordów w Kotlin),
 - test przejścia z lokalnego profilu do kanonicznego rekordu,
+- uruchomienie emulatora i Android CI do potwierdzenia po otwarciu PR,
 - osobny workflow uruchamiany tylko przy zmianach Firebase/rules.
 
 ## Pakiet 4 — Seed oficjalnych profili konkursowych

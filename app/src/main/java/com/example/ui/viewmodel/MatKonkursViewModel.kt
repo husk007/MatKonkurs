@@ -12,6 +12,7 @@ import com.example.data.generator.GeminiExamService
 import com.example.data.generator.OfflineQuestionBank
 import com.example.data.generator.ReferenceArchiveService
 import com.example.data.generator.SharedReferenceLibraryService
+import com.example.data.generator.ReferenceLibraryCacheReconciler
 import com.example.data.local.AttemptEntity
 import com.example.data.local.MatKonkursDatabase
 import com.example.data.local.ReferenceSheetEntity
@@ -314,12 +315,11 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
 
                 // Firestore is the source of truth; Room remains the offline cache.
                 val remoteSheets = SharedReferenceLibraryService.downloadSharedLibrary()
-                for (remoteSheet in remoteSheets) {
-                    val existing = referenceDao.getByContentHash(remoteSheet.contentHash)
-                    referenceDao.insert(
-                        remoteSheet.copy(id = existing?.id ?: remoteSheet.id)
-                    )
-                }
+                ReferenceLibraryCacheReconciler.reconcile(
+                    remoteSheets = remoteSheets,
+                    findLocal = referenceDao::getByContentHash,
+                    save = referenceDao::insert
+                )
 
                 val sharedCount = referenceDao.countSharedSheets()
                 _referenceLibrarySyncState.value = ReferenceLibrarySyncUiState(

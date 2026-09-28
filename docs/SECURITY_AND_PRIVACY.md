@@ -74,7 +74,9 @@ Dla `reference_library_v1`:
 
 Document ID musi odpowiadać `contentHash`.
 
-To ogranicza możliwość nadpisania wspólnego profilu przez inną instalację.
+Identyfikator jest sprawdzany jako 64 małe cyfry szesnastkowe, a lista klas ma ograniczony format i zakres odpowiedni dla konkursu. To ogranicza możliwość nadpisania wspólnego profilu przez inną instalację.
+
+Testy emulatora sprawdzają odmowę zapisu pól spoza schematu, typy, zakresy, brak aktualizacji/usunięcia oraz konflikt równoczesnego utworzenia. Nie sprawdzają App Check ani poprawności semantycznej tekstu w polach JSON i tytule. Złośliwy klient nadal mógłby wpisać prywatną treść do dozwolonego pola tekstowego; publikacja dla szerokiej grupy wymaga moderacji po stronie backendu.
 
 ## App Check
 
