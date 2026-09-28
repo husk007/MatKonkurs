@@ -1,49 +1,62 @@
-# Macierz konkursów — wersja robocza oparta na arkuszach oficjalnych
+# Macierz konkursów z paczki Sources.zip
 
-Stan analizy: 28.09.2026. Plik `Sources.zip` przekazany w innym czacie nie był dostępny do odczytu w tej sesji (przekracza limit transferu 32 MiB). Poniższe ustalenia pochodzą z **20 pobranych oficjalnych PDF-ów**, a nie z tego ZIP-a. Po uzyskaniu paczki trzeba powtórzyć analizę, rozszerzyć pokrycie i oznaczyć rozbieżności.
+Stan analizy: 28.09.2026. Przeanalizowano strukturę i tekst **445 PDF-ów** z dostarczonego `Sources.zip`; wszystkie pliki mają nagłówek PDF, a w obrębie paczki nie wykryto duplikatów SHA-256. Część plików to rozwiązania, klucze, statystyki, instrukcje lub materiały spoza klas 1–8. Liczby w tabeli pokrycia oznaczają pliki, nie liczbę niezależnych arkuszy dla ucznia. Trzy arkusze Puchacza z etapu 1 w 2026 r. są obrazami bez warstwy tekstowej; liczby zadań sprawdzono wizualnie i OCR.
 
-Nie umieszczamy PDF-ów ani pełnych treści zadań w repozytorium. Arkusze służą do wyprowadzania cech formatu i mechanizmów rozumowania. Macierz nie jest oficjalnym regulaminem; parametry konkretnej edycji mogą się zmienić.
+Nie kopiujemy PDF-ów ani historycznych zadań do aplikacji, repozytorium czy Firestore. Materiał służy do wyprowadzenia abstrakcyjnych profili. Parametry należy wiązać z rokiem, klasą/kategorią i etapem; nie są uniwersalnym regulaminem przyszłych edycji.
 
-## Pokrycie materiału
+## Pokrycie paczki
 
-| Konkurs | Zbadana próbka | Pewność ustaleń | Braki |
-| --- | --- | --- | --- |
-| Kangur | 2025: Żaczek, Maluch, Beniamin, Kadet (4 PDF) | Wysoka dla tych kategorii i rocznika | Inne lata, odpowiedzi/klucze, młodzież poza SP |
-| Alfik | 2025: klasy 1–8 (8 PDF) | Wysoka dla struktury testu 2025 | Inne edycje i odpowiedzi |
-| LEON | Wiosna 2025: klasy 1–7 (7 PDF) | Średnia; arkusze mają złożony układ graficzny | Klasa 8, regulamin i klucz punktacji |
-| Puchacz Piotr | 2024/2025, etap 1, klasa 1 (1 PDF) | Wysoka tylko dla tej kombinacji | Klasy 2–3, etapy 2–3, inne lata |
-| OMJ | Brak PDF w pobranej próbce | Niepotwierdzona | Test i zadania otwarte z oficjalnego archiwum |
-| Olimpus | Brak PDF w pobranej próbce | Niepotwierdzona | Poziomy 1–3, punktacja, różne roczniki |
+| Konkurs | Pliki PDF | Co obejmuje paczka | Ocena pokrycia |
+| --- | ---: | --- | --- |
+| Alfik | 110 | Arkusze SP z różnych lat, klucze, także gimnazjum i liceum | Dobre dla SP; odfiltrować poziomy spoza klas 1–8 |
+| Kangur | 22 | Kategorie 2023–2025, ponadto plakaty i instrukcje | Dobre dla Żaczka, Malucha, Beniamina i Kadeta |
+| LEON | 8 | Wiosna 2025, klasy 1–8 | Jeden sezon; punktacja wymaga potwierdzenia regulaminem |
+| OMJ | 214 | Testy, zadania otwarte, rozwiązania i statystyki wielu edycji | Dobre dla formatu; różne epoki i dawne nazwy oddzielić |
+| Puchacz Piotr | 91 | Klasy 1–3, trzy etapy, wiele lat do 2026 | Dobre; część arkuszy wymaga OCR i kontroli wizualnej |
+| Olimpus | 0 | Brak w Sources.zip | Nie wyprowadzać z paczki parametrów oficjalnych |
 
-## Macierz formatu i generatora
+## Parametry potwierdzone w arkuszach
 
-| Konkurs / wariant | Format potwierdzony w próbce | Mechanizmy do kalibracji | Wytyczne dla generatora |
-| --- | --- | --- | --- |
-| Kangur Żaczek, kl. 2 | 21 pytań, 75 min, po 7 pytań za 3/4/5 pkt, pięć opcji A–E | Czytanie rysunku, figury i układanki, kolejność i proste wnioskowanie, podstawowe rachunki w kontekście | Dla każdej trudności osobny blueprint; znacząca część zadań powinna używać diagramu lub konkretnej reprezentacji; jedna poprawna opcja i cztery wiarygodne dystraktory. |
-| Kangur Maluch, kl. 3–4 | 24 pytania, 75 min, po 8 za 3/4/5 pkt, A–E | Rotacje, siatki i bryły, trasy, kombinatoryka, czas i liczby | Zachować progresję 3→4→5 pkt; zadania obrazkowe wymagają jednoznacznego opisu wizualnego, a rozwiązanie nie może zależeć od ozdobnej grafiki. |
-| Kangur Beniamin/Kadet, kl. 5–8 | Po 30 pytań, 75 min, po 10 za 3/4/5 pkt, A–E | Geometria, proporcje, wieloetapowe relacje, warianty i niezmienniki | Różnicować mechanizm, a nie jedynie wielkości liczb; oddzielić profile Beniamin (5–6) i Kadet (7–8). |
-| Alfik, kl. 1–8 | 75 min, jedna poprawna A–E; brak odpowiedzi 0, błąd = −¼ wartości zadania; sekcje 3/4/5 pkt. W 2025: kl. 1 — 21, kl. 2 — 24, kl. 3 — 27, kl. 4–8 — 30 pytań | Arytmetyka z tekstu, zależności wieku/czasu, własności figur, ciągi, interpretacja jednostek i pułapki logiczne | Dobierać liczbę pytań do klasy; zachować trzy sekcje i negatywną punktację w kodzie; każda odpowiedź alternatywna powinna odpowiadać konkretnemu błędowi rozumowania. |
-| LEON, kl. 1–7 w próbce | Zestawy wiosna 2025 mają ok. 25–29 numerowanych zadań; cztery pola odpowiedzi widoczne w arkuszach. Co najmniej jedno zadanie dopuszcza więcej niż jedną prawdziwą opcję. | Szkolne działania i zadania tekstowe, ciągi, cyfry i liczby, miary, figury, porównania | Nie zakładać jednokrotnego wyboru dla całego arkusza; walidować liczbę prawidłowych opcji per zadanie. Nie kodować na sztywno czasu i punktacji przed potwierdzeniem regulaminu. |
-| Puchacz Piotr, kl. 1, etap 1 | W badanym arkuszu: 7 zadań otwartych, 60 min, punktacja przy zadaniach: 6, 3, 8, 9, 4, 6, 7 (łącznie 43 pkt) | Dobór monet, wzory, uzupełnianie równości, rozpoznawanie figur, ukryte wartości, wielokrotności | Generator powinien tworzyć podpunkty i rubrykę częściowych punktów, nie tylko jedną liczbę jako odpowiedź; profile etapów i klas trzymać osobno. |
-| OMJ | **Nieustalone z materiału** | Hipoteza w projekcie: test T/N i zadania otwarte z uzasadnieniem | Zablokować automatyczne „oficjalne” parametry do czasu analizy oficjalnych arkuszy; w trybie treningowym wymagaj oceny rozumowania, nie samego wyniku. |
-| Olimpus | **Nieustalone z materiału** | Hipoteza w projekcie: zadania logiczne dla trzech poziomów klas | Przed przypisaniem liczby pytań, punktacji i typów odpowiedzi pobrać reprezentatywny arkusz i klucz. |
+| Konkurs i wariant | Struktura z materiału | Wskazówki dla generatora |
+| --- | --- | --- |
+| Kangur: Żaczek, kl. 2 | W arkuszach 2023–2025: 21 zadań, 75 minut, trzy grupy po 7 zadań za 3/4/5 pkt, pięć opcji A–E. | Osobny blueprint dla kategorii; znaczący udział obrazów, układanek, tras i obserwacji. Każdy rysunek ma niezbędne, jednoznaczne dane. |
+| Kangur: Maluch, kl. 3–4 | 24 zadania, 75 minut, trzy grupy po 8 zadań za 3/4/5 pkt, A–E. | Uwzględniać rotacje, figury i bryły, sprytne liczenie oraz wnioskowanie z diagramu. |
+| Kangur: Beniamin/Kadet, kl. 5–8 | 30 zadań, 75 minut, trzy grupy po 10 zadań za 3/4/5 pkt, A–E. | Rozdzielić zakres 5–6 i 7–8. Zadania wieloetapowe mają wymagać nowego toku rozumowania, nie podmienionych liczb. |
+| Alfik, kl. 1 | W arkuszu 2025: 21 zadań, 75 minut, sekcje 3/4/5 pkt, **cztery opcje A–D**. | Dokładnie trzy dystraktory i jedna prawidłowa opcja. Uwzględnić schematy, figury i proste relacje. |
+| Alfik, kl. 2–8 | W 2025: kl. 2 — 24, kl. 3 — 27, kl. 4–8 — 30 zadań, 75 minut, sekcje 3/4/5 pkt, pięć opcji A–E. Wstęp arkusza podaje: jedna poprawna odpowiedź, brak 0, błąd −¼ wartości zadania. Inne roczniki nie zawsze mają tę samą liczbę pytań. | Liczba pytań i opcji musi zależeć od wersji profilu. Dystraktory mają odpowiadać konkretnym błędom, a punktacja być liczona deterministycznie. |
+| LEON, kl. 1–8 | Wiosna 2025: arkusze z czterema polami odpowiedzi, około 25–29 numerowanych zadań według ekstrakcji; występują zadania z więcej niż jedną prawdziwą opcją. | Nie zakładać globalnie jednokrotnego wyboru. Typ i zestaw poprawnych opcji walidować per zadanie. Czas, liczba zadań i skala punktów w obecnym kodzie to **profil treningowy**, nie potwierdzony wzorzec oficjalny. |
+| Puchacz Piotr, kl. 1–3, etapy 1–3 | 60 minut; zadania otwarte lub półotwarte, często z kilkoma podpunktami. Liczba i wagi zadań różnią się według roku/klasy/etapu. W 2026: etap 1 — 8/9/9 zadań (kl. 1/2/3); etap 2 — 9/8/10; etap 3 — 11/9/11. Wagi punktowe widoczne przy zadaniach (np. etap 2, kl. 2: 8 zadań, 43 pkt). | Model odpowiedzi powinien dopuszczać pola, sekwencje, figury i częściową punktację. Obecny kod uczciwie oznacza równą wagę 1 pkt jako **uproszczenie treningowe**. Nie mieszać etapów. |
+| OMJ, stopień pierwszy: test | W arkuszach XXI i XXII edycji: 15 zadań, każde zawiera trzy niezależne stwierdzenia T/N, 75 minut. | Weryfikować trzy wartości logiczne oraz uzasadnienie każdej. Punktacja testu powinna mieć odrębny, wersjonowany regulamin; sam arkusz nie potwierdza skali z obecnego kodu. |
+| OMJ, stopień pierwszy: część zadaniowa | W XXI edycji: 7 zadań otwartych, 100 minut; pełne rozwiązanie 3 pkt, istotny postęp 1 pkt; sama odpowiedź bez uzasadnienia 0. | Wymagać dowodu/toku rozumowania i rubryki. Generator ma sprawdzać poprawność zadania niezależnie od AI, w tym kontrprzykłady i warunki brzegowe. |
+| OMJ, stopnie drugi i trzeci | W XXI edycji: po 5 zadań dowodowych. | Nie przedstawiać ich jako tego samego trybu co test lub siedmiozadaniowa część pierwszego stopnia. Osobne profile stopnia, czasu i punktacji po analizie regulaminu. |
+| Olimpus | Brak arkusza w paczce. | Obecne założenia 26 pytań, 104 pkt startowe i A–D pozostają hipotezą kodu do niezależnej weryfikacji. |
 
-## Reguły jakości wspólne dla generatora
+## Macierz mechanizmów, bez treści historycznych zadań
 
-1. Profil należy wersjonować według konkursu, klasy/kategorii, etapu i rocznika. Zmiana oficjalnego formatu nie może po cichu zmienić historycznej punktacji.
-2. Blueprint ma określać liczbę zadań, wagę punktową, typ odpowiedzi, umiejętność, mechanizm rozumowania, trudność i potrzebę ilustracji. Każdy konkurs wymaga własnej walidacji struktury.
-3. Przed publikacją zadania niezależny weryfikator rozwiązuje je bez znajomości wskazanej odpowiedzi; sprawdza jednoznaczność, zakres klasy i zgodność dystraktorów. Dla zadań otwartych sprawdza rubrykę częściowych punktów.
-4. Deduplikacja ma porównywać strukturę rozwiązania i charakterystyczne sformułowania, nie tylko hash tekstu. Zmiana samych liczb lub imion w zadaniu referencyjnym nie tworzy zadania oryginalnego.
-5. Zadania oparte na obrazie muszą mieć kontrolowany model wizualny i test czytelności na telefonie oraz stronie. Tekst alternatywny opisuje elementy potrzebne do rozwiązania.
-6. Trening i pełny arkusz są odrębnymi trybami. Nie oznaczaj krótkiej serii autorskich ćwiczeń jako pełnego arkusza konkursowego.
-7. Nie przenoś PDF-ów, pełnych treści poleceń, nazw plików źródłowych ani URL z tokenami do Firestore. Tam trafiają wyłącznie zagregowane, abstrakcyjne profile.
+| Konkurs | Reprezentacje i rozumowanie | Warunek jakości |
+| --- | --- | --- |
+| Kangur | Bryły, układanki, drogi, położenie, porządek, kombinatoryka i niezmienniki | Obraz ma wnosić dane, a dystraktory mają reprezentować różne błędy, nie losowe liczby. |
+| Alfik | Relacje liczbowe, zegar i kalendarz, jednostki, wiek, figury, ciągi i rachunki w kontekście | Zachować stopniowanie 3/4/5 pkt, zakres klasy i liczbę opcji właściwą klasie/rocznikowi. |
+| LEON | Działania szkolne, porównania, liczby i cyfry, miary, geometria, zadania z treścią | Odróżniać jednokrotny i wielokrotny wybór na poziomie zadania. |
+| Puchacz Piotr | Monety, wzory, wypełnianie tabel i równości, figury, zależności ukrytych wartości, podzielność | Wieloczęściowa rubryka, kontrola widoczności rysunków i etap właściwy dla klasy. |
+| OMJ | Teoria liczb, geometria, algebra, kombinatoryka, dowodzenie i kontrprzykłady | Nie uznawać samego końcowego wyniku za pełne rozwiązanie; sprawdzać każde stwierdzenie T/N osobno. |
 
-## Plan domknięcia analizy
+## Wymagania implementacyjne
 
-- Odczytać właściwy `Sources.zip` po dostarczeniu w częściach poniżej 32 MiB albo przez dostępne repozytorium i sporządzić manifest SHA-256, konkurs/rok/klasa/etap.
-- Zweryfikować arkusze LEON dla klasy 8 oraz regulamin i klucz odpowiedzi; oddzielić pytania jedno- i wielokrotnego wyboru.
-- Dodać oficjalne arkusze Puchacza dla pozostałych klas i etapów, a następnie OMJ i Olimpus.
-- Dla każdego profilu zapisać liczebność, rozkład typów, obecność diagramów, etapy rozumowania i poziom pewności. Wpisać tylko zagregowane cechy do seedów.
-- Zderzyć ustalenia z `ContestRegistry` i `DeterministicScorer`, następnie wprowadzić poprawki wraz z testami regresji.
+1. Dane profilu wersjonować jako `contestId + edition + category/grade + stage + formatVersion`. Profilu z jednego rocznika nie stosować automatycznie jako oficjalnego w innym.
+2. Blueprint musi określać liczbę zadań, bloki punktowe, typ odpowiedzi, reprezentację wizualną, mechanizm i trudność. Każdy konkurs ma osobną walidację struktury.
+3. Punktacja należy do kodu i testów. Dla niepotwierdzonych regulaminem przypadków wyświetlać „profil treningowy”.
+4. Generator tworzy nowe zadania. Odrzuca bliskie parafrazy i warianty zmieniające tylko liczby, imiona albo obrazek. Niezależny weryfikator ma rozwiązać zadanie bez podpowiedzianej odpowiedzi.
+5. Wspólna baza Firestore przechowuje wyłącznie abstrakcyjne profile. Nie wysyła się PDF, pełnych poleceń, danych ucznia ani lokalnych nazw plików.
+6. Testy regresji: liczba i bloki Kangura/Alfika, liczba opcji Alfika w klasie 1, tryby i punktacja OMJ, liczby Puchacza 2026 oraz różne typy odpowiedzi LEON.
+7. Wizualny QA zadań na Androidzie i WWW jest konieczny dla diagramów, pól do uzupełniania i tabel.
 
-Źródła bezpośrednie badanej próbki: [Kangur 2025](https://www.kangur-mat.pl/testy_konkursowe.php), [Alfik 2025](https://jersz.pl/konkurs/alfik-matematyczny/), [LEON — testy próbne](https://www.leon-konkursy.pl/testy-probne/matematyka), [Puchacz Piotr — materiały](https://mathriders.pl/materialy/materialy-junior/zadania-konkursowe-puchacz-piotr/). Dokładne adresy PDF są w `SOURCES.md` z paczki pomocniczej użytkownika; ten plik nie jest częścią repo.
+## Rozbieżności i dalsza weryfikacja
+
+- `ContestRegistry` już rozróżnia cztery opcje Alfika w klasie 1 oraz liczbę zadań Puchacza 2026. Zachować te poprawne ustawienia.
+- `ContestRegistry` ma uproszczony profil LEON (20 pytań, 45 minut) i profil Olimpus bez reprezentatywnego arkusza w tej paczce. Oznaczać je jako treningowe; nie reklamować jako wierne odwzorowanie edycji.
+- Punktacja testowej części OMJ w kodzie (1/0,5/0 za zadanie) wymaga potwierdzenia w regulaminie danej edycji. Zawartość testu potwierdza trzy stwierdzenia T/N, ale nie tę skalę.
+- Puchacz 2026 etap 1 jest skanem. Weryfikacja numeracji wymagała podglądu/OCR; szczegółowe proporcje umiejętności i punktacji należy audytować ręcznie.
+- Materiał Olimpus trzeba pozyskać osobno z oficjalnego archiwum, a później rozszerzyć macierz bez kopiowania zadań.
+
+Źródło analizy: `Sources.zip` dostarczony przez użytkownika w tej sesji. Paczka pozostaje poza repozytorium; dokument zawiera tylko wnioski zbiorcze.
