@@ -43,7 +43,7 @@ jobs:
 
       # Share the host's memory budget with other Android and Garmin builds.
       - name: Unit tests and debug build
-        run: flock -x /locks/heavy-build.lock bash -c 'gradle --no-daemon testDebugUnitTest && gradle --no-daemon assembleDebug'
+        run: flock -x /locks/heavy-build.lock gradle --no-daemon --max-workers=2 -Dorg.gradle.jvmargs='-Xmx2g -Dfile.encoding=UTF-8' testDebugUnitTest assembleDebug
 
       - name: Upload debug APK to Actions
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
