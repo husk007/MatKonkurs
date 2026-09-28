@@ -45,6 +45,54 @@ jobs:
       - name: Unit tests and debug build
         run: flock -x /locks/heavy-build.lock bash -c 'gradle --no-daemon testDebugUnitTest && gradle --no-daemon assembleDebug'
 
+      - name: Upload debug APK to Actions
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: MatKonkurs-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
       - name: Remove local Firebase configuration
         if: always()
         run: rm -f app/google-services.json
+
+  release-debug:
+    name: Publish debug APK
+    needs: unit-test-and-build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, laptop-mint]
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+
+    steps:
+      - name: Download tested APK
+        uses: actions/download-artifact@v8
+        with:
+          name: MatKonkurs-debug-apk
+          path: release
+
+      - name: Name APK and calculate checksum
+        run: |
+          mv release/app-debug.apk release/MatKonkurs-debug.apk
+          (cd release && sha256sum MatKonkurs-debug.apk > SHA256SUMS.txt)
+
+      - name: Publish GitHub pre-release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: debug-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          name: "MatKonkurs debug #${{ github.run_number }}"
+          body: |
+            Testowa kompilacja APK z gałęzi main (${{ github.sha }}).
+            Zbudowano na własnym runnerze; APK jest podpisany kluczem debug i nie jest wersją produkcyjną.
+            Uruchomienie: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          prerelease: true
+          make_latest: false
+          files: |
+            release/MatKonkurs-debug.apk
+            release/SHA256SUMS.txt
+          fail_on_unmatched_files: true
