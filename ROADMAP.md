@@ -151,3 +151,11 @@ Dla każdego pakietu:
 5. weryfikacja mergeability,
 6. potwierdzenie, że CI faktycznie wykonał kroki,
 7. po scaleniu aktualizacja statusu w ROADMAP.
+
+## Pakiet 8 — Strona WWW i wspólne profile
+
+Status: **IN PR**
+
+Pierwszy zakres: responsywny trening lokalny, historia w przeglądarce oraz odczyt `reference_library_v1` z tego samego projektu Firebase co Android. Do dalszej realizacji: konfiguracja produkcyjna Web App i App Check, wdrożenie hostingu, wersjonowane blueprinty konkursowe, generowanie i walidacja zadań według macierzy, odpowiedzi otwarte i testy wizualne. Ta wersja nie zapisuje danych ucznia do Firestore.
+
+Macierz źródeł i wytyczne generatora: PR #7 (`docs/CONTEST_MATRIX.md`).

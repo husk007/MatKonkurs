@@ -136,3 +136,7 @@ Testy reguł Firestore można uruchomić osobno przez emulator; instrukcja znajd
 ## Status projektu
 
 Projekt jest aktywnie rozwijany. Bieżące priorytety znajdują się w [ROADMAP.md](ROADMAP.md).
+
+## Wersja WWW
+
+Pierwszy zakres strony znajduje się w [`web/`](web/README.md): autorski trening lokalny i odczyt wspólnych profili Firestore. Nie jest jeszcze pełnym odpowiednikiem generatora Androida.
