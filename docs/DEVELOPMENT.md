@@ -59,6 +59,19 @@ Przy zmianach biblioteki referencyjnej wymagane są testy:
 - prywatności payloadu Firestore,
 - konfliktu/zgodności SHA-256.
 
+## Testy Firestore w emulatorze
+
+Wymagane: Node.js 22, Java 21 oraz npm. Testy nie korzystają z produkcyjnego projektu Firebase ani z `google-services.json`.
+
+```bash
+npm ci
+npx firebase emulators:exec --only firestore --project demo-matkonkurs-rules "npm run test:firestore"
+```
+
+Plik `tests/firestore.rules.test.cjs` sprawdza odczyt, tworzenie, odmowę zmian i usunięcia, typy i zakresy pól oraz równoczesne próby publikacji tego samego SHA. Workflow `.github/workflows/firestore-rules.yml` uruchamia się tylko przy zmianach reguł i ich testów. Testy lokalnego cache i przejścia do kanonicznego profilu uruchamia `testDebugUnitTest` w Android CI.
+
+Emulator sprawdza Security Rules, ale nie egzekwowanie App Check. Reguły mogą ograniczyć schemat i długość `analysisJson`, nie mogą wiarygodnie ocenić semantyki tekstu ani wykryć danych osobowych ukrytych w ciągach znaków. Przed otwarciem publikacji szerokiej grupie potrzebny jest moderowany backend.
+
 ## Zasady zmian w Room
 
 1. Nie usuwaj danych użytkownika bez wyraźnej potrzeby.
