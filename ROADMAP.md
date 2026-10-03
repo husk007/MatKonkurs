@@ -188,7 +188,7 @@ Zakres:
 - testy instrumentacyjne kluczowych ścieżek,
 - testy na fizycznym urządzeniu Android jako uzupełnienie emulatorów,
 - polityka prywatności aplikacji,
-- backup/data extraction review,
+- backup/data extraction review: dziś `android:allowBackup="true"` działa z szablonowymi regułami; zdecydować, czy wykluczyć prywatną historię Room, dopuścić odzyskiwanie czy wyłączyć backup,
 - monitoring kosztów Firebase,
 - alerty błędów bez prywatnych treści,
 - finalny przegląd wersjonowania i podpisu Play Store,
