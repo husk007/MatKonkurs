@@ -46,7 +46,7 @@ Zakres wdrożony:
 - generator offline,
 - wieloetapowy generator Firebase AI,
 - walidacja liczby/typów zadań,
-- tryby pełny, szybki i trening błędów,
+- tryby pełny, szybki, trening błędów oraz trzyzadaniowe „Przećwicz to” dla konkretnej umiejętności,
 - rozwiązywanie arkusza na ekranie,
 - wynik z pełnymi rozwiązaniami i wyjaśnieniami,
 - historia i statystyki Room,
