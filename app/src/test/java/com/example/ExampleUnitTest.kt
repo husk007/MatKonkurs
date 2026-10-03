@@ -223,10 +223,10 @@ class ExampleUnitTest {
 
 
     @Test
-    fun testOmjCurrentScoringRules() {
+    fun testOmjConfiguredTrainingScoringScale() {
         val profile = ContestRegistry.getProfile(ContestType.OMJ, 7, "Test OMJ")
-        assertEquals("OMJ test should have 15 tasks", 15, profile.totalQuestions)
-        assertEquals("OMJ test maximum should be 15 points", 15, profile.maxPoints)
+        assertEquals("Configured OMJ training test should have 15 tasks", 15, profile.totalQuestions)
+        assertEquals("Configured OMJ training scale should have maximum 15 points", 15, profile.maxPoints)
 
         val q = Question(
             id = "omj1",
@@ -631,6 +631,7 @@ class ExampleUnitTest {
         assertEquals("Czarek", sorted[1].name) // 95 pts, 1500s
         assertEquals("Ania", sorted[2].name)   // 95 pts, 1800s
     }
+
     @Test
     fun testPrintHtmlEscapesDynamicContent() {
         assertEquals(
