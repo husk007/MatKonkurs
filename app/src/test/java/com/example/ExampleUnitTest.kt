@@ -12,6 +12,7 @@ import com.example.data.model.DifficultyLevel
 import com.example.data.model.Question
 import com.example.data.model.QuestionOption
 import com.example.data.model.QuestionStatement
+import com.example.ui.screens.escapeHtmlForPrint
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -222,10 +223,10 @@ class ExampleUnitTest {
 
 
     @Test
-    fun testOmjCurrentScoringRules() {
+    fun testOmjCurrentRegulationScoringScale() {
         val profile = ContestRegistry.getProfile(ContestType.OMJ, 7, "Test OMJ")
-        assertEquals("OMJ test should have 15 tasks", 15, profile.totalQuestions)
-        assertEquals("OMJ test maximum should be 15 points", 15, profile.maxPoints)
+        assertEquals("Current OMJ first-degree test should have 15 tasks", 15, profile.totalQuestions)
+        assertEquals("Current OMJ first-degree test should have maximum 15 points", 15, profile.maxPoints)
 
         val q = Question(
             id = "omj1",
@@ -630,4 +631,13 @@ class ExampleUnitTest {
         assertEquals("Czarek", sorted[1].name) // 95 pts, 1500s
         assertEquals("Ania", sorted[2].name)   // 95 pts, 1800s
     }
+
+    @Test
+    fun testPrintHtmlEscapesDynamicContent() {
+        assertEquals(
+            "&lt;b&gt;A &amp; B&lt;/b&gt; &quot;x&quot; &#39;y&#39;",
+            escapeHtmlForPrint("<b>A & B</b> \"x\" 'y'")
+        )
+    }
+
 }

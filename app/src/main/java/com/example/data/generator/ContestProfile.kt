@@ -208,7 +208,7 @@ object ContestRegistry {
             ),
             optionCount = 4, // Zawsze A-D
             allowMultipleChoice = true,
-            description = "26 pytań wielokrotnego wyboru (A-D). Każda opcja to niezależna decyzja (+1 za trafioną, -1 za błąd). 104 punkty startowe (min 0, max 208). Pełny brak odpowiedzi na zadanie = 0.",
+            description = "Aktualny regulamin Olimpus 2026/27: 26 pytań wielokrotnego wyboru (A-D), 45 minut, 104 punkty startowe; każda z czterech decyzji daje +1 za poprawną, -1 za błędną, 0 za brak odpowiedzi. Profil trzeba wiązać z edycją zamiast traktować jako niezmienny.",
             skillsFocus = listOf(
                 "Zagadki dedukcyjne",
                 "Ciągi symboli i liczb",
@@ -236,7 +236,7 @@ object ContestRegistry {
                     QuestionBlockRule(7, 3, 5, QuestionType.OPEN_REASONING)
                 ),
                 allowReasoningOpen = true,
-                description = "7 olimpijskich zadań otwartych wymagających uzasadnienia (100 min). Za pełne poprawne rozwiązanie: 3 pkt, za istotny postęp: 1 pkt, brak/błąd: 0. Oceniane według rubryki.",
+                description = "7 olimpijskich zadań otwartych wymagających uzasadnienia (100 min). Materiały źródłowe potwierdzają skalę 3/1/0, ale automatyczna ocena częściowego postępu według rubryki nie jest jeszcze domknięta; obecny scorer nie powinien być traktowany jako oficjalna ocena dowodu.",
                 skillsFocus = listOf(
                     "Dowodzenie i teoria liczb",
                     "Geometria euklidesowa",
@@ -260,7 +260,7 @@ object ContestRegistry {
                     QuestionBlockRule(5, 1, 5, QuestionType.TRUE_FALSE_STATEMENTS)
                 ),
                 optionCount = 3, // Stwierdzenia a, b, c
-                description = "15 zadań testowych OMJ (75 min). Każde zadanie zawiera trzy niezależne stwierdzenia. 3 poprawne oceny = 1 pkt, 2 poprawne = 0,5 pkt, 0-1 poprawna = 0 pkt (max 15 pkt).",
+                description = "Aktualny regulamin OMJ dla pierwszej części I stopnia: 15 zadań testowych (75 min), każde z trzema niezależnymi stwierdzeniami. 3 poprawne oceny = 1 pkt, 2 poprawne = 0,5 pkt, 0-1 poprawna = 0 pkt (max 15 pkt). Profil należy wersjonować dla konkretnej edycji.",
                 skillsFocus = listOf(
                     "Teoria liczb i podzielność",
                     "Własności trójkątów i wielokątów",

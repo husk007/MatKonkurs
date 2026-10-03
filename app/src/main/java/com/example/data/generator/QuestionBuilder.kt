@@ -30,9 +30,24 @@ object QuestionBuilder {
         data class RawOption(val text: String, val isCorrect: Boolean, val reason: String?)
 
         val candidateList = mutableListOf<RawOption>()
-        candidateList.add(RawOption(correctText, true, null))
-        for (w in wrongOptions.take(optionCount - 1)) {
-            candidateList.add(RawOption(w.first, false, w.second))
+        val seenOptionKeys = mutableSetOf<String>()
+
+        fun addCandidate(text: String, isCorrect: Boolean, reason: String?) {
+            if (text.isBlank()) return
+            val key = GeneratedQuestionQuality.semanticOptionKey(text)
+            if (seenOptionKeys.add(key)) {
+                candidateList.add(RawOption(text, isCorrect, reason))
+            }
+        }
+
+        addCandidate(correctText, true, null)
+        for (w in wrongOptions) {
+            if (candidateList.size >= optionCount) break
+            addCandidate(w.first, false, w.second)
+        }
+
+        require(candidateList.size == optionCount) {
+            "Question $num does not provide $optionCount semantically unique answer options."
         }
 
         // Shuffle candidate items thoroughly

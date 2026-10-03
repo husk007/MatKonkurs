@@ -377,6 +377,13 @@ fun shareTestAsText(context: Context, test: GeneratedTest, mode: PrintMode) {
     context.startActivity(Intent.createChooser(intent, "Udostępnij arkusz konkursowy"))
 }
 
+internal fun escapeHtmlForPrint(value: String): String = value
+    .replace("&", "&amp;")
+    .replace("<", "&lt;")
+    .replace(">", "&gt;")
+    .replace("\"", "&quot;")
+    .replace("'", "&#39;")
+
 fun launchAndroidPrint(
     context: Context,
     test: GeneratedTest,
@@ -386,13 +393,18 @@ fun launchAndroidPrint(
 ) {
     val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return
 
+    val safeTitle = escapeHtmlForPrint(test.title)
+    val safeContestName = escapeHtmlForPrint(test.contestName)
+    val safeStudentName = escapeHtmlForPrint(studentName.ifBlank { "......................." })
+    val safeDate = escapeHtmlForPrint(dateStr)
+
     val htmlBuilder = StringBuilder()
     htmlBuilder.append("""
 <!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
-<title>${test.title}</title>
+<title>$safeTitle</title>
 <style>
   @page {
     size: A4;
@@ -450,12 +462,12 @@ fun launchAndroidPrint(
 <body>
 <div class="header">
   <div>
-    <h2 style="margin: 0 0 4px 0;">${test.title}</h2>
-    <div>Konkurs: ${test.contestName} • Klasa ${test.grade} • Czas: ${test.durationMinutes} min</div>
+    <h2 style="margin: 0 0 4px 0;">$safeTitle</h2>
+    <div>Konkurs: $safeContestName • Klasa ${test.grade} • Czas: ${test.durationMinutes} min</div>
   </div>
   <div style="text-align: right;">
-    <div><strong>Uczeń:</strong> ${studentName.ifBlank { "......................." }}</div>
-    <div><strong>Data:</strong> $dateStr</div>
+    <div><strong>Uczeń:</strong> $safeStudentName</div>
+    <div><strong>Data:</strong> $safeDate</div>
   </div>
 </div>
     """.trimIndent())
@@ -469,12 +481,15 @@ fun launchAndroidPrint(
     }
 
     test.questions.forEach { q ->
+        val safePrompt = escapeHtmlForPrint(q.prompt)
+        val safeCorrectAnswer = escapeHtmlForPrint(q.correctAnswer)
+        val safeSolution = escapeHtmlForPrint(q.fullSolution)
         htmlBuilder.append("<div class='q-block'>")
-        htmlBuilder.append("<div><span class='q-num'>Zadanie ${q.number}.</span> (${q.points} pkt) ${q.prompt}</div>")
+        htmlBuilder.append("<div><span class='q-num'>Zadanie ${q.number}.</span> (${q.points} pkt) $safePrompt</div>")
         if (q.options.isNotEmpty()) {
             htmlBuilder.append("<div class='options'>")
             q.options.forEach { opt ->
-                htmlBuilder.append("<span><strong>${opt.id})</strong> ${opt.text}</span>")
+                htmlBuilder.append("<span><strong>${escapeHtmlForPrint(opt.id)})</strong> ${escapeHtmlForPrint(opt.text)}</span>")
             }
             htmlBuilder.append("</div>")
         } else {
@@ -483,8 +498,8 @@ fun launchAndroidPrint(
 
         if (mode == PrintMode.WITH_SOLUTIONS) {
             htmlBuilder.append("<div class='sol-box'>")
-            htmlBuilder.append("<strong>Prawidłowa odpowiedź: ${q.correctAnswer}</strong><br>")
-            htmlBuilder.append("Rozwiązanie: ${q.fullSolution}")
+            htmlBuilder.append("<strong>Prawidłowa odpowiedź: $safeCorrectAnswer</strong><br>")
+            htmlBuilder.append("Rozwiązanie: $safeSolution")
             htmlBuilder.append("</div>")
         }
         htmlBuilder.append("</div>")

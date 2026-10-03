@@ -18,41 +18,45 @@ W jednym cyklu wykonuj dokładnie jeden kolejny wykonalny pakiet z ROADMAP.
 
 Dozwolone statusy: `TODO`, `PARTIAL`, `MANUAL`, `BLOCKED`, `ONGOING`, `DEFERRED`, `DONE`.
 
-Nie wybieraj jako następnego pakietu pozycji MANUAL, BLOCKED, ONGOING ani DEFERRED. Nie omijaj zależności. DONE oznacza, że wszystkie kryteria są spełnione i zmiana jest w `main`.
+Nie wybieraj jako następnego pakietu pozycji MANUAL, BLOCKED, ONGOING ani DEFERRED, chyba że ROADMAP jawnie wydziela w nich zakres agentowy. Nie omijaj zależności. DONE oznacza, że wszystkie kryteria są spełnione i zmiana jest w `main`.
 
-Standard: sprawdź main/branche/PR -> branch -> implementacja -> dostępne testy/statyczna walidacja -> review diff -> dokumentacja/ROADMAP -> PR -> merge, jeśli brak blockera i runner ma zgodę. Po błędzie zapisu sprawdź, czy operacja nie wykonała się mimo błędu; dopiero potem wykonaj najwyżej jedną kontrolowaną próbę ponowienia.
+Standard cyklu: odczytaj main/branche/PR -> wybierz jeden WP -> branch -> implementacja -> dostępne lokalne/statyczne testy -> review diff -> dokumentacja/ROADMAP -> PR -> odśwież PR -> merge, jeśli GitHub technicznie pozwala i nie ma rzeczywistego konfliktu, branch protection ani manualnego gate'u.
 
-Nie duplikuj PR ani branchy dla tego samego pakietu.
+Nie duplikuj PR ani branchy dla tego samego WP. Po błędzie zapisu odśwież plik/SHA i wykonaj najwyżej jedną kontrolowaną próbę ponowienia. Po błędzie create PR sprawdź, czy PR jednak nie powstał; jeśli nie, odśwież head/compare i spróbuj dokładnie raz ponownie.
 
 ## GitHub Actions
 
-Przy wyczerpanym limicie nie uruchamiaj bezcelowych rerunów i nie czekaj na CI. Wykonuj dostępne kontrole lokalne/statyczne i jawnie zapisz, czego nie zweryfikowano. Niewykonanego CI nie opisuj jako zielonego.
+Do odwołania GitHub Actions nie jest gate'em runnera. Nie uruchamiaj ręcznie, nie rerunuj i nie czekaj na CI. Automatyczny czerwony/pending status, brak runnera lub limit Actions nie blokuje merge, jeśli dostępne lokalne/statyczne kontrole przeszły i GitHub nie narzuca realnej ochrony brancha.
+
+Nigdy nie opisuj niewykonanego CI jako zielonego.
 
 ## Struktura docelowa
 
-Zachowaj istniejący `app/` dla Androida. Dodawaj stopniowo:
-- `web/` - WWW/PWA,
-- `backend/` - wspólny generator, walidacja i operacje uprzywilejowane,
+Zachowaj istniejący `app/` dla Androida. Rozwijaj stopniowo:
+- `web/` - WWW/PWA; obecne MVP Vite jest punktem migracyjnym, nie końcową architekturą,
+- `backend/` - wspólny generator, walidacja, scoring i operacje uprzywilejowane,
 - `shared/` - kontrakty, schematy, wersjonowane profile i fixture'y,
 - `tools/source-importer/` - importer prywatnej biblioteki Sources.
 
 ## Dane
 
-Docelowo Firestore jest wspólnym źródłem prawdy dla danych synchronizowanych między Androidem i WWW: profili konkursów, referenceProfiles, kont, profili uczniów, testów, wyników, historii, statystyk i rankingów. Android zachowuje Room jako cache/offline i warstwę migracyjną.
+Docelowo Firestore jest wspólnym źródłem prawdy dla synchronizowanych profili konkursów, referenceProfiles, kont, profili uczniów, testów, wyników, historii, statystyk i rankingów. Android zachowuje Room jako cache/offline i warstwę migracyjną.
+
+Aktualny `main` nadal przechowuje historię ucznia lokalnie; traktuj to jako stan przejściowy, nie jako docelową zasadę platformy.
 
 Zmiana Room wymaga jawnej migracji, zachowania danych i aktualizacji `docs/DATA_MODEL.md`. Nie używaj destrukcyjnej migracji jako skrótu.
 
-Profil ucznia należy do użytkownika nadrzędnego. Minimalizuj dane; pseudonim/displayName i identyfikator techniczny mają wystarczać, jeśli funkcja nie wymaga niczego więcej.
+Profil ucznia należy do użytkownika nadrzędnego. Minimalizuj dane: pseudonim/displayName i identyfikator techniczny mają wystarczać, jeśli funkcja nie wymaga niczego więcej.
 
-## Generator
+## Generator i scoring
 
-Android i WWW mają korzystać z jednego kontraktu generatora. Backend odpowiada za generowanie, walidację, deduplikację, niezależną weryfikację, ocenę wymagającą rubryki/AI oraz dostęp do prywatnych materiałów referencyjnych.
+Android i WWW mają korzystać z jednego kontraktu generatora. Backend odpowiada docelowo za generowanie, walidację, deduplikację, niezależną weryfikację, ocenę wymagającą rubryki/AI oraz dostęp do prywatnych materiałów referencyjnych.
 
 Zachowaj pipeline: blueprint -> generation -> structural validation + deduplication -> independent verification -> fallback/uzupełnienie.
 
 Deterministyczna punktacja pozostaje w kodzie/testach, nie tylko w promptach.
 
-Podczas aktywnego testu klient nie może otrzymać pól takich jak `correctAnswer`, `solution` czy `rubric`. Publiczny payload i prywatny answer key muszą być rozdzielone.
+Podczas aktywnego testu klient nie może otrzymać `correctAnswer`, `solution`, `fullSolution` ani `rubric`. Publiczny payload i prywatny answer key muszą być rozdzielone.
 
 Ranking porównuje wyłącznie zgodne: `contestId`, `grade`, `category/stage`, `mode`, `scoringModel`, `profileVersion`. Nie łącz wyników demo/offline z rankingiem produkcyjnym, jeśli nie są równoważne.
 
@@ -62,7 +66,7 @@ Biblioteka startowa obejmuje Alfik, Kangur, LEON, OMJ i Puchacz Piotr; Olimpus m
 
 Importer zapisuje co najmniej: konkurs, sezon/rok, klasę/poziom, etap, typ dokumentu, MIME, rozmiar, SHA-256 i wersję schematu. SHA-256 służy do deduplikacji.
 
-Pełnych historycznych zadań nie kopiuj do kodu, Firestore, logów ani publicznego klienta. PDF-y mogą być prywatną biblioteką deweloperską albo trafić do prywatnego Storage dostępnego backendowi/adminowi, ale nie mogą być pakowane do APK/PWA ani publikowane jako katalog produktu. Generator tworzy nowe zadania, nie reprodukcje ani proste parafrazy.
+Pełnych historycznych zadań nie kopiuj do kodu, Firestore, logów ani publicznego klienta. PDF-y mogą pozostać prywatną biblioteką deweloperską albo trafić do prywatnego Storage dostępnego backendowi/adminowi, ale nie mogą być pakowane do APK/PWA ani publikowane jako katalog produktu. Generator tworzy nowe zadania, nie reprodukcje ani proste parafrazy.
 
 ## Bezpieczeństwo i wersjonowanie
 
@@ -72,4 +76,4 @@ Jawnie wersjonuj współdzielone schematy Firestore, profile konkursów, referen
 
 ## Koniec cyklu
 
-Po jednym kompletnym pakiecie zakończ cykl. Podsumuj pakiet, zmiany, realnie wykonane testy/walidacje, ograniczenia, PR/merge oraz następny wykonalny pakiet.
+Po jednym kompletnym pakiecie zakończ cykl. Podsumuj: WP, zakres, realnie wykonane testy/walidacje, branch/commity, PR, merge, status ROADMAP, brakujące manualne evidence i następny wykonalny pakiet.

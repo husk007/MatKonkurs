@@ -19,6 +19,8 @@ Do tej grupy należą:
 
 Nie są one publikowane do wspólnej kolekcji Firestore.
 
+Uwaga dotycząca kopii systemowych: obecny manifest Androida ma `android:allowBackup="true"`, a `backup_rules.xml` i `data_extraction_rules.xml` są nadal praktycznie szablonowe. Oznacza to, że zależnie od wersji Androida i ustawień konta system może uwzględnić lokalne dane aplikacji w Android Auto Backup / transferze urządzenia. Przed wydaniem produkcyjnym trzeba świadomie zdecydować, czy historia Room ma być odzyskiwalna, czy należy ją wykluczyć albo całkowicie wyłączyć backup.
+
 ### Wspólna wiedza o konkursach
 
 Do Firestore może trafić wyłącznie oczyszczony, abstrakcyjny profil standardowego konkursu.
@@ -74,7 +76,9 @@ Dla `reference_library_v1`:
 
 Document ID musi odpowiadać `contentHash`.
 
-To ogranicza możliwość nadpisania wspólnego profilu przez inną instalację.
+Identyfikator jest sprawdzany jako 64 małe cyfry szesnastkowe, a lista klas ma ograniczony format i zakres odpowiedni dla konkursu. To ogranicza możliwość nadpisania wspólnego profilu przez inną instalację.
+
+Testy emulatora sprawdzają odmowę zapisu pól spoza schematu, typy, zakresy, brak aktualizacji/usunięcia oraz konflikt równoczesnego utworzenia. Nie sprawdzają App Check ani poprawności semantycznej tekstu w polach JSON i tytule. Złośliwy klient nadal mógłby wpisać prywatną treść do dozwolonego pola tekstowego; publikacja dla szerokiej grupy wymaga moderacji po stronie backendu.
 
 ## App Check
 
@@ -136,4 +140,5 @@ Przed szeroką publiczną dystrybucją należy rozważyć:
 - testy reguł Firestore w emulatorze,
 - alerty kosztowe Firebase,
 - monitoring błędów bez przechowywania prywatnych treści,
-- okresowy przegląd zależności i reguł sieciowych.
+- okresowy przegląd zależności i reguł sieciowych,
+- jawna polityka Android Auto Backup / device transfer dla bazy Room i preferencji użytkownika.

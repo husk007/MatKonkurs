@@ -106,6 +106,7 @@ Szczegółowy opis odpowiedzialności warstw: [docs/ARCHITECTURE.md](docs/ARCHIT
 
 - [ARCHITECTURE.md](docs/ARCHITECTURE.md) — warstwy, przepływy i odpowiedzialności.
 - [DATA_MODEL.md](docs/DATA_MODEL.md) — Room i Firestore.
+- [CONTEST_MATRIX.md](docs/CONTEST_MATRIX.md) — pokrycie źródeł, potwierdzone parametry konkursów, hipotezy i wymagania walidacyjne.
 - [SECURITY_AND_PRIVACY.md](docs/SECURITY_AND_PRIVACY.md) — granice danych, bezpieczeństwo importu i zasady prywatności.
 - [DEVELOPMENT.md](docs/DEVELOPMENT.md) — środowisko, build, testy i zasady zmian.
 - [FIREBASE_REFERENCE_LIBRARY.md](docs/FIREBASE_REFERENCE_LIBRARY.md) — wdrożenie wspólnej biblioteki Firestore.
@@ -116,6 +117,8 @@ Szczegółowy opis odpowiedzialności warstw: [docs/ARCHITECTURE.md](docs/ARCHIT
 - [ROADMAP.md](ROADMAP.md) — dalszy plan rozwoju w pakietach.
 
 ## Zastrzeżenie
+
+Stopień potwierdzenia parametrów różni się między konkursami. LEON ma obecnie profil treningowy. Aktualne parametry Olimpus 2026/27 i punktacja testu OMJ zostały dodatkowo zweryfikowane w oficjalnych regulaminach, ale nadal powinny być wersjonowane per edycja zamiast traktowane jako niezmienne. Szczegóły i ograniczenia są opisane w [docs/CONTEST_MATRIX.md](docs/CONTEST_MATRIX.md).
 
 MatKonkurs jest niezależnym narzędziem treningowym i nie jest oficjalną aplikacją organizatorów wymienionych konkursów. Nazwy konkursów służą do identyfikacji formatów treningowych. Aktualny regulamin, terminy, kategorie i zasady punktacji należy zawsze potwierdzić w oficjalnych materiałach organizatora.
 
@@ -131,6 +134,12 @@ Workflow `.github/workflows/android-ci.yml` uruchamia testy jednostkowe i debug 
 
 Jeżeli job kończy się bez żadnych wykonanych kroków, należy najpierw zweryfikować dostępność/limit runnera GitHub Actions zamiast traktować taki status jako błąd kompilacji.
 
+Testy reguł Firestore można uruchomić osobno przez emulator; instrukcja znajduje się w [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
 ## Status projektu
 
 Projekt jest aktywnie rozwijany. Bieżące priorytety znajdują się w [ROADMAP.md](ROADMAP.md).
+
+## Wersja WWW
+
+Pierwszy zakres strony znajduje się w [`web/`](web/README.md): autorski trening lokalny i odczyt wspólnych profili Firestore. Nie jest jeszcze pełnym odpowiednikiem generatora Androida.
