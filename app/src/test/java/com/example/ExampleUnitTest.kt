@@ -12,6 +12,7 @@ import com.example.data.model.DifficultyLevel
 import com.example.data.model.Question
 import com.example.data.model.QuestionOption
 import com.example.data.model.QuestionStatement
+import com.example.ui.screens.escapeHtmlForPrint
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -630,4 +631,12 @@ class ExampleUnitTest {
         assertEquals("Czarek", sorted[1].name) // 95 pts, 1500s
         assertEquals("Ania", sorted[2].name)   // 95 pts, 1800s
     }
+    @Test
+    fun testPrintHtmlEscapesDynamicContent() {
+        assertEquals(
+            "&lt;b&gt;A &amp; B&lt;/b&gt; &quot;x&quot; &#39;y&#39;",
+            escapeHtmlForPrint("<b>A & B</b> \"x\" 'y'")
+        )
+    }
+
 }
