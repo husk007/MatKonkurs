@@ -118,7 +118,7 @@ Szczegółowy opis odpowiedzialności warstw: [docs/ARCHITECTURE.md](docs/ARCHIT
 
 ## Zastrzeżenie
 
-Stopień potwierdzenia parametrów różni się między konkursami. LEON ma obecnie profil treningowy, dla Olimpus brakuje reprezentatywnego materiału w dostarczonej paczce, a skala punktacji testu OMJ wymaga powiązania z regulaminem konkretnej edycji. Szczegóły i źródłowe ograniczenia są opisane w [docs/CONTEST_MATRIX.md](docs/CONTEST_MATRIX.md).
+Stopień potwierdzenia parametrów różni się między konkursami. LEON ma obecnie profil treningowy. Aktualne parametry Olimpus 2026/27 i punktacja testu OMJ zostały dodatkowo zweryfikowane w oficjalnych regulaminach, ale nadal powinny być wersjonowane per edycja zamiast traktowane jako niezmienne. Szczegóły i ograniczenia są opisane w [docs/CONTEST_MATRIX.md](docs/CONTEST_MATRIX.md).
 
 MatKonkurs jest niezależnym narzędziem treningowym i nie jest oficjalną aplikacją organizatorów wymienionych konkursów. Nazwy konkursów służą do identyfikacji formatów treningowych. Aktualny regulamin, terminy, kategorie i zasady punktacji należy zawsze potwierdzić w oficjalnych materiałach organizatora.
 
