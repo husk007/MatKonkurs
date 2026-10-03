@@ -3,8 +3,8 @@ export const contests = [
   {id:'alfik', name:'Alfik', emoji:'✦', label:'Sprytne rachunki', grades:[1,2,3,4,5,6,7,8], accent:'#8ebdad', official:'W arkuszu 2025 klasa 1 ma cztery opcje, starsze klasy pięć.'},
   {id:'leon', name:'LEON', emoji:'◉', label:'Matematyka szkolna', grades:[1,2,3,4,5,6,7,8], accent:'#a6b4eb', official:'Arkusze mogą zawierać więcej niż jedną poprawną odpowiedź.'},
   {id:'puchacz', name:'Puchacz Piotr', emoji:'🦉', label:'Zadania otwarte', grades:[1,2,3], accent:'#f5aa91', official:'Liczba i punktacja zależą od roku, klasy i etapu.'},
-  {id:'omj', name:'OMJ', emoji:'△', label:'Rozumowanie', grades:[7,8], accent:'#c2a8e8', official:'Test i zadania dowodowe to oddzielne formaty.'},
-  {id:'olimpus', name:'Olimpus', emoji:'✳', label:'Trening szkolny', grades:[1,2,3,4,5,6,7,8], accent:'#d4c07e', official:'Brak reprezentatywnego arkusza w dostarczonej paczce.'}
+  {id:'omj', name:'OMJ', emoji:'△', label:'Rozumowanie', grades:[6,7,8], accent:'#c2a8e8', official:'Test i zadania dowodowe to oddzielne formaty.'},
+  {id:'olimpus', name:'Olimpus', emoji:'✳', label:'Logika', grades:[1,2,3,4,5,6,7,8], accent:'#d4c07e', official:'Regulamin 2026/27: 26 pytań A-D, jedna lub więcej poprawnych odpowiedzi, 45 minut.'}
 ];
 
 // These are original, deterministic practice templates, not past contest questions.

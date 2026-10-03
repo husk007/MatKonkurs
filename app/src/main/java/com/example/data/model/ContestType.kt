@@ -64,7 +64,7 @@ enum class ContestType(
         id = "olimpus",
         displayName = "Olimpus – Zadania Logiczne",
         shortName = "Olimpus",
-        description = "Test wielokrotnego wyboru: 26 pytań po 4 decyzje A-D, 104 punkty startowe, łamigłówki logiczne i wnioskowanie.",
+        description = "Olimpus – Zadania Logiczne: 26 pytań, cztery decyzje A-D, 45 minut i punktacja zgodna z aktualnym regulaminem 2026/27. Profil należy wersjonować przy zmianie edycji.",
         defaultMinutes = 45,
         grades = listOf(1, 2, 3, 4, 5, 6, 7, 8),
         organizer = "Olimpus",
@@ -92,7 +92,7 @@ enum class TestMode(val id: String, val title: String, val description: String) 
     QUICK("quick", "Szybki trening", "Krótka seria 5-20 zadań, osobny ranking treningowy"),
     PRACTICE("practice", "Przećwicz to", "Dokładnie 3 dedykowane zadania do wybranej umiejętności"),
     MISTAKE_TRAINING("mistake_training", "Trening błędów", "Dokładnie 8 zadań generowanych na podstawie wcześniejszych pomyłek konkretnego dziecka"),
-    OPEN_TRAINING("open_training", "Trening zadań otwartych", "Wpisywanie pełnego toku rozumowania z oceną rubrykową AI")
+    OPEN_TRAINING("open_training", "Trening zadań otwartych", "Wpisywanie pełnego toku rozumowania; automatyczna ocena rubrykowa wymaga jeszcze domknięcia implementacji")
 }
 
 enum class DifficultyLevel(val id: String, val label: String) {

@@ -12,3 +12,7 @@ test('każda klasa konkursu tworzy poprawne autorskie ćwiczenia',()=>{
 });
 test('to samo ziarno daje ten sam zestaw',()=>assert.deepEqual(makeQuestions('kangur',3,5,42),makeQuestions('kangur',3,5,42)));
 test('nieobsługiwana klasa jest odrzucana',()=>assert.throws(()=>makeQuestions('puchacz',8),/Nieobsługiwana/));
+
+test('OMJ obejmuje klasy 6-8 zgodnie z profilem Android i macierzą źródeł',()=>{
+  assert.equal(makeQuestions('omj',6,5,42).length,5);
+});
