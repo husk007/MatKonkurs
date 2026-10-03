@@ -24,7 +24,7 @@ Dostępne tryby obejmują m.in.:
 - szybki trening,
 - trening konkretnej umiejętności,
 - trening błędów,
-- trening zadań otwartych — jeśli obsługuje go dany profil.
+- pełne profile niektórych konkursów mogą zawierać zadania otwarte. Osobny tryb treningu otwartego nie jest jeszcze traktowany jako ukończony, dopóki aplikacja nie domknie wiarygodnej oceny rubrykowej i punktów za częściowy postęp.
 
 Po wybraniu parametrów uruchom generowanie.
 
@@ -49,7 +49,7 @@ W trakcie testu:
 - wybieraj lub wpisuj odpowiedzi zgodnie z typem zadania,
 - możesz oznaczać pytania do późniejszego powrotu,
 - timer działa tylko wtedy, gdy został włączony,
-- zakończenie testu uruchamia deterministyczne obliczenie wyniku zgodne z profilem konkursu.
+- zakończenie testu uruchamia deterministyczne obliczenie wyniku dla typów odpowiedzi, które aplikacja potrafi jednoznacznie ocenić. Ocena pełnych dowodów i częściowego postępu w zadaniach otwartych jest nadal rozwijana i nie powinna być traktowana jako oficjalna ocena konkursowa.
 
 Wynik nie jest wyliczany przez model AI.
 
