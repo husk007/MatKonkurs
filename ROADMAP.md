@@ -114,13 +114,21 @@ Możliwe rozwiązanie:
 
 ## Pakiet 6 — Jakość generatora
 
-Status: **BACKLOG**
+Status: **PARTIAL**
 
-Zakres:
+Zrealizowane:
+
+- twarda walidacja unikalności opcji odpowiedzi, także dla równoważnych zapisów liczbowych typu `2` / `2,0`,
+- deduplikacja odpowiedzi również w generatorze offline,
+- rozszerzona kontrola języka polskiego w niezależnym verifierze,
+- deterministyczne odrzucanie oczywistych błędów odmiany wieku typu `3 lat` / `1 lat`,
+- testy regresyjne dla powyższych przypadków.
+
+Pozostały zakres:
 
 - metryki podobieństwa nowych zadań do wzorców,
 - lepsza kontrola różnorodności mechanizmów,
-- walidacja arytmetyczna i logiczna niezależna od generatora,
+- szersza walidacja arytmetyczna i logiczna niezależna od generatora,
 - większa liczba testów regresyjnych per konkurs,
 - porównanie rozkładu trudności z bazą referencyjną,
 - oznaczanie powodów odrzucenia zadań bez logowania prywatnej treści.

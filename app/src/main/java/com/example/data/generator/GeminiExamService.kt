@@ -247,6 +247,8 @@ ZASADY:
 9. Dla open_reasoning nie używaj options; wymagaj toku rozumowania, podaj correctAnswer jako wynik końcowy oraz scoringRubric.
 10. distractorReasons podawaj tylko dla pytań z options.
 11. Materiał referencyjny służy jedynie do kalibracji stylu i poziomu. Nie kopiuj jego treści, nazw własnych, ciągów liczb ani charakterystycznych sformułowań.
+12. Dla pytań z options każda odpowiedź musi mieć inną wartość i inne znaczenie. Nie wolno powtarzać tej samej odpowiedzi pod dwiema literami ani podawać równoważnych zapisów tej samej wartości, np. "2" i "2,0".
+13. Pisz zadania od razu po polsku, a nie przez dosłowne tłumaczenie. Przed zwróceniem JSON wykonaj korektę gramatyczną: zgodność rodzaju, liczby i przypadku oraz poprawną odmianę po liczebnikach. Przykłady: "Ola miała", "Krzyś miał", "1 rok", "2 lata", "3 lata", "4 lata", "5 lat", "12 lat", "22 lata".
 
 ${referenceSection(referenceContext)}
 
@@ -448,6 +450,8 @@ Dla każdego zadania sprawdź:
 - czy podana odpowiedź jest matematycznie poprawna,
 - czy rozwiązanie faktycznie prowadzi do tej odpowiedzi,
 - czy dla pytań wyboru istnieje właściwa liczba poprawnych odpowiedzi,
+- czy wszystkie opcje odpowiedzi są semantycznie różne; odrzuć zadanie, jeśli dwie opcje mają tę samą wartość nawet przy innym zapisie (np. 2 i 2,0),
+- czy język polski jest naturalny i gramatycznie poprawny, w tym zgodność rodzaju, liczby i przypadku oraz odmiana po liczebnikach (np. 1 rok, 2-4 lata, 5 lat),
 - czy zadanie nie ujawnia odpowiedzi w treści.
 
 Zwróć wyłącznie JSON:
@@ -532,6 +536,16 @@ ZADANIA DO WERYFIKACJI:
             return null
         }
 
+        val languageTexts = buildList {
+            add(question.prompt)
+            add(question.fullSolution)
+            addAll(question.options.map { it.text })
+            addAll(question.statements.map { it.text })
+        }
+        if (languageTexts.any(GeneratedQuestionQuality::hasObviousPolishNumeralAgreementIssue)) {
+            return null
+        }
+
         when (expectedType) {
             QuestionType.SINGLE_CHOICE -> {
                 val expectedIds = (0 until profile.optionCount)
@@ -539,7 +553,7 @@ ZADANIA DO WERYFIKACJI:
                     .toSet()
                 val optionIds = question.options.map { it.id.uppercase() }.toSet()
                 if (question.options.size != profile.optionCount || optionIds != expectedIds) return null
-                if (question.options.any { it.text.isBlank() }) return null
+                if (!GeneratedQuestionQuality.hasUniqueOptionTexts(question.options.map { it.text })) return null
 
                 val expected = question.correctAnswer.trim().uppercase()
                 if (!Regex("^[A-E]$").matches(expected) || expected !in optionIds) return null
@@ -551,7 +565,7 @@ ZADANIA DO WERYFIKACJI:
                     .toSet()
                 val optionIds = question.options.map { it.id.uppercase() }.toSet()
                 if (question.options.size != profile.optionCount || optionIds != expectedIds) return null
-                if (question.options.any { it.text.isBlank() }) return null
+                if (!GeneratedQuestionQuality.hasUniqueOptionTexts(question.options.map { it.text })) return null
 
                 val answerIds = extractAnswerLetters(question.correctAnswer)
                 if (answerIds.isEmpty() || !optionIds.containsAll(answerIds)) return null
