@@ -27,11 +27,12 @@ Poniższa tabela łączy potrzeby produktu z aktualnym kodem. Jest nadrzędną c
 | Wspólna podstawowa baza Android + WWW | CODE MERGED: `reference_library_v1`; Android synchronizuje, WWW odczytuje | CODE MERGED: odczyt | Potwierdzić produkcyjny Firebase/App Check; WWW ma zacząć używać profili do generowania |
 | Macierz konkursów na podstawie `Sources.zip` | DONE: `docs/CONTEST_MATRIX.md` | wspólna dokumentacja | Pakiet 9 wdraża brakujące wnioski z macierzy do modeli |
 | Wersjonowanie profilu per edycja/kategoria/etap | brak pełnego modelu; nadal ogólne `profileVersion` | brak | Pakiet 9 |
-| OMJ stopnie II/III jako odrębne profile | brak | brak | Pakiet 9 po potwierdzeniu źródeł/regulaminu |
+| OMJ stopnie II/III jako odrębne profile | brak; oficjalne zasady potwierdzają 5 zadań, 180 min i skalę 0/2/5/6 | brak | Pakiety 9 i 10 |
 | Automatyczna ocena dowodów i częściowego postępu według rubryki | NIEUKOŃCZONE: model `OpenEvaluationResult` istnieje, ale scorer go nie wykorzystuje | brak | Pakiet 10; nie przedstawiać obecnego wyniku jako oficjalnej oceny dowodu |
-| Potwierdzenie parametrów LEON, Olimpus i punktacji testu OMJ | PARTIAL | PARTIAL | Pakiet 9; do tego czasu oznaczać jako profil/skalę treningową |
+| Potwierdzenie parametrów konkursów | LEON nadal PARTIAL; bieżące Olimpus i OMJ zweryfikowane w oficjalnych regulaminach 03.10.2026 | analogicznie | Pakiet 9: wersjonowanie edycji i domknięcie LEON |
 | Bezpieczne generowanie, import i wspólna biblioteka | PARTIAL/DONE zależnie od obszaru | PARTIAL | Pakiety 2, 3, 6 i 7 |
 | Produkcyjny release, CI i testy na realnym urządzeniu | PARTIAL | PARTIAL | Pakiet 7 |
+| Dostarczony korpus analogicznych, autorskich arkuszy | materiał istnieje poza repo: 76 zestawów JSON / 1484 zadania; nie jest jeszcze formalnym quality gate | brak wykorzystania | Pakiet 11 |
 
 Wspólny ranking między różnymi użytkownikami/urządzeniami **nie jest obecnie zatwierdzonym wymaganiem**. Aktualny ranking Androida jest lokalny, zgodnie z zasadą, że dane ucznia pozostają na urządzeniu.
 
@@ -128,7 +129,7 @@ Zrealizowane:
 - pełna inwentaryzacja dostarczonego `Sources.zip`,
 - analiza 445 PDF-ów bez kopiowania ich do repo,
 - macierz pokrycia, struktury i mechanizmów w `docs/CONTEST_MATRIX.md`,
-- wskazanie luk: m.in. brak reprezentatywnego Olimpus i niepotwierdzone parametry części konkursów.
+- wskazanie luk w samej paczce; Olimpus nie występuje w `Sources.zip`, ale bieżące zasady zostały później potwierdzone bezpośrednio w oficjalnym regulaminie i archiwum.
 
 Pozostały zakres:
 
@@ -136,7 +137,8 @@ Pozostały zakres:
 - zachować metadane pochodzenia bez URL z tokenami i bez treści zadań,
 - powiązać seed z edycją, klasą/kategorią, etapem i wersją formatu,
 - określić proces aktualizacji po nowych edycjach konkursów,
-- nie seedować parametrów oznaczonych w macierzy jako hipoteza/trening bez dodatkowej weryfikacji.
+- nie seedować parametrów oznaczonych w macierzy jako hipoteza/trening bez dodatkowej weryfikacji,
+- dla Olimpus seedować profil dopiero z jawnym oznaczeniem edycji/regulaminu, mimo że bieżące parametry są już potwierdzone.
 
 ## Pakiet 5 — Moderowana publikacja
 
@@ -240,13 +242,14 @@ Zakres:
 - nie stosować parametrów jednego rocznika jako oficjalnych dla innych edycji bez jawnej reguły,
 - dodać jawny status profilu, np. `verified`, `training`, `provisional`,
 - utrzymać LEON jako profil treningowy do czasu potwierdzenia liczby zadań, czasu i punktacji,
-- utrzymać Olimpus jako profil treningowy do czasu pozyskania reprezentatywnych materiałów,
-- potwierdzić w regulaminie punktację testowej części OMJ dla właściwej edycji,
-- dodać odrębne profile stopnia II i III OMJ dopiero po potwierdzeniu czasu/punktacji i zakresu,
+- zapisać Olimpus 2026/27 jako profil zweryfikowany: 26 pytań, 45 min, A–D, 104 pkt startowe i +1/−1/0; nie rozciągać automatycznie na przyszłe edycje,
+- zapisać bieżącą punktację testowej części OMJ 1/0,5/0 jako zweryfikowaną dla aktualnego regulaminu,
+- dodać odrębne profile stopnia II i III OMJ: 5 zadań, 180 minut, 0/2/5/6; ich automatyczne ocenianie toku rozumowania pozostaje zależne od Pakietu 10,
+- rozszerzyć listy etapów/podtypów OMJ w HomeScreen, imporcie, walidacji i wspólnej bibliotece tak, aby II/III stopień nie był odrzucany jako nieznany,
 - rozszerzyć testy regresyjne o wymagania z macierzy: Kangur, Alfik kl. 1, Puchacz 2026, OMJ oraz typy odpowiedzi LEON,
 - w UI jasno odróżniać format potwierdzony od treningowego.
 
-Audyt 03.10.2026 już poprawił etykietowanie Olimpus/OMJ oraz zakres WWW OMJ 6–8; nie zastępuje to pełnego pakietu.
+Audyt 03.10.2026 poprawił zakres WWW OMJ 6–8 oraz zweryfikował bieżące reguły Olimpus i OMJ w źródłach oficjalnych. Nie zastępuje to pełnego wersjonowania profili per edycja.
 
 ## Pakiet 10 — Wiarygodna ocena zadań otwartych i dowodowych
 
@@ -269,6 +272,24 @@ Zakres:
 - dodać testy: pełne rozwiązanie, istotny postęp, błędny tok, poprawny wynik bez uzasadnienia, równoważne rozwiązanie inną metodą,
 - wykorzystać `OpenEvaluationResult` w wyniku i UI,
 - dopiero po tym udostępnić osobny tryb `OPEN_TRAINING` jako ukończoną funkcję.
+
+## Pakiet 11 — Korpus analogicznych arkuszy jako quality gate
+
+Status: **PARTIAL — MATERIAŁ DOSTARCZONY**
+
+Dostarczony `MatKonkurs_analogiczne_arkusze.zip` zawiera autorskie materiały referencyjne dla wszystkich sześciu konkursów: 76 zestawów JSON i łącznie 1484 zadania, z odpowiadającymi im materiałami Markdown. Nie jest jeszcze używany systemowo przez repozytorium.
+
+Audyt próbki wykazał, że korpus jest wartościowy jako szeroki benchmark, ale nie może być traktowany jako bezbłędny „golden dataset” — występują w nim m.in. błędy fleksyjne typu „6 godziny” czy „2 metrów”.
+
+Zakres:
+
+- napisać walidator/importer korpusu przeznaczony do QA, nie do bezpośredniego publikowania treści,
+- sprawdzać schemat JSON, liczbę zadań, typy odpowiedzi, unikalność opcji, poprawność kluczy, rachunki i zgodność z profilem konkursu,
+- dodać rozszerzone reguły językowe dla jednostek, liczebników i polskiej fleksji,
+- wykryte błędy zamieniać w małe, jawne fixture'y regresyjne zamiast kopiować cały korpus do testów aplikacji,
+- mierzyć per konkurs: błędy językowe, duplikaty, poprawność odpowiedzi, różnorodność mechanizmów i rozkład trudności,
+- używać korpusu do porównywania jakości generatora offline i AI, ale nie jako źródła oficjalnych zasad konkursu,
+- nie wysyłać pełnych treści tego korpusu do `reference_library_v1`; wspólna biblioteka nadal przechowuje wyłącznie abstrakcyjne profile.
 
 ## Reguła realizacji
 
