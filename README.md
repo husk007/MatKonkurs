@@ -106,6 +106,7 @@ Szczegółowy opis odpowiedzialności warstw: [docs/ARCHITECTURE.md](docs/ARCHIT
 
 - [ARCHITECTURE.md](docs/ARCHITECTURE.md) — warstwy, przepływy i odpowiedzialności.
 - [DATA_MODEL.md](docs/DATA_MODEL.md) — Room i Firestore.
+- [CONTEST_MATRIX.md](docs/CONTEST_MATRIX.md) — pokrycie źródeł, potwierdzone parametry konkursów, hipotezy i wymagania walidacyjne.
 - [SECURITY_AND_PRIVACY.md](docs/SECURITY_AND_PRIVACY.md) — granice danych, bezpieczeństwo importu i zasady prywatności.
 - [DEVELOPMENT.md](docs/DEVELOPMENT.md) — środowisko, build, testy i zasady zmian.
 - [FIREBASE_REFERENCE_LIBRARY.md](docs/FIREBASE_REFERENCE_LIBRARY.md) — wdrożenie wspólnej biblioteki Firestore.
@@ -116,6 +117,8 @@ Szczegółowy opis odpowiedzialności warstw: [docs/ARCHITECTURE.md](docs/ARCHIT
 - [ROADMAP.md](ROADMAP.md) — dalszy plan rozwoju w pakietach.
 
 ## Zastrzeżenie
+
+Stopień potwierdzenia parametrów różni się między konkursami. LEON ma obecnie profil treningowy, dla Olimpus brakuje reprezentatywnego materiału w dostarczonej paczce, a skala punktacji testu OMJ wymaga powiązania z regulaminem konkretnej edycji. Szczegóły i źródłowe ograniczenia są opisane w [docs/CONTEST_MATRIX.md](docs/CONTEST_MATRIX.md).
 
 MatKonkurs jest niezależnym narzędziem treningowym i nie jest oficjalną aplikacją organizatorów wymienionych konkursów. Nazwy konkursów służą do identyfikacji formatów treningowych. Aktualny regulamin, terminy, kategorie i zasady punktacji należy zawsze potwierdzić w oficjalnych materiałach organizatora.
 
