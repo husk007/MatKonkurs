@@ -197,7 +197,7 @@ object ContestRegistry {
         return ContestProfile(
             contestType = ContestType.OLIMPUS,
             grade = grade,
-            categoryName = "Profil treningowy Olimpus - $level",
+            categoryName = "Olimpus Logiczny - $level",
             durationMinutes = 45,
             scoringModel = "olimpus",
             startPoints = 104,
@@ -208,7 +208,7 @@ object ContestRegistry {
             ),
             optionCount = 4, // Zawsze A-D
             allowMultipleChoice = true,
-            description = "Profil treningowy: 26 pytań wielokrotnego wyboru (A-D), 104 punkty startowe i model +1/-1 są obecnie roboczymi założeniami aplikacji. Sources.zip nie zawiera reprezentatywnego arkusza Olimpus, więc parametrów nie należy przedstawiać jako oficjalnych do czasu niezależnej weryfikacji.",
+            description = "Aktualny regulamin Olimpus 2026/27: 26 pytań wielokrotnego wyboru (A-D), 45 minut, 104 punkty startowe; każda z czterech decyzji daje +1 za poprawną, -1 za błędną, 0 za brak odpowiedzi. Profil trzeba wiązać z edycją zamiast traktować jako niezmienny.",
             skillsFocus = listOf(
                 "Zagadki dedukcyjne",
                 "Ciągi symboli i liczb",
@@ -260,7 +260,7 @@ object ContestRegistry {
                     QuestionBlockRule(5, 1, 5, QuestionType.TRUE_FALSE_STATEMENTS)
                 ),
                 optionCount = 3, // Stwierdzenia a, b, c
-                description = "15 zadań testowych OMJ (75 min), każde z trzema niezależnymi stwierdzeniami. Aplikacja stosuje treningowo skalę 3/3 = 1 pkt, 2/3 = 0,5 pkt, 0-1/3 = 0 pkt; skala wymaga potwierdzenia w regulaminie właściwej edycji i nie powinna być przedstawiana jako uniwersalna.",
+                description = "Aktualny regulamin OMJ dla pierwszej części I stopnia: 15 zadań testowych (75 min), każde z trzema niezależnymi stwierdzeniami. 3 poprawne oceny = 1 pkt, 2 poprawne = 0,5 pkt, 0-1 poprawna = 0 pkt (max 15 pkt). Profil należy wersjonować dla konkretnej edycji.",
                 skillsFocus = listOf(
                     "Teoria liczb i podzielność",
                     "Własności trójkątów i wielokątów",
