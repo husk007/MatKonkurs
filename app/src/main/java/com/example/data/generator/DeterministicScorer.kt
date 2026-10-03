@@ -48,7 +48,7 @@ object DeterministicScorer {
             } else {
                 when (scoringModel) {
                     "olimpus" -> {
-                        // Current MatKonkurs training model for Olimpus: 4 independent decisions (+1/-1). Source verification is still pending.
+                        // Current Olimpus 2026/27 rules: 4 independent A-D decisions (+1 correct, -1 wrong, 0 unanswered).
                         val expLetters = extractAllLetters(q.correctAnswer)
                         val userLetters = extractAllLetters(rawAnswer!!)
                         var qScore = 0.0
@@ -62,8 +62,8 @@ object DeterministicScorer {
                         if (isCorrect) correctCount++ else wrongCount++
                     }
                     "omj_test" -> {
-                        // Current MatKonkurs training scale for the OMJ test: each task has 3 independent
-                        // statements. The 1/0.5/0 scale remains edition-dependent until verified against the relevant rules.
+                        // Current OMJ regulation: each test task has 3 independent statements.
+                        // 3/3 correct = 1 pt, 2/3 = 0.5 pt, 0-1/3 = 0 pt. Keep this edition-versioned.
                         val expMap = parseStatementsAnswer(q.correctAnswer)
                         val userMap = parseStatementsAnswer(rawAnswer!!)
                         var matches = 0
