@@ -64,7 +64,7 @@ enum class ContestType(
         id = "olimpus",
         displayName = "Olimpus – Zadania Logiczne",
         shortName = "Olimpus",
-        description = "Profil treningowy Olimpus. Założenia 26 pytań, A-D i 104 punkty startowe są robocze do czasu niezależnej weryfikacji na reprezentatywnych materiałach źródłowych.",
+        description = "Olimpus – Zadania Logiczne: 26 pytań, cztery decyzje A-D, 45 minut i punktacja zgodna z aktualnym regulaminem 2026/27. Profil należy wersjonować przy zmianie edycji."
         defaultMinutes = 45,
         grades = listOf(1, 2, 3, 4, 5, 6, 7, 8),
         organizer = "Olimpus",
