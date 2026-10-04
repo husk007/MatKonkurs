@@ -2,126 +2,78 @@
 
 ## Cel
 
-Ten plik określa zasady dla agentów AI, Codex i innych automatycznych narzędzi modyfikujących MatKonkurs.
+Ten plik jest nadrzędną instrukcją dla agentów AI, Codex i runnerów pracujących nad MatKonkurs.
 
-Przed zmianą kodu przeczytaj:
+Projekt rozwijamy jako jedną platformę: istniejący Android + WWW/PWA + wspólny backend + wspólne kontrakty danych Firebase. Migracja ma być stopniowa. Nie przenoś obecnej aplikacji Android do nowej struktury tylko dla porządku.
 
-1. `README.md`
-2. `docs/ARCHITECTURE.md`
-3. `docs/DATA_MODEL.md`
-4. `docs/SECURITY_AND_PRIVACY.md`
-5. `docs/DEVELOPMENT.md`
-6. `ROADMAP.md`
+## Kontekst obowiązkowy
 
-## Zasady nadrzędne
+Przed zmianą przeczytaj: `AGENTS.md`, `ROADMAP.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, `docs/SECURITY_AND_PRIVACY.md` i `docs/DEVELOPMENT.md`. Dla Firebase przeczytaj też `docs/FIREBASE_REFERENCE_LIBRARY.md`.
 
-1. Nie kopiuj historycznych zadań konkursowych do kodu, Firestore ani dokumentacji, jeśli projekt nie ma do tego praw.
-2. Zadania generowane przez AI muszą być oryginalne; materiały referencyjne służą do kalibracji mechanizmu, poziomu i struktury.
-3. Dane ucznia pozostają lokalne, chyba że osobny, świadomie zaprojektowany moduł prywatnej synchronizacji zostanie kiedyś zatwierdzony.
-4. Nie publikuj do wspólnej biblioteki PDF, pełnej treści zadań, nazw plików użytkownika ani URL źródłowych.
-5. Nie osłabiaj Firestore Rules, App Check ani ochrony SSRF dla wygody implementacji.
-6. Nie używaj destrukcyjnych migracji Room jako rozwiązania problemów ze schematem.
-7. Nie zmieniaj zasad punktacji wyłącznie w promptach. Punktacja musi być deterministyczna w kodzie i testach.
-8. Każda zmiana funkcjonalna powinna mieć test, jeśli da się ją rozsądnie przetestować jednostkowo.
+Dokumentacja implementacyjna opisuje stan faktyczny. Przyszły stan zapisuj w ROADMAP albo wyraźnie oznaczonej sekcji docelowej.
 
-## Architektura
+## Runner
 
-Zachowuj obecny podział odpowiedzialności:
+W jednym cyklu wykonuj dokładnie jeden kolejny wykonalny pakiet z ROADMAP.
 
-- UI: prezentacja i interakcje,
-- ViewModel: orkiestracja,
-- ContestRegistry: zasady konkursów,
-- GeminiExamService: generowanie online,
-- OfflineQuestionBank: fallback,
-- ReferenceArchiveService: analiza i sanitizacja materiałów,
-- SharedReferenceLibraryService: wspólna biblioteka Firestore,
-- Room: prywatne dane i cache.
+Dozwolone statusy: `TODO`, `PARTIAL`, `MANUAL`, `BLOCKED`, `ONGOING`, `DEFERRED`, `DONE`.
 
-Nie przenoś ciężkiej logiki biznesowej do composables.
+Nie wybieraj jako następnego pakietu pozycji MANUAL, BLOCKED, ONGOING ani DEFERRED, chyba że ROADMAP jawnie wydziela w nich zakres agentowy. Nie omijaj zależności. DONE oznacza, że wszystkie kryteria są spełnione i zmiana jest w `main`.
 
-## Firebase i Firestore
+Standard cyklu: odczytaj main/branche/PR -> wybierz jeden WP -> branch -> implementacja -> dostępne lokalne/statyczne testy -> review diff -> dokumentacja/ROADMAP -> PR -> odśwież PR -> merge, jeśli GitHub technicznie pozwala i nie ma rzeczywistego konfliktu, branch protection ani manualnego gate'u.
 
-Kolekcja wspólna to `reference_library_v1`.
+Nie duplikuj PR ani branchy dla tego samego WP. Po błędzie zapisu odśwież plik/SHA i wykonaj najwyżej jedną kontrolowaną próbę ponowienia. Po błędzie create PR sprawdź, czy PR jednak nie powstał; jeśli nie, odśwież head/compare i spróbuj dokładnie raz ponownie.
 
-Przy zmianie schematu:
+## GitHub Actions
 
-- aktualizuj klienta,
-- aktualizuj `firestore.rules`,
-- aktualizuj dokumentację,
-- aktualizuj testy,
-- zachowaj kompatybilność lub wersjonuj schemat.
+Do odwołania GitHub Actions nie jest gate'em runnera. Nie uruchamiaj ręcznie, nie rerunuj i nie czekaj na CI. Automatyczny czerwony/pending status, brak runnera lub limit Actions nie blokuje merge, jeśli dostępne lokalne/statyczne kontrole przeszły i GitHub nie narzuca realnej ochrony brancha.
 
-Klienci mobilni nie mogą nadpisywać istniejących wspólnych rekordów.
+Nigdy nie opisuj niewykonanego CI jako zielonego.
 
-Jeżeli projekt zacznie być używany przez dużą publiczną grupę, preferowanym kierunkiem jest moderowany backend do publikowania profili zamiast rozszerzania praw zapisu klienta.
+## Struktura docelowa
 
-## Room
+Zachowaj istniejący `app/` dla Androida. Rozwijaj stopniowo:
+- `web/` - WWW/PWA; obecne MVP Vite jest punktem migracyjnym, nie końcową architekturą,
+- `backend/` - wspólny generator, walidacja, scoring i operacje uprzywilejowane,
+- `shared/` - kontrakty, schematy, wersjonowane profile i fixture'y,
+- `tools/source-importer/` - importer prywatnej biblioteki Sources.
 
-Aktualna wersja: 3.
+## Dane
 
-Zmiana tabel lub kolumn wymaga:
+Docelowo Firestore jest wspólnym źródłem prawdy dla synchronizowanych profili konkursów, referenceProfiles, kont, profili uczniów, testów, wyników, historii, statystyk i rankingów. Android zachowuje Room jako cache/offline i warstwę migracyjną.
 
-- zwiększenia wersji,
-- migracji,
-- zachowania danych,
-- testu/zweryfikowania migracji,
-- aktualizacji `docs/DATA_MODEL.md`.
+Aktualny `main` nadal przechowuje historię ucznia lokalnie; traktuj to jako stan przejściowy, nie jako docelową zasadę platformy.
 
-## Generator
+Zmiana Room wymaga jawnej migracji, zachowania danych i aktualizacji `docs/DATA_MODEL.md`. Nie używaj destrukcyjnej migracji jako skrótu.
 
-Nie upraszczaj generatora do jednego promptu.
+Profil ucznia należy do użytkownika nadrzędnego. Minimalizuj dane: pseudonim/displayName i identyfikator techniczny mają wystarczać, jeśli funkcja nie wymaga niczego więcej.
 
-Zachowaj:
+## Generator i scoring
 
-- blueprint,
-- osobne generowanie,
-- walidację i deduplikację,
-- niezależną weryfikację,
-- fallback offline.
+Android i WWW mają korzystać z jednego kontraktu generatora. Backend odpowiada docelowo za generowanie, walidację, deduplikację, niezależną weryfikację, ocenę wymagającą rubryki/AI oraz dostęp do prywatnych materiałów referencyjnych.
 
-Nie twórz „nowych” zadań przez zmianę wyłącznie liczb lub nazw w zadaniu referencyjnym.
+Zachowaj pipeline: blueprint -> generation -> structural validation + deduplication -> independent verification -> fallback/uzupełnienie.
 
-## Workflow i CI
+Deterministyczna punktacja pozostaje w kodzie/testach, nie tylko w promptach.
 
-Workflow powinien:
+Podczas aktywnego testu klient nie może otrzymać `correctAnswer`, `solution`, `fullSolution` ani `rubric`. Publiczny payload i prywatny answer key muszą być rozdzielone.
 
-- uruchamiać się tylko wtedy, gdy ma sens,
-- nie wykonywać kosztownych kroków wielokrotnie bez potrzeby,
-- używać cache zależności, gdy jest to uzasadnione,
-- kończyć się jednoznacznym wynikiem test/build,
-- nie publikować artefaktów release z PR bez wyraźnej potrzeby.
+Ranking porównuje wyłącznie zgodne: `contestId`, `grade`, `category/stage`, `mode`, `scoringModel`, `profileVersion`. Nie łącz wyników demo/offline z rankingiem produkcyjnym, jeśli nie są równoważne.
 
-Jeżeli Actions nie przydzieli runnera i job ma `steps=[]`, nie wykonuj kolejnych bezcelowych rerunów w pętli.
+## Sources
 
-## Pull requesty
+Biblioteka startowa obejmuje Alfik, Kangur, LEON, OMJ i Puchacz Piotr; Olimpus może początkowo nie mieć lokalnych PDF-ów.
 
-Dla większej zmiany:
+Importer zapisuje co najmniej: konkurs, sezon/rok, klasę/poziom, etap, typ dokumentu, MIME, rozmiar, SHA-256 i wersję schematu. SHA-256 służy do deduplikacji.
 
-1. utwórz branch z aktualnego `main`,
-2. wprowadź kompletny zakres zmiany,
-3. przejrzyj cały diff,
-4. napraw znalezione problemy,
-5. dodaj/aktualizuj testy i dokumentację,
-6. otwórz PR,
-7. sprawdź mergeability i realne wykonanie CI.
+Pełnych historycznych zadań nie kopiuj do kodu, Firestore, logów ani publicznego klienta. PDF-y mogą pozostać prywatną biblioteką deweloperską albo trafić do prywatnego Storage dostępnego backendowi/adminowi, ale nie mogą być pakowane do APK/PWA ani publikowane jako katalog produktu. Generator tworzy nowe zadania, nie reprodukcje ani proste parafrazy.
 
-Nie scalaj PR automatycznie, jeśli użytkownik prosi tylko o przygotowanie PR.
+## Bezpieczeństwo i wersjonowanie
 
-## Dokumentacja
+Stosuj least privilege. Nie zapisuj sekretów w repo. Klient nie ma uprawnień administracyjnych do prywatnych źródeł. Operacje uprzywilejowane wykonuje backend. Używaj App Check tam, gdzie jest dostępny. Nie osłabiaj SSRF, walidacji redirectów ani limitów importu URL.
 
-Dokumentacja ma opisywać stan faktyczny kodu, nie planowany stan.
+Jawnie wersjonuj współdzielone schematy Firestore, profile konkursów, referenceProfiles, kontrakt generatora, publiczny format testu i prywatny answer key. Zmiana niekompatybilna wymaga migracji lub nowej wersji.
 
-Po zmianie architektury sprawdź co najmniej:
+## Koniec cyklu
 
-- README,
-- ARCHITECTURE,
-- DATA_MODEL,
-- SECURITY_AND_PRIVACY,
-- DEVELOPMENT,
-- ROADMAP.
-
-## ROADMAP
-
-Realizuj pakiety z `ROADMAP.md` w kolejności, chyba że użytkownik wyraźnie wskaże inny priorytet.
-
-Po zakończeniu pakietu zaktualizuj jego status i wpisz wynik lub PR.
+Po jednym kompletnym pakiecie zakończ cykl. Podsumuj: WP, zakres, realnie wykonane testy/walidacje, branch/commity, PR, merge, status ROADMAP, brakujące manualne evidence i następny wykonalny pakiet.
