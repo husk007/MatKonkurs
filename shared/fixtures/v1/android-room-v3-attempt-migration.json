@@ -1,0 +1,23 @@
+{
+  "fixtureVersion": "1.0",
+  "sourceModel": "android-room-v3.AttemptEntity",
+  "mapping": [
+    {"from": "id", "to": "attemptId"},
+    {"from": "studentName", "to": "resolve-to-owned-studentId"},
+    {"from": "contestId", "to": "rankingKey.contestId"},
+    {"from": "grade", "to": "rankingKey.grade"},
+    {"from": "category", "to": "rankingKey.category"},
+    {"from": "stage", "to": "rankingKey.stage"},
+    {"from": "mode", "to": "rankingKey.mode"},
+    {"from": "scoringModel", "to": "rankingKey.scoringModel"},
+    {"from": "profileVersion", "to": "rankingKey.profileVersion"},
+    {"from": "completedAt", "to": "completedAt"},
+    {"from": "isDemoOffline", "to": "isDemoOffline"}
+  ],
+  "defaults": {
+    "schemaVersion": "1.0",
+    "editionId": null,
+    "source": "android-room-v3"
+  },
+  "rankingRule": "eligible only when the full compatibility key is known and isDemoOffline is false"
+}
