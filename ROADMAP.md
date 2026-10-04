@@ -68,7 +68,7 @@ NEXT po merge: **WP-01**.
 
 ## WP-01 — Wspólne kontrakty danych i wersjonowanie profili
 
-Status: **DONE**
+Status: **PARTIAL**
 
 Cel: zdefiniować jeden kanoniczny kontrakt używany przez Android, WWW i backend.
 
@@ -90,7 +90,7 @@ Kryteria akceptacji:
 
 Zależności: WP-00.
 
-Evidence: `shared/contracts/v1`, `shared/fixtures/v1`, `shared/README.md` oraz `node shared/validate-contracts.mjs` definiują i sprawdzają kontrakty v1, pełny klucz porównywalności i rozdzielenie publicznego testu od prywatnego answer key.
+Evidence na branchu: `shared/contracts/v1`, `shared/fixtures/v1`, `shared/README.md` oraz `shared/validate-contracts.mjs`. Statyczna weryfikacja kontraktów przeszła; pakiet pozostaje PARTIAL do czasu scalenia do `main`.
 
 ---
 
@@ -481,4 +481,4 @@ Brak manualnego wdrożenia ma być oznaczony jawnie, a nie udawany jako sukces.
 
 ## NEXT
 
-Bieżący pakiet: **WP-02 — Docelowy model Firestore/Storage i reguły dostępu**.
+Bieżący pakiet: **WP-01 — Wspólne kontrakty danych i wersjonowanie profili**. NEXT po merge: **WP-02 — Docelowy model Firestore/Storage i reguły dostępu**.
