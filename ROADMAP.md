@@ -41,7 +41,7 @@ Dostarczona biblioteka Sources obejmuje Alfik, Kangur, LEON, OMJ i Puchacza Piot
 
 ## WP-00 — Bootstrap shared-platform i inwentaryzacja
 
-Status: **PARTIAL**
+Status: **DONE**
 
 Cel: ustanowić nadrzędne zasady pracy oraz jedną roadmapę Android + WWW + backend, zgodną z faktycznym stanem `main`.
 
@@ -59,6 +59,8 @@ Kryteria akceptacji:
 - dokumenty są scalone do `main`.
 
 Zależności: brak.
+
+Evidence: zakres WP-00 scalony do `main` w PR #11 (`docs/wp-00-shared-platform-bootstrap`).
 
 NEXT po merge: **WP-01**.
 
@@ -477,4 +479,4 @@ Brak manualnego wdrożenia ma być oznaczony jawnie, a nie udawany jako sukces.
 
 ## NEXT
 
-Bieżący pakiet: **WP-00**. Po jego scaleniu: **WP-01 — Wspólne kontrakty danych i wersjonowanie profili**.
+Bieżący pakiet: **WP-01 — Wspólne kontrakty danych i wersjonowanie profili**.
