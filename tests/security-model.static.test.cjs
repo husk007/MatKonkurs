@@ -1,0 +1,50 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+
+const firestore = fs.readFileSync('firestore.rules', 'utf8');
+const storage = fs.readFileSync('storage.rules', 'utf8');
+const firebase = JSON.parse(fs.readFileSync('firebase.json', 'utf8'));
+const indexes = JSON.parse(fs.readFileSync('firestore.indexes.json', 'utf8'));
+
+function rulesBlock(collection) {
+  const marker = `match /${collection}/{`;
+  const start = firestore.indexOf(marker);
+  assert.notEqual(start, -1, `missing rules block for ${collection}`);
+  const end = firestore.indexOf('\n    }', start);
+  assert.notEqual(end, -1, `unterminated rules block for ${collection}`);
+  return firestore.slice(start, end);
+}
+
+test('private Firestore collections remain client-denied', () => {
+  for (const collection of ['privateAnswerKeys', 'sourceMetadata']) {
+    assert.match(rulesBlock(collection), /allow read, write: if false;/);
+  }
+});
+
+test('generated tests and public profiles are backend-write-only', () => {
+  assert.match(rulesBlock('tests'), /allow create, update, delete: if false;/);
+  assert.match(rulesBlock('contestProfiles'), /allow write: if false;/);
+  assert.match(rulesBlock('referenceProfiles'), /allow write: if false;/);
+});
+
+test('rankings reject client writes and demo\/offline reads', () => {
+  const ranking = rulesBlock('rankings');
+  assert.match(ranking, /rankingEligible == true/);
+  assert.match(ranking, /isDemoOffline == false/);
+  assert.match(ranking, /allow write: if false;/);
+});
+
+test('Storage is private to trusted backend\/admin', () => {
+  assert.equal(firebase.storage.rules, 'storage.rules');
+  assert.match(storage, /match \/\{allPaths=\*\*\}/);
+  assert.match(storage, /allow read, write: if false;/);
+  assert.doesNotMatch(storage, /allow\s+(read|write)(,\s*(read|write))?\s*:\s*if\s+true/);
+});
+
+test('required platform query indexes are declared', () => {
+  const groups = new Set(indexes.indexes.map(index => index.collectionGroup));
+  for (const required of ['attempts', 'skillStats', 'rankings']) {
+    assert.ok(groups.has(required), `missing index for ${required}`);
+  }
+});

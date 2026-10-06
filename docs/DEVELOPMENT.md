@@ -63,12 +63,20 @@ Przy zmianach biblioteki referencyjnej wymagane są testy:
 
 Wymagane: Node.js 22, Java 21 oraz npm. Testy nie korzystają z produkcyjnego projektu Firebase ani z `google-services.json`.
 
+Szybka kontrola statyczna modelu bezpieczeństwa, bez emulatora:
+
+```bash
+npm run test:security-model
+```
+
+Sprawdza ona m.in. obecność deny-by-default, prywatność Storage, backend-only dla answer keys/source metadata oraz wymagane indeksy.
+
 ```bash
 npm ci
 npx firebase emulators:exec --only firestore --project demo-matkonkurs-rules "npm run test:firestore"
 ```
 
-Plik `tests/firestore.rules.test.cjs` sprawdza odczyt, tworzenie, odmowę zmian i usunięcia, typy i zakresy pól oraz równoczesne próby publikacji tego samego SHA. Workflow `.github/workflows/firestore-rules.yml` uruchamia się tylko przy zmianach reguł i ich testów. Testy lokalnego cache i przejścia do kanonicznego profilu uruchamia `testDebugUnitTest` w Android CI.
+Plik `tests/firestore.rules.test.cjs` sprawdza legacy bibliotekę oraz izolację właścicieli dla users/students/attempts/skillStats, brak klientowego dostępu do privateAnswerKeys/sourceMetadata, backend-only dla testów i profili, zasady rankingu oraz deny-by-default. Workflow `.github/workflows/firestore-rules.yml` uruchamia się tylko przy zmianach reguł i ich testów. Testy lokalnego cache i przejścia do kanonicznego profilu uruchamia `testDebugUnitTest` w Android CI.
 
 Emulator sprawdza Security Rules, ale nie egzekwowanie App Check. Reguły mogą ograniczyć schemat i długość `analysisJson`, nie mogą wiarygodnie ocenić semantyki tekstu ani wykryć danych osobowych ukrytych w ciągach znaków. Przed otwarciem publikacji szerokiej grupie potrzebny jest moderowany backend.
 
@@ -79,6 +87,16 @@ Emulator sprawdza Security Rules, ale nie egzekwowanie App Check. Reguły mogą 
 3. Dodaj jawną migrację.
 4. Nie używaj destrukcyjnej migracji jako skrótu.
 5. Dodaj test lub co najmniej walidację SQL migracji.
+
+## Deploy reguł platformy
+
+Produkcja jest manualnym gate'em. Po zweryfikowaniu właściwego projektu Firebase wdrażaj jednocześnie reguły Firestore, indeksy i Storage:
+
+```bash
+firebase deploy --only firestore:rules,firestore:indexes,storage --project <PROJECT_ID>
+```
+
+Nie uznawaj tego deployu za wykonany bez rzeczywistego potwierdzenia z Firebase Console/CLI.
 
 ## Zasady zmian w Firestore
 

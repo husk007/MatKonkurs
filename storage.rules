@@ -1,0 +1,11 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Private reference PDFs and source artifacts are backend/admin-only.
+    // Firebase Admin SDK bypasses Storage Security Rules; Android and WWW do not.
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

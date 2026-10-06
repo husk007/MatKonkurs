@@ -30,3 +30,17 @@ Przy starcie aplikacja próbuje:
 Po imporcie nowego PDF profil jest najpierw analizowany i zapisany lokalnie. Gdy metadane są potwierdzone, aplikacja publikuje abstrakcyjny profil do Firestore. Przy braku internetu lub błędzie Firestore profil pozostaje lokalny i synchronizacja jest ponawiana przy kolejnym uruchomieniu albo po użyciu przycisku „Synchronizuj teraz”.
 
 Konkurs typu CUSTOM pozostaje lokalny i nie jest publikowany do wspólnej biblioteki.
+
+
+## Rozszerzenie platformowe WP-02
+
+Oprócz legacy `reference_library_v1` repo definiuje docelowy model platformy dla `users`, `students`, `tests`, `privateAnswerKeys`, `attempts`, `skillStats`, `contestProfiles`, `referenceProfiles`, `sourceMetadata` i `rankings`.
+
+Najważniejsze granice:
+- dane uczniów/prób/statystyk są izolowane po właścicielu,
+- aktywny test nie ma dostępu do `privateAnswerKeys`,
+- prywatne source metadata oraz Cloud Storage są niedostępne klientom,
+- rankingi są zapisywane tylko przez backend i wymagają pełnego compatibility key,
+- Android/WWW zostaną podłączone do tych kolekcji w kolejnych WP; WP-02 ustanawia bezpieczny model, nie udaje ukończonej synchronizacji.
+
+Produkcyjne wdrożenie nowych Firestore/Storage Rules i indeksów pozostaje manualnym gate'em.

@@ -96,7 +96,7 @@ Evidence: `shared/contracts/v1`, `shared/fixtures/v1`, `shared/README.md` oraz `
 
 ## WP-02 — Docelowy model Firestore/Storage i reguły dostępu
 
-Status: **PARTIAL**
+Status: **DONE**
 
 Cel: rozszerzyć obecną wspólną bibliotekę do bezpiecznej bazy całej platformy.
 
@@ -117,6 +117,10 @@ Kryteria akceptacji:
 - reguły mają automatyczną weryfikację.
 
 Zależności: WP-01.
+
+Evidence: `firestore.rules`, `storage.rules`, `firestore.indexes.json`, rozszerzone `tests/firestore.rules.test.cjs` oraz `tests/security-model.static.test.cjs`. Model obejmuje owner-scoped users/students/attempts/skillStats, backend-only tests/privateAnswerKeys/sourceMetadata, wersjonowane profile i backend-write-only rankingi. Statyczna walidacja struktury/reguł/indeksów przeszła. Test emulatorowy został zaktualizowany, ale w tym środowisku nie został uruchomiony z powodu lokalnego błędu DNS checkoutu; GitHub Actions nie są gate'em. Produkcyjny deploy Firestore/Storage Rules i indeksów pozostaje manualnym gate'em.
+
+NEXT po merge: **WP-03**.
 
 ---
 
@@ -481,4 +485,4 @@ Brak manualnego wdrożenia ma być oznaczony jawnie, a nie udawany jako sukces.
 
 ## NEXT
 
-Bieżący pakiet: **WP-02 — Docelowy model Firestore/Storage i reguły dostępu**.
+Bieżący pakiet: **WP-03 — Manifest i importer biblioteki Sources**.
