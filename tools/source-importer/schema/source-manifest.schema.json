@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://matkonkurs.local/schemas/source-manifest-v1.json",
+  "title": "MatKonkurs private source manifest v1",
+  "type": "object",
+  "required": ["schemaVersion", "generatedAt", "rootLabel", "entries", "unknownFiles", "summary"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "rootLabel": { "type": "string", "minLength": 1 },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["sourceId", "relativePath", "contestId", "documentType", "sizeBytes", "mime", "sha256", "schemaVersion"],
+        "properties": {
+          "sourceId": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "relativePath": { "type": "string", "minLength": 1 },
+          "contestId": { "enum": ["alfik", "kangur", "leon", "omj", "puchacz", "olimpus"] },
+          "season": { "type": ["string", "null"] },
+          "year": { "type": ["integer", "null"], "minimum": 1900, "maximum": 2200 },
+          "grade": { "type": ["integer", "null"], "minimum": 1, "maximum": 8 },
+          "level": { "type": ["string", "null"] },
+          "stage": { "type": ["string", "null"] },
+          "documentType": { "enum": ["test", "answer_key", "solution", "statistics", "instructions", "poster"] },
+          "sizeBytes": { "type": "integer", "minimum": 1 },
+          "mime": { "const": "application/pdf" },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "schemaVersion": { "const": "1.0" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "unknownFiles": { "type": "array" },
+    "summary": { "type": "object" }
+  },
+  "additionalProperties": false
+}

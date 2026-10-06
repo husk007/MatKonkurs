@@ -1,0 +1,12 @@
+{
+  "name": "@matkonkurs/source-importer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "dry-run": "node src/cli.mjs"
+  },
+  "optionalDependencies": {
+    "firebase-admin": "^13.5.0"
+  }
+}
