@@ -112,7 +112,29 @@ Fixture'y migracyjne dokumentują mapowanie bieżącego Android Room v3 oraz lok
 
 Automatyczna walidacja kontraktów i fixture'ów: `node shared/validate-contracts.mjs`.
 
-## Firestore
+## Firestore platform model (WP-02)
+
+WP-02 definiuje docelową warstwę persystencji i Security Rules. Nie oznacza to jeszcze, że obecny Android synchronizuje wszystkie te kolekcje — podłączenie kont i synchronizacji klientów jest zakresem WP-09/WP-10.
+
+Kolekcje platformowe:
+
+- `users/{uid}` — minimalny profil właściciela; tylko dany użytkownik może czytać i modyfikować swój rekord,
+- `students/{studentId}` — kontrakt Student v1; `ownerUserId` jest niezmiennym właścicielem z punktu widzenia klienta,
+- `tests/{testId}` — envelope `{ ownerUserId, payload: PublicTest v1 }`; klient właściciela może czytać, zapis jest backend-only,
+- `privateAnswerKeys/{testId}` — PrivateAnswerKey v1; brak odczytu i zapisu z Android/WWW, tylko zaufany backend/Admin SDK,
+- `attempts/{attemptId}` — envelope `{ ownerUserId, payload: Attempt v1 }`; klient może synchronizować wyłącznie próby własnych profili uczniów,
+- `skillStats/{statId}` — envelope `{ ownerUserId, payload: SkillStat v1 }`; analogiczna izolacja właściciela,
+- `contestProfiles/{profileId}` i `referenceProfiles/{profileId}` — wersjonowane profile czytelne przez klientów, publikowane wyłącznie przez backend/admin,
+- `sourceMetadata/{sourceId}` — prywatne metadane korpusu (np. ścieżki/Storage); całkowicie niedostępne klientom,
+- `rankings/{rankingId}` — publikowane wyłącznie przez backend; klient odczytuje tylko rekordy `rankingEligible=true` i `isDemoOffline=false`.
+
+Ranking musi zawsze filtrować pełny `RankingCompatibilityKey`: contestId, editionId, grade, category, stage, mode, scoringModel i profileVersion. Reguły bezpieczeństwa ograniczają dostęp, natomiast kompletne filtrowanie porównywalności jest obowiązkiem zapytania/backendu.
+
+Cloud Storage jest prywatnym magazynem materiałów referencyjnych. `storage.rules` blokuje cały dostęp klienta; dostęp uprzywilejowany realizuje backend/Admin SDK.
+
+Indeksy dla historii, statystyk i rankingu są deklarowane w `firestore.indexes.json`.
+
+## Legacy Firestore reference library
 
 Kolekcja:
 
@@ -180,8 +202,8 @@ Pełna treść zadania, prompt, nazwy własne z fabuły i charakterystyczne dane
 
 ## Zasada źródła prawdy
 
-Dla prywatnych danych użytkownika źródłem prawdy jest Room.
+Docelowo Firestore jest wspólnym źródłem prawdy dla zsynchronizowanych kont, profili uczniów, testów, prób, statystyk i rankingów. Android zachowuje Room jako cache/offline.
 
-Dla wspólnej wiedzy o arkuszach po udanej synchronizacji źródłem prawdy jest Firestore, a Room pełni rolę cache.
+Do czasu realizacji WP-09/WP-10 obecny Android nadal przechowuje historię prób i skill stats lokalnie; sam WP-02 ustanawia model, reguły i indeksy, ale nie udaje wykonanej synchronizacji klienta.
 
-W przypadku konfliktu tego samego SHA-256 urządzenie powinno przyjąć kanoniczny rekord istniejący w Firestore.
+Dla wspólnej wiedzy o arkuszach po udanej synchronizacji źródłem prawdy pozostaje Firestore, a Room pełni rolę cache. W przypadku konfliktu tego samego SHA-256 urządzenie powinno przyjąć kanoniczny rekord istniejący w Firestore.
