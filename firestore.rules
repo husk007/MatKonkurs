@@ -259,15 +259,18 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow read, create, update, delete: if isCurrentUser(userId) &&
-        (request.method == 'delete' || validUser(request.resource.data));
+      allow read, delete: if isCurrentUser(userId);
+      allow create, update: if isCurrentUser(userId) &&
+        validUser(request.resource.data);
     }
 
     match /students/{studentId} {
       allow read, delete: if isOwner(resource.data);
-      allow create, update: if signedIn() &&
-        validStudent(request.resource.data, studentId) &&
-        (request.method == 'create' || resource.data.ownerUserId == request.auth.uid);
+      allow create: if signedIn() &&
+        validStudent(request.resource.data, studentId);
+      allow update: if signedIn() &&
+        resource.data.ownerUserId == request.auth.uid &&
+        validStudent(request.resource.data, studentId);
     }
 
     // PublicTest persistence envelope: { ownerUserId, payload: PublicTest v1 }.
@@ -285,17 +288,21 @@ service cloud.firestore {
     // Attempt persistence envelope: { ownerUserId, payload: Attempt v1 }.
     match /attempts/{attemptId} {
       allow read, delete: if isOwner(resource.data);
-      allow create, update: if signedIn() &&
-        validAttemptEnvelope(request.resource.data, attemptId) &&
-        (request.method == 'create' || resource.data.ownerUserId == request.auth.uid);
+      allow create: if signedIn() &&
+        validAttemptEnvelope(request.resource.data, attemptId);
+      allow update: if signedIn() &&
+        resource.data.ownerUserId == request.auth.uid &&
+        validAttemptEnvelope(request.resource.data, attemptId);
     }
 
     // SkillStat persistence envelope: { ownerUserId, payload: SkillStat v1 }.
     match /skillStats/{statId} {
       allow read, delete: if isOwner(resource.data);
-      allow create, update: if signedIn() &&
-        validSkillStatEnvelope(request.resource.data) &&
-        (request.method == 'create' || resource.data.ownerUserId == request.auth.uid);
+      allow create: if signedIn() &&
+        validSkillStatEnvelope(request.resource.data);
+      allow update: if signedIn() &&
+        resource.data.ownerUserId == request.auth.uid &&
+        validSkillStatEnvelope(request.resource.data);
     }
 
     // Versioned abstract profiles are safe for clients to read, but only the
