@@ -2,6 +2,193 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isCurrentUser(userId) {
+      return signedIn() && request.auth.uid == userId;
+    }
+
+    function isOwner(data) {
+      return signedIn() &&
+        data.ownerUserId is string &&
+        data.ownerUserId == request.auth.uid;
+    }
+
+    function ownsStudent(studentId) {
+      return signedIn() &&
+        studentId is string &&
+        exists(/databases/$(database)/documents/students/$(studentId)) &&
+        get(/databases/$(database)/documents/students/$(studentId)).data.ownerUserId == request.auth.uid;
+    }
+
+    function validUser(data) {
+      return data.keys().hasAll([
+          'schemaVersion', 'displayName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'schemaVersion', 'displayName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.schemaVersion == '1.0' &&
+        data.displayName is string &&
+        data.displayName.size() > 0 &&
+        data.displayName.size() <= 80 &&
+        data.createdAt is string &&
+        data.createdAt.size() > 0 &&
+        data.createdAt.size() <= 64 &&
+        data.updatedAt is string &&
+        data.updatedAt.size() > 0 &&
+        data.updatedAt.size() <= 64;
+    }
+
+    function validStudent(data, studentId) {
+      return data.keys().hasAll([
+          'schemaVersion', 'studentId', 'ownerUserId', 'displayName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'schemaVersion', 'studentId', 'ownerUserId', 'displayName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.schemaVersion == '1.0' &&
+        data.studentId == studentId &&
+        data.ownerUserId is string &&
+        data.ownerUserId == request.auth.uid &&
+        data.displayName is string &&
+        data.displayName.size() > 0 &&
+        data.displayName.size() <= 80 &&
+        data.createdAt is string &&
+        data.createdAt.size() > 0 &&
+        data.createdAt.size() <= 64 &&
+        data.updatedAt is string &&
+        data.updatedAt.size() > 0 &&
+        data.updatedAt.size() <= 64;
+    }
+
+    function validRankingKey(key) {
+      return key is map &&
+        key.keys().hasAll([
+          'schemaVersion', 'contestId', 'editionId', 'grade', 'category',
+          'stage', 'mode', 'scoringModel', 'profileVersion'
+        ]) &&
+        key.keys().hasOnly([
+          'schemaVersion', 'contestId', 'editionId', 'grade', 'category',
+          'stage', 'mode', 'scoringModel', 'profileVersion'
+        ]) &&
+        key.schemaVersion == '1.0' &&
+        key.contestId is string &&
+        key.contestId.size() > 0 &&
+        (key.editionId == null || key.editionId is string) &&
+        key.grade is int &&
+        key.grade >= 1 &&
+        key.grade <= 12 &&
+        (key.category == null || key.category is string) &&
+        (key.stage == null || key.stage is string) &&
+        key.mode is string &&
+        key.mode.size() > 0 &&
+        key.scoringModel is string &&
+        key.scoringModel.size() > 0 &&
+        key.profileVersion is string &&
+        key.profileVersion.size() > 0;
+    }
+
+    function validAttemptPayload(payload, attemptId) {
+      return payload is map &&
+        payload.keys().hasAll([
+          'schemaVersion', 'attemptId', 'studentId', 'testId', 'rankingKey',
+          'startPoints', 'earnedPoints', 'totalPoints', 'maxPoints', 'percentage',
+          'correctCount', 'wrongCount', 'skippedCount', 'totalQuestions',
+          'durationSeconds', 'completedAt', 'isDemoOffline', 'rankingEligible', 'source'
+        ]) &&
+        payload.keys().hasOnly([
+          'schemaVersion', 'attemptId', 'studentId', 'testId', 'rankingKey',
+          'startPoints', 'earnedPoints', 'totalPoints', 'maxPoints', 'percentage',
+          'correctCount', 'wrongCount', 'skippedCount', 'totalQuestions',
+          'durationSeconds', 'completedAt', 'isDemoOffline', 'rankingEligible', 'source'
+        ]) &&
+        payload.schemaVersion == '1.0' &&
+        payload.attemptId == attemptId &&
+        payload.studentId is string &&
+        payload.studentId.size() > 0 &&
+        payload.testId is string &&
+        payload.testId.size() > 0 &&
+        validRankingKey(payload.rankingKey) &&
+        payload.startPoints is number &&
+        payload.earnedPoints is number &&
+        payload.totalPoints is number &&
+        payload.maxPoints is number &&
+        payload.maxPoints >= 0 &&
+        payload.percentage is number &&
+        payload.percentage >= 0 &&
+        payload.percentage <= 100 &&
+        payload.correctCount is int &&
+        payload.correctCount >= 0 &&
+        payload.wrongCount is int &&
+        payload.wrongCount >= 0 &&
+        payload.skippedCount is int &&
+        payload.skippedCount >= 0 &&
+        payload.totalQuestions is int &&
+        payload.totalQuestions >= 0 &&
+        payload.correctCount + payload.wrongCount + payload.skippedCount == payload.totalQuestions &&
+        payload.durationSeconds is int &&
+        payload.durationSeconds >= 0 &&
+        payload.completedAt is string &&
+        payload.completedAt.size() > 0 &&
+        payload.completedAt.size() <= 64 &&
+        payload.isDemoOffline is bool &&
+        payload.rankingEligible is bool &&
+        (!payload.isDemoOffline || payload.rankingEligible == false) &&
+        payload.source in ['android-room-v3', 'web-history-v0', 'shared-v1'];
+    }
+
+    function validAttemptEnvelope(data, attemptId) {
+      return data.keys().hasAll(['ownerUserId', 'payload']) &&
+        data.keys().hasOnly(['ownerUserId', 'payload']) &&
+        isOwner(data) &&
+        validAttemptPayload(data.payload, attemptId) &&
+        ownsStudent(data.payload.studentId);
+    }
+
+    function validSkillStatPayload(payload) {
+      return payload is map &&
+        payload.keys().hasAll([
+          'schemaVersion', 'studentId', 'contestId', 'grade', 'skillId',
+          'attempts', 'correct', 'wrong', 'skipped', 'lastAttemptAt'
+        ]) &&
+        payload.keys().hasOnly([
+          'schemaVersion', 'studentId', 'contestId', 'grade', 'skillId',
+          'attempts', 'correct', 'wrong', 'skipped', 'lastAttemptAt'
+        ]) &&
+        payload.schemaVersion == '1.0' &&
+        payload.studentId is string &&
+        payload.studentId.size() > 0 &&
+        payload.contestId is string &&
+        payload.contestId.size() > 0 &&
+        payload.grade is int &&
+        payload.grade >= 1 &&
+        payload.grade <= 12 &&
+        payload.skillId is string &&
+        payload.skillId.size() > 0 &&
+        payload.attempts is int &&
+        payload.attempts >= 0 &&
+        payload.correct is int &&
+        payload.correct >= 0 &&
+        payload.wrong is int &&
+        payload.wrong >= 0 &&
+        payload.skipped is int &&
+        payload.skipped >= 0 &&
+        payload.lastAttemptAt is string &&
+        payload.lastAttemptAt.size() > 0 &&
+        payload.lastAttemptAt.size() <= 64;
+    }
+
+    function validSkillStatEnvelope(data) {
+      return data.keys().hasAll(['ownerUserId', 'payload']) &&
+        data.keys().hasOnly(['ownerUserId', 'payload']) &&
+        isOwner(data) &&
+        validSkillStatPayload(data.payload) &&
+        ownsStudent(data.payload.studentId);
+    }
+
     function validReferenceFields(data) {
       return data.keys().hasAll([
           'schemaVersion',
@@ -71,20 +258,82 @@ service cloud.firestore {
             data.questionCount <= 100));
     }
 
-    match /reference_library_v1/{hash} {
-      // Shared contest knowledge is public to app installations.
-      allow read: if true;
+    match /users/{userId} {
+      allow read, create, update, delete: if isCurrentUser(userId) &&
+        (request.method == 'delete' || validUser(request.resource.data));
+    }
 
-      // Mobile clients can contribute a new, immutable profile. The SHA-256
-      // document id deduplicates the same PDF across devices.
+    match /students/{studentId} {
+      allow read, delete: if isOwner(resource.data);
+      allow create, update: if signedIn() &&
+        validStudent(request.resource.data, studentId) &&
+        (request.method == 'create' || resource.data.ownerUserId == request.auth.uid);
+    }
+
+    // PublicTest persistence envelope: { ownerUserId, payload: PublicTest v1 }.
+    // Generated tests are written by trusted backend/Admin SDK only.
+    match /tests/{testId} {
+      allow read: if isOwner(resource.data);
+      allow create, update, delete: if false;
+    }
+
+    // PrivateAnswerKey is backend-only. Admin SDK bypasses client security rules.
+    match /privateAnswerKeys/{testId} {
+      allow read, write: if false;
+    }
+
+    // Attempt persistence envelope: { ownerUserId, payload: Attempt v1 }.
+    match /attempts/{attemptId} {
+      allow read, delete: if isOwner(resource.data);
+      allow create, update: if signedIn() &&
+        validAttemptEnvelope(request.resource.data, attemptId) &&
+        (request.method == 'create' || resource.data.ownerUserId == request.auth.uid);
+    }
+
+    // SkillStat persistence envelope: { ownerUserId, payload: SkillStat v1 }.
+    match /skillStats/{statId} {
+      allow read, delete: if isOwner(resource.data);
+      allow create, update: if signedIn() &&
+        validSkillStatEnvelope(request.resource.data) &&
+        (request.method == 'create' || resource.data.ownerUserId == request.auth.uid);
+    }
+
+    // Versioned abstract profiles are safe for clients to read, but only the
+    // trusted backend/admin may publish or mutate them.
+    match /contestProfiles/{profileId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /referenceProfiles/{profileId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Private corpus metadata (paths, filenames, Storage object references)
+    // must never be visible to Android or WWW clients.
+    match /sourceMetadata/{sourceId} {
+      allow read, write: if false;
+    }
+
+    // Rankings expose only deliberately published pseudonymous entries.
+    // The backend is solely responsible for compatibility-key filtering and writes.
+    match /rankings/{rankingId} {
+      allow read: if signedIn() &&
+        resource.data.rankingEligible == true &&
+        resource.data.isDemoOffline == false;
+      allow write: if false;
+    }
+
+    // Legacy shared abstract-profile collection kept for current Android/web
+    // compatibility until the migration WP. It never stores PDFs or answer keys.
+    match /reference_library_v1/{hash} {
+      allow read: if true;
       allow create: if validReferenceFields(request.resource.data) &&
         validReferenceTypes(request.resource.data, hash);
-
-      // Existing shared profiles cannot be changed or removed from a client.
       allow update, delete: if false;
     }
 
-    // No other Firestore data is exposed by this ruleset.
     match /{document=**} {
       allow read, write: if false;
     }
