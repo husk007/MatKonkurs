@@ -7,25 +7,35 @@ const storage = fs.readFileSync('storage.rules', 'utf8');
 const firebase = JSON.parse(fs.readFileSync('firebase.json', 'utf8'));
 const indexes = JSON.parse(fs.readFileSync('firestore.indexes.json', 'utf8'));
 
+function rulesBlock(collection) {
+  const marker = `match /${collection}/{`;
+  const start = firestore.indexOf(marker);
+  assert.notEqual(start, -1, `missing rules block for ${collection}`);
+  const end = firestore.indexOf('\n    }', start);
+  assert.notEqual(end, -1, `unterminated rules block for ${collection}`);
+  return firestore.slice(start, end);
+}
+
 test('private Firestore collections remain client-denied', () => {
   for (const collection of ['privateAnswerKeys', 'sourceMetadata']) {
-    const block = firestore.match(new RegExp(`match /${collection}/\\\\{[^}]+\\\\} \\{([\\s\\S]*?)\\n    \\}`));
-    assert.ok(block, `missing rules block for ${collection}`);
-    assert.match(block[1], /allow read, write: if false;/);
+    assert.match(rulesBlock(collection), /allow read, write: if false;/);
   }
 });
 
 test('generated tests and public profiles are backend-write-only', () => {
-  assert.match(firestore, /match \/tests\/\{testId\}[\s\S]*?allow create, update, delete: if false;/);
-  assert.match(firestore, /match \/contestProfiles\/\{profileId\}[\s\S]*?allow write: if false;/);
-  assert.match(firestore, /match \/referenceProfiles\/\{profileId\}[\s\S]*?allow write: if false;/);
+  assert.match(rulesBlock('tests'), /allow create, update, delete: if false;/);
+  assert.match(rulesBlock('contestProfiles'), /allow write: if false;/);
+  assert.match(rulesBlock('referenceProfiles'), /allow write: if false;/);
 });
 
-test('rankings reject client writes and demo/offline reads', () => {
-  assert.match(firestore, /match \/rankings\/\{rankingId\}[\s\S]*?rankingEligible == true[\s\S]*?isDemoOffline == false[\s\S]*?allow write: if false;/);
+test('rankings reject client writes and demo\/offline reads', () => {
+  const ranking = rulesBlock('rankings');
+  assert.match(ranking, /rankingEligible == true/);
+  assert.match(ranking, /isDemoOffline == false/);
+  assert.match(ranking, /allow write: if false;/);
 });
 
-test('Storage is private to trusted backend/admin', () => {
+test('Storage is private to trusted backend\/admin', () => {
   assert.equal(firebase.storage.rules, 'storage.rules');
   assert.match(storage, /match \/\{allPaths=\*\*\}/);
   assert.match(storage, /allow read, write: if false;/);
