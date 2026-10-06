@@ -126,7 +126,7 @@ NEXT po merge: **WP-03**.
 
 ## WP-03 — Manifest i importer biblioteki Sources
 
-Status: **TODO**
+Status: **DONE**
 
 Cel: zamienić prywatny korpus PDF w kontrolowane wejście dla profili bez publikowania treści arkuszy.
 
@@ -139,6 +139,10 @@ Kryteria akceptacji:
 - nieznane pliki są raportowane, nie zgadywane.
 
 Zależności: WP-01.
+
+Evidence: `tools/source-importer/` zawiera wersjonowany manifest/schema, rozpoznawanie konkursu/sezonu/klasy-etapu/typu dokumentu, MIME, rozmiar i SHA-256, dry-run oraz opcjonalny upload do prywatnego Storage. Testy `node --test tools/source-importer/test/*.test.mjs`: 9/9 PASS. Syntetyczny dry-run rozpoznał reprezentatywne ścieżki Alfik/Kangur/LEON/OMJ/Puchacz, brak Olimpus nie powoduje błędu, unknown files są raportowane, a dry-run nie inicjalizuje uploadu. Pełny dry-run na prywatnym `Sources.zip` pozostaje manualnym evidence, bo korpus nie jest dostępny w środowisku runnera.
+
+NEXT po merge: **WP-04**.
 
 ---
 
@@ -485,4 +489,4 @@ Brak manualnego wdrożenia ma być oznaczony jawnie, a nie udawany jako sukces.
 
 ## NEXT
 
-Bieżący pakiet: **WP-03 — Manifest i importer biblioteki Sources**.
+Bieżący pakiet: **WP-04 — Indeksowanie metadanych i deduplikacja SHA-256**.
