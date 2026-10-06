@@ -1,0 +1,20 @@
+{
+  "fixtureVersion": "1.0",
+  "sourceModel": "web-localStorage-history-v0",
+  "mapping": [
+    {"from": "contest", "to": "resolve-to-rankingKey.contestId"},
+    {"from": "grade", "to": "rankingKey.grade"},
+    {"from": "score", "to": "earnedPoints-and-correctCount"},
+    {"from": "total", "to": "maxPoints-and-totalQuestions"},
+    {"from": "date", "to": "completedAt-after-locale-parse"}
+  ],
+  "defaults": {
+    "schemaVersion": "1.0",
+    "mode": "practice",
+    "scoringModel": "web_training_v0",
+    "profileVersion": "web-local-v0",
+    "source": "web-history-v0",
+    "rankingEligible": false
+  },
+  "reasonNotRankable": "legacy WWW history does not contain complete profile, scoring, edition or stage provenance"
+}

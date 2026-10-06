@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://matkonkurs.local/schemas/v1/attempt.schema.json",
+  "title": "Attempt v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "attemptId", "studentId", "testId", "rankingKey", "startPoints", "earnedPoints", "totalPoints", "maxPoints", "percentage", "correctCount", "wrongCount", "skippedCount", "totalQuestions", "durationSeconds", "completedAt", "isDemoOffline", "rankingEligible", "source"],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "attemptId": {"type": "string", "minLength": 1},
+    "studentId": {"type": "string", "minLength": 1},
+    "testId": {"type": "string", "minLength": 1},
+    "rankingKey": {"$ref": "./ranking-compatibility.schema.json"},
+    "startPoints": {"type": "number"},
+    "earnedPoints": {"type": "number"},
+    "totalPoints": {"type": "number"},
+    "maxPoints": {"type": "number", "minimum": 0},
+    "percentage": {"type": "number", "minimum": 0, "maximum": 100},
+    "correctCount": {"type": "integer", "minimum": 0},
+    "wrongCount": {"type": "integer", "minimum": 0},
+    "skippedCount": {"type": "integer", "minimum": 0},
+    "totalQuestions": {"type": "integer", "minimum": 0},
+    "durationSeconds": {"type": "integer", "minimum": 0},
+    "completedAt": {"type": "string", "format": "date-time"},
+    "isDemoOffline": {"type": "boolean"},
+    "rankingEligible": {"type": "boolean"},
+    "source": {"enum": ["android-room-v3", "web-history-v0", "shared-v1"]}
+  }
+}

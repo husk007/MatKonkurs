@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://matkonkurs.local/schemas/v1/student.schema.json",
+  "title": "Student v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "studentId", "ownerUserId", "displayName", "createdAt", "updatedAt"],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "studentId": {"type": "string", "minLength": 1},
+    "ownerUserId": {"type": "string", "minLength": 1},
+    "displayName": {"type": "string", "minLength": 1, "maxLength": 80},
+    "createdAt": {"type": "string", "format": "date-time"},
+    "updatedAt": {"type": "string", "format": "date-time"}
+  }
+}

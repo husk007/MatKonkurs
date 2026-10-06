@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0",
+  "testId": "test-kangur-3-demo-001",
+  "profileVersion": "kangur-2026-v1",
+  "scoringModel": "kangur",
+  "rubricVersion": null,
+  "answers": [
+    {
+      "questionId": "q1",
+      "correctAnswer": "B",
+      "solution": "21 jest większe niż 18 i 12.",
+      "rubric": null,
+      "distractorReasons": {
+        "A": "Pominięto cyfrę dziesiątek.",
+        "C": "18 < 21."
+      }
+    },
+    {
+      "questionId": "q2",
+      "correctAnswer": "15",
+      "solution": "7 + 8 = 15.",
+      "rubric": null,
+      "distractorReasons": {}
+    }
+  ]
+}

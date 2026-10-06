@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://matkonkurs.local/schemas/v1/public-test.schema.json",
+  "title": "PublicTest v1",
+  "description": "Client-safe active test payload. No answer key, solution or rubric fields are allowed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "testId", "contestId", "editionId", "grade", "category", "stage", "mode", "title", "durationMinutes", "scoringModel", "profileVersion", "generatorVersion", "startPoints", "maxPoints", "generatedAt", "instructions", "questions", "isDemoOffline"],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "testId": {"type": "string", "minLength": 1},
+    "contestId": {"type": "string", "minLength": 1},
+    "editionId": {"type": ["string", "null"]},
+    "grade": {"type": "integer", "minimum": 1, "maximum": 12},
+    "category": {"type": ["string", "null"]},
+    "stage": {"type": ["string", "null"]},
+    "mode": {"type": "string", "minLength": 1},
+    "title": {"type": "string", "minLength": 1},
+    "durationMinutes": {"type": ["integer", "null"], "minimum": 1},
+    "scoringModel": {"type": "string", "minLength": 1},
+    "profileVersion": {"type": "string", "minLength": 1},
+    "generatorVersion": {"type": "string", "minLength": 1},
+    "startPoints": {"type": "number"},
+    "maxPoints": {"type": "number", "minimum": 0},
+    "generatedAt": {"type": "string", "format": "date-time"},
+    "instructions": {"type": "array", "items": {"type": "string"}},
+    "isDemoOffline": {"type": "boolean"},
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "number", "formatId", "prompt", "options", "statements", "points", "difficulty", "skill", "subskills", "visual"],
+        "properties": {
+          "id": {"type": "string", "minLength": 1},
+          "number": {"type": "integer", "minimum": 1},
+          "formatId": {"enum": ["single_choice", "multiple_choice", "true_false_statements", "numeric", "short_text", "open_reasoning"]},
+          "prompt": {"type": "string", "minLength": 1},
+          "options": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "text"], "properties": {"id": {"type": "string"}, "text": {"type": "string"}}}},
+          "statements": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["id", "text"], "properties": {"id": {"type": "string"}, "text": {"type": "string"}}}},
+          "points": {"type": "number", "minimum": 0},
+          "difficulty": {"type": "integer", "minimum": 1, "maximum": 5},
+          "skill": {"type": "string", "minLength": 1},
+          "subskills": {"type": "array", "items": {"type": "string"}},
+          "visual": {"type": ["object", "null"]}
+        }
+      }
+    }
+  }
+}

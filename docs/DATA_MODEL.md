@@ -89,6 +89,29 @@ Dodanie tabeli `reference_sheets` oraz indeksów:
 
 Nie wolno używać `fallbackToDestructiveMigration()` jako substytutu prawidłowej migracji produkcyjnej.
 
+## Shared contracts v1 (WP-01)
+
+Neutralne kontrakty platformy znajdują się w `shared/contracts/v1/`. Nie oznacza to jeszcze, że wszystkie te rekordy są zapisywane w Firestore — model persystencji jest zakresem WP-02.
+
+Wersjonowanie:
+- `schemaVersion` opisuje kształt payloadu; pierwsza rodzina ma wersję `1.0`,
+- `profileVersion` opisuje semantykę profilu konkursu/referenceProfile,
+- `generatorVersion` identyfikuje generator testu,
+- zmiana niekompatybilna wymaga nowej głównej wersji schematu.
+
+Kontrakty v1:
+- `PublicTest` — aktywny test bez klucza odpowiedzi, rozwiązania, rubryki i podpowiedzi o dystraktorach,
+- `PrivateAnswerKey` — osobny, backendowy klucz odpowiedzi,
+- `Student` — techniczny studentId, ownerUserId, displayName i znaczniki czasu,
+- `Attempt` — wynik powiązany z studentId, testId i pełnym kluczem porównywalności,
+- `SkillStat` — statystyka umiejętności powiązana z technicznym studentId,
+- `ReferenceProfile` — wersjonowany profil cech ze źródłowymi hashami, bez treści historycznych zadań,
+- `RankingCompatibilityKey` — contestId, editionId, grade, category, stage, mode, scoringModel i profileVersion.
+
+Fixture'y migracyjne dokumentują mapowanie bieżącego Android Room v3 oraz lokalnej historii WWW. Stare wpisy WWW nie mają pełnego provenance profilu/scoringu, dlatego są jawnie oznaczone `rankingEligible=false`.
+
+Automatyczna walidacja kontraktów i fixture'ów: `node shared/validate-contracts.mjs`.
+
 ## Firestore
 
 Kolekcja:

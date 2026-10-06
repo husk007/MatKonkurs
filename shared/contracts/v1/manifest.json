@@ -1,0 +1,22 @@
+{
+  "schemaVersion": "1.0",
+  "contractFamily": "matkonkurs-shared",
+  "compatibilityRule": "Breaking changes require a new major schemaVersion; profile changes increment profileVersion without silently changing scoring semantics.",
+  "contracts": {
+    "publicTest": "public-test.schema.json",
+    "privateAnswerKey": "private-answer-key.schema.json",
+    "student": "student.schema.json",
+    "attempt": "attempt.schema.json",
+    "skillStat": "skill-stat.schema.json",
+    "referenceProfile": "reference-profile.schema.json",
+    "rankingCompatibility": "ranking-compatibility.schema.json"
+  },
+  "forbiddenInActiveClientPayload": [
+    "correctAnswer",
+    "solution",
+    "fullSolution",
+    "rubric",
+    "scoringRubric",
+    "distractorReasons"
+  ]
+}
