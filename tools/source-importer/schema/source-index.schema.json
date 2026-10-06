@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://matkonkurs.local/schemas/source-index-v1.json",
+  "title": "MatKonkurs private canonical source index v1",
+  "type": "object",
+  "required": ["schemaVersion", "generatedAt", "documents", "conflicts", "summary"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "documents": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["documentId", "sha256", "metadataStatus", "metadata", "occurrences"],
+        "properties": {
+          "documentId": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "metadataStatus": { "enum": ["verified", "conflict"] },
+          "metadata": {
+            "type": "object",
+            "required": ["contestId", "season", "year", "grade", "level", "stage", "documentType", "sizeBytes", "mime", "schemaVersion"],
+            "properties": {
+              "contestId": { "enum": ["alfik", "kangur", "leon", "omj", "puchacz", "olimpus"] },
+              "season": { "type": ["string", "null"] },
+              "year": { "type": ["integer", "null"], "minimum": 1900, "maximum": 2200 },
+              "grade": { "type": ["integer", "null"], "minimum": 1, "maximum": 8 },
+              "level": { "type": ["string", "null"] },
+              "stage": { "type": ["string", "null"] },
+              "documentType": { "enum": ["test", "answer_key", "solution", "statistics", "instructions", "poster"] },
+              "sizeBytes": { "type": "integer", "minimum": 1 },
+              "mime": { "const": "application/pdf" },
+              "schemaVersion": { "const": "1.0" }
+            },
+            "additionalProperties": false
+          },
+          "occurrences": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["documentId", "sha256", "occurrences", "fields"],
+        "properties": {
+          "documentId": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+          "occurrences": { "type": "array", "minItems": 2, "items": { "type": "string" } },
+          "fields": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["field", "values"],
+              "properties": {
+                "field": { "type": "string", "minLength": 1 },
+                "values": { "type": "array", "minItems": 2 }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["inputEntries", "canonicalDocuments", "duplicatesCollapsed", "conflictCount"],
+      "properties": {
+        "inputEntries": { "type": "integer", "minimum": 0 },
+        "canonicalDocuments": { "type": "integer", "minimum": 0 },
+        "duplicatesCollapsed": { "type": "integer", "minimum": 0 },
+        "conflictCount": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}
