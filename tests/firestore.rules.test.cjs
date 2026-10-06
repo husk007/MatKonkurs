@@ -9,6 +9,8 @@ const {
 
 const COLLECTION = 'reference_library_v1';
 const HASH_A = 'a'.repeat(64);
+const OWNER = 'owner-1';
+const OTHER = 'owner-2';
 let env;
 
 function profile(hash = HASH_A, overrides = {}) {
@@ -27,8 +29,84 @@ function profile(hash = HASH_A, overrides = {}) {
   };
 }
 
-function client() {
-  return env.unauthenticatedContext().firestore();
+function student(ownerUserId = OWNER, studentId = 'student-1', overrides = {}) {
+  return {
+    schemaVersion: '1.0',
+    studentId,
+    ownerUserId,
+    displayName: 'Uczeń A',
+    createdAt: '2026-10-06T04:00:00Z',
+    updatedAt: '2026-10-06T04:00:00Z',
+    ...overrides,
+  };
+}
+
+function rankingKey(overrides = {}) {
+  return {
+    schemaVersion: '1.0',
+    contestId: 'kangur',
+    editionId: '2026',
+    grade: 4,
+    category: 'Maluch',
+    stage: null,
+    mode: 'full',
+    scoringModel: 'kangur-v1',
+    profileVersion: 'kangur-2026-v1',
+    ...overrides,
+  };
+}
+
+function attemptPayload(overrides = {}) {
+  return {
+    schemaVersion: '1.0',
+    attemptId: 'attempt-1',
+    studentId: 'student-1',
+    testId: 'test-1',
+    rankingKey: rankingKey(),
+    startPoints: 0,
+    earnedPoints: 20,
+    totalPoints: 20,
+    maxPoints: 30,
+    percentage: 66.67,
+    correctCount: 6,
+    wrongCount: 3,
+    skippedCount: 1,
+    totalQuestions: 10,
+    durationSeconds: 900,
+    completedAt: '2026-10-06T04:20:00Z',
+    isDemoOffline: false,
+    rankingEligible: true,
+    source: 'shared-v1',
+    ...overrides,
+  };
+}
+
+function skillStatPayload(overrides = {}) {
+  return {
+    schemaVersion: '1.0',
+    studentId: 'student-1',
+    contestId: 'kangur',
+    grade: 4,
+    skillId: 'fractions',
+    attempts: 3,
+    correct: 8,
+    wrong: 2,
+    skipped: 1,
+    lastAttemptAt: '2026-10-06T04:20:00Z',
+    ...overrides,
+  };
+}
+
+function dbFor(uid = null) {
+  return uid
+    ? env.authenticatedContext(uid).firestore()
+    : env.unauthenticatedContext().firestore();
+}
+
+async function seed(path, data) {
+  await env.withSecurityRulesDisabled(async context => {
+    await context.firestore().doc(path).set(data);
+  });
 }
 
 before(async () => {
@@ -49,16 +127,11 @@ after(async () => {
   if (env) await env.cleanup();
 });
 
-test('everyone can read the library; unrelated collections are closed', async () => {
-  const db = client();
-  await assertSucceeds(db.collection(COLLECTION).doc(HASH_A).get());
+test('legacy shared reference library remains readable and immutable after create', async () => {
+  const db = dbFor();
+  const doc = db.collection(COLLECTION).doc(HASH_A);
+  await assertSucceeds(doc.get());
   await assertSucceeds(db.collection(COLLECTION).get());
-  await assertFails(db.collection('attempts').doc('private').get());
-  await assertFails(db.collection('attempts').doc('private').set({ studentName: 'Bruno' }));
-});
-
-test('a valid profile can be created and read, but never updated or deleted', async () => {
-  const doc = client().collection(COLLECTION).doc(HASH_A);
   await assertSucceeds(doc.set(profile()));
   assert.equal((await assertSucceeds(doc.get())).data().title, profile().title);
   await assertFails(doc.update({ title: 'Changed' }));
@@ -66,27 +139,21 @@ test('a valid profile can be created and read, but never updated or deleted', as
   await assertFails(doc.delete());
 });
 
-test('the document id must be exactly a lowercase SHA-256', async () => {
-  const collection = client().collection(COLLECTION);
+test('legacy reference document id, allowlist and boundaries are enforced', async () => {
+  const collection = dbFor().collection(COLLECTION);
   await assertFails(collection.doc('z'.repeat(64)).set(profile('z'.repeat(64))));
   await assertFails(collection.doc('A'.repeat(64)).set(profile('A'.repeat(64))));
   await assertFails(collection.doc('b'.repeat(64)).set(profile(HASH_A)));
   await assertFails(collection.doc('short').set(profile('short')));
-});
 
-test('required fields, allowlist, confirmation and contest are enforced', async () => {
-  const collection = client().collection(COLLECTION);
   const { analysisJson, ...missingAnalysis } = profile();
   await assertFails(collection.doc(HASH_A).set(missingAnalysis));
   await assertFails(collection.doc(HASH_A).set(profile(HASH_A, { sourceUrl: 'https://example.com/private.pdf' })));
-  await assertFails(collection.doc(HASH_A).set(profile(HASH_A, { studentName: 'Bruno' })));
+  await assertFails(collection.doc(HASH_A).set(profile(HASH_A, { studentName: 'Uczeń A' })));
   await assertFails(collection.doc(HASH_A).set(profile(HASH_A, { isConfirmed: false })));
   await assertFails(collection.doc(HASH_A).set(profile(HASH_A, { contestId: 'custom' })));
   await assertFails(collection.doc(HASH_A).set(profile(HASH_A, { schemaVersion: 2 })));
-});
 
-test('type, size and value boundaries are enforced', async () => {
-  const collection = client().collection(COLLECTION);
   for (const override of [
     { title: '' }, { title: 'x'.repeat(181) },
     { confidence: -0.01 }, { confidence: 1.01 },
@@ -104,14 +171,15 @@ test('type, size and value boundaries are enforced', async () => {
   ]) {
     await assertFails(collection.doc(HASH_A).set(profile(HASH_A, override)));
   }
+
   await assertSucceeds(collection.doc(HASH_A).set(profile(HASH_A, {
     year: 2025, questionCount: 24, stage: 'Etap 1',
   })));
 });
 
-test('two clients publishing the same SHA leave one immutable canonical record', async () => {
-  const first = env.unauthenticatedContext().firestore().collection(COLLECTION).doc(HASH_A);
-  const second = env.unauthenticatedContext().firestore().collection(COLLECTION).doc(HASH_A);
+test('two legacy clients publishing the same SHA leave one immutable canonical record', async () => {
+  const first = dbFor().collection(COLLECTION).doc(HASH_A);
+  const second = dbFor().collection(COLLECTION).doc(HASH_A);
   const outcomes = await Promise.allSettled([
     first.set(profile(HASH_A, { title: 'First' })),
     second.set(profile(HASH_A, { title: 'Second' })),
@@ -120,5 +188,144 @@ test('two clients publishing the same SHA leave one immutable canonical record',
   const canonical = (await assertSucceeds(first.get())).data();
   assert.ok(['First', 'Second'].includes(canonical.title));
   await assertFails(second.set(profile(HASH_A, { title: 'Third' })));
-  assert.equal((await first.get()).data().title, canonical.title);
+});
+
+test('user and student records are private to their owner', async () => {
+  const owner = dbFor(OWNER);
+  const other = dbFor(OTHER);
+  const anonymous = dbFor();
+
+  await assertSucceeds(owner.doc(`users/${OWNER}`).set({
+    schemaVersion: '1.0',
+    displayName: 'Rodzic',
+    createdAt: '2026-10-06T04:00:00Z',
+    updatedAt: '2026-10-06T04:00:00Z',
+  }));
+  await assertFails(other.doc(`users/${OWNER}`).get());
+  await assertFails(anonymous.doc(`users/${OWNER}`).get());
+
+  await assertSucceeds(owner.doc('students/student-1').set(student()));
+  await assertSucceeds(owner.doc('students/student-1').get());
+  await assertFails(other.doc('students/student-1').get());
+  await assertFails(anonymous.doc('students/student-1').get());
+  await assertFails(other.doc('students/student-1').set(student(OTHER)));
+  await assertFails(owner.doc('students/student-1').update({ ownerUserId: OTHER }));
+  await assertFails(owner.doc('students/student-2').set(student(OWNER, 'student-2', { email: 'child@example.com' })));
+});
+
+test('generated public tests are owner-readable but client writes are forbidden', async () => {
+  await seed('tests/test-1', {
+    ownerUserId: OWNER,
+    payload: { schemaVersion: '1.0', testId: 'test-1', title: 'Client-safe test' },
+  });
+
+  await assertSucceeds(dbFor(OWNER).doc('tests/test-1').get());
+  await assertFails(dbFor(OTHER).doc('tests/test-1').get());
+  await assertFails(dbFor().doc('tests/test-1').get());
+  await assertFails(dbFor(OWNER).doc('tests/test-1').set({
+    ownerUserId: OWNER,
+    payload: { schemaVersion: '1.0', testId: 'test-1' },
+  }));
+});
+
+test('private answer keys and source metadata are never client-readable', async () => {
+  await seed('privateAnswerKeys/test-1', {
+    schemaVersion: '1.0',
+    testId: 'test-1',
+    correctAnswer: 'A',
+  });
+  await seed('sourceMetadata/' + HASH_A, {
+    sha256: HASH_A,
+    storagePath: 'sources/kangur/private.pdf',
+  });
+
+  for (const uid of [null, OWNER, OTHER]) {
+    await assertFails(dbFor(uid).doc('privateAnswerKeys/test-1').get());
+    await assertFails(dbFor(uid).doc('sourceMetadata/' + HASH_A).get());
+  }
+});
+
+test('versioned contest/reference profiles are client-readable and backend-write-only', async () => {
+  await seed('contestProfiles/kangur-2026-v1', {
+    schemaVersion: '1.0',
+    profileVersion: 'kangur-2026-v1',
+    contestId: 'kangur',
+  });
+  await seed('referenceProfiles/kangur-2026-v1', {
+    schemaVersion: '1.0',
+    profileVersion: 'kangur-2026-v1',
+    contestId: 'kangur',
+  });
+
+  await assertSucceeds(dbFor().doc('contestProfiles/kangur-2026-v1').get());
+  await assertSucceeds(dbFor(OWNER).doc('referenceProfiles/kangur-2026-v1').get());
+  await assertFails(dbFor(OWNER).doc('contestProfiles/x').set({ schemaVersion: '1.0' }));
+  await assertFails(dbFor(OWNER).doc('referenceProfiles/x').set({ schemaVersion: '1.0' }));
+});
+
+test('attempts and skill stats are scoped to an owned student', async () => {
+  const owner = dbFor(OWNER);
+  const other = dbFor(OTHER);
+  await assertSucceeds(owner.doc('students/student-1').set(student()));
+
+  const attempt = {
+    ownerUserId: OWNER,
+    payload: attemptPayload(),
+  };
+  await assertSucceeds(owner.doc('attempts/attempt-1').set(attempt));
+  await assertSucceeds(owner.doc('attempts/attempt-1').get());
+  await assertFails(other.doc('attempts/attempt-1').get());
+  await assertFails(owner.doc('attempts/wrong-id').set(attempt));
+  await assertFails(owner.doc('attempts/attempt-demo').set({
+    ownerUserId: OWNER,
+    payload: attemptPayload({
+      attemptId: 'attempt-demo',
+      isDemoOffline: true,
+      rankingEligible: true,
+    }),
+  }));
+
+  await assertSucceeds(owner.doc('skillStats/stat-1').set({
+    ownerUserId: OWNER,
+    payload: skillStatPayload(),
+  }));
+  await assertSucceeds(owner.doc('skillStats/stat-1').get());
+  await assertFails(other.doc('skillStats/stat-1').get());
+  await assertFails(other.doc('skillStats/stat-2').set({
+    ownerUserId: OTHER,
+    payload: skillStatPayload(),
+  }));
+});
+
+test('ranking entries are backend-write-only and expose only eligible non-demo records to signed-in clients', async () => {
+  await seed('rankings/rank-1', {
+    rankingEligible: true,
+    isDemoOffline: false,
+    rankingKey: rankingKey(),
+    displayName: 'MłodyMatematyk',
+    percentage: 90,
+  });
+  await seed('rankings/rank-demo', {
+    rankingEligible: false,
+    isDemoOffline: true,
+    rankingKey: rankingKey(),
+    displayName: 'Demo',
+    percentage: 100,
+  });
+
+  await assertSucceeds(dbFor(OWNER).doc('rankings/rank-1').get());
+  await assertFails(dbFor().doc('rankings/rank-1').get());
+  await assertFails(dbFor(OWNER).doc('rankings/rank-demo').get());
+  await assertFails(dbFor(OWNER).doc('rankings/rank-2').set({
+    rankingEligible: true,
+    isDemoOffline: false,
+    rankingKey: rankingKey(),
+    displayName: 'Fake',
+    percentage: 100,
+  }));
+});
+
+test('unrelated collections remain closed by default', async () => {
+  await assertFails(dbFor(OWNER).collection('unknown').doc('private').get());
+  await assertFails(dbFor(OWNER).collection('unknown').doc('private').set({ secret: true }));
 });
