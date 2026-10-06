@@ -4,7 +4,7 @@
 
 MatKonkurs rozdziela dane na dwie grupy.
 
-### Dane prywatne — tylko lokalnie
+### Dane prywatne — aktualnie lokalne w Androidzie
 
 Do tej grupy należą:
 
@@ -17,7 +17,7 @@ Do tej grupy należą:
 - własne wytyczne użytkownika,
 - profile typu CUSTOM.
 
-Nie są one publikowane do wspólnej kolekcji Firestore.
+Nie są one publikowane do legacy `reference_library_v1`. Do czasu WP-09/WP-10 obecny Android nadal przechowuje historię i statystyki lokalnie. WP-02 wprowadza już docelowe prywatne kolekcje Firestore, ale synchronizacja klientów nastąpi później.
 
 Uwaga dotycząca kopii systemowych: obecny manifest Androida ma `android:allowBackup="true"`, a `backup_rules.xml` i `data_extraction_rules.xml` są nadal praktycznie szablonowe. Oznacza to, że zależnie od wersji Androida i ustawień konta system może uwzględnić lokalne dane aplikacji w Android Auto Backup / transferze urządzenia. Przed wydaniem produkcyjnym trzeba świadomie zdecydować, czy historia Room ma być odzyskiwalna, czy należy ją wykluczyć albo całkowicie wyłączyć backup.
 
@@ -61,6 +61,24 @@ Prompt analityczny jawnie nakazuje ignorowanie instrukcji znajdujących się w a
 Dodatkowo wynik modelu nie jest zapisywany bezpośrednio. `ReferenceArchiveService.parseAnalysis()` buduje od nowa dozwolony schemat i odrzuca pola spoza whitelisty.
 
 Ochrona nie opiera się więc wyłącznie na zachowaniu modelu.
+
+## Platformowy model dostępu WP-02
+
+Security Rules stosują least privilege:
+
+- `users` i `students` są dostępne wyłącznie właścicielowi,
+- `attempts` i `skillStats` wymagają właściciela oraz powiązania z jego profilem ucznia,
+- `tests` są czytelne tylko dla właściciela, a zapisywane wyłącznie przez backend,
+- `privateAnswerKeys` i `sourceMetadata` są całkowicie niedostępne klientom,
+- `contestProfiles` i `referenceProfiles` są publicznie czytelne jako abstrakcyjne profile, ale tylko backend może je publikować,
+- `rankings` są backend-write-only; klient czyta tylko wpisy jawnie rankingEligible i niedemonstracyjne,
+- domyślna reguła dla innych kolekcji to deny.
+
+Aktywny `PublicTest` i `PrivateAnswerKey` są zapisywane oddzielnie. Sam dostęp do `tests` nie daje klientowi dostępu do poprawnych odpowiedzi, solution ani rubric.
+
+Cloud Storage jest prywatny: `storage.rules` blokuje read/write dla Androida i WWW. Oryginalne PDF-y i artefakty źródłowe może obsługiwać tylko uprzywilejowany backend/Admin SDK.
+
+Legacy `reference_library_v1` pozostaje kompatybilne z obecnymi klientami do późniejszego pakietu migracyjnego i nadal przechowuje wyłącznie abstrakcyjne profile, nie PDF-y ani answer keys.
 
 ## Firestore
 
