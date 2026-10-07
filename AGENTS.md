@@ -12,6 +12,8 @@ Przed zmianą przeczytaj: `AGENTS.md`, `ROADMAP.md`, `README.md`, `docs/ARCHITEC
 
 Dokumentacja implementacyjna opisuje stan faktyczny. Przyszły stan zapisuj w ROADMAP albo wyraźnie oznaczonej sekcji docelowej.
 
+Przy audycie kompletności nie porównuj wyłącznie plików z ROADMAP. Sprawdź też niezbywalne wymagania produktu zapisane w ROADMAP i istniejące funkcje Androida/WWW, aby migracja architektury nie usuwała funkcjonalności. Każde wymaganie ma mieć jawny WP albo świadomą decyzję DEFERRED z uzasadnieniem.
+
 ## Runner
 
 W jednym cyklu wykonuj dokładnie jeden kolejny wykonalny pakiet z ROADMAP.
@@ -59,6 +61,8 @@ Deterministyczna punktacja pozostaje w kodzie/testach, nie tylko w promptach.
 Podczas aktywnego testu klient nie może otrzymać `correctAnswer`, `solution`, `fullSolution` ani `rubric`. Publiczny payload i prywatny answer key muszą być rozdzielone.
 
 Ranking porównuje wyłącznie zgodne: `contestId`, `grade`, `category/stage`, `mode`, `scoringModel`, `profileVersion`. Nie łącz wyników demo/offline z rankingiem produkcyjnym, jeśli nie są równoważne.
+
+Zachowaj ścieżkę ekran + wydruk/PDF. AI „Mistrz Gry” może korzystać z rozwiązań i błędów dopiero po zakończeniu próby; nie może omijać izolacji answer key podczas aktywnego testu. Import pliku/HTTPS URL jest funkcją ustawień/narzędzi, a nie głównego ekranu ucznia; przy niepewnym rozpoznaniu konkursu/etapu/klasy/edycji wymagaj potwierdzenia.
 
 ## Sources
 
