@@ -46,3 +46,18 @@ Fixture'y są syntetycznymi minimalnymi plikami z nagłówkiem PDF. Testy nie za
 ## Ograniczenie evidence
 
 Kod i testy pokrywają reprezentatywne wzorce wynikające z `Sources.zip` / `SOURCES.md` i `docs/CONTEST_MATRIX.md`. Pełny dry-run na prywatnych 445 PDF-ach wymaga lokalnego dostępu do rozpakowanej paczki. Jego wynik należy zachować poza repo i wykorzystać jako evidence/manualną kontrolę przed późniejszą agregacją WP-04/WP-05.
+
+
+## WP-04 — canonical index and SHA-256 deduplication
+
+The importer keeps every recognized occurrence in the private manifest, then builds a canonical source index keyed by SHA-256. The canonical document ID is exactly the 64-character SHA-256 hash.
+
+- identical files collapse to one canonical document with multiple `occurrences`,
+- metadata differences for the same bytes are emitted in `conflicts` instead of being guessed,
+- conflicted documents are excluded from automatic upload,
+- private Storage destinations are hash-based,
+- upload checks whether the canonical object already exists and skips it, making repeated imports idempotent.
+
+The index schema is `schema/source-index.schema.json`; the pure index builder is `src/indexer.mjs`. `uploadManifestSources` builds this index before creating an upload plan, so duplicate manifest entries never produce duplicate Storage uploads.
+
+Full-corpus verification still requires the private `Sources.zip`; synthetic tests cover duplicate collapse, explicit metadata conflicts, stable canonical IDs and canonical upload planning.
