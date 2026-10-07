@@ -14,6 +14,20 @@ Roadmapa prowadzi projekt od obecnego Androida i pierwszego WWW do jednej platfo
 
 Runner realizuje dokładnie jeden wykonalny WP na cykl.
 
+## Niezbywalne wymagania produktu
+
+Roadmapa ma zachować nie tylko architekturę, ale też funkcje wynikające z ustaleń produktu:
+- Android i WWW korzystają ze wspólnej podstawowej bazy i tych samych wersjonowanych profili konkursów,
+- test można rozwiązywać na ekranie oraz przygotować do druku/eksportu PDF,
+- wynik zawiera wyjaśnienia, historię i analizę postępów,
+- ranking jest porównywalny co najmniej w obrębie konkursu i klasy/kategorii, z pełnym compatibility key,
+- nowe arkusze referencyjne można dodać z lokalnego PDF lub bezpośredniego HTTPS URL; funkcja administracyjna/importowa nie zajmuje głównego ekranu i jest dostępna z ustawień/narzędzi,
+- AI rozpoznaje metadane importowanego arkusza (konkurs, etap, klasa/kategoria, edycja/rok) i przy niskiej pewności wymaga potwierdzenia zamiast zgadywać,
+- AI „Mistrz Gry” po zakończeniu próby może tłumaczyć błędy, naprowadzać i proponować dalszy trening bez ujawniania answer key podczas aktywnego testu,
+- funkcje użytkowe Androida nie mogą zniknąć podczas migracji do wspólnego backendu; WWW ma osiągnąć funkcjonalną zgodność tam, gdzie funkcja ma sens na obu klientach.
+
+Każdy audyt ROADMAP powinien sprawdzać te wymagania w obie strony: wymaganie -> WP oraz istniejąca funkcja -> zachowanie/migracja w WP.
+
 ## Stan wejściowy po audycie WP-00
 
 W `main` istnieją:
@@ -300,12 +314,13 @@ Cel: rozwinąć istniejące MVP Vite do klienta o wspólnych kontraktach i docel
 
 Już istnieje: `web/` Vite, responsywny trening lokalny, historia lokalna i odczyt Firestore.
 
-Do wykonania: TypeScript, shared contracts, PWA shell, Firebase bootstrap zgodny z WP-02, podstawowa nawigacja/layout; decyzja Vite PWA vs Next.js ma być udokumentowana.
+Do wykonania: TypeScript, shared contracts, PWA shell, Firebase bootstrap zgodny z WP-02, podstawowa nawigacja/layout oraz osobna sekcja ustawień/narzędzi administracyjnych poza głównym flow ucznia; decyzja Vite PWA vs Next.js ma być udokumentowana.
 
 Kryteria akceptacji:
 - lokalny build/test/lint działa,
 - web używa shared contracts,
-- logika scoringu/generatora nie jest kopiowana.
+- logika scoringu/generatora nie jest kopiowana,
+- shell przewiduje ukryte poza głównym ekranem miejsce dla importu i zarządzania materiałami referencyjnymi.
 
 Zależności: WP-01, WP-02.
 
@@ -348,12 +363,13 @@ Cel: pełny aktywny test w przeglądarce.
 
 Już istnieje uproszczony trening pięciu zadań.
 
-Do wykonania: wszystkie typy pytań, nawigacja, timer, wizualizacje, autosave i backend submit.
+Do wykonania: wszystkie typy pytań, nawigacja, timer, wizualizacje, autosave, backend submit oraz tryb przygotowania arkusza do druku/eksportu PDF bez answer key dla aktywnego testu.
 
 Kryteria akceptacji:
 - brak answer key w payloadzie/DOM/state,
 - odświeżenie nie gubi odpowiedzi,
-- zakończenie używa WP-08.
+- zakończenie używa WP-08,
+- użytkownik może korzystać z testu na ekranie albo wygenerować poprawny widok wydruku/PDF; odpowiedzi/rozwiązania są eksportowane tylko w dozwolonym widoku po zakończeniu.
 
 Zależności: WP-08, WP-14.
 
@@ -367,10 +383,13 @@ Cel: wspólny wynik i historia z Androidem.
 
 Już istnieje uproszczony wynik/wyjaśnienia i lokalna historia przeglądarkowa.
 
+Do wykonania: wspólna historia i analiza, wyjaśnienia po zakończeniu oraz AI „Mistrz Gry” korzystający z wyniku, profilu umiejętności i prywatnego backendowego kontekstu odpowiedzi. Mistrz Gry ma tłumaczyć tok rozwiązania, naprowadzać i proponować trening, ale nie może być kanałem obejścia izolacji answer key w aktywnym teście.
+
 Kryteria akceptacji:
 - wynik zapisuje się w tej samej domenie danych,
 - historia rozróżnia profile/scoring versions,
-- rozwiązania pojawiają się dopiero po zakończeniu.
+- rozwiązania pojawiają się dopiero po zakończeniu,
+- Mistrz Gry działa dopiero w kontekście dozwolonym przez stan próby i potrafi odwołać się do popełnionych błędów bez ujawniania prywatnych danych innych użytkowników.
 
 Zależności: WP-15, WP-10.
 
@@ -408,6 +427,33 @@ Zależności: WP-15, WP-16.
 
 ---
 
+## WP-18A — Import arkuszy z klienta i rozpoznawanie metadanych
+
+Status: **PARTIAL**
+
+Cel: zachować istniejący import Android i zapewnić kontrolowany, wspólny proces dodawania nowych arkuszy z pliku lub HTTPS URL bez eksponowania tej funkcji na głównym ekranie ucznia.
+
+Już istnieje: Android importuje PDF z urządzenia i URL, analizuje materiał przez AI, zapisuje abstrakcyjny profil i ma zabezpieczenia SSRF.
+
+Do wykonania:
+- wspólny backend/import API dla Android i WWW,
+- wejście file upload + HTTPS URL w ustawieniach/narzędziach,
+- AI extraction: konkurs, edycja/rok, klasa/kategoria, etap i typ dokumentu wraz z confidence,
+- ekran potwierdzenia/korekty przy niskiej pewności lub konflikcie,
+- deduplikacja przez WP-04 i publikacja wyłącznie oczyszczonego referenceProfile,
+- brak surowego PDF i source URL w publicznym Firestore.
+
+Kryteria akceptacji:
+- import z pliku i URL działa na docelowej ścieżce platformy,
+- nieznany/niejednoznaczny arkusz nie jest automatycznie błędnie klasyfikowany,
+- ponowny import tego samego SHA jest idempotentny,
+- funkcja jest poza głównym flow ucznia,
+- prywatny materiał nie trafia do publicznego payloadu ani logów.
+
+Zależności: WP-04, WP-05, WP-07, WP-12.
+
+---
+
 ## WP-19 — App Check i security hardening
 
 Status: **PARTIAL**
@@ -421,7 +467,7 @@ Kryteria akceptacji:
 - reguły mają automatyczną weryfikację,
 - brak sekretów w repo.
 
-Zależności: WP-02, WP-08, WP-12.
+Zależności: WP-02, WP-08, WP-12, WP-18A.
 
 ---
 
@@ -448,14 +494,16 @@ Status: **TODO**
 
 Cel: udowodnić zgodność całej platformy.
 
-Zakres: kontrakty, Firestore Emulator, backend generator/scorer, answer-key isolation, sync offline/online, wspólna historia/ranking, smoke Android/WWW.
+Zakres: kontrakty, Firestore Emulator, backend generator/scorer, answer-key isolation, sync offline/online, wspólna historia/ranking, import file/URL i rozpoznawanie metadanych, Mistrz Gry po zakończeniu, wydruk/PDF oraz smoke Android/WWW.
 
 Kryteria akceptacji:
 - testy wykrywają złamanie wersji kontraktu,
 - brak przecieku answer key,
-- scenariusze Android -> WWW i WWW -> Android przechodzą.
+- scenariusze Android -> WWW i WWW -> Android przechodzą,
+- testy obejmują zachowanie istniejących funkcji Androida po migracji: import, ranking, historia/wynik oraz wydruk/PDF,
+- test bezpieczeństwa potwierdza, że Mistrz Gry i eksport nie ujawniają answer key przed zakończeniem.
 
-Zależności: WP-11, WP-17, WP-19, WP-20.
+Zależności: WP-11, WP-17, WP-18A, WP-19, WP-20.
 
 ---
 
