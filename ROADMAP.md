@@ -148,7 +148,7 @@ NEXT po merge: **WP-04**.
 
 ## WP-04 — Indeksowanie metadanych i deduplikacja SHA-256
 
-Status: **PARTIAL**
+Status: **DONE**
 
 Cel: kanonicznie identyfikować źródła i nie analizować tego samego pliku wielokrotnie.
 
@@ -162,6 +162,10 @@ Kryteria akceptacji:
 - konflikt metadanych jest jawny.
 
 Zależności: WP-03.
+
+Evidence: `tools/source-importer/src/indexer.mjs` buduje kanoniczny indeks według SHA-256 z `documentId = sha256`, zwija powtórne wystąpienia i raportuje konflikty metadanych. Import przed zapisem używa indeksu, pomija rekordy konfliktowe i sprawdza, czy kanoniczny obiekt już istnieje, dzięki czemu ponowny import nie tworzy duplikatów. Schemat indeksu: `tools/source-importer/schema/source-index.schema.json`. Weryfikacja: `node --test tools/source-importer/test/*.test.mjs` — 14/14 PASS; `node --check` dla indexer/scanner/uploader — PASS. Pełny przebieg na lokalnym `Sources.zip` pozostaje manualnym evidence, ponieważ korpus nie jest dostępny w środowisku runnera.
+
+NEXT po merge: **WP-05**.
 
 ---
 
@@ -489,4 +493,4 @@ Brak manualnego wdrożenia ma być oznaczony jawnie, a nie udawany jako sukces.
 
 ## NEXT
 
-Bieżący pakiet: **WP-04 — Indeksowanie metadanych i deduplikacja SHA-256**.
+Bieżący pakiet: **WP-05 — Wersjonowane referenceProfiles z cech materiałów**.

@@ -113,7 +113,6 @@ export function validateManifest(manifest) {
   if (!Array.isArray(manifest?.entries)) problems.push('entries must be an array');
   if (!Array.isArray(manifest?.unknownFiles)) problems.push('unknownFiles must be an array');
 
-  const seen = new Set();
   for (const [index, entry] of (manifest?.entries ?? []).entries()) {
     const prefix = `entries[${index}]`;
     if (!/^[a-f0-9]{64}$/.test(entry.sha256 ?? '')) problems.push(`${prefix}.sha256 invalid`);
@@ -122,8 +121,6 @@ export function validateManifest(manifest) {
     if (!entry.contestId) problems.push(`${prefix}.contestId required`);
     if (!entry.documentType) problems.push(`${prefix}.documentType required`);
     if (entry.schemaVersion !== MANIFEST_SCHEMA_VERSION) problems.push(`${prefix}.schemaVersion invalid`);
-    if (seen.has(entry.sha256)) problems.push(`${prefix}.sha256 duplicate`);
-    seen.add(entry.sha256);
   }
   return problems;
 }

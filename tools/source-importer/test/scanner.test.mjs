@@ -44,12 +44,13 @@ test('unknown files and invalid PDF headers are reported, never silently classif
   assert.deepEqual(new Set(manifest.unknownFiles.map((item) => item.reason)), new Set(['unrecognized_metadata', 'not_pdf']));
 });
 
-test('manifest validation catches duplicate hashes', async () => {
+test('manifest keeps duplicate hashes for canonical indexing', async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'matkonkurs-sources-'));
   const duplicate = Buffer.from('%PDF-1.7\nsame bytes\n%%EOF\n');
   await put(root, 'Alfik/2025/AM-2025-1.pdf', duplicate);
   await put(root, 'Alfik/2025/AM-2025-2.pdf', duplicate);
   const manifest = await scanSourceTree(root);
-  const problems = validateManifest(manifest);
-  assert.ok(problems.some((problem) => problem.includes('sha256 duplicate')));
+  assert.equal(manifest.entries.length, 2);
+  assert.equal(manifest.entries[0].sha256, manifest.entries[1].sha256);
+  assert.deepEqual(validateManifest(manifest), []);
 });
