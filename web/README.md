@@ -1,20 +1,50 @@
-# MatKonkurs WWW — pierwszy zakres
+# MatKonkurs WWW - recovery 2026-10-09
 
-Responsywna strona treningowa: wybór konkursu i klasy, pięć autorskich zadań w sesji, objaśnienia, lokalna historia oraz odczyt liczby potwierdzonych abstrakcyjnych profili z tej samej kolekcji Firestore `reference_library_v1`, której używa Android. Historia i odpowiedzi zostają w przeglądarce, nie trafiają do Firestore.
+This is still a training client, NOT Android feature parity and NOT a production contest generator. A longer sheet does not imply contest-level difficulty.
 
-## Uruchomienie
+## Implemented
 
-```bash
+- 38 original task templates; a template is not repeated within one sheet. Recent templates are deprioritized in the next sheet. This is finite template diversity, not semantic AI deduplication.
+- 5/10/full-length training; versioned counts and formats based on docs/CONTEST_MATRIX.md. LEON 20/45 remains an explicitly unverified training profile; Puchacz uses simplified weights; OMJ is only the test-shaped practice, not proof assessment.
+- Single/multiple choice, three T/N statements and numeric input; deterministic scoring, numeric-string normalization and explicit submitted/correct answers in review.
+- Stable question IDs, local autosave, resume, navigation and optional wall-clock time limit.
+- A4 print view: browser Print / Save as PDF. Blank sheets while active; solutions only after finishing. This is system printing, not a one-click PDF binary downloader.
+- Google and email/password Firebase Auth adapters, registration/verification/reset/sign-out; owner-scoped student pseudonyms.
+- Private Firestore Attempt v1 summaries, UID-scoped retry queue, UUID-based idempotence, history/overview and JSON export. Guest data are not silently assigned to an account. Detailed solutions remain local to the last sheet. Cloud history reads up to the latest 500 summaries.
+- Settings and a central-ranking reader with the complete compatibility key. No client-generated result is published to rankings. The reader is NOT a working end-to-end central ranking service.
+
+## Still missing
+
+Shared server generator/independent verification/private answer keys and trusted ranking publication; full contest-quality problems and diagrams; proof grading; source PDF/HTTPS import and metadata confirmation on WWW; AI tutor; Android account/history synchronization and Room migration; complete account/profile deletion and retention; service-worker offline shell. These remain explicit work packages in ROADMAP.md and docs/ROADMAP_PLATFORM.md.
+
+The local fallback keeps its answer key in the browser and is always isDemoOffline=true, rankingEligible=false. This must never be promoted to a trusted ranking by changing those flags. No historical source PDFs are published.
+
+## Build
+
+Use the existing web/package-lock.json and dependencies; this change adds no dependency.
+
+```sh
 cd web
 npm ci
 npm test
-npm run dev
+npm run build
 ```
 
-Opcjonalnie skopiuj `.env.example` do `.env.local` i wpisz publiczną konfigurację aplikacji WWW z **tego samego projektu Firebase**. Przy egzekwowaniu App Check dla Firestore ustaw też `VITE_APPCHECK_RECAPTCHA_SITE_KEY` i zarejestruj domenę. Bez tych danych trening działa lokalnie, a biblioteka pokazuje stan konfiguracji. Nigdy nie dodawaj do repozytorium klucza prywatnego konta usługi.
+Configure the existing VITE_FIREBASE_* fields in .env.local before building. No service-account key belongs in this file.
 
-`npm run build` tworzy `dist/`. Hosting i domena produkcyjna nie są tu skonfigurowane.
+## Deployment gates
 
-## Zakres i granice
+1. Firebase Authentication: enable Google and Email/Password, and authorize the actual Hosting domain. Enable App Check for WWW as appropriate; this change never disables enforcement.
+2. Deploy the existing Firestore rules and indexes from the repository root to the intended project: `firebase deploy --only firestore:rules,firestore:indexes --project PROJECT_ID`.
+3. Rebuild and deploy Hosting. Hosting-only publication does not enable Auth or deploy Firestore rules.
+4. Test on two browsers: one account, distinct student profiles, save/retry/load history; verify another account cannot read the data. Test Google sign-in on the actual Android browser.
 
-Zadania WWW są prostymi, autorskimi ćwiczeniami rachunkowo-logicznymi o jednakowej wadze 1 pkt. Nie są pełnymi arkuszami konkursowymi ani odpowiednikiem generatora AI, diagramów, zadań otwartych i szczegółowej punktacji Androida. Nazwy konkursów służą do wyboru kontekstu treningowego. Parametry źródeł i ograniczenia opisuje `docs/CONTEST_MATRIX.md` w PR #7. Firestore udostępnia wspólne abstrakcyjne profile, ale ta wersja WWW tylko je odczytuje i zlicza; nie używa ich jeszcze do kalibracji generatora. Następny pakiet powinien dodać wersjonowany blueprint i sprawdzanie jakości per konkurs, bez publikowania historycznych treści.
+No production deploy, Auth-provider activation, Firebase Emulator run or real cross-device sync is claimed by the code change.
+
+## Validation performed
+
+13 new Node regression tests plus four legacy API scenarios passed. The exact screenshot case (15 books, 9 sheets per gap, final DOM answer "126") is a dedicated regression. It proves the new path, not a definitive diagnosis of the old screenshot.
+
+19 local Chromium/Playwright DOM checks passed at 390x844 and 1365x900. Browser plugin not available. Local HTTP navigation was blocked by the environment (ERR_BLOCKED_BY_ADMINISTRATOR), so the actual source modules were joined only in an in-memory DOM harness. Firebase was stubbed: no real Google sign-in or Firestore was tested. Production Vite build/npm ci could not run because dependency network access was unavailable. A real 20-question A4 PDF was generated by Chromium and visually inspected.
+
+The implementation and validation limits are tracked in docs/WEB_PARITY_RECOVERY.md. No GitHub Actions run was started or described as passing.
