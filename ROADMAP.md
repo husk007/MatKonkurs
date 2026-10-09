@@ -60,6 +60,22 @@ Not completed: true Android generator parity, trusted backend scoring/ranking pu
 - MANUAL: decide/authorize backend hosting and billing before deploying a paid-plan service. No billing upgrade is performed by this change.
 - MANUAL: real private Sources corpus and Android test-device evidence from the original packages.
 
+## ANDROID-LOGS - user-requested local diagnostic capture
+
+Status: PARTIAL (code implemented; signed APK and device acceptance MANUAL).
+
+Added a private bounded rotating journal, best-effort uncaught-exception persistence,
+generation error/cancellation capture, fixed-value screen/import/sync events and a
+settings subpage for explicit .txt save/share/clear plus the installed app's public
+SHA-1/SHA-256. No raw exception messages, pupil data, answers, tokens, automatic
+upload, database migration or signing-key change. 15 Kotlin/JVM diagnostic tests
+and 6 source/XML boundary checks passed; no full Android build or device test.
+See [docs/ANDROID_LOCAL_DIAGNOSTICS.md](docs/ANDROID_LOCAL_DIAGNOSTICS.md).
+
+The owner reports certificate parsing still fails in Termux. The raw report has
+not yet been provided: keep this unresolved, use the retained report and manual
+Firebase fingerprint entry instead of claiming another speculative parser fix.
+
 ## NEXT
 
 **WP-06 - Shared backend generator/scorer contract.** Then WP-07/WP-08 must precede trusted ranking publication. Prioritize the user's visible missing features over further standalone documentation work. Keep activation as a parallel manual gate. Preserve the original dependencies and acceptance criteria in docs/ROADMAP_PLATFORM.md.
