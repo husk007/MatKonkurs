@@ -24,6 +24,8 @@ The Firebase/AI follow-up implements index-specific owner-scoped history fallbac
 
 Evidence: 23 new Node tests and 6 Python restore-config tests passed; syntax checks passed. 19 offline Chromium DOM checks passed with mocked SDKs and synthetic questions, not production Firebase/AI. Production Vite build, Gradle build, real sign-in/database/AI and cross-device testing remain manual evidence. Do not describe these checks as completed end-to-end integration.
 
+Subsequent owner evidence confirms 40 web tests, Vite build and Hosting/index deployment succeeded, but certificate parsing failed. The Android recording shows Alfik/grade 3/quick 5 exiting after online-to-offline fallback; no device stack trace was supplied. The follow-up repair adds SDK-range certificate parsing with retained diagnostics, bounded retries of rejected offline candidates, and guarded/cancellable generation across all four Android entry points. Local evidence: 14 parser tests, 6 mocked shell-integration tests, 12 scoped Kotlin/JVM regression checks. Full Android build/device verification, live certificate registration and a new signed APK remain MANUAL. See [docs/ANDROID_CRASH_CERTIFICATE_RECOVERY.md](docs/ANDROID_CRASH_CERTIFICATE_RECOVERY.md). No database migration, key rotation, cloud write or Actions run was performed by the repair.
+
 Not completed: true Android generator parity, trusted backend scoring/ranking publication, diagrams/proof grading, HTTPS/central import, tutor, Android login/history sync, full account deletion. Full-length client AI is not the shared server contest generator.
 
 ## Current WP statuses

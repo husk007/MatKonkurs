@@ -43,10 +43,10 @@ object OfflineQuestionBank {
         }
 
         val modeLabel = when (mode) {
-            "quick" -> "Szybki trening"
-            "practice" -> "Przećwicz to"
-            "mistake_training" -> "Trening błędów"
-            "open_training" -> "Trening otwarty"
+            "quick" -> "Szybki trening",
+            "practice" -> "Przećwicz to",
+            "mistake_training" -> "Trening błędów",
+            "open_training" -> "Trening otwarty",
             else -> "Pełny arkusz"
         }
 
@@ -90,51 +90,20 @@ object OfflineQuestionBank {
     ): List<Question> {
         if (targetRules.isEmpty()) return emptyList()
 
-        // Named contests use only their own generator family. Mixing a Kangur
-        // task into OMJ/Puchacz/Olimpus made the fallback formally incorrect.
+        // Keep the selected contest family and its scoring/answer-format rules.
         val primaryGenerators = getGeneratorsForContest(contestType, grade)
         require(primaryGenerators.isNotEmpty()) { "Brak generatorów dla ${contestType.id}" }
 
-        val list = mutableListOf<Question>()
-        val seenSignatures = mutableSetOf<String>()
-        val maxAttempts = targetRules.size * 120 + 200
-        var attempts = 0
-
-        while (list.size < targetRules.size && attempts < maxAttempts) {
-            attempts++
-            val rule = targetRules[list.size]
-            val generator = primaryGenerators.random(rng)
-            val raw = generator(list.size + 1, rule.pointsPerQuestion, grade, rng)
-            val adapted = adaptQuestionToRule(raw, rule, profile, rng)
-                .copy(number = list.size + 1)
-
-            val signature = adapted.prompt
-                .lowercase()
-                .filter { it.isLetterOrDigit() }
-
-            if (signature.isNotBlank() && seenSignatures.add(signature)) {
-                list.add(adapted)
-            }
-        }
-
-        // In the extremely unlikely case that all randomized variants were
-        // exhausted, complete the sheet from the same contest family rather
-        // than silently importing tasks from another competition.
-        var fallbackIndex = 0
-        while (list.size < targetRules.size) {
-            val rule = targetRules[list.size]
-            val generator = primaryGenerators[fallbackIndex % primaryGenerators.size]
-            val raw = generator(list.size + 1, rule.pointsPerQuestion, grade, rng)
-            val adapted = adaptQuestionToRule(raw, rule, profile, rng)
-                .copy(
-                    number = list.size + 1,
-                    prompt = raw.prompt + "\n(Wariant treningowy ${list.size + 1})"
-                )
-            list.add(adapted)
-            fallbackIndex++
-        }
-
-        return list
+        return collectUniqueCandidates(
+            count = targetRules.size,
+            maxAttempts = targetRules.size * 120 + 200,
+            create = { slot, _ ->
+                val rule = targetRules[slot]
+                val raw = primaryGenerators.random(rng)(slot + 1, rule.pointsPerQuestion, grade, rng)
+                adaptQuestionToRule(raw, rule, profile, rng).copy(number = slot + 1)
+            },
+            key = { question -> question.prompt.lowercase().filter { it.isLetterOrDigit() } }
+        )
     }
 
     private fun adaptQuestionToRule(
