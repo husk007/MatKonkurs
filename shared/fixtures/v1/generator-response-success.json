@@ -1,0 +1,71 @@
+{
+  "schemaVersion": "1.0",
+  "requestId": "req_Kangur_2026_AAAAA1",
+  "status": "ok",
+  "origin": "backend",
+  "publicTest": {
+    "schemaVersion": "1.0",
+    "testId": "test-kangur-3-demo-001",
+    "contestId": "kangur",
+    "editionId": "2026",
+    "grade": 3,
+    "category": "Maluch",
+    "stage": null,
+    "mode": "practice",
+    "title": "Trening Kangur",
+    "durationMinutes": 20,
+    "scoringModel": "kangur",
+    "profileVersion": "kangur-2026-v1",
+    "generatorVersion": "shared-fixture-v1",
+    "startPoints": 2,
+    "maxPoints": 10,
+    "generatedAt": "2026-10-04T20:00:00Z",
+    "instructions": [
+      "Wybierz najlepszą odpowiedź."
+    ],
+    "questions": [
+      {
+        "id": "q1",
+        "number": 1,
+        "formatId": "single_choice",
+        "prompt": "Która liczba jest największa?",
+        "options": [
+          {
+            "id": "A",
+            "text": "12"
+          },
+          {
+            "id": "B",
+            "text": "21"
+          },
+          {
+            "id": "C",
+            "text": "18"
+          }
+        ],
+        "statements": [],
+        "points": 3,
+        "difficulty": 1,
+        "skill": "porównywanie liczb",
+        "subskills": [],
+        "visual": null
+      },
+      {
+        "id": "q2",
+        "number": 2,
+        "formatId": "numeric",
+        "prompt": "Oblicz 7 + 8.",
+        "options": [],
+        "statements": [],
+        "points": 3,
+        "difficulty": 1,
+        "skill": "arytmetyka",
+        "subskills": [
+          "dodawanie"
+        ],
+        "visual": null
+      }
+    ],
+    "isDemoOffline": false
+  }
+}
