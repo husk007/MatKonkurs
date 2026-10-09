@@ -12,6 +12,8 @@ kotlinc -cp "$COROUTINES" \
   "$ROOT/app/src/main/java/com/example/data/generator/GeneratedQuestionQuality.kt" \
   "$ROOT/app/src/main/java/com/example/data/generator/QuestionBuilder.kt" \
   "$ROOT/app/src/main/java/com/example/data/generator/QuestionCandidateSampler.kt" \
+  "$ROOT/app/src/main/java/com/example/diagnostics/DiagnosticJournal.kt" \
+  "$ROOT/app/src/main/java/com/example/diagnostics/LocalDiagnostics.kt" \
   "$ROOT/app/src/main/java/com/example/ui/viewmodel/GenerationTaskRunner.kt" \
   "$ROOT/tests/android-generation-regression.kt" -include-runtime -d "$WORK/tests.jar"
 java -cp "$WORK/tests.jar:$COROUTINES" regression.Android_generation_regressionKt

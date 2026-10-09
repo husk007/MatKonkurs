@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import com.example.diagnostics.ObserveDiagnostics
 import com.example.ui.screens.*
 import com.example.ui.theme.MatKonkursTheme
 import com.example.ui.viewmodel.MatKonkursViewModel
@@ -38,6 +39,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MatKonkursApp(viewModel: MatKonkursViewModel) {
     val currentScreen by viewModel.currentScreen.collectAsState()
+    ObserveDiagnostics(viewModel)
 
     // Handle back button logically
     BackHandler(enabled = currentScreen !is Screen.Home) {
@@ -101,7 +103,7 @@ fun MatKonkursApp(viewModel: MatKonkursViewModel) {
             is Screen.Leaderboard -> LeaderboardScreen(viewModel, modifier = Modifier.padding(innerPadding))
             is Screen.Stats -> StatsScreen(viewModel, modifier = Modifier.padding(innerPadding))
             is Screen.Sources -> SourcesScreen(modifier = Modifier.padding(innerPadding))
-            is Screen.Settings -> SettingsScreen(viewModel, modifier = Modifier.padding(innerPadding))
+            is Screen.Settings -> SettingsWithDiagnostics(viewModel, modifier = Modifier.padding(innerPadding))
             is Screen.PrintPreview -> PrintPreviewScreen(screen.test, screen.mode, viewModel, modifier = Modifier.padding(innerPadding))
         }
     }
