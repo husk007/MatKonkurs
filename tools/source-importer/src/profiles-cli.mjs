@@ -14,11 +14,11 @@ async function main(args) {
   const output = path.resolve(args[3]);
   await mkdir(path.dirname(output), { recursive: true });
   await writeFile(output, JSON.stringify(result, null, 2) + '\n');
-  console.log(JSON.stringify({ output, ...result.summary }));
-  if (result.summary.manualReview > 0) process.exitCode = 3;
+  console.log(JSON.stringify(result.summary));
+  if (result.summary.manualReview > 0 || result.summary.ready === 0) process.exitCode = 3;
 }
 
-main(process.argv.slice(2)).catch((error) => {
-  console.error(error.message);
+main(process.argv.slice(2)).catch(() => {
+  console.error('Private profile inputs could not be processed; review input format and permissions locally.');
   process.exitCode = 1;
 });
