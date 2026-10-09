@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.util.Log
+import android.widget.Toast
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.generator.ContestRegistry
@@ -125,6 +127,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
     val referenceLibrarySyncState: StateFlow<ReferenceLibrarySyncUiState> =
         _referenceLibrarySyncState.asStateFlow()
 
+    private val generationTasks = GenerationTaskRunner(viewModelScope)
     private var timerJob: Job? = null
     private var generatingTimerJob: Job? = null
     private var referenceSyncJob: Job? = null
@@ -161,6 +164,11 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
     }
 
     fun navigateTo(screen: Screen) {
+        if (_currentScreen.value is Screen.Generating && screen !is Screen.Generating) {
+            generationTasks.cancel()
+            stopGeneratingTimer()
+            _uiState.update { it.copy(isGenerating = false) }
+        }
         _currentScreen.value = screen
     }
 
@@ -237,9 +245,9 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         _uiState.update { it.copy(studentName = currentName, isGenerating = true) }
         _currentScreen.value = Screen.Generating(step = 1, totalSteps = 4, message = "Inicjalizuję profil ${state.selectedContest.displayName}...", elapsedSeconds = 0)
 
-        startGeneratingTimer(state.selectedContest.displayName, state.selectedGrade)
+        startGeneratingTimer()
 
-        viewModelScope.launch {
+        launchGeneration {
             val referenceContext = buildReferenceContext(state)
 
             val generatedTest = GeminiExamService.generateExam(
@@ -252,18 +260,20 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 referenceUrls = emptyList(),
                 difficultyLevel = state.difficultyLevel,
                 onProgressUpdate = { step, total, message ->
-                    val elapsed = (_currentScreen.value as? Screen.Generating)?.elapsedSeconds ?: 0
-                    _currentScreen.value = Screen.Generating(step, total, message, elapsed)
+                    publish {
+                        val elapsed = (_currentScreen.value as? Screen.Generating)?.elapsedSeconds ?: 0
+                        _currentScreen.value = Screen.Generating(step, total, message, elapsed)
+                    }
                 }
             )
 
-            stopGeneratingTimer()
-            _uiState.update { it.copy(isGenerating = false, activeTest = generatedTest) }
-
-            if (openPrintDirectly) {
-                _currentScreen.value = Screen.PrintPreview(generatedTest, PrintMode.WITHOUT_ANSWERS)
-            } else {
-                startExam(generatedTest)
+            publish {
+                _uiState.update { it.copy(activeTest = generatedTest) }
+                if (openPrintDirectly) {
+                    _currentScreen.value = Screen.PrintPreview(generatedTest, PrintMode.WITHOUT_ANSWERS)
+                } else {
+                    startExam(generatedTest)
+                }
             }
         }
     }
@@ -581,57 +591,59 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
 
     fun forceOfflineGenerate(openPrintDirectly: Boolean = false) {
         val state = _uiState.value
-        stopGeneratingTimer()
-        val test = OfflineQuestionBank.generateOfflineTest(
-            contestType = state.selectedContest,
-            grade = state.selectedGrade,
-            mode = state.selectedMode.id,
-            submodeOrStage = state.selectedStage,
-            quickCount = state.quickQuestionCount,
-            difficultyLevel = state.difficultyLevel
-        )
-        _uiState.update { it.copy(isGenerating = false, activeTest = test) }
-        if (openPrintDirectly) {
-            _currentScreen.value = Screen.PrintPreview(test, PrintMode.WITHOUT_ANSWERS)
-        } else {
-            startExam(test)
+        _uiState.update { it.copy(isGenerating = true) }
+        _currentScreen.value = Screen.Generating(message = "Przygotowuję zadania offline...")
+        startGeneratingTimer()
+        launchGeneration {
+            val test = withContext(Dispatchers.Default) {
+                OfflineQuestionBank.generateOfflineTest(
+                    contestType = state.selectedContest,
+                    grade = state.selectedGrade,
+                    mode = state.selectedMode.id,
+                    submodeOrStage = state.selectedStage,
+                    quickCount = state.quickQuestionCount,
+                    difficultyLevel = state.difficultyLevel
+                )
+            }
+            publish {
+                _uiState.update { it.copy(activeTest = test) }
+                if (openPrintDirectly) {
+                    _currentScreen.value = Screen.PrintPreview(test, PrintMode.WITHOUT_ANSWERS)
+                } else {
+                    startExam(test)
+                }
+            }
         }
     }
 
-    private fun startGeneratingTimer(contestName: String, grade: Int) {
+    private fun launchGeneration(block: suspend GenerationTaskRunner.Request.() -> Unit) {
+        generationTasks.start(
+            onFailure = { error ->
+                // Do not log pupil data, prompts, tokens or provider exception messages.
+                Log.e("MatKonkursGeneration", "Generation failed: ${error.javaClass.simpleName}")
+                _currentScreen.value = Screen.Home
+                Toast.makeText(
+                    getApplication<Application>(),
+                    "Nie udało się przygotować arkusza. Twoje dane zostały zachowane. Spróbuj ponownie.",
+                    Toast.LENGTH_LONG
+                ).show()
+            },
+            onFinished = {
+                stopGeneratingTimer()
+                _uiState.update { it.copy(isGenerating = false) }
+            },
+            block = block
+        )
+    }
+
+    private fun startGeneratingTimer() {
         generatingTimerJob?.cancel()
         generatingTimerJob = viewModelScope.launch {
-            var secs = 0
-            val dynamicMessages = listOf(
-                "Krok 1/4: Analizuję strukturę konkursu $contestName dla klasy $grade...",
-                "Krok 2/4: Dobieram oryginalne zadania logiczne i arytmetyczne...",
-                "Krok 2/4: Przygotowuję warianty odpowiedzi A-E oraz rysunki...",
-                "Krok 3/4: Sprawdzam jednoznaczność rozwiązań i eliminuję duplikaty...",
-                "Krok 3/4: Obliczam punktację, wyjaśnienia i typowe pułapki...",
-                "Krok 4/4: Finalizuję i formatuję arkusz treningowy..."
-            )
-
             while (true) {
                 delay(1000)
-                secs++
-                val curr = _currentScreen.value
-                if (curr is Screen.Generating) {
-                    val msgIndex = (secs / 3).coerceIn(0, dynamicMessages.size - 1)
-                    val activeStep = when {
-                        secs < 3 -> 1
-                        secs < 8 -> 2
-                        secs < 14 -> 3
-                        else -> 4
-                    }
-                    _currentScreen.value = Screen.Generating(
-                        step = activeStep,
-                        totalSteps = 4,
-                        message = dynamicMessages[msgIndex],
-                        elapsedSeconds = secs
-                    )
-                } else {
-                    break
-                }
+                val current = _currentScreen.value as? Screen.Generating ?: break
+                // Only elapsed time is estimated; the actual pipeline reports the step.
+                _currentScreen.value = current.copy(elapsedSeconds = current.elapsedSeconds + 1)
             }
         }
     }
@@ -643,13 +655,14 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
 
     fun generateMistakeTraining() {
         val state = _uiState.value
+        if (state.isGenerating) return
         val currentName = if (state.studentName.isBlank()) "Uczeń" else state.studentName
 
         _uiState.update { it.copy(studentName = currentName, isGenerating = true, selectedMode = TestMode.MISTAKE_TRAINING) }
         _currentScreen.value = Screen.Generating(step = 1, totalSteps = 4, message = "Analizuję wcześniejsze błędy i słabsze tematy...", elapsedSeconds = 0)
-        startGeneratingTimer(state.selectedContest.displayName, state.selectedGrade)
+        startGeneratingTimer()
 
-        viewModelScope.launch {
+        launchGeneration {
             val studentNorm = currentName.trim().lowercase()
             val weak = dao.getWeakSkills(studentNorm, state.selectedContest.id, state.selectedGrade)
             val weakSkillNames = weak.map { it.skillName }.joinToString(", ")
@@ -670,24 +683,25 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 referenceUrls = emptyList(),
                 difficultyLevel = state.difficultyLevel,
                 onProgressUpdate = { step, total, message ->
-                    val elapsed = (_currentScreen.value as? Screen.Generating)?.elapsedSeconds ?: 0
-                    _currentScreen.value = Screen.Generating(step, total, message, elapsed)
+                    publish {
+                        val elapsed = (_currentScreen.value as? Screen.Generating)?.elapsedSeconds ?: 0
+                        _currentScreen.value = Screen.Generating(step, total, message, elapsed)
+                    }
                 }
             )
 
-            stopGeneratingTimer()
-            _uiState.update { it.copy(isGenerating = false, activeTest = test) }
-            startExam(test)
+            publish { startExam(test) }
         }
     }
 
     fun practiceSpecificSkill(skillName: String) {
         val state = _uiState.value
+        if (state.isGenerating) return
         _uiState.update { it.copy(isGenerating = true, selectedMode = TestMode.PRACTICE) }
         _currentScreen.value = Screen.Generating(step = 1, totalSteps = 3, message = "Generuję 3 zadania do umiejętności: $skillName...", elapsedSeconds = 0)
-        startGeneratingTimer(state.selectedContest.displayName, state.selectedGrade)
+        startGeneratingTimer()
 
-        viewModelScope.launch {
+        launchGeneration {
             val referenceContext = buildReferenceContext(
                 state,
                 "Wygeneruj dokładnie 3 zadania ćwiczące umiejętność: $skillName"
@@ -702,13 +716,13 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 referenceUrls = emptyList(),
                 difficultyLevel = state.difficultyLevel,
                 onProgressUpdate = { step, total, message ->
-                    val elapsed = (_currentScreen.value as? Screen.Generating)?.elapsedSeconds ?: 0
-                    _currentScreen.value = Screen.Generating(step, total, message, elapsed)
+                    publish {
+                        val elapsed = (_currentScreen.value as? Screen.Generating)?.elapsedSeconds ?: 0
+                        _currentScreen.value = Screen.Generating(step, total, message, elapsed)
+                    }
                 }
             )
-            stopGeneratingTimer()
-            _uiState.update { it.copy(isGenerating = false, activeTest = test) }
-            startExam(test)
+            publish { startExam(test) }
         }
     }
 
