@@ -1,12 +1,12 @@
 # ROADMAP - MatKonkurs: active status and priorities
 
-Status update: 2026-10-09, following the user's deployed-WWW audit.
+Status update: 2026-10-09, following the user's deployed-WWW audit and Firebase/AI recovery.
 
 ## How to read this roadmap
 
 This file is the current status/priority index. The complete original WP-00 through WP-22 scope, dependencies, product requirements and acceptance criteria have been preserved byte-for-byte in [docs/ROADMAP_PLATFORM.md](docs/ROADMAP_PLATFORM.md). Read that document for the chosen WP before implementation. Its status lines are the pre-recovery snapshot; the current statuses below take precedence. No original requirement is removed.
 
-Also read [docs/WEB_PARITY_RECOVERY.md](docs/WEB_PARITY_RECOVERY.md) for the Android/WWW feature matrix and [web/README.md](web/README.md) for the implemented browser scope and real deployment gates.
+Also read [docs/WEB_PARITY_RECOVERY.md](docs/WEB_PARITY_RECOVERY.md) for the first Android/WWW recovery, [web/README.md](web/README.md) for the current implemented browser scope, and [docs/AI_FIREBASE_ACTIVATION.md](docs/AI_FIREBASE_ACTIVATION.md) for the latest activation/signing gates. The latter two supersede the earlier matrix's missing client-AI/PDF-analysis statements, not its remaining server/Android work.
 
 Allowed statuses remain TODO, PARTIAL, MANUAL, BLOCKED, ONGOING, DEFERRED, DONE. A runner cycle still selects one executable package and obeys AGENTS.md. A UI stub or a test with a mocked Firebase adapter is not production completion.
 
@@ -18,9 +18,13 @@ One Android + WWW platform, shared versioned contest profiles and private accoun
 
 Status: PARTIAL.
 
-Implemented in the proposed change: 38 local templates with within-sheet template deduplication, Polish number forms, stable answer IDs and final-answer regression, full-length local training, four answer formats, resume/navigation/timer, A4 print/Save as PDF, Firebase Auth and private-history client adapters, settings, read-only ranking compatibility query.
+The first recovery added 38 local templates with within-sheet template deduplication, Polish number forms, stable answer IDs and final-answer regression, full-length local training, four answer formats, resume/navigation/timer, A4 print/Save as PDF, Firebase Auth and private-history client adapters, settings, read-only ranking compatibility query.
 
-Not completed: true Android generator parity, trusted backend scoring/ranking publication, diagrams/proof grading, WWW PDF import, tutor, Android history sync, full account deletion. Production Auth, Firestore rules/indexes and real multi-device evidence remain manual gates. See the feature matrix; do not conflate full-length local training with a full contest generator.
+The Firebase/AI follow-up implements index-specific owner-scoped history fallback, pagination and sync failure recovery, explicit student-list states, diagnostics, opt-in Firebase AI Logic generation plus independent solver verification, recent/mechanism deduplication and PDF analysis with local metadata confirmation. AI practice remains client-scored and excluded from rankings. The phone scripts handle indexes/Hosting and extraction/registration of a specific APK's certificate. The release workflow now requires Firebase configuration and an existing persistent signing key, and exports certificate fingerprints. No cloud activation, billing change, key rotation or Actions build was performed by this change.
+
+Evidence: 23 new Node tests and 6 Python restore-config tests passed; syntax checks passed. 19 offline Chromium DOM checks passed with mocked SDKs and synthetic questions, not production Firebase/AI. Production Vite build, Gradle build, real sign-in/database/AI and cross-device testing remain manual evidence. Do not describe these checks as completed end-to-end integration.
+
+Not completed: true Android generator parity, trusted backend scoring/ranking publication, diagrams/proof grading, HTTPS/central import, tutor, Android login/history sync, full account deletion. Full-length client AI is not the shared server contest generator.
 
 ## Current WP statuses
 
@@ -28,31 +32,32 @@ Not completed: true Android generator parity, trusted backend scoring/ranking pu
 | --- | --- | --- |
 | 00-05 | DONE | Previously merged bootstrap/contracts/rules/importer/index/profile work; original manual source/emulator caveats remain |
 | 06 | TODO | Shared generator/scorer API contract; next executable platform package |
-| 07 | PARTIAL | Android AI exists; shared backend generation/verification still missing |
+| 07 | PARTIAL | Android AI and WWW opt-in two-call AI practice exist; shared backend generation/verification still missing |
 | 08 | PARTIAL | Local scorers exist; trusted server evaluation and answer-key separation missing |
 | 09 | PARTIAL | WWW owner/student client implemented; Android identity, deletion and real access tests missing |
 | 10 | PARTIAL | Android reference sync exists; account/history/skillStats sync and Room migration missing |
 | 11 | TODO | Android shared-backend client |
-| 12 | PARTIAL | Expanded responsive Vite shell/settings; TypeScript/shared generator/PWA shell still missing |
-| 13 | PARTIAL | Google/email login and student UI implemented; production providers and isolation evidence missing |
-| 14 | PARTIAL | Local contest/grade/stage/length selection; shared profile/API and difficulty calibration missing |
-| 15 | PARTIAL | Local full-length solve, four input formats, timer, resume and print/PDF; server flow, diagrams/proofs missing |
-| 16 | PARTIAL | Private summary-history client and review; Android common history, skillStats and AI tutor missing |
+| 12 | PARTIAL | Responsive Vite shell/settings/diagnostics; TypeScript/shared generator/PWA shell still missing |
+| 13 | PARTIAL | Google/email login and explicit student states; real production isolation evidence missing |
+| 14 | PARTIAL | Local and client-AI generation selection; shared profile/API and difficulty calibration missing |
+| 15 | PARTIAL | Full-length practice, four formats, timer, resume and print/PDF; trusted server flow, diagrams/proofs missing |
+| 16 | PARTIAL | Summary history with failure-safe sync and bounded index fallback; Android common history, skillStats and AI tutor missing |
 | 17 | PARTIAL | Central-ranking reader only; no trusted server publication or end-to-end ranking yet |
 | 18 | TODO | Service-worker app shell, offline data policy and cross-device queue design |
-| 18A | PARTIAL | Existing Android import; WWW/backend file/HTTPS import and confirmation missing |
-| 19 | PARTIAL | Existing rules/App Check; new emulator/production and backend hardening evidence missing |
+| 18A | PARTIAL | Android import and WWW PDF analysis/local confirmation; HTTPS import, central publication and backend confirmation missing |
+| 19 | PARTIAL | Rules/App Check and fail-closed release preflight; emulator/production/backend hardening evidence missing |
 | 20 | TODO | Idempotent Room-to-account migration and rollback |
 | 21 | TODO | Actual Android-WWW-backend integration, not mock-only UI tests |
-| 22 | TODO | Production release checklist, retention/erasure and documentation closure |
+| 22 | PARTIAL | Documented activation/certificate/phone publishing gates; real release, retention/erasure and closure missing |
 
 ## Release gates (not blockers for independent coding)
 
-- MANUAL: enable Firebase Auth providers and authorize the Hosting domain; verify real mobile Google OAuth.
-- MANUAL: deploy the existing Firestore rules/indexes, configure WWW App Check, publish Hosting and test two isolated accounts on two browsers.
+- MANUAL: owner reports Auth enabled; still verify real mobile Google OAuth, ownership and separate accounts.
+- MANUAL: deploy indexes, configure WWW App Check and AI Logic, publish Hosting, perform actual diagnostics and model requests.
+- MANUAL: restore the existing Android signing key and fresh Firebase config, build and register installation-specific debug App Check tokens; do not uninstall or rotate keys silently.
 - MANUAL: decide/authorize backend hosting and billing before deploying a paid-plan service. No billing upgrade is performed by this change.
 - MANUAL: real private Sources corpus and Android test-device evidence from the original packages.
 
 ## NEXT
 
-**WP-06 - Shared backend generator/scorer contract.** Then WP-07/WP-08 must precede trusted ranking publication. Prioritize the user's visible missing features over further standalone documentation work. Keep account activation as a parallel manual gate. Preserve the original dependencies and acceptance criteria in docs/ROADMAP_PLATFORM.md.
+**WP-06 - Shared backend generator/scorer contract.** Then WP-07/WP-08 must precede trusted ranking publication. Prioritize the user's visible missing features over further standalone documentation work. Keep activation as a parallel manual gate. Preserve the original dependencies and acceptance criteria in docs/ROADMAP_PLATFORM.md.

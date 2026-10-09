@@ -1,0 +1,74 @@
+// Pure helpers: no credentials, SDK globals, network calls or UI side effects.
+export function isIndexError(error) {
+  return String(error?.code || '').replace(/^firestore\//, '') === 'failed-precondition'
+    && /(?:requires? an index|index.*(?:building|not ready)|create_composite)/i.test(error?.message || '');
+}
+
+export async function readHistoryWithFallback({ indexed, page, stillCurrent = () => true, onFallback = () => {}, maxPages = 20 }) {
+  try { return await indexed(); }
+  catch (error) { if (!isIndexError(error)) throw error; }
+  onFallback();
+  const rows = [];
+  let cursor;
+  for (let i = 0; i < maxPages; i++) {
+    if (!stillCurrent()) throw Object.assign(new Error('Konto zosta\u0142o zmienione.'), { code: 'session/changed' });
+    const next = await page(cursor);
+    if (!stillCurrent()) throw Object.assign(new Error('Konto zosta\u0142o zmienione.'), { code: 'session/changed' });
+    rows.push(...next.rows);
+    if (!next.hasMore) return rows.sort((a, b) => String(b.completedAt || '').localeCompare(String(a.completedAt || ''))).slice(0, 500);
+    if (next.cursor === undefined || next.cursor === cursor) throw new Error('Nieprawid\u0142owy kursor historii.');
+    cursor = next.cursor;
+  }
+  throw Object.assign(new Error('Historia jest zbyt du\u017ca do odczytu zast\u0119pczego. Poczekaj na zbudowanie indeksu. Dane lokalne pozostaj\u0105 bez zmian.'), { code: 'history/index-required' });
+}
+
+export function errorMessage(error) {
+  const code = String(error?.code || '').replace(/^firestore\//, '');
+  if (isIndexError(error)) return 'Indeks historii nie jest jeszcze gotowy. Sprawd\u017a stan indeks\u00f3w Firestore w konsoli.';
+  const messages = {
+    'auth/operation-not-allowed': 'W Firebase Authentication trzeba w\u0142\u0105czy\u0107 wybran\u0105 metod\u0119 logowania.',
+    'auth/unauthorized-domain': 'Dodaj domen\u0119 tej strony do dozwolonych domen Firebase Authentication.',
+    'auth/popup-blocked': 'Przegl\u0105darka blokuje okno Google. Zezw\u00f3l na nie lub zaloguj si\u0119 e-mailem.',
+    'auth/popup-closed-by-user': 'Okno logowania zosta\u0142o zamkni\u0119te.',
+    'auth/invalid-credential': 'Nieprawid\u0142owy e-mail lub has\u0142o.',
+    'auth/email-already-in-use': 'Ten adres ma ju\u017c konto. Zaloguj si\u0119 lub zresetuj has\u0142o.',
+    'auth/weak-password': 'Has\u0142o nie spe\u0142nia wymaga\u0144 Firebase.',
+    'auth/invalid-email': 'Sprawd\u017a wpisany adres e-mail.',
+    'auth/too-many-requests': 'Zbyt wiele pr\u00f3b. Spr\u00f3buj ponownie p\u00f3\u017aniej.',
+    'auth/network-request-failed': 'Brak po\u0142\u0105czenia. Spr\u00f3buj ponownie.',
+    'permission-denied': 'Baza odm\u00f3wi\u0142a dost\u0119pu. Sprawd\u017a konto, regu\u0142y Firestore i App Check. To nie jest b\u0142\u0105d certyfikatu SHA strony WWW.',
+    'failed-precondition': 'Firestore zwr\u00f3ci\u0142 failed-precondition. Sam kod nie wskazuje przyczyny. Sprawd\u017a istnienie bazy (default), jej stan i diagnostyk\u0119; nie zmieniaj regu\u0142 na publiczne.',
+    'unavailable': 'Baza jest chwilowo niedost\u0119pna. Dane lokalne zosta\u0142y zachowane.',
+    'resource-exhausted': 'Wyczerpano limit us\u0142ugi. Spr\u00f3buj ponownie p\u00f3\u017aniej.',
+    'history/index-required': error?.message,
+    'session/changed': 'Konto zosta\u0142o zmienione. Wynik operacji nie zosta\u0142 przypisany do nowego konta.'
+  };
+  if (messages[code]) return messages[code];
+  if (/app.?check|attestation/i.test(code + ' ' + (error?.message || ''))) return 'App Check nie potwierdzi\u0142 aplikacji. Sprawd\u017a rejestracj\u0119 aplikacji i konfiguracj\u0119 dostawcy; nie wy\u0142\u0105czaj ochrony.';
+  if (/^(?:ai|vertexAI)\//.test(code)) return 'Us\u0142uga AI odrzuci\u0142a wywo\u0142anie (' + code + '). Sprawd\u017a w\u0142\u0105czenie Firebase AI Logic, App Check, dost\u0119pno\u015b\u0107 modelu i limity.';
+  return !code && error?.message ? String(error.message).slice(0, 350) : `Operacja nie powiod\u0142a si\u0119 (${code || 'nieznany b\u0142\u0105d'}). Dane lokalne zosta\u0142y zachowane.`;
+}
+
+// A failed upload must not prevent reading already saved history. A failed read
+// must never replace local history with an empty array. Always leave busy state.
+export async function synchronizeAccount({ isCurrent, pending, save, acknowledge, load, merge, status }) {
+  if (!isCurrent()) return;
+  status('synchronizowanie');
+  let firstError;
+  try {
+    for (const row of pending()) {
+      if (!isCurrent()) return;
+      try { await save(row); if (!isCurrent()) return; acknowledge(row.attemptId); }
+      catch (error) { firstError ||= error; }
+    }
+    if (!isCurrent()) return;
+    const remote = await load();
+    if (!isCurrent()) return;
+    merge(remote);
+    if (firstError) throw firstError;
+    status('zsynchronizowano');
+  } catch (error) {
+    if (isCurrent()) status('b\u0142\u0105d synchronizacji; dane lokalne zachowane');
+    throw error;
+  }
+}

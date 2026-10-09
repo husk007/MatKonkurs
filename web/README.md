@@ -1,50 +1,29 @@
-# MatKonkurs WWW - recovery 2026-10-09
+# MatKonkurs WWW - Firebase/AI recovery 2026-10-09
 
-This is still a training client, NOT Android feature parity and NOT a production contest generator. A longer sheet does not imply contest-level difficulty.
+This is a training client, not Android feature parity and not a trusted contest/ranking backend. A full-length paper or two model calls do not guarantee contest-level difficulty or mathematical correctness.
 
 ## Implemented
 
-- 38 original task templates; a template is not repeated within one sheet. Recent templates are deprioritized in the next sheet. This is finite template diversity, not semantic AI deduplication.
-- 5/10/full-length training; versioned counts and formats based on docs/CONTEST_MATRIX.md. LEON 20/45 remains an explicitly unverified training profile; Puchacz uses simplified weights; OMJ is only the test-shaped practice, not proof assessment.
-- Single/multiple choice, three T/N statements and numeric input; deterministic scoring, numeric-string normalization and explicit submitted/correct answers in review.
-- Stable question IDs, local autosave, resume, navigation and optional wall-clock time limit.
-- A4 print view: browser Print / Save as PDF. Blank sheets while active; solutions only after finishing. This is system printing, not a one-click PDF binary downloader.
-- Google and email/password Firebase Auth adapters, registration/verification/reset/sign-out; owner-scoped student pseudonyms.
-- Private Firestore Attempt v1 summaries, UID-scoped retry queue, UUID-based idempotence, history/overview and JSON export. Guest data are not silently assigned to an account. Detailed solutions remain local to the last sheet. Cloud history reads up to the latest 500 summaries.
-- Settings and a central-ranking reader with the complete compatibility key. No client-generated result is published to rankings. The reader is NOT a working end-to-end central ranking service.
+The existing 38-template local bank, 5/10/full length profiles, four answer formats, deterministic scoring, stable IDs, autosave/resume/navigation/timer, submitted/correct answer review, browser A4 Print / Save as PDF, Google/email authentication, student pseudonyms, private summary history and export remain available. LEON 20 questions/45 minutes remains an unverified training profile; Puchacz weights are simplified; OMJ proof grading is not implemented.
+
+The new explicit AI option invokes Firebase AI Logic through firebase/ai. One call creates new questions; an independent call solves public questions without the proposed answer key. Structural, repeated-mechanism, recent-text and answer-agreement checks reject invalid output. A rejected or failed AI call is reported, never silently replaced with offline exercises. These client-generated exams remain rankingEligible=false, and their answers stay on the device, just like local practice. They are NOT the future server exam contract.
+
+Settings now provide database/App Check diagnostics, a real AI connectivity probe, and optional PDF analysis (10 MB maximum). The user explicitly consents before a blank reference PDF is sent to Google AI. Only whitelisted abstract metadata can be confirmed and stored locally; skills from compatible metadata can guide later generation. No source PDF, copied historical questions or private answer key are published to Firestore. URL import and central profile publication are still missing.
+
+History first uses the indexed owner/date query. Only a recognized missing/building-index error enables a paginated owner-filter-only fallback. Permission errors do not broaden reads. Fallback scans at most 2,000 owner records and reports an explicit index requirement instead of silently returning incomplete data. It sorts and returns the latest 500. Failed reads never clear local history; failed uploads remain queued but do not block fetching existing history. Empty, loading and failed student lists are distinct UI states.
+
+## Build and activation
+
+Use the existing package-lock.json: `npm ci`, `npm test`, `npm run build` in web/. No new dependency is required. Public Firebase web configuration goes in .env.local. No service-account or private Gemini API key belongs there.
+
+See [AI/Firebase activation](../docs/AI_FIREBASE_ACTIVATION.md). AI defaults off until Firebase AI Logic and a matching production App Check provider are configured. The phone publisher deploys indexes and Hosting only; it does not change security rules, accounts, billing or student data. A named database must be explicitly configured; the default is (default).
 
 ## Still missing
 
-Shared server generator/independent verification/private answer keys and trusted ranking publication; full contest-quality problems and diagrams; proof grading; source PDF/HTTPS import and metadata confirmation on WWW; AI tutor; Android account/history synchronization and Room migration; complete account/profile deletion and retention; service-worker offline shell. These remain explicit work packages in ROADMAP.md and docs/ROADMAP_PLATFORM.md.
+Shared server generator/scorer and private answer-key separation; trusted ranking publication; contest-quality calibration, diagrams and proof assessment; HTTPS import/central confirmation; AI tutor; Android account/history synchronization and Room migration; full account/profile erasure and retention; service-worker shell. The ranking UI is only a reader. See ROADMAP.md and the preserved original acceptance criteria.
 
-The local fallback keeps its answer key in the browser and is always isDemoOffline=true, rankingEligible=false. This must never be promoted to a trusted ranking by changing those flags. No historical source PDFs are published.
+## Evidence and limits
 
-## Build
+This recovery ran 23 new Node tests of cloud coordination/AI validation, 6 Python configuration-restore tests, and Bash/JavaScript syntax checks. The production Vite build, Android Gradle build, Firebase Emulator, real OAuth/Firestore/App Check and actual Gemini requests were NOT run in this environment. The phone publisher runs the full npm test/build before publishing.
 
-Use the existing web/package-lock.json and dependencies; this change adds no dependency.
-
-```sh
-cd web
-npm ci
-npm test
-npm run build
-```
-
-Configure the existing VITE_FIREBASE_* fields in .env.local before building. No service-account key belongs in this file.
-
-## Deployment gates
-
-1. Firebase Authentication: enable Google and Email/Password, and authorize the actual Hosting domain. Enable App Check for WWW as appropriate; this change never disables enforcement.
-2. Deploy the existing Firestore rules and indexes from the repository root to the intended project: `firebase deploy --only firestore:rules,firestore:indexes --project PROJECT_ID`.
-3. Rebuild and deploy Hosting. Hosting-only publication does not enable Auth or deploy Firestore rules.
-4. Test on two browsers: one account, distinct student profiles, save/retry/load history; verify another account cannot read the data. Test Google sign-in on the actual Android browser.
-
-No production deploy, Auth-provider activation, Firebase Emulator run or real cross-device sync is claimed by the code change.
-
-## Validation performed
-
-13 new Node regression tests plus four legacy API scenarios passed. The exact screenshot case (15 books, 9 sheets per gap, final DOM answer "126") is a dedicated regression. It proves the new path, not a definitive diagnosis of the old screenshot.
-
-19 local Chromium/Playwright DOM checks passed at 390x844 and 1365x900. Browser plugin not available. Local HTTP navigation was blocked by the environment (ERR_BLOCKED_BY_ADMINISTRATOR), so the actual source modules were joined only in an in-memory DOM harness. Firebase was stubbed: no real Google sign-in or Firestore was tested. Production Vite build/npm ci could not run because dependency network access was unavailable. A real 20-question A4 PDF was generated by Chromium and visually inspected.
-
-The implementation and validation limits are tracked in docs/WEB_PARITY_RECOVERY.md. No GitHub Actions run was started or described as passing.
+19 local Chromium checks passed at 390x844 and 1366x900: empty profiles, final-answer save, indexed fallback, retry after failure, retained history, token-free diagnostics, two-call AI flow, invalid-AI rejection, PDF confirmation, account isolation after logout and layout overflow. Browser plugin not available. Localhost navigation was blocked by browser policy, so code was loaded into an offline in-memory harness, with mocked SDKs and synthetic questions. These checks are not production integration evidence. The earlier 17-test/print evidence is recorded in WEB_PARITY_RECOVERY.md; it was not rerun against the entire original generator in this recovery. No Actions run was started.

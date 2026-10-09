@@ -22,13 +22,14 @@ export function finishSession(session,now=Date.now()){
  return session.result;
 }
 export function toAttempt(session,studentId){
- if(session.finishedAt===null) throw Error('Najpierw zakończ test.');
+ if(session.finishedAt===null) throw Error('Najpierw zako\u0144cz test.');
  const {details,...stats}=session.result;
  return {schemaVersion:'1.0',attemptId:session.exam.id,studentId,testId:session.exam.id,rankingKey:rankingKey(session.exam),...stats,
- durationSeconds:Math.max(0,Math.floor((session.finishedAt-session.startedAt)/1000)),completedAt:new Date(session.finishedAt).toISOString(),isDemoOffline:true,rankingEligible:false,source:'shared-v1'};
+ durationSeconds:Math.max(0,Math.floor((session.finishedAt-session.startedAt)/1000)),completedAt:new Date(session.finishedAt).toISOString(),isDemoOffline:session.exam.isDemoOffline,rankingEligible:false,source:'shared-v1'};
 }
 export function restoreSession(raw,scope){
- if(!raw||raw.version!==VERSION||raw.scope!==scope||!raw.exam||raw.exam.version!==VERSION||raw.exam.isDemoOffline!==true||raw.exam.rankingEligible!==false) return null;
+ if(!raw||raw.version!==VERSION||raw.scope!==scope||!raw.exam||raw.exam.version!==VERSION||raw.exam.rankingEligible!==false) return null;
+ if(raw.exam.isDemoOffline!==true&&!(raw.exam.isDemoOffline===false&&raw.exam.generator?.provider==='firebase-ai')) return null;
  const qs=raw.exam.questions;
  if(!Array.isArray(qs)||!qs.length||qs.length>30||!raw.answers||typeof raw.answers!=='object'||Array.isArray(raw.answers)) return null;
  if(!raw.exam.profile||!['unit','quarter','omj','decisions'].includes(raw.exam.profile.scoring)||!Number.isFinite(raw.exam.startPoints)||!Number.isFinite(raw.exam.maxPoints)||raw.exam.maxPoints<=0)return null;
