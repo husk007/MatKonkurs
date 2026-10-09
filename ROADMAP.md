@@ -185,7 +185,7 @@ NEXT po merge: **WP-05**.
 
 ## WP-05 — Wersjonowane referenceProfiles z cech materiałów
 
-Status: **PARTIAL**
+Status: **DONE**
 
 Cel: budować profile konkursów z abstrakcyjnych cech korpusu, nie z treści zadań.
 
@@ -202,7 +202,7 @@ Zależności: WP-04.
 
 Evidence przed merge: `tools/source-importer/src/profile-builder.mjs`, `profiles-cli.mjs`, `schema/profile-evidence.schema.json`, rozszerzony `shared/contracts/v1/reference-profile.schema.json`, dokumentacja `README-WP05.md` oraz `test/profile-builder.test.mjs`. Weryfikacja lokalna na plikach zgodnych z bieżącym branchem: `node --test tools/source-importer/test/profile-builder.test.mjs` — 14/14 PASS; `node --check` dla profile-builder/profiles-cli/indexer — PASS; syntetyczny smoke CLI — PASS, stabilność profileVersion — PASS, brak prywatnych ścieżek w wyniku — PASS. Pełna walidacja na rzeczywistym prywatnym `Sources.zip` pozostaje niewykonanym krokiem manualnym.
 
-Status pozostaje PARTIAL do chwili scalenia zmian do `main`.
+Evidence scalone do `main` w PR #18. Pełna walidacja na rzeczywistym prywatnym `Sources.zip` pozostaje osobnym, niewykonanym krokiem manualnym i nie jest deklarowana jako wykonana.
 
 ---
 
@@ -545,4 +545,4 @@ Brak manualnego wdrożenia ma być oznaczony jawnie, a nie udawany jako sukces.
 
 ## NEXT
 
-Bieżący pakiet: **WP-05 — finalizacja merge wersjonowanych referenceProfiles**. Po scaleniu i potwierdzeniu w `main`: **WP-06 — Wspólny kontrakt backendu generatora**.
+Bieżący pakiet: **WP-06 — Wspólny kontrakt backendu generatora**.
