@@ -1,548 +1,58 @@
-# ROADMAP — MatKonkurs: Android + WWW + shared backend
+# ROADMAP - MatKonkurs: active status and priorities
 
-Roadmapa prowadzi projekt od obecnego Androida i pierwszego WWW do jednej platformy z dwoma klientami, wspólnymi kontraktami i backendem. Dokumentacja implementacyjna może jeszcze opisywać starszy stan lokalny; ten plan wyznacza migrację docelową.
+Status update: 2026-10-09, following the user's deployed-WWW audit.
 
-## Statusy
+## How to read this roadmap
 
-- `TODO` — gotowy do realizacji po spełnieniu zależności,
-- `PARTIAL` — część zakresu istnieje, ale kryteria nie są spełnione,
-- `MANUAL` — wymaga działania właściciela/konsoli niedostępnej runnerowi,
-- `BLOCKED` — rzeczywista blokada techniczna lub zewnętrzna,
-- `ONGOING` — proces ciągły,
-- `DEFERRED` — świadomie odłożony,
-- `DONE` — kryteria spełnione i zmiana znajduje się w `main`.
+This file is the current status/priority index. The complete original WP-00 through WP-22 scope, dependencies, product requirements and acceptance criteria have been preserved byte-for-byte in [docs/ROADMAP_PLATFORM.md](docs/ROADMAP_PLATFORM.md). Read that document for the chosen WP before implementation. Its status lines are the pre-recovery snapshot; the current statuses below take precedence. No original requirement is removed.
 
-Runner realizuje dokładnie jeden wykonalny WP na cykl.
+Also read [docs/WEB_PARITY_RECOVERY.md](docs/WEB_PARITY_RECOVERY.md) for the Android/WWW feature matrix and [web/README.md](web/README.md) for the implemented browser scope and real deployment gates.
 
-## Niezbywalne wymagania produktu
+Allowed statuses remain TODO, PARTIAL, MANUAL, BLOCKED, ONGOING, DEFERRED, DONE. A runner cycle still selects one executable package and obeys AGENTS.md. A UI stub or a test with a mocked Firebase adapter is not production completion.
 
-Roadmapa ma zachować nie tylko architekturę, ale też funkcje wynikające z ustaleń produktu:
-- Android i WWW korzystają ze wspólnej podstawowej bazy i tych samych wersjonowanych profili konkursów,
-- test można rozwiązywać na ekranie oraz przygotować do druku/eksportu PDF,
-- wynik zawiera wyjaśnienia, historię i analizę postępów,
-- ranking jest porównywalny co najmniej w obrębie konkursu i klasy/kategorii, z pełnym compatibility key,
-- nowe arkusze referencyjne można dodać z lokalnego PDF lub bezpośredniego HTTPS URL; funkcja administracyjna/importowa nie zajmuje głównego ekranu i jest dostępna z ustawień/narzędzi,
-- AI rozpoznaje metadane importowanego arkusza (konkurs, etap, klasa/kategoria, edycja/rok) i przy niskiej pewności wymaga potwierdzenia zamiast zgadywać,
-- AI „Mistrz Gry” po zakończeniu próby może tłumaczyć błędy, naprowadzać i proponować dalszy trening bez ujawniania answer key podczas aktywnego testu,
-- funkcje użytkowe Androida nie mogą zniknąć podczas migracji do wspólnego backendu; WWW ma osiągnąć funkcjonalną zgodność tam, gdzie funkcja ma sens na obu klientach.
+## Non-negotiable product requirements
 
-Każdy audyt ROADMAP powinien sprawdzać te wymagania w obie strony: wymaganie -> WP oraz istniejąca funkcja -> zachowanie/migracja w WP.
+One Android + WWW platform, shared versioned contest profiles and private account data; full contest-quality papers, screen and print/PDF; results with explanations and progress; comparable central rankings; PDF/file/HTTPS imports in settings with confirmed metadata; post-attempt AI tutor; no loss of Android features or Room data. Keep historical source PDFs private. No client access to a server exam's private answer key while active. Never publish local/demo scores as trusted rankings.
 
-## Stan wejściowy po audycie WP-00
+## WEB-RECOVERY - explicit user-requested intervention
 
-W `main` istnieją:
-- Android w `app/`,
-- profile konkursów, deterministyczna punktacja, wieloetapowy `GeminiExamService` i fallback offline,
-- Room v3: attempts, skill_stats, reference_sheets,
-- import/analiza PDF, SHA-256 i Firestore `reference_library_v1`,
-- Android App Check, Firestore Rules i testy emulatorowe,
-- macierz konkursów w `docs/CONTEST_MATRIX.md`,
-- pierwszy klient WWW w `web/` oparty na Vite: lokalny trening, historia przeglądarkowa i odczyt `reference_library_v1`,
-- poprawki jakości generatora: unikalność opcji oraz podstawowe bramki językowe.
+Status: PARTIAL.
 
-Nie istnieją jeszcze jako wspólna warstwa platformy:
-- `backend/`,
-- `shared/`,
-- `tools/source-importer/`,
-- centralny generator/scorer backendowy,
-- wspólne konta/profile uczniów,
-- synchronizacja historii/wyników/statystyk Android ↔ WWW,
-- serwerowe oddzielenie publicznego testu od prywatnego answer key.
+Implemented in the proposed change: 38 local templates with within-sheet template deduplication, Polish number forms, stable answer IDs and final-answer regression, full-length local training, four answer formats, resume/navigation/timer, A4 print/Save as PDF, Firebase Auth and private-history client adapters, settings, read-only ranking compatibility query.
 
-Dostarczona biblioteka Sources obejmuje Alfik, Kangur, LEON, OMJ i Puchacza Piotra; Olimpus może początkowo nie mieć lokalnych PDF-ów. PDF-y pozostają prywatnymi materiałami referencyjnymi.
+Not completed: true Android generator parity, trusted backend scoring/ranking publication, diagrams/proof grading, WWW PDF import, tutor, Android history sync, full account deletion. Production Auth, Firestore rules/indexes and real multi-device evidence remain manual gates. See the feature matrix; do not conflate full-length local training with a full contest generator.
 
----
+## Current WP statuses
 
-## WP-00 — Bootstrap shared-platform i inwentaryzacja
+| WP | Status | Scope / remaining evidence |
+| --- | --- | --- |
+| 00-05 | DONE | Previously merged bootstrap/contracts/rules/importer/index/profile work; original manual source/emulator caveats remain |
+| 06 | TODO | Shared generator/scorer API contract; next executable platform package |
+| 07 | PARTIAL | Android AI exists; shared backend generation/verification still missing |
+| 08 | PARTIAL | Local scorers exist; trusted server evaluation and answer-key separation missing |
+| 09 | PARTIAL | WWW owner/student client implemented; Android identity, deletion and real access tests missing |
+| 10 | PARTIAL | Android reference sync exists; account/history/skillStats sync and Room migration missing |
+| 11 | TODO | Android shared-backend client |
+| 12 | PARTIAL | Expanded responsive Vite shell/settings; TypeScript/shared generator/PWA shell still missing |
+| 13 | PARTIAL | Google/email login and student UI implemented; production providers and isolation evidence missing |
+| 14 | PARTIAL | Local contest/grade/stage/length selection; shared profile/API and difficulty calibration missing |
+| 15 | PARTIAL | Local full-length solve, four input formats, timer, resume and print/PDF; server flow, diagrams/proofs missing |
+| 16 | PARTIAL | Private summary-history client and review; Android common history, skillStats and AI tutor missing |
+| 17 | PARTIAL | Central-ranking reader only; no trusted server publication or end-to-end ranking yet |
+| 18 | TODO | Service-worker app shell, offline data policy and cross-device queue design |
+| 18A | PARTIAL | Existing Android import; WWW/backend file/HTTPS import and confirmation missing |
+| 19 | PARTIAL | Existing rules/App Check; new emulator/production and backend hardening evidence missing |
+| 20 | TODO | Idempotent Room-to-account migration and rollback |
+| 21 | TODO | Actual Android-WWW-backend integration, not mock-only UI tests |
+| 22 | TODO | Production release checklist, retention/erasure and documentation closure |
 
-Status: **DONE**
+## Release gates (not blockers for independent coding)
 
-Cel: ustanowić nadrzędne zasady pracy oraz jedną roadmapę Android + WWW + backend, zgodną z faktycznym stanem `main`.
-
-Zakres:
-- aktualizacja `AGENTS.md`,
-- zastąpienie starej roadmapy planem WP-00…WP-22,
-- inwentaryzacja istniejących elementów Android/Firebase/WWW,
-- jawne wskazanie brakujących backend/shared/importer,
-- zasady jednego WP na cykl, bezpieczeństwa, PR/merge i pomijania niedostępnego CI.
-
-Kryteria akceptacji:
-- AGENTS definiuje workflow runnera i architekturę docelową,
-- ROADMAP ma statusy, zależności i kryteria dla WP-00…WP-22,
-- istniejące WWW i Android są opisane jako stan przejściowy, bez fikcyjnej migracji do shared backend,
-- dokumenty są scalone do `main`.
-
-Zależności: brak.
-
-Evidence: zakres WP-00 scalony do `main` w PR #11 (`docs/wp-00-shared-platform-bootstrap`).
-
-NEXT po merge: **WP-01**.
-
----
-
-## WP-01 — Wspólne kontrakty danych i wersjonowanie profili
-
-Status: **DONE**
-
-Cel: zdefiniować jeden kanoniczny kontrakt używany przez Android, WWW i backend.
-
-Zakres:
-- `shared/` z neutralnymi schematami,
-- identyfikatory konkursu, edycji, klasy/kategorii, etapu i formatu,
-- `profileVersion`, `schemaVersion`, `scoringModel`,
-- publiczny format testu bez odpowiedzi,
-- prywatny answer key/rubric,
-- kontrakty Student, Attempt, SkillStat, ReferenceProfile,
-- ranking compatibility key,
-- fixture'y migracyjne z obecnych modeli Android/WWW.
-
-Kryteria akceptacji:
-- publiczny test nie zawiera answer key/solution/rubric,
-- ranking ma pełny klucz porównywalności,
-- schematy są wersjonowane i opisane,
-- istnieje automatyczna lub statyczna walidacja przykładowych payloadów.
-
-Zależności: WP-00.
-
-Evidence: `shared/contracts/v1`, `shared/fixtures/v1`, `shared/README.md` oraz `shared/validate-contracts.mjs`. Statyczna weryfikacja kontraktów przeszła; ten commit domyka WP-01 wraz z merge do `main`.
-
----
-
-## WP-02 — Docelowy model Firestore/Storage i reguły dostępu
-
-Status: **DONE**
-
-Cel: rozszerzyć obecną wspólną bibliotekę do bezpiecznej bazy całej platformy.
-
-Już istnieje: `reference_library_v1`, część Rules, Android App Check i testy emulatorowe.
-
-Do wykonania:
-- users/students/tests/attempts/skillStats/ranking,
-- wersjonowane contest/reference profiles,
-- prywatne answer keys,
-- prywatne metadane źródeł,
-- Storage tylko dla backend/admin,
-- least privilege, indeksy i testy reguł.
-
-Kryteria akceptacji:
-- model odpowiada WP-01,
-- klient nie czyta cudzych danych ani answer key,
-- PDF-y nie są publiczne,
-- reguły mają automatyczną weryfikację.
-
-Zależności: WP-01.
-
-Evidence: `firestore.rules`, `storage.rules`, `firestore.indexes.json`, rozszerzone `tests/firestore.rules.test.cjs` oraz `tests/security-model.static.test.cjs`. Model obejmuje owner-scoped users/students/attempts/skillStats, backend-only tests/privateAnswerKeys/sourceMetadata, wersjonowane profile i backend-write-only rankingi. Statyczna walidacja struktury/reguł/indeksów przeszła. Test emulatorowy został zaktualizowany, ale w tym środowisku nie został uruchomiony z powodu lokalnego błędu DNS checkoutu; GitHub Actions nie są gate'em. Produkcyjny deploy Firestore/Storage Rules i indeksów pozostaje manualnym gate'em.
-
-NEXT po merge: **WP-03**.
-
----
-
-## WP-03 — Manifest i importer biblioteki Sources
-
-Status: **DONE**
-
-Cel: zamienić prywatny korpus PDF w kontrolowane wejście dla profili bez publikowania treści arkuszy.
-
-Zakres: `tools/source-importer/`, skan struktury, contest/season/grade/stage/documentType, MIME, rozmiar, SHA-256, schemaVersion, manifest JSON, dry-run i opcjonalny upload do prywatnego Storage.
-
-Kryteria akceptacji:
-- reprezentatywne ścieżki Alfik/Kangur/LEON/OMJ/Puchacz są rozpoznawane,
-- brak Olimpus nie jest błędem,
-- dry-run nie modyfikuje Firebase,
-- nieznane pliki są raportowane, nie zgadywane.
-
-Zależności: WP-01.
-
-Evidence: `tools/source-importer/` zawiera wersjonowany manifest/schema, rozpoznawanie konkursu/sezonu/klasy-etapu/typu dokumentu, MIME, rozmiar i SHA-256, dry-run oraz opcjonalny upload do prywatnego Storage. Testy `node --test tools/source-importer/test/*.test.mjs`: 9/9 PASS. Syntetyczny dry-run rozpoznał reprezentatywne ścieżki Alfik/Kangur/LEON/OMJ/Puchacz, brak Olimpus nie powoduje błędu, unknown files są raportowane, a dry-run nie inicjalizuje uploadu. Pełny dry-run na prywatnym `Sources.zip` pozostaje manualnym evidence, bo korpus nie jest dostępny w środowisku runnera.
-
-NEXT po merge: **WP-04**.
-
----
-
-## WP-04 — Indeksowanie metadanych i deduplikacja SHA-256
-
-Status: **DONE**
-
-Cel: kanonicznie identyfikować źródła i nie analizować tego samego pliku wielokrotnie.
-
-Już istnieje: SHA-256 w androidowym imporcie i `reference_sheets`.
-
-Do wykonania: wspólny indeks manifestu, canonical document ID, deduplikacja przed uploadem/analizą, raport konfliktów metadanych i idempotentny import.
-
-Kryteria akceptacji:
-- drugi import nie tworzy duplikatów,
-- jeden SHA ma jeden rekord kanoniczny,
-- konflikt metadanych jest jawny.
-
-Zależności: WP-03.
-
-Evidence: `tools/source-importer/src/indexer.mjs` buduje kanoniczny indeks według SHA-256 z `documentId = sha256`, zwija powtórne wystąpienia i raportuje konflikty metadanych. Import przed zapisem używa indeksu, pomija rekordy konfliktowe i sprawdza, czy kanoniczny obiekt już istnieje, dzięki czemu ponowny import nie tworzy duplikatów. Schemat indeksu: `tools/source-importer/schema/source-index.schema.json`. Weryfikacja: `node --test tools/source-importer/test/*.test.mjs` — 14/14 PASS; `node --check` dla indexer/scanner/uploader — PASS. Pełny przebieg na lokalnym `Sources.zip` pozostaje manualnym evidence, ponieważ korpus nie jest dostępny w środowisku runnera.
-
-NEXT po merge: **WP-05**.
-
----
-
-## WP-05 — Wersjonowane referenceProfiles z cech materiałów
-
-Status: **DONE**
-
-Cel: budować profile konkursów z abstrakcyjnych cech korpusu, nie z treści zadań.
-
-Już istnieje: analiza PDF/generationProfile w Androidzie i wspólna biblioteka abstrakcyjnych profili.
-
-Do wykonania: agregacja wielu dokumentów, provenance przez hashe/metadane, wersjonowanie, rozkład trudności/skills/mechanizmów/formatów/wizualizacji oraz quality gates.
-
-Kryteria akceptacji:
-- profil można odtworzyć z manifestu,
-- zmiana korpusu tworzy nową wersję,
-- profil nie zawiera reprodukcji źródłowych zadań.
-
-Zależności: WP-04.
-
-Evidence przed merge: `tools/source-importer/src/profile-builder.mjs`, `profiles-cli.mjs`, `schema/profile-evidence.schema.json`, rozszerzony `shared/contracts/v1/reference-profile.schema.json`, dokumentacja `README-WP05.md` oraz `test/profile-builder.test.mjs`. Weryfikacja lokalna na plikach zgodnych z bieżącym branchem: `node --test tools/source-importer/test/profile-builder.test.mjs` — 14/14 PASS; `node --check` dla profile-builder/profiles-cli/indexer — PASS; syntetyczny smoke CLI — PASS, stabilność profileVersion — PASS, brak prywatnych ścieżek w wyniku — PASS. Pełna walidacja na rzeczywistym prywatnym `Sources.zip` pozostaje niewykonanym krokiem manualnym.
-
-Evidence scalone do `main` w PR #18. Pełna walidacja na rzeczywistym prywatnym `Sources.zip` pozostaje osobnym, niewykonanym krokiem manualnym i nie jest deklarowana jako wykonana.
-
----
-
-## WP-06 — Wspólny kontrakt backendu generatora
-
-Status: **TODO**
-
-Cel: jeden interfejs generatora dla Android i WWW.
-
-Zakres: request/response WP-01, contest/edition/grade/category/stage/mode/difficulty/profileVersion, generatorVersion, błędy, retry semantics i kontrakt online/offline.
-
-Kryteria akceptacji:
-- oba klienty mogą użyć tego samego API,
-- publiczna odpowiedź nie zawiera answer key,
-- kontrakt ma testy.
-
-Zależności: WP-01, WP-05.
-
----
-
-## WP-07 — Backend generowania z Firebase AI Logic / Gemini
-
-Status: **PARTIAL**
-
-Cel: przenieść generowanie uprzywilejowane z klienta do wspólnego backendu.
-
-Już istnieje: wieloetapowy `GeminiExamService` po stronie Androida.
-
-Do wykonania: `backend/`, pipeline blueprint/generation/validation/verification, pobranie referenceProfile, zapis testu według kontraktu, kontrolowany fallback.
-
-Kryteria akceptacji:
-- backend generuje test zgodny z profilem,
-- klient nie potrzebuje dostępu do prywatnych źródeł,
-- brak sekretów w repo.
-
-Zależności: WP-06.
-
----
-
-## WP-08 — Backend walidacji odpowiedzi i rozdzielenie answer key
-
-Status: **PARTIAL**
-
-Cel: uniemożliwić poznanie odpowiedzi przez klienta przed zakończeniem testu.
-
-Już istnieje: deterministyczny scorer Android i częściowa walidacja modeli.
-
-Do wykonania: prywatny answer key/rubric, publiczne pytania bez rozwiązania, submit/finish/evaluate, AI evaluation tylko gdzie konieczna, audyt payloadów.
-
-Kryteria akceptacji:
-- aktywny klient nie może odczytać answer key,
-- scoring deterministyczny jest powtarzalny,
-- ocena otwarta ma wersję rubryki/modelu.
-
-Zależności: WP-06, WP-07.
-
----
-
-## WP-09 — Konta i profile uczniów
-
-Status: **TODO**
-
-Cel: jedna tożsamość użytkownika i profile uczniów dostępne na Androidzie i WWW.
-
-Zakres: Firebase Auth, właściciel profilu, pseudonim/displayName, minimalizacja danych, reguły dostępu/usuwania.
-
-Kryteria akceptacji:
-- użytkownik widzi wyłącznie swoje profile,
-- identyczne displayName na różnych kontach nie kolidują,
-- brak zbędnych danych identyfikujących.
-
-Zależności: WP-02.
-
----
-
-## WP-10 — Synchronizacja Android ↔ Firestore z Room cache/offline
-
-Status: **PARTIAL**
-
-Cel: zachować Android offline i synchronizować dane platformowe.
-
-Już istnieje: Room oraz sync `reference_library_v1`.
-
-Do wykonania: students/attempts/skillStats/tests, kolejka offline, konflikty, migracja danych lokalnych do konta.
-
-Kryteria akceptacji:
-- zapis offline synchronizuje się po odzyskaniu sieci,
-- retry jest idempotentne,
-- migracja nie gubi danych.
-
-Zależności: WP-02, WP-09.
-
----
-
-## WP-11 — Android na wspólnym generatorze
-
-Status: **TODO**
-
-Cel: Android przestaje być jedynym miejscem logiki generowania online.
-
-Zakres: klient backendu, mapowanie shared contracts ↔ Compose/ViewModel/Room, fallback offline, kompatybilność historii.
-
-Kryteria akceptacji:
-- online test powstaje przez backend,
-- offline nadal działa,
-- aktywny test nie zawiera answer key.
-
-Zależności: WP-08, WP-10.
-
----
-
-## WP-12 — Scaffold web/ jako docelowa PWA
-
-Status: **PARTIAL**
-
-Cel: rozwinąć istniejące MVP Vite do klienta o wspólnych kontraktach i docelowym shellu PWA; migracja do Next.js jest preferowana, jeśli nie wprowadza niepotrzebnego ryzyka.
-
-Już istnieje: `web/` Vite, responsywny trening lokalny, historia lokalna i odczyt Firestore.
-
-Do wykonania: TypeScript, shared contracts, PWA shell, Firebase bootstrap zgodny z WP-02, podstawowa nawigacja/layout oraz osobna sekcja ustawień/narzędzi administracyjnych poza głównym flow ucznia; decyzja Vite PWA vs Next.js ma być udokumentowana.
-
-Kryteria akceptacji:
-- lokalny build/test/lint działa,
-- web używa shared contracts,
-- logika scoringu/generatora nie jest kopiowana,
-- shell przewiduje ukryte poza głównym ekranem miejsce dla importu i zarządzania materiałami referencyjnymi.
-
-Zależności: WP-01, WP-02.
-
----
-
-## WP-13 — Logowanie i profile uczniów WWW
-
-Status: **TODO**
-
-Cel: korzystać z tych samych kont i profili co Android.
-
-Kryteria akceptacji: logowanie działa, lista profili jest zgodna z WP-09, brak dostępu do cudzych profili.
-
-Zależności: WP-09, WP-12.
-
----
-
-## WP-14 — Konfiguracja testu WWW
-
-Status: **PARTIAL**
-
-Cel: wybrać ucznia, konkurs, klasę/kategorię/etap, tryb i trudność.
-
-Już istnieje uproszczony wybór konkursu/klasy w MVP.
-
-Kryteria akceptacji:
-- opcje wynikają z wersjonowanych profili,
-- nie można wysłać sprzecznej konfiguracji,
-- request jest zgodny z WP-06.
-
-Zależności: WP-06, WP-13.
-
----
-
-## WP-15 — Rozwiązywanie testu WWW
-
-Status: **PARTIAL**
-
-Cel: pełny aktywny test w przeglądarce.
-
-Już istnieje uproszczony trening pięciu zadań.
-
-Do wykonania: wszystkie typy pytań, nawigacja, timer, wizualizacje, autosave, backend submit oraz tryb przygotowania arkusza do druku/eksportu PDF bez answer key dla aktywnego testu.
-
-Kryteria akceptacji:
-- brak answer key w payloadzie/DOM/state,
-- odświeżenie nie gubi odpowiedzi,
-- zakończenie używa WP-08,
-- użytkownik może korzystać z testu na ekranie albo wygenerować poprawny widok wydruku/PDF; odpowiedzi/rozwiązania są eksportowane tylko w dozwolonym widoku po zakończeniu.
-
-Zależności: WP-08, WP-14.
-
----
-
-## WP-16 — Wynik, historia i analiza WWW
-
-Status: **PARTIAL**
-
-Cel: wspólny wynik i historia z Androidem.
-
-Już istnieje uproszczony wynik/wyjaśnienia i lokalna historia przeglądarkowa.
-
-Do wykonania: wspólna historia i analiza, wyjaśnienia po zakończeniu oraz AI „Mistrz Gry” korzystający z wyniku, profilu umiejętności i prywatnego backendowego kontekstu odpowiedzi. Mistrz Gry ma tłumaczyć tok rozwiązania, naprowadzać i proponować trening, ale nie może być kanałem obejścia izolacji answer key w aktywnym teście.
-
-Kryteria akceptacji:
-- wynik zapisuje się w tej samej domenie danych,
-- historia rozróżnia profile/scoring versions,
-- rozwiązania pojawiają się dopiero po zakończeniu,
-- Mistrz Gry działa dopiero w kontekście dozwolonym przez stan próby i potrafi odwołać się do popełnionych błędów bez ujawniania prywatnych danych innych użytkowników.
-
-Zależności: WP-15, WP-10.
-
----
-
-## WP-17 — Ranking i postępy WWW
-
-Status: **TODO**
-
-Cel: te same reguły porównywalności i statystyk na obu klientach.
-
-Kryteria akceptacji:
-- ranking filtruje pełny compatibility key,
-- demo/offline są wyłączone, jeśli nieporównywalne,
-- postępy korzystają ze wspólnych skillStats.
-
-Zależności: WP-16.
-
----
-
-## WP-18 — Offline/PWA
-
-Status: **TODO**
-
-Cel: sensowne zachowanie WWW przy utracie sieci.
-
-Zakres: app-shell cache, bezpieczny cache danych, queue/sync wspieranych operacji i jawne ograniczenia generowania offline.
-
-Kryteria akceptacji:
-- aplikacja rozróżnia offline/online,
-- nie cache'uje answer key,
-- synchronizacja jest idempotentna.
-
-Zależności: WP-15, WP-16.
-
----
-
-## WP-18A — Import arkuszy z klienta i rozpoznawanie metadanych
-
-Status: **PARTIAL**
-
-Cel: zachować istniejący import Android i zapewnić kontrolowany, wspólny proces dodawania nowych arkuszy z pliku lub HTTPS URL bez eksponowania tej funkcji na głównym ekranie ucznia.
-
-Już istnieje: Android importuje PDF z urządzenia i URL, analizuje materiał przez AI, zapisuje abstrakcyjny profil i ma zabezpieczenia SSRF.
-
-Do wykonania:
-- wspólny backend/import API dla Android i WWW,
-- wejście file upload + HTTPS URL w ustawieniach/narzędziach,
-- AI extraction: konkurs, edycja/rok, klasa/kategoria, etap i typ dokumentu wraz z confidence,
-- ekran potwierdzenia/korekty przy niskiej pewności lub konflikcie,
-- deduplikacja przez WP-04 i publikacja wyłącznie oczyszczonego referenceProfile,
-- brak surowego PDF i source URL w publicznym Firestore.
-
-Kryteria akceptacji:
-- import z pliku i URL działa na docelowej ścieżce platformy,
-- nieznany/niejednoznaczny arkusz nie jest automatycznie błędnie klasyfikowany,
-- ponowny import tego samego SHA jest idempotentny,
-- funkcja jest poza głównym flow ucznia,
-- prywatny materiał nie trafia do publicznego payloadu ani logów.
-
-Zależności: WP-04, WP-05, WP-07, WP-12.
-
----
-
-## WP-19 — App Check i security hardening
-
-Status: **PARTIAL**
-
-Już istnieje: Android App Check, Firestore Rules i zabezpieczenia importu URL.
-
-Do wykonania: App Check WWW/backend, Storage Rules, emulator tests nowych kolekcji, abuse controls/rate limiting, least privilege i logowanie bez prywatnej treści.
-
-Kryteria akceptacji:
-- prywatne źródła i answer keys nie są czytelne z klienta,
-- reguły mają automatyczną weryfikację,
-- brak sekretów w repo.
-
-Zależności: WP-02, WP-08, WP-12, WP-18A.
-
----
-
-## WP-20 — Migracja istniejących danych i zgodność wsteczna
-
-Status: **TODO**
-
-Cel: przejść z lokalnego Androida do wspólnej platformy bez utraty historii.
-
-Zakres: Room -> shared schema, przypisanie prób do studentId, profileVersion/scoringModel, reference_sheets, backup/rollback.
-
-Kryteria akceptacji:
-- migracja jest idempotentna,
-- stara historia pozostaje czytelna,
-- brak destrukcyjnej migracji.
-
-Zależności: WP-10, WP-11.
-
----
-
-## WP-21 — Testy integracyjne Android/WWW/backend
-
-Status: **TODO**
-
-Cel: udowodnić zgodność całej platformy.
-
-Zakres: kontrakty, Firestore Emulator, backend generator/scorer, answer-key isolation, sync offline/online, wspólna historia/ranking, import file/URL i rozpoznawanie metadanych, Mistrz Gry po zakończeniu, wydruk/PDF oraz smoke Android/WWW.
-
-Kryteria akceptacji:
-- testy wykrywają złamanie wersji kontraktu,
-- brak przecieku answer key,
-- scenariusze Android -> WWW i WWW -> Android przechodzą,
-- testy obejmują zachowanie istniejących funkcji Androida po migracji: import, ranking, historia/wynik oraz wydruk/PDF,
-- test bezpieczeństwa potwierdza, że Mistrz Gry i eksport nie ujawniają answer key przed zakończeniem.
-
-Zależności: WP-11, WP-17, WP-18A, WP-19, WP-20.
-
----
-
-## WP-22 — Dokumentacja wdrożenia, prywatność i release gates
-
-Status: **TODO**
-
-Cel: przygotować platformę do kontrolowanego wydania.
-
-Zakres: README/ARCHITECTURE/DATA_MODEL/SECURITY/DEVELOPMENT, backend/web/Firebase setup, retencja/usuwanie danych, zasady prywatnych źródeł, checklist Android + WWW, release gates.
-
-Kryteria akceptacji:
-- nowy developer uruchamia oba klienty bez zgadywania,
-- dokumentacja odpowiada stanowi kodu,
-- release nie zależy od prywatnych PDF-ów w kliencie.
-
-Zależności: WP-21.
-
----
-
-## Manualne gate'y wdrożeniowe
-
-Te czynności mogą wymagać Firebase Console lub działania właściciela i nie są automatycznie uznawane za wykonane:
-- wdrożenie produkcyjnych Firestore/Storage Rules,
-- konfiguracja providerów Firebase Auth,
-- App Check enforcement,
-- hosting/domena,
-- ewentualne umieszczenie prywatnego korpusu w Storage.
-
-Brak manualnego wdrożenia ma być oznaczony jawnie, a nie udawany jako sukces.
+- MANUAL: enable Firebase Auth providers and authorize the Hosting domain; verify real mobile Google OAuth.
+- MANUAL: deploy the existing Firestore rules/indexes, configure WWW App Check, publish Hosting and test two isolated accounts on two browsers.
+- MANUAL: decide/authorize backend hosting and billing before deploying a paid-plan service. No billing upgrade is performed by this change.
+- MANUAL: real private Sources corpus and Android test-device evidence from the original packages.
 
 ## NEXT
 
-Bieżący pakiet: **WP-06 — Wspólny kontrakt backendu generatora**.
+**WP-06 - Shared backend generator/scorer contract.** Then WP-07/WP-08 must precede trusted ranking publication. Prioritize the user's visible missing features over further standalone documentation work. Keep account activation as a parallel manual gate. Preserve the original dependencies and acceptance criteria in docs/ROADMAP_PLATFORM.md.
