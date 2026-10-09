@@ -1,0 +1,30 @@
+import { getAI, getGenerativeModel, GoogleAIBackend } from 'firebase/ai';
+import { firebaseApp, appCheckConfigured, requireUser } from './firebase.js';
+import { AI_MODEL, parseObject, generateVerifiedPractice, validateReference, REFERENCE_PROMPT, pdfPart } from './ai-core.js';
+export const enabled = import.meta.env.VITE_FIREBASE_AI_ENABLED === 'true';
+export function unavailableReason() {
+  if (!firebaseApp) return 'Brak konfiguracji Firebase.';
+  if (!enabled) return 'AI nie jest w\u0142\u0105czone w tym buildzie. Skonfiguruj Firebase AI Logic i App Check, a nast\u0119pnie ustaw VITE_FIREBASE_AI_ENABLED=true i opublikuj stron\u0119.';
+  if (!appCheckConfigured) return 'AI wymaga konfiguracji App Check strony WWW. Dodaj publiczny klucz witryny reCAPTCHA, nie prywatny klucz Gemini.';
+  return '';
+}
+function model() {
+  requireUser(); const reason = unavailableReason(); if (reason) throw Error(reason);
+  return getGenerativeModel(getAI(firebaseApp, { backend: new GoogleAIBackend() }), {
+    model: AI_MODEL, generationConfig: { responseMimeType: 'application/json', temperature: 0.4, maxOutputTokens: 20000 }
+  }, { timeout: 120000 });
+}
+export async function generate(exam, options) {
+  const m = model();
+  return generateVerifiedPractice(exam, async prompt => (await m.generateContent(prompt)).response.text(), options);
+}
+export async function analyze(file) {
+  const m = model(), part = await pdfPart(file);
+  const response = await m.generateContent([REFERENCE_PROMPT, part]);
+  return validateReference(parseObject(response.response.text()));
+}
+export async function probe() {
+  const response = await model().generateContent('Odpowiedz tylko JSON {"ok":true}. To test polaczenia, bez danych uzytkownika.');
+  if (parseObject(response.response.text()).ok !== true) throw Error('AI zwr\u00f3ci\u0142o nieprawid\u0142ow\u0105 odpowied\u017a testow\u0105.');
+  return 'Firebase AI Logic: odpowied\u017a modelu ' + AI_MODEL + ' odebrana.';
+}
