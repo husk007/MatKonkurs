@@ -76,6 +76,32 @@ The owner reports certificate parsing still fails in Termux. The raw report has
 not yet been provided: keep this unresolved, use the retained report and manual
 Firebase fingerprint entry instead of claiming another speculative parser fix.
 
+## ANDROID-BUILD-RECOVERY - 2026-10-10
+
+Status: PARTIAL (syntax repaired and scoped compiler regression passed; new APK MANUAL).
+
+The owner deliberately replaced the test signing key, supplied a new Firebase JSON,
+and dispatched release run 38035785132 for commit 97c0a767. Reading that run's job
+114165796512 confirms successful secret restoration, keytool validation,
+processDebugGoogleServices and validateSigningDebug. This supersedes the pending
+key/config restoration gate for that run; cloud login/App Check are not tested by it.
+
+The actual build blocker was compileDebugKotlin: four invalid commas after the
+mode-label when branches in OfflineQuestionBank.kt (lines 46-49). They are removed.
+The previous helper-only JVM harness omitted the affected file. The harness now
+also compiles the entire production OfflineQuestionBank source and exercises its
+five mode labels, six answer adaptations and seven contest dispatch branches.
+The model/profile/generator dependencies in this additional harness are explicit
+test doubles and are not shipped in the app. The original source reproduces the
+compiler failure; the corrected source passes all 18 new scoped checks. This is
+not a full Gradle/Android build or a mathematical audit of the real question bank.
+No workflow, secrets, signing certificate, database rules or WWW files changed.
+
+Start a new workflow_dispatch on corrected main; re-running the old failed run
+would keep its original SHA and repeat the source error. Full APK build, signing
+verification, release publication and device acceptance remain unconfirmed until
+that new run completes. Do not count the existing failed run as a successful build.
+
 ## NEXT
 
 **WP-06 - Shared backend generator/scorer contract.** Then WP-07/WP-08 must precede trusted ranking publication. Prioritize the user's visible missing features over further standalone documentation work. Keep activation as a parallel manual gate. Preserve the original dependencies and acceptance criteria in docs/ROADMAP_PLATFORM.md.

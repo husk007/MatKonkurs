@@ -2,6 +2,8 @@
 # Scoped JVM tests, not an APK build. Requires Kotlin and its bundled coroutines jar.
 set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+# Compile the previously omitted production bank before the helper-level tests.
+bash "$ROOT/tests/run-offline-bank-regression.sh"
 KOTLIN_BIN="$(dirname -- "$(command -v kotlinc)")"
 COROUTINES="${COROUTINES_JAR:-$KOTLIN_BIN/../lib/kotlinx-coroutines-core-jvm.jar}"
 test -f "$COROUTINES"
