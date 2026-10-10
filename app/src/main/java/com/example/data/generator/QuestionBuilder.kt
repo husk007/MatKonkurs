@@ -46,8 +46,10 @@ object QuestionBuilder {
             addCandidate(w.first, false, w.second)
         }
 
-        require(candidateList.size == optionCount) {
-            "Question $num does not provide $optionCount semantically unique answer options."
+        if (candidateList.size != optionCount) {
+            throw RejectedQuestionCandidateException(
+                "Question $num does not provide $optionCount semantically unique answer options."
+            )
         }
 
         // Shuffle candidate items thoroughly

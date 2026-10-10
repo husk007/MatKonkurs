@@ -1,24 +1,243 @@
 import './style.css';
-import {contests,makeQuestions,score} from './questions.js';
-import {loadProfiles} from './firebase.js';
-const app=document.querySelector('#app');
-const initialHistory=()=>{try{const x=JSON.parse(localStorage.getItem('matkonkurs-web-history')||'[]');return Array.isArray(x)?x.slice(0,20):[];}catch{return [];}};
-const state={contest:'kangur',grade:3,view:'home',questions:[],answers:{},index:0,history:initialHistory(),profiles:[],libraryState:'loading'};
-const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const current=()=>contests.find(c=>c.id===state.contest);
-function render(){
- const contest=current();
- app.innerHTML=`<div class="shell"><header class="topbar"><a class="brand" href="#" data-action="home"><span class="brand-mark">∑</span><span>Mat<span class="brand-accent">Konkurs</span></span></a><nav><a href="#konkursy" data-action="home">Konkursy</a><a href="#historia" data-action="history">Historia</a><a href="#biblioteka" data-action="library">Biblioteka</a></nav><span class="top-pill">TRENING MATEMATYCZNY</span></header>
- ${state.view==='home'?`<main><section class="hero"><div class="hero-copy"><div class="eyebrow"><span class="dot"></span> MATEMATYKA, KTÓRA WCIĄGA</div><h1>Myśl odważnie.<br><em>Rozwiązuj sprytnie.</em></h1><p>Ćwicz z autorskimi zadaniami inspirowanymi charakterem polskich konkursów matematycznych. Wybierz konkurs i klasę, a potem zacznij krótką sesję.</p><a href="#konkursy" class="button primary">Wybierz konkurs <span>↗</span></a><div class="hero-note">6 profili konkursów <span>•</span> Klasy 1–8 <span>•</span> Trening bez konta</div></div><div class="hero-art" aria-hidden="true"><div class="orbit one"></div><div class="orbit two"></div><div class="card-float card-a">8 × 7 = <b>56</b></div><div class="card-float card-b">△ + □ = ?</div><div class="big-symbol">∑</div><div class="spark s1">✦</div><div class="spark s2">✧</div></div></section><section class="section" id="konkursy"><div class="section-top"><div><div class="eyebrow">ZNAJDŹ SWÓJ START</div><h2>Wybierz konkurs</h2><p>Każdy konkurs ma własny charakter. Ten moduł oferuje krótkie ćwiczenia treningowe.</p></div><span class="section-count">01 / KONKURSY</span></div><div class="cards">${contests.map((c,i)=>`<button class="contest-card ${state.contest===c.id?'selected':''}" data-contest="${c.id}" style="--accent:${c.accent}"><span class="card-head"><span class="card-icon">${c.emoji}</span><span class="card-num">0${i+1}</span></span><span class="card-title">${c.name}</span><span class="card-label">${c.label}</span><span class="card-bottom">Klasy ${c.grades[0]}–${c.grades.at(-1)} <b>↗</b></span></button>`).join('')}</div></section><section class="setup"><div><div class="eyebrow">TWÓJ TRENING</div><h2>${contest.name}</h2><p>${contest.official} Ćwiczenia poniżej są autorskie i mają uproszczoną punktację: 1 punkt za poprawną odpowiedź.</p></div><div class="setup-controls"><label>Klasa<select id="grade">${contest.grades.map(g=>`<option value="${g}" ${state.grade===g?'selected':''}>Klasa ${g}</option>`).join('')}</select></label><button class="button primary" data-action="start">Rozpocznij 5 zadań <span>→</span></button></div></section></main>`:''}
- ${state.view==='quiz'?`<main class="flow"><div class="flow-top"><button class="plain" data-action="home">← Konkursy</button><span>${contest.name} · Klasa ${state.grade}</span></div><div class="progress"><span style="width:${state.index/state.questions.length*100}%"></span></div><div class="quiz-card"><div class="eyebrow">ZADANIE ${state.index+1} / ${state.questions.length}</div><h2>${escape(state.questions[state.index].prompt)}</h2><div class="answers">${state.questions[state.index].options.map((o,i)=>`<button class="answer ${state.answers[state.index]===o?'active':''}" data-answer="${o}"><span>${'ABCD'[i]}</span>${o}</button>`).join('')}</div><button class="button primary next" data-action="next" ${state.answers[state.index]===undefined?'disabled':''}>${state.index===state.questions.length-1?'Zobacz wynik':'Dalej'} <span>→</span></button></div><p class="disclaimer">Autorskie zadania treningowe. To nie jest oficjalny arkusz ${contest.name}.</p></main>`:''}
- ${state.view==='result'?`<main class="flow"><button class="plain" data-action="home">← Konkursy</button><div class="result"><div class="eyebrow">SESJA ZAKOŃCZONA</div><h1>Dobry krok naprzód.</h1><div class="result-score">${score(state.questions,state.answers)} <span>/ ${state.questions.length}</span></div><p>Twój wynik w treningu ${contest.name}, klasa ${state.grade}.</p><button class="button primary" data-action="start">Nowy zestaw <span>↗</span></button></div><div class="review">${state.questions.map((q,i)=>`<article><span>Zadanie ${i+1} · ${state.answers[i]===q.correct?'✓ poprawnie':'✕ sprawdź rozwiązanie'}</span><p>${escape(q.prompt)}</p><small>${escape(q.explanation)}</small></article>`).join('')}</div></main>`:''}
- ${state.view==='history'?`<main class="flow"><button class="plain" data-action="home">← Konkursy</button><div class="eyebrow">TWOJE POSTĘPY</div><h1>Historia treningów</h1><p class="muted">Historia jest zapisana tylko w tej przeglądarce.</p><div class="review">${state.history.length?state.history.map(h=>`<article><span>${escape(h.contest)} · Klasa ${Number(h.grade)}</span><p>${Number(h.score)} / ${Number(h.total)} poprawnych</p><small>${escape(h.date)}</small></article>`).join(''):'<article>Nie ma jeszcze ukończonych treningów.</article>'}</div></main>`:''}
- ${state.view==='library'?`<main class="flow"><button class="plain" data-action="home">← Konkursy</button><div class="eyebrow">WSPÓLNA WIEDZA</div><h1>Biblioteka profili</h1><p class="muted">Android i WWW odczytują tę samą kolekcję abstrakcyjnych profili w Firestore. Nie zawiera ona PDF-ów, treści zadań ani wyników uczniów.</p>${state.libraryState==='unconfigured'?'<div class="notice">Połącz projekt Firebase przez zmienne środowiskowe, aby zobaczyć wspólną bibliotekę. Trening działa bez konfiguracji.</div>':state.libraryState==='error'?'<div class="notice">Nie udało się pobrać profili. Sprawdź konfigurację Firebase, App Check i reguły dostępu.</div>':state.libraryState==='loading'?'<div class="notice">Wczytywanie profili…</div>':`<div class="notice">Potwierdzone profile: ${state.profiles.length}</div><div class="review">${contests.map(c=>`<article><span>${c.name}</span><p>${state.profiles.filter(p=>p.contestId===c.id).length} profili</p></article>`).join('')}</div>`}</main>`:''}
- <footer><strong>MatKonkurs</strong><span>Samodzielny trening. Nazwy konkursów identyfikują formaty; aplikacja nie jest oficjalną stroną organizatorów.</span><span>© ${new Date().getFullYear()}</span></footer></div>`;
- document.querySelectorAll('[data-action]').forEach(el=>el.addEventListener('click',e=>{e.preventDefault();act(el.dataset.action);}));
- document.querySelectorAll('[data-contest]').forEach(el=>el.addEventListener('click',()=>{state.contest=el.dataset.contest;if(!current().grades.includes(state.grade))state.grade=current().grades[0];render();document.querySelector('.setup')?.scrollIntoView({behavior:'smooth'});}));
- document.querySelector('#grade')?.addEventListener('change',e=>state.grade=Number(e.target.value));
- document.querySelectorAll('[data-answer]').forEach(el=>el.addEventListener('click',()=>{state.answers[state.index]=Number(el.dataset.answer);render();}));
+import { contests, profileFor, createExam, rankingKey } from './questions.js';
+import { storageKey, readStored, writeStored, newSession, selectAnswer, finishSession, toAttempt, restoreSession, mergeHistory, summary } from './session.js';
+import * as cloud from './firebase.js';
+import * as ai from './ai.js';
+import { synchronizeAccount } from './cloud-utils.js';
+import { escapeHtml as e, openPrint } from './print.js';
+const app = document.querySelector('#app');
+let store;
+try { store = window.localStorage; }
+catch { const memory = new Map(); store = { getItem: k => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v) }; }
+const state = { view: 'home', user: null, students: [], studentsStatus: 'loading', studentId: 'guest', scope: 'guest', authReady: false,
+  contest: 'leon', grade: 3, stage: '1', mode: 'full', source: 'local', session: null, history: [], busy: false, message: '',
+  cloudStatus: 'local', profiles: [], libraryState: 'loading', rankings: [], rankKey: null, diagnostic: null, analysis: null,
+  settings: readStored(store, 'matkonkurs-settings-v2', { largeText: false, timer: false }) };
+let authEpoch = 0, syncing = null;
+const button = (action, label, primary = false) => `<button class="button ${primary ? 'primary' : 'secondary'}" data-action="${action}" ${state.busy ? 'disabled' : ''}>${label}</button>`;
+const options = (items, selected) => items.map(([v, label]) => `<option value="${e(v)}" ${String(v) === String(selected) ? 'selected' : ''}>${e(label)}</option>`).join('');
+const dataFor = kind => storageKey(state.user?.uid || 'guest', kind);
+const scopeFor = () => state.user ? `${state.user.uid}:${state.studentId}` : 'guest';
+const validContext = (uid, epoch) => state.user?.uid === uid && authEpoch === epoch;
+function restore() {
+  state.scope = scopeFor();
+  state.session = restoreSession(readStored(store, storageKey(state.scope, 'session'), null), state.scope);
+  const rows = readStored(store, dataFor('history'), []);
+  state.history = mergeHistory(Array.isArray(rows) ? rows : [], []);
 }
-function act(action){if(action==='home'){state.view='home';render();window.scrollTo(0,0);}if(action==='history'||action==='library'){state.view=action;render();window.scrollTo(0,0);}if(action==='start'){state.questions=makeQuestions(state.contest,state.grade,5,Date.now());state.answers={};state.index=0;state.view='quiz';render();window.scrollTo(0,0);}if(action==='next'&&state.answers[state.index]!==undefined){if(state.index<state.questions.length-1){state.index++;state.view='quiz';}else{state.view='result';state.history.unshift({contest:current().name,grade:state.grade,score:score(state.questions,state.answers),total:state.questions.length,date:new Date().toLocaleDateString('pl-PL')});state.history=state.history.slice(0,20);try{localStorage.setItem('matkonkurs-web-history',JSON.stringify(state.history));}catch{}}render();window.scrollTo(0,0);}}
-render();loadProfiles().then(({items,state:libraryState})=>{state.profiles=items;state.libraryState=libraryState;if(state.view==='library')render();});
+function persist() {
+  if (state.session && !writeStored(store, storageKey(state.scope, 'session'), state.session)) state.message = 'Nie mo\u017cna zapisa\u0107 sesji na tym urz\u0105dzeniu. Nie zamykaj karty przed zako\u0144czeniem.';
+}
+const historyForStudent = () => state.history.filter(x => x.studentId === state.studentId);
+function profileSelect() {
+  if (!state.user) return '<p class="muted">Trening go\u015bcia jest zapisywany tylko na tym urz\u0105dzeniu. Zaloguj si\u0119, aby zapisywa\u0107 post\u0119py na koncie.</p>';
+  if (state.studentsStatus === 'loading') return '<p role="status">Wczytywanie profili uczni\u00f3w...</p>';
+  if (state.studentsStatus === 'error') return `<div class="notice">Nie uda\u0142o si\u0119 odczyta\u0107 profili. Nie oznacza to usuni\u0119cia danych. ${button('sync', 'Pon\u00f3w odczyt')}</div>`;
+  if (!state.students.length) return `<div class="notice">Konto jest zalogowane. Dodaj pierwszy profil ucznia, aby zapisywa\u0107 jego post\u0119py. ${button('account', 'Dodaj profil ucznia')}</div>`;
+  return `<label>Profil ucznia<select id="student-select" ${state.busy ? 'disabled' : ''}>${options(state.students.map(s => [s.studentId, s.displayName]), state.studentId)}</select></label>`;
+}
+function home() {
+  const contest = contests.find(c => c.id === state.contest), p = profileFor(state.contest, state.grade, state.stage);
+  return `<section class="hero"><p class="eyebrow">Trenuj we w\u0142asnym tempie</p><h1>Matematyka na dobry start</h1><p>Wybierz konkurs, klas\u0119 i spos\u00f3b tworzenia arkusza.</p></section>${profileSelect()}
+  <section class="panel"><div class="form-grid">
+  <label>Konkurs<select id="contest">${options(contests.map(c => [c.id, c.name]), state.contest)}</select></label>
+  <label>Klasa<select id="grade">${options(contest.grades.map(g => [g, `Klasa ${g}`]), state.grade)}</select></label>
+  ${state.contest === 'puchacz' ? `<label>Etap<select id="stage">${options(['1', '2', '3'].map(s => [s, `Etap ${s}`]), state.stage)}</select></label>` : ''}
+  <label>D\u0142ugo\u015b\u0107<select id="mode">${options([['short', '5 zada\u0144'], ['ten', '10 zada\u0144'], ['full', `Pe\u0142na d\u0142ugo\u015b\u0107: ${p.count} zada\u0144`]], state.mode)}</select></label>
+  <label>Generator<select id="source">${options([['local', 'Lokalny bank treningowy'], ['ai', 'Nowe zadania AI (online)']], state.source)}</select></label></div>
+  <p class="muted">${e(p.notice)}</p>
+  ${state.source === 'ai' ? `<p class="notice">Nowe zadania tworzy Firebase AI Logic, a osobne wywo\u0142anie sprawdza odpowiedzi i j\u0119zyk. AI mo\u017ce si\u0119 myli\u0107. To trening, nie ranking centralny. Wysy\u0142amy klas\u0119 i parametry arkusza, bez imienia ucznia. Wywo\u0142ania zu\u017cywaj\u0105 limit AI.</p><p>${e(ai.unavailableReason())}</p>` : ''}
+  <div class="actions">${button('start', state.source === 'ai' ? 'Wygeneruj arkusz AI' : 'Rozpocznij trening', true)}${state.session ? button('resume', state.session.finishedAt === null ? 'Wzn\u00f3w arkusz' : 'Ostatni wynik') : ''}</div></section>`;
+}
+function quiz() {
+  const s = state.session; if (!s) return '<p>Najpierw utw\u00f3rz arkusz.</p>';
+  const q = s.exam.questions[s.index], answer = s.answers[q.id];
+  let controls;
+  if (q.type === 'numeric') controls = `<label>Twoja odpowied\u017a<input id="numeric" inputmode="decimal" maxlength="100" value="${e(answer ?? '')}" autocomplete="off"></label>`;
+  else if (q.type === 'tf') controls = q.options.map((text, i) => `<label class="statement">${e(text)}<select data-tf="${i}">${options([['', 'Wybierz'], ['T', 'Prawda'], ['N', 'Fa\u0142sz']], answer?.[i] || '')}</select></label>`).join('');
+  else if (q.type === 'multi') controls = `<fieldset class="answers"><legend>Zaznacz wszystkie poprawne odpowiedzi.</legend>${q.options.map((v, i) => `<label class="answer"><input type="checkbox" data-multi="${i}" ${answer?.includes(i) ? 'checked' : ''}><strong>${String.fromCharCode(65 + i)}</strong><span>${e(v)}</span></label>`).join('')}</fieldset>`;
+  else controls = q.options.map((v, i) => `<button class="answer ${String(answer) === String(v) ? 'active' : ''}" data-answer="${e(v)}" aria-pressed="${String(answer) === String(v)}"><strong>${String.fromCharCode(65 + i)}</strong><span>${e(v)}</span></button>`).join('');
+  return `<div class="flow-top">${button('home', '\u2190 Konkursy')}<span>${e(s.exam.profile.contestId)} \u00b7 Klasa ${s.exam.profile.grade}</span></div>
+  <div class="progress"><span style="width:${100 * s.index / s.exam.questions.length}%"></span></div>
+  <section class="panel quiz"><p class="eyebrow">Zadanie ${s.index + 1} / ${s.exam.questions.length}</p><p id="timer" class="muted"></p><h2>${e(q.prompt)}</h2><div class="answers">${controls}</div>
+  <div class="actions">${s.index ? button('previous', 'Wstecz') : ''}${button('clear', 'Wyczy\u015b\u0107 odpowied\u017a')}${button(s.index === s.exam.questions.length - 1 ? 'finish' : 'next', s.index === s.exam.questions.length - 1 ? 'Zobacz wynik' : 'Dalej', true)}</div></section>
+  <div class="question-nav">${s.exam.questions.map((x, i) => `<button data-jump="${i}" class="${i === s.index ? 'active' : ''}" aria-label="Zadanie ${i + 1}">${i + 1}${s.answers[x.id] !== undefined ? ' \u2022' : ''}</button>`).join('')}</div><div class="actions">${button('print', 'Arkusz do PDF / druku')}</div><p class="muted">${e(s.exam.profile.notice)}</p>`;
+}
+function answerLabel(q, value) {
+  if (value === null || value === undefined || value === '' || (Array.isArray(value) && !value.length)) return 'brak odpowiedzi';
+  return Array.isArray(value) ? q.type === 'tf' ? value.map(x => x || '?').join(', ') : value.map(i => String.fromCharCode(65 + i)).join(', ') : String(value);
+}
+function result() {
+  const s = state.session; if (!s || s.finishedAt === null) return '<p>Najpierw zako\u0144cz arkusz.</p>';
+  return `<h1>Tw\u00f3j wynik</h1><p class="score">${s.result.totalPoints} <span>/ ${s.result.maxPoints} pkt</span></p><p>${s.result.correctCount} poprawnych odpowiedzi; ${s.result.skippedCount} pomini\u0119tych.</p><p class="notice">${e(s.exam.profile.notice)}</p>
+  <div class="actions">${button('home', 'Kolejny trening', true)}${button('print', 'Arkusz PDF / druk')}${button('solutions', 'Rozwi\u0105zania PDF / druk')}</div>
+  ${s.exam.questions.map((q, i) => { const row = s.result.details[i]; return `<section class="panel"><p class="eyebrow">Zadanie ${i + 1} \u00b7 ${row.correct ? 'poprawnie' : row.skipped ? 'pomini\u0119te' : 'sprawd\u017a rozwi\u0105zanie'}</p><h2>${e(q.prompt)}</h2><p>Twoja odpowied\u017a: <strong>${e(answerLabel(q, row.answer))}</strong></p><p>Poprawna odpowied\u017a: <strong>${e(answerLabel(q, q.correct))}</strong></p><p>${e(q.explanation)}</p></section>`; }).join('')}`;
+}
+function history() {
+  const rows = historyForStudent(), stats = summary(rows);
+  return `<h1>Historia i post\u0119py</h1>${profileSelect()}<p class="muted">Synchronizowane s\u0105 podsumowania (ostatnie 500 na konto). Szczeg\u00f3\u0142owe rozwi\u0105zania ostatniego arkusza pozostaj\u0105 na tym urz\u0105dzeniu. Status: <span id="sync-status">${e(state.cloudStatus)}</span>.</p>
+  ${cloud.historyReadMode === 'owner-only' ? '<p class="notice">Historia zosta\u0142a odczytana w trybie zast\u0119pczym, bez indeksu z\u0142o\u017conego. Indeks mo\u017ce jeszcze si\u0119 budowa\u0107.</p>' : ''}
+  <div class="stats"><div>Arkusze<strong>${stats.total}</strong></div><div>\u015arednia<strong>${stats.average.toFixed(0)}%</strong></div><div>Najlepszy wynik<strong>${stats.best.toFixed(0)}%</strong></div></div>
+  <p class="muted">To prywatny przegl\u0105d trening\u00f3w. Wynik\u00f3w r\u00f3\u017cnych konkurs\u00f3w i tryb\u00f3w nie nale\u017cy por\u00f3wnywa\u0107 jak jednego rankingu.</p>
+  <div class="actions">${state.user ? button('sync', 'Synchronizuj teraz') : ''}${button('export', 'Pobierz kopi\u0119 historii JSON')}</div>
+  ${rows.length ? rows.map(row => `<section class="panel"><h2>${e(row.rankingKey.contestId)} \u00b7 Klasa ${e(row.rankingKey.grade)}</h2><p>${e(new Date(row.completedAt).toLocaleString('pl-PL'))} \u00b7 ${row.totalPoints} / ${row.maxPoints} pkt (${row.percentage.toFixed(0)}%)</p><p class="muted">${row.isDemoOffline ? 'Trening lokalny' : 'Trening AI'} \u00b7 bez rankingu centralnego</p><button class="button" data-delete="${e(row.attemptId)}" ${state.busy ? 'disabled' : ''}>Usu\u0144 ten wynik</button></section>`).join('') : '<section class="panel">Nie ma jeszcze uko\u0144czonych arkuszy dla tego profilu.</section>'}`;
+}
+function account() {
+  if (!state.user) return `<h1>Konto rodzica</h1><p>Dzieci mog\u0105 korzysta\u0107 z profili na Twoim koncie. U\u017cywaj pseudonim\u00f3w, bez nazwisk i danych szko\u0142y.</p>
+  <section class="panel">${button('google', 'Zaloguj przez Google', true)}<form id="auth-form"><label>E-mail<input type="email" name="email" required autocomplete="email"></label><label>Has\u0142o<input type="password" name="password" autocomplete="current-password" minlength="6"></label><div class="actions"><button class="button primary" name="login" ${state.busy ? 'disabled' : ''}>Zaloguj</button><button class="button" name="register" ${state.busy ? 'disabled' : ''}>Za\u0142\u00f3\u017c konto</button><button class="button" name="reset" ${state.busy ? 'disabled' : ''}>Resetuj has\u0142o</button></div></form></section>`;
+  return `<h1>Konto i profile uczni\u00f3w</h1><p>${e(state.user.email || 'Zalogowano')}</p>${profileSelect()}<section class="panel"><h2>Dodaj profil ucznia</h2><form id="student-form"><label>Pseudonim<input name="name" maxlength="80" required autocomplete="off"></label><button class="button primary" ${state.busy ? 'disabled' : ''}>Zapisz profil</button></form></section>
+  ${state.students.map(s => `<section class="panel"><strong>${e(s.displayName)}</strong> <button class="button" data-rename="${e(s.studentId)}" ${state.busy ? 'disabled' : ''}>Zmie\u0144 pseudonim</button></section>`).join('')}<div class="actions">${button('logout', 'Wyloguj')}${button('sync', 'Od\u015bwie\u017c profile')}</div>`;
+}
+function settings() {
+  return `<h1>Ustawienia</h1><section class="panel"><label class="check"><input type="checkbox" id="large-text" ${state.settings.largeText ? 'checked' : ''}>Wi\u0119kszy tekst</label><label class="check"><input type="checkbox" id="timer-setting" ${state.settings.timer ? 'checked' : ''}>Limit czasu dla nowych arkuszy</label></section>
+  <section class="panel"><h2>Firebase i AI</h2><p>Projekt: ${e(cloud.firebaseApp?.options?.projectId || 'brak konfiguracji')} \u00b7 baza: ${e(cloud.databaseId)}</p><p>${e(ai.unavailableReason() || 'AI skonfigurowane w aplikacji. Test poni\u017cej sprawdza rzeczywiste po\u0142\u0105czenie.')}</p><p class="muted">Test AI wykonuje jedno kr\u00f3tkie wywo\u0142anie modelu, bez danych ucznia.</p><div class="actions">${button('diagnostics', 'Sprawd\u017a baz\u0119 i App Check')}${button('probe-ai', 'Sprawd\u017a po\u0142\u0105czenie AI')}</div>${state.diagnostic ? `<pre style="white-space:pre-wrap;overflow-wrap:anywhere">${e(JSON.stringify(state.diagnostic, null, 2))}</pre>` : ''}</section>
+  <section class="panel"><h2>Analiza arkusza PDF przez AI</h2><p>Dodaj pusty arkusz bez danych dzieci (do 10 MB). Po potwierdzeniu plik zostanie przes\u0142any do us\u0142ugi Google AI. Nie jest publikowany ani zapisywany w bazie aplikacji. Zapisujemy wy\u0142\u0105cznie potwierdzone metadane, lokalnie na tym urz\u0105dzeniu.</p>
+  <form id="pdf-form"><label>Plik PDF<input type="file" name="pdf" accept="application/pdf,.pdf" required></label><button class="button primary" ${state.busy ? 'disabled' : ''}>Przeanalizuj PDF</button></form>
+  ${state.analysis ? `<p>Propozycja AI wymaga sprawdzenia. Pewno\u015b\u0107 modelu nie jest gwarancj\u0105.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${e(JSON.stringify(state.analysis, null, 2))}</pre><div class="actions">${button('confirm-reference', 'Potwierd\u017a metadane')}${button('discard-reference', 'Odrzu\u0107')}</div>` : ''}</section>
+  <section class="panel"><h2>Wsp\u00f3lna biblioteka</h2><p>Stan: ${e(state.libraryState)}; potwierdzone profile: ${state.profiles.length}.</p><p class="muted">Import z adresu internetowego, publiczne udost\u0119pnianie profili z WWW i pe\u0142na historia Android \u2194 WWW pozostaj\u0105 do wdro\u017cenia.</p></section>`;
+}
+function rankings() {
+  const keys = [...new Map(state.history.map(r => [JSON.stringify(r.rankingKey), r.rankingKey])).values()];
+  return `<h1>Ranking centralny</h1><p class="notice">Ranking przyjmuje tylko wyniki ocenione przez zaufany serwer. Trening lokalny i obecny trening AI nie s\u0105 do niego wysy\u0142ane. Publikowanie takich wynik\u00f3w wymaga jeszcze backendu.</p>
+  ${keys.length ? `<label>Por\u00f3wnywalna grupa<select id="ranking-key">${options(keys.map(k => [JSON.stringify(k), `${k.contestId}, klasa ${k.grade}, ${k.mode}, ${k.profileVersion}`]), state.rankKey ? JSON.stringify(state.rankKey) : JSON.stringify(keys[0]))}</select></label>${button('load-ranking', 'Odczytaj ranking')}` : '<p>Brak grup do wy\u015bwietlenia. Najpierw uko\u0144cz arkusz.</p>'}
+  ${state.rankings.map((r, i) => `<section class="panel">${i + 1}. ${e(r.displayName || 'Ucze\u0144')} \u2014 ${e(r.percentage)}%</section>`).join('')}`;
+}
+function navigate(view) { persist(); state.view = view; state.message = ''; render(); window.scrollTo(0, 0); }
+function render() {
+  document.documentElement.classList.toggle('large-text', !!state.settings.largeText);
+  const views = { home, quiz, result, history, account, settings, rankings };
+  app.innerHTML = `<div class="shell"><header><a class="brand" href="#" data-nav="home">Mat<span>Konkurs</span></a><nav aria-label="G\u0142\u00f3wna nawigacja">${[['home', 'Konkursy'], ['history', 'Post\u0119py'], ['rankings', 'Ranking'], ['settings', 'Ustawienia'], ['account', 'Konto']].map(([id, label]) => `<button class="plain ${state.view === id ? 'current' : ''}" data-nav="${id}" ${state.busy ? 'disabled' : ''}>${label}</button>`).join('')}</nav></header><main aria-busy="${state.busy}"><div class="message" role="status" aria-live="polite">${e(state.message)}</div>${views[state.view]()}</main><footer><strong>MatKonkurs</strong><p>Autorskie materia\u0142y treningowe. To nie s\u0105 oficjalne arkusze konkurs\u00f3w.</p></footer></div>`;
+  if (state.busy) app.querySelectorAll('input, select, button').forEach(el => { el.disabled = true; });
+  if (!state.authReady) app.querySelector('[data-action="start"]')?.setAttribute('disabled', '');
+  app.querySelectorAll('[data-nav]').forEach(el => el.onclick = ev => { ev.preventDefault(); if (!state.busy) navigate(el.dataset.nav); });
+  app.querySelectorAll('[data-action]').forEach(el => el.onclick = () => runAction(el.dataset.action));
+  app.querySelector('#student-select')?.addEventListener('change', ev => { persist(); state.studentId = ev.target.value; writeStored(store, dataFor('selected'), state.studentId); restore(); render(); });
+  for (const id of ['contest', 'grade', 'stage', 'mode', 'source']) app.querySelector('#' + id)?.addEventListener('change', ev => {
+    state[id] = id === 'grade' ? Number(ev.target.value) : ev.target.value;
+    if (id === 'contest') { const c = contests.find(x => x.id === state.contest); if (!c.grades.includes(state.grade)) state.grade = c.grades[0]; state.stage = '1'; }
+    render();
+  });
+  const q = state.view === 'quiz' ? state.session?.exam.questions[state.session.index] : null;
+  if (q) {
+    const save = value => { selectAnswer(state.session, q.id, value); persist(); };
+    app.querySelector('#numeric')?.addEventListener('input', ev => save(ev.target.value));
+    app.querySelectorAll('[data-answer]').forEach(el => el.onclick = () => { save(el.dataset.answer); render(); });
+    app.querySelectorAll('[data-multi]').forEach(el => el.onchange = () => { save([...app.querySelectorAll('[data-multi]:checked')].map(x => Number(x.dataset.multi))); });
+    app.querySelectorAll('[data-tf]').forEach(el => el.onchange = () => save([...app.querySelectorAll('[data-tf]')].map(x => x.value)));
+    app.querySelectorAll('[data-jump]').forEach(el => el.onclick = () => { state.session.index = Number(el.dataset.jump); persist(); render(); });
+  }
+  app.querySelector('#auth-form')?.addEventListener('submit', ev => { ev.preventDefault(); const form = new FormData(ev.target), action = ev.submitter?.name || 'login';
+    runAsync(async () => { const email = String(form.get('email')).trim(), password = String(form.get('password') || ''); if (action === 'reset') { await cloud.resetPassword(email); state.message = 'Sprawd\u017a skrzynk\u0119 e-mail, je\u015bli konto istnieje.'; } else if (action === 'register') { await cloud.registerEmail(email, password); state.message = 'Konto utworzone. Sprawd\u017a wiadomo\u015b\u0107 potwierdzaj\u0105c\u0105 e-mail.'; } else await cloud.loginEmail(email, password); });
+  });
+  app.querySelector('#student-form')?.addEventListener('submit', ev => { ev.preventDefault(); const name = new FormData(ev.target).get('name'); runAsync(async () => { const uid = state.user.uid, epoch = authEpoch; const s = await cloud.saveStudent(name); if (!validContext(uid, epoch)) return; persist(); state.students = [...state.students, s]; state.studentsStatus = 'ready'; state.studentId = s.studentId; writeStored(store, dataFor('selected'), s.studentId); restore(); state.message = 'Profil zapisany. Mo\u017cesz rozpocz\u0105\u0107 trening.'; }); });
+  app.querySelectorAll('[data-rename]').forEach(el => el.onclick = () => { const s = state.students.find(x => x.studentId === el.dataset.rename), name = prompt('Nowy pseudonim', s.displayName); if (name !== null) runAsync(async () => { const uid = state.user.uid, epoch = authEpoch; const updated = await cloud.saveStudent(name, s); if (validContext(uid, epoch)) state.students = state.students.map(x => x.studentId === updated.studentId ? updated : x); }); });
+  app.querySelectorAll('[data-delete]').forEach(el => el.onclick = () => { if (confirm('Usun\u0105\u0107 ten wynik z historii?')) runAsync(() => deleteAttempt(el.dataset.delete)); });
+  for (const [id, key] of [['large-text', 'largeText'], ['timer-setting', 'timer']]) app.querySelector('#' + id)?.addEventListener('change', ev => { state.settings[key] = ev.target.checked; writeStored(store, 'matkonkurs-settings-v2', state.settings); render(); });
+  app.querySelector('#pdf-form')?.addEventListener('submit', ev => { ev.preventDefault(); const file = new FormData(ev.target).get('pdf'); if (!confirm('Wy\u015blesz ten PDF do Google AI. U\u017cyj pustego arkusza bez danych uczni\u00f3w. Kontynuowa\u0107?')) return; runAsync(async () => { const uid = state.user?.uid, epoch = authEpoch; const analysis = await ai.analyze(file); if (validContext(uid, epoch)) state.analysis = analysis; }); });
+}
+async function runAsync(fn) {
+  if (state.busy) return;
+  state.busy = true; state.message = ''; render();
+  try { await fn(); } catch (error) { state.message = cloud.friendlyError(error); }
+  finally { state.busy = false; render(); }
+}
+async function refreshStudents(uid = state.user?.uid, epoch = authEpoch) {
+  try {
+    const students = await cloud.listStudents(); if (!validContext(uid, epoch)) return;
+    persist(); state.students = students; state.studentsStatus = 'ready';
+    const selected = state.studentId || readStored(store, dataFor('selected'), '');
+    state.studentId = students.some(s => s.studentId === selected) ? selected : students[0]?.studentId || '';
+    restore();
+  } catch (error) { if (validContext(uid, epoch)) { state.studentsStatus = 'error'; state.cloudStatus = 'b\u0142\u0105d odczytu profili'; } throw error; }
+}
+async function sync() {
+  if (!state.user) return;
+  const uid = state.user.uid, epoch = authEpoch;
+  if (syncing?.uid === uid && syncing.epoch === epoch) return syncing.promise;
+  const key = storageKey(uid, 'pending');
+  const record = { uid, epoch, promise: null }; syncing = record;
+  record.promise = synchronizeAccount({
+    isCurrent: () => validContext(uid, epoch), pending: () => { const rows = readStored(store, key, []); return Array.isArray(rows) ? rows : []; },
+    save: row => cloud.saveAttempt(row, uid),
+    acknowledge: id => { const rows = readStored(store, key, []); writeStored(store, key, rows.filter(x => x.attemptId !== id)); },
+    load: () => cloud.loadHistory(),
+    merge: remote => { state.history = mergeHistory(state.history, remote); writeStored(store, storageKey(uid, 'history'), state.history); },
+    status: text => { state.cloudStatus = text; }
+  });
+  try { return await record.promise; } finally { if (syncing === record) syncing = null; }
+}
+function finish() {
+  const s = state.session; if (!s || s.finishedAt !== null) return;
+  finishSession(s); persist(); const row = toAttempt(s, state.studentId);
+  state.history = mergeHistory(state.history, [row]); writeStored(store, dataFor('history'), state.history);
+  if (state.user) { const key = dataFor('pending'), rows = readStored(store, key, []); writeStored(store, key, mergeHistory(Array.isArray(rows) ? rows : [], [row])); sync().catch(error => { state.message = cloud.friendlyError(error); }).finally(render); }
+  navigate('result');
+}
+async function deleteAttempt(id) {
+  const uid = state.user?.uid, epoch = authEpoch;
+  if (state.user) {
+    if (syncing?.uid === uid) await syncing.promise.catch(() => {});
+    if (!validContext(uid, epoch)) return;
+    await cloud.removeAttempt(id); if (!validContext(uid, epoch)) return;
+    const key = dataFor('pending'); writeStored(store, key, readStored(store, key, []).filter(x => x.attemptId !== id));
+  }
+  state.history = state.history.filter(x => x.attemptId !== id); writeStored(store, dataFor('history'), state.history);
+}
+function runAction(action) {
+  if (state.busy) return;
+  if (action === 'start' && !state.authReady) return;
+  if (['home', 'account'].includes(action)) return navigate(action);
+  if (action === 'resume') return navigate(state.session?.finishedAt === null ? 'quiz' : 'result');
+  if (action === 'clear') { delete state.session.answers[state.session.exam.questions[state.session.index].id]; persist(); return render(); }
+  if (action === 'next' || action === 'previous') { state.session.index += action === 'next' ? 1 : -1; persist(); render(); return window.scrollTo(0, 0); }
+  if (action === 'finish') return finish();
+  // window.open must stay in the user gesture, before asynchronous work.
+  if (action === 'print' || action === 'solutions') { try { openPrint(state.session, action === 'solutions'); } catch (error) { state.message = cloud.friendlyError(error); render(); } return; }
+  if (action === 'export') { const url = URL.createObjectURL(new Blob([JSON.stringify(historyForStudent(), null, 2)], { type: 'application/json' })); const a = document.createElement('a'); a.href = url; a.download = 'matkonkurs-historia.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); return; }
+  if (action === 'discard-reference') { state.analysis = null; return render(); }
+  if (action === 'confirm-reference' && state.analysis) { writeStored(store, dataFor('reference'), state.analysis); state.analysis = null; state.message = 'Metadane zapisane lokalnie. Umiej\u0119tno\u015bci b\u0119d\u0105 u\u017cyte przy generowaniu AI dla zgodnego konkursu i klasy.'; return render(); }
+  const selectedRanking = app.querySelector('#ranking-key')?.value;
+  runAsync(async () => {
+    if (action === 'start') {
+      if (state.user && (!state.studentId || state.studentsStatus !== 'ready')) throw Error('Najpierw dodaj lub wybierz profil ucznia w zak\u0142adce Konto.');
+      if (state.session?.finishedAt === null && !confirm('Zast\u0105pi\u0107 niezako\u0144czony arkusz?')) return;
+      const scope = state.scope, epoch = authEpoch, uid = state.user?.uid;
+      const recentKey = storageKey(scope, 'recent'), old = readStored(store, recentKey, []);
+      let exam = createExam({ contestId: state.contest, grade: state.grade, stage: state.stage, mode: state.mode, recent: Array.isArray(old) ? old : [] });
+      if (state.source === 'ai') {
+        const reference = readStored(store, dataFor('reference'), null), recentPrompts = readStored(store, storageKey(scope, 'ai-recent'), []);
+        exam = await ai.generate(exam, { reference: reference?.contestId === state.contest && reference.grades?.includes(state.grade) ? reference : null,
+          recent: Array.isArray(recentPrompts) ? recentPrompts : [], isCurrent: () => state.scope === scope && validContext(uid, epoch),
+          progress: text => { state.message = text; render(); } });
+        if (state.scope !== scope || !validContext(uid, epoch)) return;
+        writeStored(store, storageKey(scope, 'ai-recent'), [...(Array.isArray(recentPrompts) ? recentPrompts : []), ...exam.questions.map(q => q.prompt)].slice(-30));
+      }
+      state.session = newSession(exam, scope);
+      if (state.settings.timer) state.session.deadline = state.session.startedAt + (state.mode === 'full' ? exam.profile.minutes : Math.max(15, exam.questions.length * 3)) * 60000;
+      writeStored(store, recentKey, exam.questions.map(q => q.template)); persist(); state.view = 'quiz'; state.message = ''; window.scrollTo(0, 0);
+    } else if (action === 'google') await cloud.loginGoogle();
+    else if (action === 'logout') await cloud.logout();
+    else if (action === 'sync') { await refreshStudents(); await sync(); state.message = 'Odczyt profili i synchronizacja zako\u0144czone.'; }
+    else if (action === 'diagnostics') { const uid = state.user?.uid, epoch = authEpoch, data = await cloud.diagnostics(); if (validContext(uid, epoch)) state.diagnostic = data; }
+    else if (action === 'probe-ai') { const uid = state.user?.uid, epoch = authEpoch, message = await ai.probe(); if (validContext(uid, epoch)) state.message = message; }
+    else if (action === 'load-ranking') { if (!selectedRanking) throw Error('Wybierz grup\u0119 rankingu.'); const uid = state.user?.uid, epoch = authEpoch; const key = JSON.parse(selectedRanking), rows = await cloud.loadRankings(key); if (validContext(uid, epoch)) { state.rankKey = key; state.rankings = rows; if (!rows.length) state.message = 'Brak wynik\u00f3w ocenionych przez serwer dla tej grupy.'; } }
+  });
+}
+restore(); render();
+cloud.watchUser(async user => {
+  const epoch = ++authEpoch; persist(); state.user = user; state.authReady = true; state.students = []; state.studentsStatus = user ? 'loading' : 'ready';
+  state.studentId = user ? '' : 'guest'; state.session = null; state.rankings = []; state.rankKey = null; state.analysis = null; state.diagnostic = null;
+  state.cloudStatus = user ? 'wczytywanie' : 'local'; state.message = ''; if (['quiz', 'result'].includes(state.view)) state.view = 'home'; restore(); render();
+  if (!user) return;
+  try { await refreshStudents(user.uid, epoch); if (!validContext(user.uid, epoch)) return; await sync(); }
+  catch (error) { if (!validContext(user.uid, epoch)) return; state.message = cloud.friendlyError(error); }
+  if (validContext(user.uid, epoch)) render();
+});
+cloud.loadProfiles().then(data => { state.profiles = data.items; state.libraryState = data.state; if (state.view === 'settings') render(); });
+window.addEventListener('online', () => { if (state.user) sync().catch(error => { state.message = cloud.friendlyError(error); }).finally(render); });
+window.addEventListener('beforeunload', persist);
+setInterval(() => {
+  const s = state.session; if (!s || s.finishedAt !== null || !s.deadline) return;
+  if (Date.now() >= s.deadline) return finish();
+  const el = document.querySelector('#timer'); if (el) { const remaining = Math.ceil((s.deadline - Date.now()) / 1000); el.textContent = `Pozosta\u0142o: ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`; }
+}, 1000);

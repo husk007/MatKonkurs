@@ -1,20 +1,29 @@
-# MatKonkurs WWW — pierwszy zakres
+# MatKonkurs WWW - Firebase/AI recovery 2026-10-09
 
-Responsywna strona treningowa: wybór konkursu i klasy, pięć autorskich zadań w sesji, objaśnienia, lokalna historia oraz odczyt liczby potwierdzonych abstrakcyjnych profili z tej samej kolekcji Firestore `reference_library_v1`, której używa Android. Historia i odpowiedzi zostają w przeglądarce, nie trafiają do Firestore.
+This is a training client, not Android feature parity and not a trusted contest/ranking backend. A full-length paper or two model calls do not guarantee contest-level difficulty or mathematical correctness.
 
-## Uruchomienie
+## Implemented
 
-```bash
-cd web
-npm ci
-npm test
-npm run dev
-```
+The existing 38-template local bank, 5/10/full length profiles, four answer formats, deterministic scoring, stable IDs, autosave/resume/navigation/timer, submitted/correct answer review, browser A4 Print / Save as PDF, Google/email authentication, student pseudonyms, private summary history and export remain available. LEON 20 questions/45 minutes remains an unverified training profile; Puchacz weights are simplified; OMJ proof grading is not implemented.
 
-Opcjonalnie skopiuj `.env.example` do `.env.local` i wpisz publiczną konfigurację aplikacji WWW z **tego samego projektu Firebase**. Przy egzekwowaniu App Check dla Firestore ustaw też `VITE_APPCHECK_RECAPTCHA_SITE_KEY` i zarejestruj domenę. Bez tych danych trening działa lokalnie, a biblioteka pokazuje stan konfiguracji. Nigdy nie dodawaj do repozytorium klucza prywatnego konta usługi.
+The new explicit AI option invokes Firebase AI Logic through firebase/ai. One call creates new questions; an independent call solves public questions without the proposed answer key. Structural, repeated-mechanism, recent-text and answer-agreement checks reject invalid output. A rejected or failed AI call is reported, never silently replaced with offline exercises. These client-generated exams remain rankingEligible=false, and their answers stay on the device, just like local practice. They are NOT the future server exam contract.
 
-`npm run build` tworzy `dist/`. Hosting i domena produkcyjna nie są tu skonfigurowane.
+Settings now provide database/App Check diagnostics, a real AI connectivity probe, and optional PDF analysis (10 MB maximum). The user explicitly consents before a blank reference PDF is sent to Google AI. Only whitelisted abstract metadata can be confirmed and stored locally; skills from compatible metadata can guide later generation. No source PDF, copied historical questions or private answer key are published to Firestore. URL import and central profile publication are still missing.
 
-## Zakres i granice
+History first uses the indexed owner/date query. Only a recognized missing/building-index error enables a paginated owner-filter-only fallback. Permission errors do not broaden reads. Fallback scans at most 2,000 owner records and reports an explicit index requirement instead of silently returning incomplete data. It sorts and returns the latest 500. Failed reads never clear local history; failed uploads remain queued but do not block fetching existing history. Empty, loading and failed student lists are distinct UI states.
 
-Zadania WWW są prostymi, autorskimi ćwiczeniami rachunkowo-logicznymi o jednakowej wadze 1 pkt. Nie są pełnymi arkuszami konkursowymi ani odpowiednikiem generatora AI, diagramów, zadań otwartych i szczegółowej punktacji Androida. Nazwy konkursów służą do wyboru kontekstu treningowego. Parametry źródeł i ograniczenia opisuje `docs/CONTEST_MATRIX.md` w PR #7. Firestore udostępnia wspólne abstrakcyjne profile, ale ta wersja WWW tylko je odczytuje i zlicza; nie używa ich jeszcze do kalibracji generatora. Następny pakiet powinien dodać wersjonowany blueprint i sprawdzanie jakości per konkurs, bez publikowania historycznych treści.
+## Build and activation
+
+Use the existing package-lock.json: `npm ci`, `npm test`, `npm run build` in web/. No new dependency is required. Public Firebase web configuration goes in .env.local. No service-account or private Gemini API key belongs there.
+
+See [AI/Firebase activation](../docs/AI_FIREBASE_ACTIVATION.md). AI defaults off until Firebase AI Logic and a matching production App Check provider are configured. The phone publisher deploys indexes and Hosting only; it does not change security rules, accounts, billing or student data. A named database must be explicitly configured; the default is (default).
+
+## Still missing
+
+Shared server generator/scorer and private answer-key separation; trusted ranking publication; contest-quality calibration, diagrams and proof assessment; HTTPS import/central confirmation; AI tutor; Android account/history synchronization and Room migration; full account/profile erasure and retention; service-worker shell. The ranking UI is only a reader. See ROADMAP.md and the preserved original acceptance criteria.
+
+## Evidence and limits
+
+This recovery ran 23 new Node tests of cloud coordination/AI validation, 6 Python configuration-restore tests, and Bash/JavaScript syntax checks. The production Vite build, Android Gradle build, Firebase Emulator, real OAuth/Firestore/App Check and actual Gemini requests were NOT run in this environment. The phone publisher runs the full npm test/build before publishing.
+
+19 local Chromium checks passed at 390x844 and 1366x900: empty profiles, final-answer save, indexed fallback, retry after failure, retained history, token-free diagnostics, two-call AI flow, invalid-AI rejection, PDF confirmation, account isolation after logout and layout overflow. Browser plugin not available. Localhost navigation was blocked by browser policy, so code was loaded into an offline in-memory harness, with mocked SDKs and synthetic questions. These checks are not production integration evidence. The earlier 17-test/print evidence is recorded in WEB_PARITY_RECOVERY.md; it was not rerun against the entire original generator in this recovery. No Actions run was started.
