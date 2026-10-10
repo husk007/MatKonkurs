@@ -1,6 +1,6 @@
 # ROADMAP - MatKonkurs: active status and priorities
 
-Updated 2026-10-10 after the owner's five-PDF generator audit.
+Updated 2026-10-11 after the sequential Kangur source audit.
 
 ## Preserve the complete platform scope
 
@@ -91,15 +91,16 @@ Evidence: 16 scoped Kotlin checks, 7200 Kotlin/JS parity cases, 72000 numerical
 solutions independently recomputed from prompts, 41 selected Node checks and
 18 matrix DOM checks. See docs/ALFIK_AUDIT.md. GitHub is the authority for actual
 PR/merge status; do not infer a successful merge from this file or local tests.
-Kangur, LEON, OMJ and Olimpus audits remain TODO. Puchacz's earlier partial audit
-and all remaining platform work above are preserved. No secrets/rules/Room change.
+Kangur, LEON, OMJ and Olimpus audits were TODO at the Alfik checkpoint; the later
+Kangur section supersedes its TODO. Puchacz's earlier partial audit and all
+remaining platform work above are preserved. No secrets/rules/Room change.
 
 ## SOURCE-ALFIK-FULL-CORPUS - single-contest follow-up, 2026-10-10
 
 Status: PARTIAL for production/device acceptance. Previous PR #27 is
-merged at its 16-reviewed-paper scope; this follow-up source audit needs its
-separate PR/merge, tracked through GitHub. Neither code acceptance nor 73
-teacher-reviewed source profiles are implied. Owner requested complete archive classification.
+merged at its 16-reviewed-paper scope; the follow-up full-corpus source audit
+was merged as PR #28. Neither code acceptance nor 73 teacher-reviewed source
+profiles are implied. Owner requested complete archive classification.
 
 110 PDF files were parsed; 100 papers contain 2904 numbered tasks. Corrected
 primary-school group: 73 documents / 2130 tasks; separate 18 secondary
@@ -123,4 +124,44 @@ Acceptance: scoped JVM/JS/DOM tests, sorted private archive/manifest. Pending:
 Gradle/Android SDK build, device checks, real Gemini/App Check and Firebase
 publication. See docs/ALFIK_CORPUS_REVIEW.md; do not declare production DONE
 until evidence and merge exist. No release/Hosting deploy requested.
-Next contest intentionally paused until the owner says 'kontynuuj'.
+
+## SOURCE-KANGUR - sequential next contest, 2026-10-11
+
+Status: implemented and scoped-tested; production acceptance remains PARTIAL.
+Actual PR/merge state must be verified in GitHub, not inferred from this file.
+The owner explicitly requested continuation after Alfik28; stop after Kangur.
+
+All 22 supplied PDF files / 86 pages opened and classified. 18 question papers
+contain 495 positions, including 12 primary papers / 315 positions from 2023-2025.
+All primary pages rendered and inspected; every primary task assigned an editorial
+dominant topic. 234 positions carry visual context. Not all source solutions were
+independently solved. Secondary Junior/Student6 papers, 2026 key/poster and two
+instructions are excluded from primary profiles. No 2026 question paper exists
+in this supplied subset. Sorted original PDFs and manifest delivered privately.
+
+Implemented: canonical category source catalog `kangur-sources-2026-v1` identical
+in Android resource and WWW; 60 authored numeric/textual constructions, 48 for
+Zaczek/Maluch and60 for Beniamin/Kadet; source-weighted per-band topic balance;
+21/24/30 questions, five unique answer options with one correct; complete-set
+selection instead of the old grade-agnostic shared pool of 25 generators. Fixed
+square-cut correct-answer-as-distractor bug by replacing the faulty bank.
+
+Offline accepted-sheet history spans previous3 papers. Category-shared scope
+prevents grade3->4 from resetting Maluch exclusions. Persist before handing out
+questions, including print-only papers. Two fresh full sheets use disjoint IDs;
+a third full sheet is refused when finite stock is exhausted. No pretend novelty,
+no silent reset/corrupt-history fallback. Related abstract reasoning may still
+occur across distinct constructions. Android scope is device/category; WWW adds
+pupil/account scope. AI history remains existing scope with recent method/hash
+and blind verification. Source/AI context never includes original tasks or keys.
+Full diagram repertoire and official difficulty calibration remain incomplete.
+
+Evidence:8 scoped JVM core +6 native adapter checks,12960 Kotlin/JS parity cases,
+64800 independently recomputed numeric solutions,20 Node checks (14core+6route),
+10 offline DOM checks. Explicit platform/legacy-import/AI doubles; NOT full APK,
+Moshi-resource JUnit, Vite production, live Gemini, App Check or Firestore test.
+See docs/KANGUR_AUDIT.md and docs/KANGUR_TEST_EVIDENCE.txt. No manual build/release,
+Hosting deploy, secrets/key changes, Room migration or Firebase-rule change.
+
+Next: LEON after the owner's next explicit 'kontynuuj'. OMJ/Olimpus remain queued;
+Puchacz partial source work and all platform requirements are preserved.

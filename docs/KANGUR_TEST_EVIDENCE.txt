@@ -1,0 +1,45 @@
+Kangur local verification - 2026-10-11
+Base: f5f00f12600f57194fa8c96a12e79d46a15ca637
+
+Executed:
+1. All 22 PDFs / 86 pages opened and native text extracted. All18 papers checked
+   for expected 21/24/30 sequential question numbering (495 tasks total).
+   Primary12 papers visually inspected on all48 pages: 315 task topic labels;
+   234 visual-context positions. Six secondary papers read as text, headers
+   inspected, not reviewed to build primary profiles. Supporting4 documents
+   classified separately. Original hashes unique; sorted ZIP preserves bytes.
+2. bash tests/run-kangur-regression.sh:
+   8 Kotlin/JVM tests, actual KangurCore, typed fixture generated from canonical
+   JSON (NOT the real Moshi resource loader).
+   12,960 Kotlin/JavaScript parity cases compare answer, choices, prompt, solution.
+   64,800 independent numeric calculations from rendered prompts, all60 families
+   and100 seeds/category across three difficulty levels. Solvers never inspect
+   RPN formulas/values or historic answer keys.
+   14 Node core tests passed (including 22-source count/category isolation,
+   numeric options, old square bug, repetition/exhaustion, corruption/persistence).
+3. bash tests/run-kangur-adapter.sh:
+   6 actual OfflineQuestionBank/KangurQuestions integration tests passed.
+   Android models, ContestRegistry/GenerationRules, memory and JSON loader are
+   explicitly substituted. This is NOT an APK build, Room/device test or test of
+   unchanged other-contest generators. See tests/kangur-stubs.
+4. python3 tests/run-kangur-web-isolated.py:
+   20 Node tests passed = the14 core tests above plus6 route/session/source-wrapper
+   tests. Real Kangur/questions/session/source-profile files; unrelated legacy
+   generic/Alfik/Puchacz imports substituted; Firebase/model calls mocked.
+   Not evidence of full repository npm test or regressions of every other contest.
+5. python3 tests/kangur-matrix-ui.py:
+   10 offline Chromium checks (390x844 and1280x900, four categories and JSON
+   download each). Real modules inlined: no Vite/dev-server, no Hosting/network.
+   No horizontal overflow or JS runtime errors. Original UI text corrected,
+   no imaginary missing diagrams. Standalone preview written separately.
+
+Also updated (not executed as a complete suite here): the two existing
+questions.test.js/regression.test.js option-count expectations now require
+five options for Kangur, preserving distinctness/correct-answer assertions.
+
+Added but NOT executed: app/src/test/.../KangurCatalogTest.kt using real
+Moshi/classpath resources under Gradle/JUnit.
+NOT executed: Android SDK/Gradle build, actual phone/emulator, full npm/Vite
+production build, real Firebase AI/App Check, Firestore publication/permissions,
+central ranking or end-to-end data sync. No release/deploy commands dispatched.
+Use GitHub PR state, not this text, as proof of actual merge.

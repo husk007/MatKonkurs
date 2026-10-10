@@ -16,32 +16,33 @@ object GenerationEnvironment {
     fun clearOfflineFailure() { _offlineFailure.value = false }
     fun showFailure(code: String) {
         _failure.value = when (code) {
-            "quality" -> "AI nie przygotowała jednoznacznego, poprawnego i dostatecznie nowego arkusza. Nie zastąpiono go bankiem lokalnym."
-            "timeout" -> "Upłynął czas generowania AI. Nie zastąpiono arkusza bankiem lokalnym."
-            else -> "Generowanie AI nie powiodło się. Sprawdź Firebase AI Logic, limit, internet i App Check. Nie zastąpiono arkusza bankiem lokalnym."
+            "quality" -> "AI nie przygotowa\u0142a jednoznacznego, poprawnego i dostatecznie nowego arkusza. Nie zast\u0105piono go bankiem lokalnym."
+            "timeout" -> "Up\u0142yn\u0105\u0142 czas generowania AI. Nie zast\u0105piono arkusza bankiem lokalnym."
+            else -> "Generowanie AI nie powiod\u0142o si\u0119. Sprawd\u017a Firebase AI Logic, limit, internet i App Check. Nie zast\u0105piono arkusza bankiem lokalnym."
         }
     }
     @Volatile private var matrix: JSONObject? = null
+    private fun strict(scope:String)=scope.startsWith("alfik:")||scope.startsWith("kangur:")
     fun install(context: Context) {
         val preferences = context.getSharedPreferences("generation-diversity-v2", Context.MODE_PRIVATE)
         AlfikQuestions.onExhausted = { _offlineFailure.value = true }
+        KangurQuestions.onExhausted = { _offlineFailure.value = true }
         GenerationMemory.read = { scope ->
             val raw = preferences.getString(scope, null)
             if (raw == null) emptyList() else try {
                 val array = JSONArray(raw)
-                if (scope.startsWith("alfik:")) require(array.length() <= 3)
+                if (strict(scope)) require(array.length() <= 3)
                 (0 until minOf(array.length(), 3)).map { i ->
                     val sheet = array.getJSONArray(i)
-                    if (scope.startsWith("alfik:")) require(sheet.length() <= 100)
+                    if (strict(scope)) require(sheet.length() <= 100)
                     (0 until minOf(sheet.length(), 100)).map {
                         val key = sheet.getString(it)
-                        if (scope.startsWith("alfik:")) require(key.length <= 120)
+                        if (strict(scope)) require(key.length <= 120)
                         key.take(120)
                     }
                 }
             } catch (error: Exception) {
-                // Never erase Alfik exclusion evidence silently and hand out repeats.
-                if (scope.startsWith("alfik:")) throw IllegalStateException("Nie odczytano historii generatora Alfik", error)
+                if (strict(scope)) throw IllegalStateException("Nie odczytano historii generatora", error)
                 emptyList()
             }
         }
@@ -54,19 +55,23 @@ object GenerationEnvironment {
         check(matrix?.getInt("schemaVersion") == 1)
     }
     fun contextFor(contestId: String, grade: Int, stage: String?): String {
+        if (contestId == "kangur") {
+            require(grade in 2..8 && (stage.isNullOrBlank() || stage == "1"))
+            return KangurCatalog.contextFor(grade)
+        }
         if (contestId == "alfik") {
             require(grade in 1..8 && (stage.isNullOrBlank() || stage == "1"))
             return AlfikBuiltinCatalog.contextFor(grade)
         }
-        val data = matrix ?: return "Brak załadowanej matrycy z Sources. Nie twierdź, że użyto materiałów źródłowych."
-        if (contestId != "puchacz" || grade != 3) return "Brak dołączonej matrycy Sources dla tego wariantu. Dodatkowe profile importowane są osobnym kontekstem."
+        val data = matrix ?: return "Brak za\u0142adowanej matrycy z Sources. Nie twierd\u017a, \u017ce u\u017cyto materia\u0142\u00f3w \u017ar\u00f3d\u0142owych."
+        if (contestId != "puchacz" || grade != 3) return "Brak do\u0142\u0105czonej matrycy Sources dla tego wariantu. Dodatkowe profile importowane s\u0105 osobnym kontekstem."
         val selectedStage = Regex("[123]").find(stage.orEmpty())?.value ?: "1"
         val array = data.getJSONArray("observations")
         val item = (0 until array.length()).map { array.getJSONObject(it) }.single { it.getString("stage") == selectedStage }
-        return "Matryca ${data.getString("matrixVersion")}; zakres: Puchacz, klasa 3, etap $selectedStage, materiał z 2026. " +
+        return "Matryca ${data.getString("matrixVersion")}; zakres: Puchacz, klasa 3, etap $selectedStage, materia\u0142 z 2026. " +
             "Zweryfikowany PDF: ${item.getString("sourceSha256")}. " +
-            "Pula tematów (bez wymaganej kolejności): ${item.getJSONArray("topicEvidence")}. " +
+            "Pula temat\u00f3w (bez wymaganej kolejno\u015bci): ${item.getJSONArray("topicEvidence")}. " +
             data.getJSONObject("generationPolicy").getString("instruction") +
-            " Liczby punktów są obserwacją historycznego arkusza, nie automatyczną rubryką nowych zadań."
+            " Liczby punkt\u00f3w s\u0105 obserwacj\u0105 historycznego arkusza, nie automatyczn\u0105 rubryk\u0105 nowych zada\u0144."
     }
 }

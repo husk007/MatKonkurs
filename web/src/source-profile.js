@@ -1,8 +1,13 @@
 // Public abstract features only; never original source questions or answer keys.
 import matrix from '../../shared/generation/source-matrix.v1.json' with { type: 'json' };
 import { alfikProfile, alfikSourceContext, ALFIK_VERSION } from './alfik-core.js';
+import { kangurProfile, kangurSourceContext, KANGUR_VERSION } from './kangur-core.js';
 export { matrix };
 export function observation(profile) {
+  if (profile.contestId === 'kangur') {
+    if (!Number.isInteger(profile.grade) || profile.grade < 2 || profile.grade > 8 || String(profile.stage || '1') !== '1') return null;
+    return { ...kangurProfile(profile.grade), matrixVersion: KANGUR_VERSION, stage: '1' };
+  }
   if (profile.contestId === 'alfik') {
     if (!Number.isInteger(profile.grade) || profile.grade < 1 || profile.grade > 8 || String(profile.stage || '1') !== '1') return null;
     return { ...alfikProfile(profile.grade), matrixVersion: ALFIK_VERSION, stage: '1' };
@@ -14,6 +19,7 @@ export function observation(profile) {
 export function sourceContext(profile) {
   const row = observation(profile);
   if (!row) return 'No reviewed Sources seed is bundled for this contest/grade/stage. Do not claim to use one.';
+  if (profile.contestId === 'kangur') return kangurSourceContext(profile.grade);
   if (profile.contestId === 'alfik') return alfikSourceContext(profile.grade);
   return JSON.stringify({ matrixVersion: matrix.matrixVersion, reviewScope: matrix.scope,
     source: { edition: row.edition, stage: row.stage, grade: row.grade, sha256: row.sourceSha256 },
@@ -37,7 +43,7 @@ export function history(storage, key) {
   } catch { return []; }
 }
 function scopedHistory(exam, storage, key) {
-  if (exam.profile.contestId !== 'alfik') return history(storage,key);
+  if (!['alfik','kangur'].includes(exam.profile.contestId)) return history(storage,key);
   try {
     const raw = storage.getItem(key);
     if (raw === null) return [];
@@ -45,7 +51,7 @@ function scopedHistory(exam, storage, key) {
     if (!Array.isArray(value) || value.length > 3 || value.some(row => !Array.isArray(row) || row.length > 40 || row.some(x =>
       !x || !/^[a-f0-9]{64}$/.test(x.hash) || typeof x.mechanism !== 'string' || !x.mechanism || x.mechanism.length > 120))) throw Error();
     return value;
-  } catch { throw Error('Nie odczytano historii generowania AI dla Alfika. Nie wyczyszczono jej ani nie wygenerowano powtórki.'); }
+  } catch { throw Error('Nie odczytano historii generowania AI. Nie wyczyszczono jej ani nie wygenerowano powtorki.'); }
 }
 export function assertUnseen(rows, previous) {
   const hashes = new Set(), methods = new Set();
@@ -68,6 +74,8 @@ export async function generateSourced(exam, generateVerified, request, storage, 
   if (!isCurrent()) throw Error('Operacja anulowana.');
   if (exam.profile.contestId === 'alfik' && result.questions.some(q => !alfikProfile(exam.profile.grade).sourceTopicIds.includes(q.skill)))
     throw Error('Zadanie AI wykracza poza przeanalizowany zakres temat\u00f3w Alfika dla tej klasy. Nie rozpocz\u0119to arkusza.');
+  if (exam.profile.contestId === 'kangur' && result.questions.some(q => !Object.hasOwn(kangurProfile(exam.profile.grade).weights,q.skill)))
+    throw Error('Zadanie AI wykracza poza zakres tematow Kangura tej kategorii. Nie rozpoczeto arkusza.');
   const rows = await Promise.all(result.questions.map(async q => ({ hash: await digest(q.prompt), mechanism: shape(q.template || '').slice(0,120) })));
   if (!isCurrent()) throw Error('Operacja anulowana.');
   assertUnseen(rows, scopedHistory(exam,storage,key));
