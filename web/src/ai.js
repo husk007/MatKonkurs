@@ -1,6 +1,7 @@
 import { getAI, getGenerativeModel, GoogleAIBackend } from 'firebase/ai';
 import { firebaseApp, appCheckConfigured, requireUser } from './firebase.js';
 import { AI_MODEL, parseObject, generateVerifiedPractice, validateReference, REFERENCE_PROMPT, pdfPart } from './ai-core.js';
+import { reviewDescriptive } from './answer-review.js';
 export const enabled = import.meta.env.VITE_FIREBASE_AI_ENABLED === 'true';
 export function unavailableReason() {
   if (!firebaseApp) return 'Brak konfiguracji Firebase.';
@@ -17,6 +18,10 @@ function model() {
 export async function generate(exam, options) {
   const m = model();
   return generateVerifiedPractice(exam, async prompt => (await m.generateContent(prompt)).response.text(), options);
+}
+export async function review(exam, answers, options) {
+  const m = model();
+  return reviewDescriptive(exam, answers, async prompt => (await m.generateContent(prompt)).response.text(), options);
 }
 export async function analyze(file) {
   const m = model(), part = await pdfPart(file);

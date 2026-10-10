@@ -15,28 +15,29 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.diagnostics.AndroidDiagnostics
+import com.example.ui.viewmodel.DiagnosticExportViewModel
 import com.example.ui.viewmodel.MatKonkursViewModel
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Keeps the existing settings and imports intact, with a dedicated diagnostic subpage. */
 @Composable
 fun SettingsWithDiagnostics(viewModel: MatKonkursViewModel, modifier: Modifier = Modifier) {
-    var diagnosticsOpen by rememberSaveable { mutableStateOf(false) }
-    if (diagnosticsOpen) {
-        BackHandler { diagnosticsOpen = false }
-        DiagnosticsScreen(onBack = { diagnosticsOpen = false }, modifier = modifier)
+    var open by rememberSaveable { mutableStateOf(false) }
+    if (open) {
+        BackHandler { open = false }
+        DiagnosticsScreen(onBack = { open = false }, modifier = modifier)
     } else {
         Column(modifier.fillMaxSize()) {
             Box(Modifier.weight(1f)) { SettingsScreen(viewModel) }
-            FilledTonalButton(
-                onClick = { diagnosticsOpen = true },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
-            ) { Text("Dziennik b\u0142\u0119d\u00f3w i odciski SHA") }
+            FilledTonalButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+                Text("Dziennik b\u0142\u0119d\u00f3w i odciski SHA")
+            }
         }
     }
 }
@@ -45,97 +46,69 @@ fun SettingsWithDiagnostics(viewModel: MatKonkursViewModel, modifier: Modifier =
 @Composable
 fun DiagnosticsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
+    val exporter: DiagnosticExportViewModel = viewModel()
+    val state by exporter.state.collectAsState()
     val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf<String?>(null) }
+    val clipboard = LocalClipboardManager.current
+    var extraStatus by remember { mutableStateOf("") }
     var confirmation by remember { mutableStateOf<String?>(null) }
+    var preview by rememberSaveable { mutableStateOf(false) }
     var certificate by remember { mutableStateOf<String?>(null) }
-    var crashPresent by remember { mutableStateOf<Boolean?>(null) }
-
-    // Exceptions are shown without exposing raw paths, provider messages or account details.
-    fun perform(block: suspend () -> Unit) {
-        if (busy) return
-        busy = true
-        status = null
-        scope.launch {
-            try { block() }
-            catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { status = "Operacja nie powiod\u0142a si\u0119. Sprawd\u017a wolne miejsce i spr\u00f3buj ponownie." }
-            finally { busy = false }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain"), exporter::save)
+    LaunchedEffect(state.pickerRequest) {
+        if (state.pickerRequest != 0L) {
+            exporter.pickerLaunched()
+            try { save.launch("MatKonkurs-log-${System.currentTimeMillis()}.txt") }
+            catch (_: Exception) { exporter.save(null); extraStatus = "Nie otwarto wyboru pliku." }
         }
     }
-
-    LaunchedEffect(Unit) {
-        try {
-            val report = withContext(Dispatchers.IO) { AndroidDiagnostics.report(context) }
-            crashPresent = report.contains("=== LAST UNCAUGHT EXCEPTION ===")
-        } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { status = "Nie uda\u0142o si\u0119 odczyta\u0107 dziennika." }
-    }
-
-    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
-        if (uri != null) perform {
-            withContext(Dispatchers.IO) {
-                val report = AndroidDiagnostics.report(context)
-                checkNotNull(context.contentResolver.openOutputStream(uri, "wt"))
-                    .bufferedWriter(Charsets.UTF_8).use { it.write(report) }
-            }
-            status = "Zapisano log we wskazanym miejscu. Mo\u017cesz do\u0142\u0105czy\u0107 ten plik do zg\u0142oszenia."
-        }
-    }
-
+    val enabled = !state.busy && !state.waitingForPicker
+    val previewText = if (state.preview.length > 24000) "[Ostatnie 24000 znakow; pelny raport w pliku.]\n" + state.preview.takeLast(24000) else state.preview
     Column(modifier.fillMaxSize()) {
         TopAppBar(title = { Text("Dziennik b\u0142\u0119d\u00f3w") }, navigationIcon = {
             IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = "Wr\u00f3\u0107") }
         })
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Zapis lokalny jest w\u0142\u0105czony", style = MaterialTheme.typography.titleMedium)
-            Text("Aplikacja zapisuje etapy generowania, b\u0142\u0119dy i dost\u0119pny stos awarii. " +
-                "Log pozostaje w prywatnej pami\u0119ci telefonu i nie jest automatycznie wysy\u0142any. " +
-                "Nie zawiera tre\u015bci zada\u0144, odpowiedzi, nazw uczni\u00f3w, token\u00f3w ani komunikat\u00f3w wyj\u0105tk\u00f3w.")
-            Text("Maksymalnie 4 pliki po 128 KiB oraz ostatnia awaria. Pliki starsze ni\u017c 7 dni s\u0105 usuwane przy odczycie lub zapisie.")
-            if (crashPresent == true) Text("Zachowano raport nieobs\u0142u\u017conego b\u0142\u0119du. Wyeksportuj go przed czyszczeniem.", color = MaterialTheme.colorScheme.error)
-            Text("Raport eksportu zawiera wersj\u0119 aplikacji, model telefonu, wersj\u0119 Androida i publiczne odciski certyfikatu. " +
-                "Nag\u0142e zabicie procesu przez system lub brak miejsca mo\u017ce uniemo\u017cliwi\u0107 zapis awarii.")
-            if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            status?.let { Text(it) }
-            Button(onClick = { confirmation = "save" }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Zapisz log do pliku .txt") }
-            OutlinedButton(onClick = { confirmation = "share" }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Udost\u0119pnij log") }
-            OutlinedButton(onClick = {
-                perform { certificate = withContext(Dispatchers.IO) { AndroidDiagnostics.signingReport(context) } }
-            }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Poka\u017c SHA-1 i SHA-256") }
-            certificate?.let {
-                Text("To certyfikat aktualnie zainstalowanej aplikacji, nie suma pliku APK.")
-                SelectionContainer { Text(it, style = MaterialTheme.typography.bodySmall) }
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Raport lokalny", style = MaterialTheme.typography.titleMedium)
+            Text("Zdarzenia i stosy b\u0142\u0119d\u00f3w s\u0105 zapisywane automatycznie, bez wysy\u0142ania. Nie zapisujemy odpowiedzi, nazw uczni\u00f3w, token\u00f3w ani tre\u015bci komunikat\u00f3w wyj\u0105tk\u00f3w.")
+            Text("Maksymalnie 4 pliki po 128 KiB i ostatnia awaria; retencja 7 dni przy kolejnym odczycie/zapisie. Eksport zawiera model telefonu i wersj\u0119 aplikacji.")
+            if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            Text(state.status, modifier = Modifier.fillMaxWidth())
+            if (extraStatus.isNotEmpty()) Text(extraStatus)
+            if (state.preview.contains("=== LAST UNCAUGHT EXCEPTION ===")) Text("Dost\u0119pny raport awarii. Wyeksportuj go przed czyszczeniem.", color = MaterialTheme.colorScheme.error)
+            OutlinedButton(onClick = exporter::selfTest, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text("Sprawd\u017a zapis i odczyt logu") }
+            OutlinedButton(onClick = { preview = !preview; if (preview) exporter.refresh() }, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text("Poka\u017c / ukryj podgl\u0105d logu") }
+            if (preview) {
+                SelectionContainer { Text(previewText.ifEmpty { "Brak podgl\u0105du. Naci\u015bnij Sprawd\u017a zapis i odczyt." }, style = MaterialTheme.typography.bodySmall) }
+                OutlinedButton(onClick = { clipboard.setText(AnnotatedString(previewText)); extraStatus = "Skopiowano tekst podgladu do schowka." }, enabled = state.preview.isNotEmpty()) { Text("Kopiuj tekst raportu") }
             }
-            TextButton(onClick = { confirmation = "clear" }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Wyczy\u015b\u0107 lokalne logi") }
+            Button(onClick = { confirmation = "save" }, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text("Zapisz log do pliku .txt") }
+            OutlinedButton(onClick = { confirmation = "share" }, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text("Udost\u0119pnij log") }
+            OutlinedButton(onClick = { scope.launch {
+                certificate = withContext(Dispatchers.IO) { runCatching { AndroidDiagnostics.signingReport(context) }.getOrDefault("Nie odczytano certyfikatu.") }
+            } }, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text("Poka\u017c SHA-1 i SHA-256") }
+            certificate?.let { SelectionContainer { Text(it, style = MaterialTheme.typography.bodySmall) } }
+            TextButton(onClick = { confirmation = "clear" }, enabled = enabled) { Text("Wyczy\u015b\u0107 tylko logi") }
+            if (state.waitingForPicker && !state.busy) TextButton(onClick = { exporter.save(null) }) { Text("Anuluj oczekiwanie na plik") }
         }
     }
     confirmation?.let { action ->
-        AlertDialog(
-            onDismissRequest = { confirmation = null },
-            title = { Text(if (action == "clear") "Wyczy\u015bci\u0107 dziennik?" else "Eksport danych diagnostycznych") },
-            text = { Text(if (action == "clear")
-                "Usuni\u0119te zostan\u0105 tylko lokalne logi i kopia udost\u0119pniania. Historia arkuszy pozostaje bez zmian. Kopie ju\u017c zapisane lub wys\u0142ane trzeba usun\u0105\u0107 osobno."
-                else "Raport zawiera czas zdarze\u0144, b\u0142\u0119dy techniczne, wersj\u0119 aplikacji i dane modelu telefonu. Zapis lub udost\u0119pnienie nast\u0105pi dopiero po Twoim wyborze.") },
+        AlertDialog(onDismissRequest = { confirmation = null }, title = { Text(if (action == "clear") "Usun\u0105\u0107 logi?" else "Eksport raportu") },
+            text = { Text(if (action == "clear") "Historia arkuszy pozostaje bez zmian. Kopie ju\u017c wys\u0142ane lub zapisane poza aplikacj\u0105 trzeba usun\u0105\u0107 osobno."
+                else "Raport zawiera techniczne zdarzenia, wersj\u0119 aplikacji i model telefonu. Eksportujesz go tylko na sw\u00f3j wyb\u00f3r.") },
             dismissButton = { TextButton(onClick = { confirmation = null }) { Text("Anuluj") } },
             confirmButton = { TextButton(onClick = {
-                confirmation = null
+                confirmation = null; extraStatus = ""
                 when (action) {
-                    "save" -> try { save.launch("MatKonkurs-log-${System.currentTimeMillis()}.txt") }
-                        catch (_: Exception) { status = "Nie uda\u0142o si\u0119 otworzy\u0107 wyboru pliku." }
-                    "share" -> perform {
-                        val intent = withContext(Dispatchers.IO) { AndroidDiagnostics.shareIntent(context) }
-                        context.startActivity(Intent.createChooser(intent, "Udost\u0119pnij log MatKonkurs"))
-                    }
-                    "clear" -> perform {
-                        withContext(Dispatchers.IO) { AndroidDiagnostics.clear(context) }
-                        crashPresent = false
-                        status = "Lokalne logi usuni\u0119te. Nowe zdarzenia b\u0119d\u0105 nadal zapisywane."
+                    "save" -> exporter.prepareSave()
+                    "clear" -> exporter.clear()
+                    "share" -> scope.launch {
+                        try {
+                            val intent = withContext(Dispatchers.IO) { AndroidDiagnostics.shareIntent(context) }
+                            context.startActivity(Intent.createChooser(intent, "Udost\u0119pnij log MatKonkurs"))
+                        } catch (_: Exception) { extraStatus = "Nie udost\u0119pniono pliku. U\u017cyj podgl\u0105du lub zapisu do Pobranych." }
                     }
                 }
-            }) { Text(if (action == "clear") "Wyczy\u015b\u0107" else "Kontynuuj") } }
-        )
+            }) { Text("Kontynuuj") } })
     }
 }

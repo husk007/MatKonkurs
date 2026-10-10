@@ -1,0 +1,9 @@
+// Compile-time test doubles; never packaged in Android.
+package com.example.data.model
+data class QuestionOption(val id:String,val text:String)
+data class QuestionStatement(val id:String,val text:String)
+data class VisualSpec(val type:String="test")
+data class OpenEvaluationResult(val awardedPoints:Double,val maxPoints:Double,val matchedCriteria:List<String> = emptyList(),val missingCriteria:List<String> = emptyList(),val feedbackForStudent:String="",val needsHumanReview:Boolean=false)
+data class Question(val id:String="q",val number:Int=1,val type:String="open_reasoning",val prompt:String="Test",val options:List<QuestionOption> = emptyList(),val statements:List<QuestionStatement> = emptyList(),val points:Int=2,val difficulty:Int=1,val skill:String="test",val visual:VisualSpec?=null,val correctAnswer:String="20",val fullSolution:String="solution",val distractorReasons:Map<String,String> = emptyMap(),val scoringRubric:String?=null)
+data class QuestionEvaluation(val question:Question,val studentAnswer:String?,val isCorrect:Boolean,val isSkipped:Boolean,val pointsAwarded:Double,val explanation:String,val distractorReason:String?,val skill:String,val openEvaluation:OpenEvaluationResult?=null)
+data class TestResult(val testId:String,val studentName:String,val contestId:String,val contestName:String,val grade:Int,val category:String?=null,val stage:String?=null,val profileVersion:String="4.0",val mode:String,val scoringModel:String,val startPoints:Int,val earnedPoints:Double,val totalPoints:Double,val maxPoints:Int,val percentage:Double,val correctCount:Int,val wrongCount:Int,val skippedCount:Int,val totalQuestions:Int,val durationSeconds:Long,val completedAt:String,val evaluations:List<QuestionEvaluation>,val isDemoOffline:Boolean=false,val rankingPosition:Int?=null,val totalRankParticipants:Int?=null)
