@@ -25,7 +25,10 @@ object GenerationRules {
 }
 open class OtherFamily { fun getGenerators(grade: Int): List<(Int,Int,Int,Random)->Question> = error("Not used in Puchacz tests") }
 object KangurQuestions: OtherFamily()
-object AlfikQuestions: OtherFamily()
+object AlfikCore { const val VERSION = "alfik-sources-2026-v1" }
+object AlfikQuestions: OtherFamily() {
+ fun select(grade: Int, points: List<Int>, rng: Random, level: DifficultyLevel): List<Question> = error("Not used in Puchacz tests")
+}
 object LeonQuestions: OtherFamily()
 object OMJQuestions: OtherFamily()
 object OlimpusQuestions: OtherFamily()

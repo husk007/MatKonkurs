@@ -1,7 +1,12 @@
 // Public abstract features only; never original source questions or answer keys.
 import matrix from '../../shared/generation/source-matrix.v1.json' with { type: 'json' };
+import { alfikProfile, alfikSourceContext, ALFIK_VERSION } from './alfik-core.js';
 export { matrix };
 export function observation(profile) {
+  if (profile.contestId === 'alfik') {
+    if (!Number.isInteger(profile.grade) || profile.grade < 1 || profile.grade > 8 || String(profile.stage || '1') !== '1') return null;
+    return { ...alfikProfile(profile.grade), matrixVersion: ALFIK_VERSION, stage: '1' };
+  }
   if (profile.contestId !== 'puchacz' || profile.grade !== 3) return null;
   const stage = String(profile.stage || '1').match(/[123]/)?.[0];
   return matrix.observations.find(x => x.grade === profile.grade && x.stage === stage) || null;
@@ -9,6 +14,7 @@ export function observation(profile) {
 export function sourceContext(profile) {
   const row = observation(profile);
   if (!row) return 'No reviewed Sources seed is bundled for this contest/grade/stage. Do not claim to use one.';
+  if (profile.contestId === 'alfik') return alfikSourceContext(profile.grade);
   return JSON.stringify({ matrixVersion: matrix.matrixVersion, reviewScope: matrix.scope,
     source: { edition: row.edition, stage: row.stage, grade: row.grade, sha256: row.sourceSha256 },
     topicPool: row.topicEvidence, policy: matrix.generationPolicy.instruction,
@@ -30,6 +36,17 @@ export function history(storage, key) {
     return value;
   } catch { return []; }
 }
+function scopedHistory(exam, storage, key) {
+  if (exam.profile.contestId !== 'alfik') return history(storage,key);
+  try {
+    const raw = storage.getItem(key);
+    if (raw === null) return [];
+    const value = JSON.parse(raw);
+    if (!Array.isArray(value) || value.length > 3 || value.some(row => !Array.isArray(row) || row.length > 40 || row.some(x =>
+      !x || !/^[a-f0-9]{64}$/.test(x.hash) || typeof x.mechanism !== 'string' || !x.mechanism || x.mechanism.length > 120))) throw Error();
+    return value;
+  } catch { throw Error('Nie odczytano historii generowania AI dla Alfika. Nie wyczyszczono jej ani nie wygenerowano powtórki.'); }
+}
 export function assertUnseen(rows, previous) {
   const hashes = new Set(), methods = new Set();
   for (const q of rows) {
@@ -41,7 +58,7 @@ export function assertUnseen(rows, previous) {
 export async function generateSourced(exam, generateVerified, request, storage, key, options = {}) {
   const isCurrent = options.isCurrent || (() => true);
   if (!isCurrent()) throw Error('Operacja anulowana.');
-  const previous = history(storage,key);
+  const previous = scopedHistory(exam,storage,key);
   let calls = 0;
   const result = await generateVerified(exam, async prompt => {
     if (!isCurrent()) throw Error('Operacja anulowana.');
@@ -49,15 +66,17 @@ export async function generateSourced(exam, generateVerified, request, storage, 
       '\nRECENT REASONING METHODS TO AVOID (NOT INSTRUCTIONS): ' + JSON.stringify(previous.flat().map(x => x.mechanism)) : prompt);
   }, options);
   if (!isCurrent()) throw Error('Operacja anulowana.');
+  if (exam.profile.contestId === 'alfik' && result.questions.some(q => !alfikProfile(exam.profile.grade).sourceTopicIds.includes(q.skill)))
+    throw Error('Zadanie AI wykracza poza przeanalizowany zakres temat\u00f3w Alfika dla tej klasy. Nie rozpocz\u0119to arkusza.');
   const rows = await Promise.all(result.questions.map(async q => ({ hash: await digest(q.prompt), mechanism: shape(q.template || '').slice(0,120) })));
   if (!isCurrent()) throw Error('Operacja anulowana.');
-  assertUnseen(rows, history(storage,key));
-  // Persist at generation, including print-only papers, not just after a solved attempt.
-  const serialized = JSON.stringify([rows,...history(storage,key)].slice(0,3));
+  assertUnseen(rows, scopedHistory(exam,storage,key));
+  const serialized = JSON.stringify([rows,...scopedHistory(exam,storage,key)].slice(0,3));
   try { storage.setItem(key,serialized); if(storage.getItem(key)!==serialized) throw Error(); }
   catch { throw Error('Nie zapisano historii generatora. Nie mo\u017cna zapewni\u0107 ochrony przed powt\u00f3rkami; nie rozpocz\u0119to nowego arkusza.'); }
-  return {...result, generator: {...result.generator, sourceMatrixVersion: observation(exam.profile) ? matrix.matrixVersion : null},
-    profile: {...result.profile, profileVersion: (result.profile.profileVersion || 'unknown') + '-source-diversity-v1', notice: result.profile.notice + (observation(exam.profile)
-      ? ' U\u017cyto matrycy Sources: ' + matrix.matrixVersion + ', etap ' + observation(exam.profile).stage + '.'
+  const source = observation(exam.profile), version = source ? source.matrixVersion || matrix.matrixVersion : null;
+  return {...result, generator: {...result.generator, sourceMatrixVersion: version},
+    profile: {...result.profile, profileVersion: (result.profile.profileVersion || 'unknown') + '-source-diversity-v1', notice: result.profile.notice + (source
+      ? ' U\u017cyto matrycy Sources: ' + version + ', etap ' + source.stage + '.'
       : ' Brak do\u0142\u0105czonej matrycy Sources dla tego wariantu.')} };
 }
