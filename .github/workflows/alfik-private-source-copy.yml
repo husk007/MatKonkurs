@@ -1,0 +1,43 @@
+name: Alfik - private source copy (no build or deploy)
+on:
+  push:
+    branches: [audit/alfik-complete-visual-keys-20261010]
+    paths:
+      - reference/alfik/origins.json
+      - tools/source-importer/fetch-reviewed-alfik.py
+      - .github/workflows/alfik-private-source-copy.yml
+permissions:
+  contents: write
+concurrency:
+  group: alfik-private-source-copy
+  cancel-in-progress: false
+jobs:
+  copy:
+    if: github.repository == 'husk007/MatKonkurs-' && github.event.repository.private == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout the exact requested private branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: true
+      - name: Download only the originally listed source bytes and verify all SHA256 hashes
+        run: python3 tools/source-importer/fetch-reviewed-alfik.py --download --confirm-private-repository
+      - name: Commit only the private source copies; no APK, Hosting or secrets
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          BRANCH='audit/alfik-complete-visual-keys-20261010'
+          CURRENT="$(git ls-remote origin "refs/heads/$BRANCH" | cut -f1)"
+          test "$CURRENT" = "$EXPECTED_SHA"
+          git add -f -- reference/alfik/pdfs
+          if git diff --cached --quiet; then
+            echo 'All source copies already present.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'archive(alfik): retain all 110 exact source PDFs in private reference tree'
+          git push origin "HEAD:refs/heads/$BRANCH"
