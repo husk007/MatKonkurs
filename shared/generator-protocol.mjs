@@ -3,7 +3,7 @@ export const GENERATOR_SCHEMA_VERSION = '1.0';
 const RF = ['schemaVersion','requestId','contestId','editionId','grade','category','stage','mode','difficulty','profileVersion','executionMode'];
 const TF = ['schemaVersion','testId','contestId','editionId','grade','category','stage','mode','title','durationMinutes','scoringModel','profileVersion','generatorVersion','startPoints','maxPoints','generatedAt','instructions','questions','isDemoOffline'];
 const QF = ['id','number','formatId','prompt','options','statements','points','difficulty','skill','subskills','visual'];
-const BAD = new Set(['correctAnswer','solution','fullSolution','rubric','scoringRubric','distractorReasons','answerKey','privateAnswerKey','sourcePath','sourceUrl','sourcePdf','studentName']);
+const BAD = new Set(['correctAnswer','solution','fullSolution','rubric','scoringRubric','distractorReasons','answerKey','privateAnswerKey','sourcePath','sourceUrl','sourcePdf','studentName','studentEmail','privateKey','apiKey','sourceContent']);
 const MESSAGES = Object.freeze({
   INVALID_REQUEST: 'Invalid generator request.',
   UNAUTHENTICATED: 'Authentication required.',
@@ -20,13 +20,28 @@ const RETRYABLE = new Set(['RATE_LIMITED','TEMPORARILY_UNAVAILABLE']);
 const rec = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const str = (v, max=128) => typeof v === 'string' && v.trim().length > 0 && v.length <= max && !/[\x00-\x1f]/.test(v);
 const nullable = v => v === null || str(v,64);
+const prose = (v,max=4096) => typeof v === 'string' && v.trim().length > 0 &&
+  v.length <= max && !/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(v);
+const finiteNonnegative = v => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+const FORMAT_IDS = new Set(['single_choice','multiple_choice','true_false_statements','numeric','short_text','open_reasoning']);
+const OPTION_FIELDS = ['id','text'];
+function validOptions(values,max) {
+  return Array.isArray(values) && values.length <= max &&
+    values.every(v => keys(v,OPTION_FIELDS,OPTION_FIELDS) && str(v.id,64) && prose(v.text,2048)) &&
+    new Set(values.map(v=>v.id)).size===values.length;
+}
+function validTimestamp(s) {
+  if(typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(s)) return false;
+  const d=new Date(s);
+  return Number.isFinite(d.getTime()) && d.toISOString().slice(0,19)===s.slice(0,19);
+}
 const fail = () => {throw new TypeError('Invalid generator contract payload');};
 const keys = (v,allowed,required) => rec(v) && Object.keys(v).every(k=>allowed.includes(k)) && required.every(k=>Object.hasOwn(v,k));
 function safe(value) {
   if(Array.isArray(value)) {value.forEach(safe);return;}
   if(!rec(value)) return;
   for(const [key,child] of Object.entries(value)) {
-    if(BAD.has(key)) fail();
+    if(BAD.has(key) || ['__proto__','constructor','prototype'].includes(key)) fail();
     safe(child);
   }
 }
@@ -48,13 +63,34 @@ export function canonicalGeneratorRequest(r) {
 }
 function assertPublicTest(r,t,origin) {
   if(!keys(t,TF,TF) || t.schemaVersion!=='1.0' ||
-     !str(t.testId) || !str(t.scoringModel) || !str(t.generatorVersion) ||
-     !Array.isArray(t.questions) || t.questions.length===0 ||
+     !str(t.testId) || !prose(t.title,256) ||
+     !str(t.scoringModel) || !str(t.generatorVersion) ||
+     !(t.durationMinutes===null ||
+       (Number.isInteger(t.durationMinutes) && t.durationMinutes>=1 && t.durationMinutes<=600)) ||
+     !finiteNonnegative(t.startPoints) || !finiteNonnegative(t.maxPoints) ||
+     t.startPoints>t.maxPoints || !validTimestamp(t.generatedAt) ||
+     !Array.isArray(t.instructions) || t.instructions.length>30 ||
+     t.instructions.some(x=>!prose(x,2048)) ||
+     !Array.isArray(t.questions) || t.questions.length===0 || t.questions.length>500 ||
      typeof t.isDemoOffline!=='boolean' || t.isDemoOffline!==(origin==='offline')) fail();
-  for(const k of ['contestId','editionId','grade','category','stage','mode','profileVersion']) if(t[k]!==r[k]) fail();
-  for(const q of t.questions) {
-    if(!keys(q,QF,QF) || !str(q.id) || !Array.isArray(q.options) ||
-       !Array.isArray(q.statements) || !Array.isArray(q.subskills)) fail();
+  for(const k of ['contestId','editionId','grade','category','stage','mode','profileVersion'])
+    if(t[k]!==r[k]) fail();
+  const ids=new Set();
+  for(const [index,q] of t.questions.entries()) {
+    if(!keys(q,QF,QF) || !str(q.id) || ids.has(q.id) ||
+       !Number.isInteger(q.number) || q.number!==index+1 ||
+       !FORMAT_IDS.has(q.formatId) || !prose(q.prompt) ||
+       !validOptions(q.options,20) || !validOptions(q.statements,100) ||
+       !finiteNonnegative(q.points) || q.points>t.maxPoints ||
+       !Number.isInteger(q.difficulty) || q.difficulty<1 || q.difficulty>5 ||
+       !str(q.skill,128) || !Array.isArray(q.subskills) || q.subskills.length>30 ||
+       q.subskills.some(x=>!str(x,128)) ||
+       !(q.visual===null || rec(q.visual))) fail();
+    if((q.formatId==='single_choice'||q.formatId==='multiple_choice') && q.options.length<2) fail();
+    if(q.formatId==='true_false_statements' && q.statements.length===0) fail();
+    if(!['single_choice','multiple_choice'].includes(q.formatId) && q.options.length) fail();
+    if(q.formatId!=='true_false_statements' && q.statements.length) fail();
+    ids.add(q.id);
   }
   safe(t);
 }
