@@ -37,10 +37,10 @@ test('unreviewed contests use original generation and score behavior',()=>{
   const a=createExam(cfg),b=original.createExam(cfg);delete a.id;delete b.id;assert.deepEqual(a,b);
  }
 });
-test('same-grade source context has two observations and no answer templates',()=>{
+test('same-grade source context covers all available primary papers and has no answer templates',()=>{
  for(let grade=1;grade<=8;grade++){
   const p=createExam(config(grade)).profile, data=JSON.parse(sourceContext(p));
-  assert.equal(data.grade,grade);assert.equal(data.sources.length,2);assert(data.sources.every(s=>s.grade===grade));
+  assert.equal(data.grade,grade);assert.equal(data.sources.length,[6,11,11,10,10,10,8,7][grade-1]);assert(data.sources.every(s=>s.grade===grade));
   assert(!('families' in data));assert(!sourceContext(p).includes('correctAnswer'));assert(observation(p));
  }
 });
@@ -52,9 +52,9 @@ test('source wrapper uses independent verification request without historical ke
  assert(prompts[0].includes(ALFIK_VERSION));assert.equal(prompts[1],'BLIND');assert.equal(out.generator.sourceMatrixVersion,ALFIK_VERSION);
  await assert.rejects(generateSourced(ex,generator,async()=>'',store,'alfik:test'));
 });
-test('source wrapper rejects out-of-grade skills and keeps existing history',async()=>{
+test('source wrapper rejects unsupported subject domains and keeps existing history',async()=>{
  const ex=createExam({...config(1),mode:'short'}),store=memory();
- await assert.rejects(generateSourced(ex,async e=>({...e,questions:[{prompt:'A new question',template:'method',skill:'zbiory'}]}),async()=>'',store,'alfik:test'));
+ await assert.rejects(generateSourced(ex,async e=>({...e,questions:[{prompt:'A new question',template:'method',skill:'astronomia'}]}),async()=>'',store,'alfik:test'));
  assert.equal(store.rows.size,0);
 });
 test('malformed persistent AI history cannot be silently discarded for Alfik',async()=>{

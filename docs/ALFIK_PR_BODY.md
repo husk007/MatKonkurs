@@ -1,25 +1,34 @@
-## Alfik: first sequential contest audit requested by the owner
+## Alfik: follow-up after merged PR #27 — complete 110-PDF source index
 
-Source-grounded grade 1-8 catalog and runtime integration in Android and WWW.
-110 source headers classified; 16 complete 2022/2025 primary papers reviewed,
-with 456 tasks. Historical editions and school types are kept separate. Current
-format checked against official 2026/27 rules. Only abstract source evidence plus
-new original templates are committed; no original PDFs, prompts, keys or paths.
+**Why:** Prior grade-scoped offline bank/AI matrix was based on 16 fully
+reviewed primary papers. Owner asked to go through **all 110 Alfik PDFs**,
+correct misclassification and use entire primary source corpus for generation.
 
-Replaces the grade-independent Alfik bank with 108 authored construction patterns
-(60 admitted per grade). Kotlin and JS use identical data and algorithms. Excludes
-patterns from the last 3 accepted offline sessions and refuses exhaustion instead
-of changing names/numbers. Two full papers can be disjoint; the finite bank is
-not an unlimited offline source. AI consumes the same-grade source context.
-Adds a grade-switchable source matrix viewer and retains other contests through
-byte-identical legacy web delegation. Fixes deprecated web temperature parameter
-for Gemini 3.8. No live AI request is claimed.
+**What changes:** Enumerated all 110 PDF headers and every question position:
+73 primary papers = 2130 indexed tasks across grades 1–8; 18 secondary and
+9 former gymnasium papers = 774 other-school tasks; 10 keys are separated (their year derives from names/folders, not an independently verified key-to-paper pairing).
+No original files are changed. Original folder names are unreliable; corrected
+private 110-PDF archive delivered separately. 210 PDF pages inspected as native
+text; 285 SP positions flagged as potentially image-dependent.
 
-Actual local evidence: 10 Kotlin core + 6 adapter checks, 7200 Kotlin/JS parity
-checks, 72000 independently solved numeric generated answers, 41 selected web
-checks and 18 offline DOM checks. Native Moshi/resource JUnit tests added, not run.
-Full Android/Gradle, Vite build, real Firebase/Gemini and device verification remain
-manual. See docs/ALFIK_AUDIT.md and docs/ALFIK_LOCAL_TEST_EVIDENCE.txt.
+Catalog v2 adds 73 grade-filtered source records (per-edition/year SHA-256,
+question topic-number anchors, confidence/visual flags), 37 archive metadata
+records and grade-specific topic counts. Android/WWW AI context now consumes
+ALL matching primary-school sources, not old 2-per-class subset. Kotlin/JS
+offline selection uses same source-weighted topic-balancing algorithm, still
+bounded to 60 authored family IDs per grade and 3-paper exclusion window;
+never resets/repeats just to satisfy an impossible requested count.
 
-No release or deploy requested now. No secrets, signing keys, database rules,
-billing or Room migration. Stop after this contest until the owner says continue.
+**Validation limits:** 16 historical papers (456 tasks) were fully
+editorially reviewed in #27; the remaining papers were indexed and tagged
+with text heuristics, not 2904 independently solved mathematical proofs.
+Drawing-based problems and level equivalence await expert checks. Authored
+bank remains finite and abstract, not a copy of source tasks.
+
+**Evidence:** 10 Kotlin/JVM core checks, six real OfflineQuestionBank adapter
+checks (platform dependencies mocked), 7200 Kotlin/JS parity cases, 72,000
+independent numeric answer checks, catalog and legacy JS regression tests,
+18 offline DOM checks. See docs/ALFIK_LOCAL_TEST_EVIDENCE.txt. No Android
+SDK build, Vite/Hosting acceptance, live AI, Room or Firestore integration,
+APK/signing, release, billing, rules or secrets changes. No historical PDFs
+or user data in GitHub. Stop after Alfik until owner says continue.

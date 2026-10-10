@@ -19,7 +19,7 @@ class AlfikCatalogTest {
    val data=checkNotNull(adapter.fromJson(raw))
    assertEquals(g.toDouble(),data["grade"])
    val sources=data["sources"] as List<*>
-   assertEquals(2,sources.size)
+   assertEquals(listOf(6,11,11,10,10,10,8,7)[g-1],sources.size)
    assertTrue(sources.all{(it as Map<*,*>)["grade"]==g.toDouble()})
    assertFalse(raw.contains("correctAnswer"));assertFalse(data.containsKey("families"))
   }

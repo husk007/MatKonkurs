@@ -18,6 +18,15 @@ fun main() {
    check(a.profileVersion.contains(AlfikCore.VERSION)&&a.isDemoOffline&&a.maxPoints==a.questions.sumOf{it.points}+a.startPoints)
   }
  }
+ test("Upgrade retains the prior version history key and excludes those patterns") {
+  store.clear()
+  val scope="alfik:3:alfik-sources-2026-v1:offline"
+  val prev=AlfikCore.select(TestAlfikCatalog.data,3,List(27){3+it/9},19L).map{it.family}
+  store[scope]=listOf(prev)
+  val next=OfflineQuestionBank.generateOfflineTest(ContestType.ALFIK,3,"full",null)
+  check(next.questions.map{it.subskills.first().removePrefix("mechanism:alfik-")}.none{it in prev})
+  check(store[scope]!!.size==2)
+ }
  test("Exhaustion is reported without fallback or a history rewrite") {
   store.clear();var signalled=false;AlfikQuestions.onExhausted={signalled=true}
   repeat(2){OfflineQuestionBank.generateOfflineTest(ContestType.ALFIK,8,"full",null)}

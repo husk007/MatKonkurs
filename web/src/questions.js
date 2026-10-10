@@ -8,7 +8,7 @@ export function profileFor(contestId,grade,stage='1'){
   const p=alfikProfile(Number(grade));
   return {...profile,count:p.questionCount,options:p.optionCount,minutes:p.durationMinutes,
     profileVersion:ALFIK_VERSION,editionId:p.edition,
-    notice:'Alfik: trening oparty na przeanalizowanych arkuszach Sources z lat 2022 i 2025 dla tej klasy. Aktualny format 2026/27. Bank lokalny jest skończony; po wykorzystaniu nowych wzorców wybierz AI. Nie odtwarza wszystkich rysunkowych zadań konkursu.',
+    notice:'Alfik: trening oparty na wszystkich dostępnych arkuszach szkoły podstawowej z właściwej klasy, z rozdzieleniem roczników. Aktualny format 2026/27. Bank lokalny jest skończony; po wykorzystaniu nowych wzorców wybierz AI. Nie odtwarza wszystkich rysunkowych zadań konkursu.',
     sourceIds:p.sourceIds};
 }
 function pointsFor(count){return Array.from({length:count},(_,i)=>3+Math.min(2,Math.floor(i*3/count)))}

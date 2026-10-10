@@ -26,7 +26,8 @@ object AlfikBuiltinCatalog {
             val p = row.map()
             require(p["school"] == "primary" && p["stage"] == "1")
             AlfikCore.Profile(p["grade"].number(), p["questionCount"].number(), p["optionCount"].number(),
-                p["parameterRange"].numbers(), p["allowedFamilies"].strings(), p["sourceTopicIds"].strings().toSet(), p["sourceIds"].strings())
+                p["parameterRange"].numbers(), p["allowedFamilies"].strings(), p["sourceTopicIds"].strings().toSet(), p["sourceIds"].strings(),
+                p["topicWeights"]?.map()?.entries?.associate { it.key.text() to it.value.number() } ?: emptyMap())
         },
         families = root["families"].list().map { row ->
             val f = row.map()
@@ -42,11 +43,14 @@ object AlfikBuiltinCatalog {
         val rawProfile = root["profiles"].list().map { it.map() }.single { it["grade"].number() == grade }
         val sources = root["sources"].list().map { it.map() }.filter { it["id"] in p.sources }
         require(sources.size == p.sources.size && sources.all { it["grade"].number() == grade && it["school"] == "primary" })
-        // Deliberately omit authored offline templates AND their solutions from AI context.
+        // Abstract paper signals, no historical tasks, local paths or offline answers.
         return adapter.toJson(mapOf("version" to AlfikCore.VERSION, "grade" to grade, "school" to "primary",
-            "sourceIds" to p.sources,
-            "sources" to sources.map { s -> s.filterKeys { it in listOf("id", "sha256", "edition", "grade", "topics", "questionCount") } },
-            "instruction" to "Use broad observed skills for new reasoning and representations, not copied question order, stories or numbers. This is a reviewed sample, not all 110 files. Historical layouts stay separate; use current technical slots. No absent diagrams.",
+            "sourceCount" to sources.size, "sourceIds" to p.sources,
+            "sources" to sources.map { s -> s.filterKeys { it in setOf("id", "sha256", "editionId", "grade", "questionCount", "classificationConfidence") } },
+            "observedTopicCounts" to rawProfile["topicWeights"],
+            "observedMechanisms" to rawProfile["methodObservations"],
+            "visualRiskPositions" to rawProfile["visualRiskPositions"],
+            "instruction" to "The dataset comprises EVERY available matching primary-grade Alfik paper from the 110-PDF local archive. Topic frequencies were classified using text heuristics; illustration-dependent items are NOT verified. Use these abstract signals as inspiration and create fresh, independently solvable problems, not paraphrases. Historical edition counts differ; honor the current practice slots, single-choice format and the child's grade. Never require a missing image.",
             "exclusions" to rawProfile["exclusions"], "limitations" to rawProfile["limitations"]))
     }
 }

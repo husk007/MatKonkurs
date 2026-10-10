@@ -11,7 +11,7 @@ fun main(args: Array<String>) {
     test("all eight current format profiles") {
         check(c.profiles.map { it.count } == listOf(21,24,27,30,30,30,30,30))
         check(c.profiles.map { it.options } == listOf(4,5,5,5,5,5,5,5))
-        check(c.profiles.all { it.families.size == 60 && it.sources.size == 2 })
+        check(c.profiles.all { it.families.size == 60 && it.sources.size >= 6 && it.topicWeights.values.all { weight -> weight >= 0 } })
     }
     test("no older-cohort templates in grades one to three") {
         for (g in 1..3) check(c.families.filter { it.id in c.profile(g).families }.none { it.id in listOf("weighted-average","floor-negative","percentage-composition","polygon-diagonals") })
