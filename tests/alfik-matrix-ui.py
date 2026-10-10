@@ -27,16 +27,16 @@ if __name__=='__main__':
             for grade in range(1,9):
                 page.select_option('#grade',str(grade))
                 assert f'Klasa {grade}:' in page.locator('#status').inner_text()
-                rows=page.locator('#sources tbody tr');assert rows.count()==2
-                assert rows.nth(0).locator('td').all_text_contents()[:3]==['2025',str([21,24,27,30,30,30,30,30][grade-1]),'4' if grade==1 else '5']
-                assert rows.nth(1).locator('td').all_text_contents()[:3]==['2022','24' if grade==1 else '30','5']
+                rows=page.locator('#sources tbody tr');assert rows.count()==[6,11,11,10,10,10,8,7][grade-1]
+                assert rows.nth(0).locator('td').all_text_contents()[:3]==['2025-nov',str([21,24,27,30,30,30,30,30][grade-1]),'4' if grade==1 else '5']
+                assert page.locator('#topics details').count()==rows.count()
                 assert page.locator('#profile a').get_attribute('href')=='https://jersz.pl/konkurs/alfik-matematyczny/'
                 assert page.locator('#example').inner_text().strip()
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1')
                 checks+=1
             with page.expect_download() as download:page.click('#download')
             data=json.loads(Path(download.value.path()).read_text())
-            assert data['profile']['grade']==8 and len(data['sources'])==2 and 'families' not in data
+            assert data['profile']['grade']==8 and len(data['sources'])==7 and 'families' not in data
             checks+=1
         assert not errors,errors
         browser.close();print(f'{checks} DOM checks PASS; inlined production code/data, not real services or routing.')

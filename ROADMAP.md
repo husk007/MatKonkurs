@@ -93,3 +93,34 @@ solutions independently recomputed from prompts, 41 selected Node checks and
 PR/merge status; do not infer a successful merge from this file or local tests.
 Kangur, LEON, OMJ and Olimpus audits remain TODO. Puchacz's earlier partial audit
 and all remaining platform work above are preserved. No secrets/rules/Room change.
+
+## SOURCE-ALFIK-FULL-CORPUS - single-contest follow-up, 2026-10-10
+
+Status: PARTIAL for production/device acceptance. Previous PR #27 is
+merged at its 16-reviewed-paper scope; this follow-up source audit needs its
+separate PR/merge, tracked through GitHub. Neither code acceptance nor 73
+teacher-reviewed source profiles are implied. Owner requested complete archive classification.
+
+110 PDF files were parsed; 100 papers contain 2904 numbered tasks. Corrected
+primary-school group: 73 documents / 2130 tasks; separate 18 secondary
++ 9 former gymnasium papers / 774 tasks; 10 answer keys. All 110 have unique
+SHA-256. Historical class/year/edition is determined from PDF headings and
+NOT filenames or inherited directory names. Original PDF copies stay PRIVATE.
+16 SP papers were fully editorially reviewed in the previous cycle; others
+were text-indexed and classified heuristically, NOT all independently solved.
+285 potentially illustration-dependent SP tasks still need human inspection.
+Full private-corpus evidence is not represented as 73 teacher-reviewed profiles.
+
+Code package: source-matrix `alfik-sources-2026-v2` adds 73 primary observations
+plus 37 nonprimary/key archive metadata; Android/WWW source context is strictly
+grade+school filtered. Existing authored 108 offline families (60 per grade)
+now selected per score tier with source-derived grade topic weights and
+within-paper topic diversity, without relaxing bounded 3-paper nonrepeat.
+Old 2022 layouts preserved as source observations, not current scoring override.
+Original questions, source PDF bytes, key answers and paths are not shipped.
+
+Acceptance: scoped JVM/JS/DOM tests, sorted private archive/manifest. Pending:
+Gradle/Android SDK build, device checks, real Gemini/App Check and Firebase
+publication. See docs/ALFIK_CORPUS_REVIEW.md; do not declare production DONE
+until evidence and merge exist. No release/Hosting deploy requested.
+Next contest intentionally paused until the owner says 'kontynuuj'.

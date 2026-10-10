@@ -4,9 +4,10 @@ import kotlin.math.abs
 
 /** Original source-linked local practice. Pure JVM engine; no network or pupil data. */
 object AlfikCore {
-    const val VERSION = "alfik-sources-2026-v1"
+    const val VERSION = "alfik-sources-2026-v2"
     data class Profile(val grade: Int, val count: Int, val options: Int, val range: List<Int>,
-        val families: List<String>, val topics: Set<String>, val sources: List<String>)
+        val families: List<String>, val topics: Set<String>, val sources: List<String>,
+        val topicWeights: Map<String, Int> = emptyMap())
     data class Family(val id: String, val tier: Int, val topic: String, val grades: Set<Int>,
         val params: Map<String, List<Int>>, val variables: List<Pair<String, String>>,
         val prompt: String, val solution: String)
@@ -19,6 +20,7 @@ object AlfikCore {
                 require(p.count == when (p.grade) { 1 -> 21; 2 -> 24; 3 -> 27; else -> 30 })
                 require(p.options == if (p.grade == 1) 4 else 5)
                 require(p.sources.size >= 2 && p.range.size == 2 && p.range[0] <= p.range[1])
+                require(p.topicWeights.values.all { it in 0..5000 })
                 require(p.families.distinct().size == p.families.size)
                 val pool = families.filter { it.id in p.families }
                 require(pool.size == p.families.size && pool.all { p.grade in it.grades && it.topic in p.topics })
@@ -117,7 +119,24 @@ object AlfikCore {
             it.id in profile.families && it.tier == tier && it.id !in excluded
         }).toMutableList() }
         for (tier in 1..3) if (buckets.getValue(tier).size < points.count { it == tier + 2 }) throw Exhausted()
-        // Preflight every quota before generating; no partial history write on failure.
-        return points.map { score -> instantiate(catalog, buckets.getValue(score - 2).removeAt(0), grade, score, rng, level) }
+        // Independently indexed source evidence tempers topics. Keep variety: sixfold
+        // diminishing returns within a sheet. Integer cross-products avoid float
+        // rounding/parity drift across Kotlin and JavaScript. Random shuffle breaks ties.
+        val seen = mutableMapOf<String, Int>()
+        return points.map { score ->
+            val bucket = buckets.getValue(score - 2)
+            var best = 0
+            for (i in 1 until bucket.size) {
+                val candidate = bucket[i]; val chosen = bucket[best]
+                val lhs = (profile.topicWeights.getOrDefault(candidate.topic, 0) + 8).toLong() *
+                    (1 + 6 * seen.getOrDefault(chosen.topic, 0))
+                val rhs = (profile.topicWeights.getOrDefault(chosen.topic, 0) + 8).toLong() *
+                    (1 + 6 * seen.getOrDefault(candidate.topic, 0))
+                if (lhs > rhs) best = i
+            }
+            val family = bucket.removeAt(best)
+            seen[family.topic] = seen.getOrDefault(family.topic, 0) + 1
+            instantiate(catalog, family, grade, score, rng, level)
+        }
     }
 }

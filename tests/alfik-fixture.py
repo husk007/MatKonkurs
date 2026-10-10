@@ -9,7 +9,7 @@ c=json.loads((root/'shared/generation/alfik.v1.json').read_text())
 def s(v):return json.dumps(v,ensure_ascii=False).replace('$','\\$')
 def ints(v):return 'listOf('+','.join(map(str,v))+')'
 def strings(v):return 'listOf('+','.join(map(s,v))+')'
-profiles=['AlfikCore.Profile('+','.join([str(p['grade']),str(p['questionCount']),str(p['optionCount']),ints(p['parameterRange']),strings(p['allowedFamilies']),strings(p['sourceTopicIds'])+'.toSet()',strings(p['sourceIds'])])+')' for p in c['profiles']]
+profiles=['AlfikCore.Profile('+','.join([str(p['grade']),str(p['questionCount']),str(p['optionCount']),ints(p['parameterRange']),strings(p['allowedFamilies']),strings(p['sourceTopicIds'])+'.toSet()',strings(p['sourceIds']),'mapOf('+','.join(s(k)+' to '+str(v) for k,v in p['topicWeights'].items())+')'])+')' for p in c['profiles']]
 families=[]
 for f in c['families']:
  params='mapOf('+','.join(s(k)+' to '+ints(v) for k,v in f['params'].items())+')'

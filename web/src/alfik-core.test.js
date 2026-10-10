@@ -5,10 +5,10 @@ import {catalog,ALFIK_VERSION,alfikProfile,selectAlfik,instantiate,random32,expr
 const store=()=>{const m=new Map();return{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),dump:()=>JSON.stringify([...m])}};
 const paper=(grade=3,seed=1)=>{const p=alfikProfile(grade),points=p.blocks.flatMap(b=>Array(b.count).fill(b.points));return{alfikSeed:seed,profile:{contestId:'alfik',grade},isDemoOffline:true,questions:selectAlfik(grade,points,seed).map((q,i)=>({id:'q'+i,points:q.points}))}};
 test('canonical shared data and Android classpath resource identical',()=>assert.equal(readFileSync(new URL('../../shared/generation/alfik.v1.json',import.meta.url),'utf8'),readFileSync(new URL('../../app/src/main/resources/alfik.v1.json',import.meta.url),'utf8')));
-test('110 header classifications and sixteen fully reviewed primary papers only',()=>{
+test('complete 110 PDF classification, 73 source papers and 2130 SP task anchors',()=>{
  assert.deepEqual(catalog.audit.headerClassification,{primaryPapers:73,otherSchoolPapers:27,answerKeys:10});
- assert.equal(catalog.sources.length,16);assert.equal(catalog.sources.reduce((n,s)=>n+s.questionCount,0),456);
- assert.equal(new Set(catalog.sources.map(s=>s.sha256)).size,16);
+ assert.equal(catalog.sources.length,73);assert.equal(catalog.sources.reduce((n,s)=>n+s.questionCount,0),2130);
+ assert.equal(new Set(catalog.sources.map(s=>s.sha256)).size,73);assert.equal(catalog.archiveMetadata.length,37);assert.equal(catalog.audit.allQuestionPositionsEnumerated,2904);assert.equal(catalog.audit.primarySuspectedVisualPositions,285);
  for(const s of catalog.sources){assert.equal(s.school,'primary');assert.match(s.sha256,/^[a-f0-9]{64}$/);assert.equal(s.pages,2)}
 });
 test('historical layouts are not silently pooled with current edition',()=>{
@@ -16,7 +16,7 @@ test('historical layouts are not silently pooled with current edition',()=>{
  assert.deepEqual(catalog.profiles.map(s=>s.questionCount),[21,24,27,30,30,30,30,30]);
  assert.equal(alfikProfile(1).optionCount,4);assert.equal(alfikProfile(2).optionCount,5);
 });
-test('every allowed family has reviewed same-grade topic evidence',()=>{
+test('every allowed family has same-grade observed abstract topic evidence',()=>{
  for(const p of catalog.profiles)for(const id of p.allowedFamilies){
   const f=catalog.families.find(f=>f.id===id);assert(f.grades.includes(p.grade));
   assert(catalog.sources.some(s=>p.sourceIds.includes(s.id)&&s.topics[f.topic]?.length));
@@ -55,7 +55,7 @@ test('Polish numeral forms include one, few, teens and compound numerals',()=>{
 });
 test('AI context is source evidence, never offline questions or proposed answers',()=>{
  const text=alfikSourceContext(3),data=JSON.parse(text);assert.equal(data.grade,3);assert.equal(data.version,ALFIK_VERSION);
- assert.equal(data.sources.length,2);assert(!text.includes(catalog.families[0].prompt));assert(!text.includes('fullSolution'));
+ assert.equal(data.sources.length,11);assert.equal(data.observedTopicCounts.czas>0,true);assert(!text.includes(catalog.families[0].prompt));assert(!text.includes('fullSolution'));
  assert.throws(()=>alfikSourceContext(9));
 });
 test('invalid grade, quota, foreign history or level rejected',()=>{
@@ -68,4 +68,13 @@ test('all generated distractors are distinct and include exactly one correct num
  for(const f of catalog.families)for(let seed=1;seed<30;seed++){
   const q=instantiate(f,f.grades[0],f.tier+2,random32(seed));assert.equal(new Set(q.options).size,q.options.length);assert.equal(q.options.filter(v=>v===q.answer).length,1);
  }
+});
+
+test('corpus v2 upgrade keeps v1 offline history key so users do not receive previously used patterns',()=>{
+ const s=store(),scope='existing-student',p=paper(3,99),key=`matkonkurs:alfik-offline:alfik-sources-2026-v1:${encodeURIComponent(scope)}:3`;
+ const old=selectAlfik(3,p.questions.map(q=>q.points),99,[]);
+ s.setItem(key,JSON.stringify([old.map(q=>q.family)]));
+ const next=commitAlfik(p,scope,s);
+ assert.equal(new Set(next.questions.map(q=>q.template.replace('alfik:','')).filter(x=>old.some(a=>a.family===x))).size,0);
+ assert.equal(JSON.parse(s.getItem(key)).length,2);
 });

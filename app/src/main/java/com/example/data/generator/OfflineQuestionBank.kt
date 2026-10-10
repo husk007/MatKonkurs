@@ -49,7 +49,7 @@ object OfflineQuestionBank {
             instructions = listOf(
                 "Trening z lokalnego, sko\u0144czonego banku. Ten arkusz nie zosta\u0142 wygenerowany przez AI.",
                 profile.description,
-                if (alfik) "Alfik: matryca ${AlfikCore.VERSION}, przeanalizowane arkusze Sources 2022 i 2025 dla klasy $grade. Wzorce z ostatnich trzech arkuszy s\u0105 wykluczane. Brak wolnych wzorc\u00f3w zatrzymuje generowanie zamiast tworzy\u0107 powt\u00f3rki."
+                if (alfik) "Alfik: matryca ${AlfikCore.VERSION}. Cała dostępna baza arkuszy szkoły podstawowej dla klasy $grade została zindeksowana. Dobór tematów uwzględnia ich statystyki. Wzorce z trzech ostatnich arkuszy są wykluczane; wyczerpanie banku zatrzymuje generowanie."
                 else if (contestType == ContestType.PUCHACZ) "R\u00f3\u017cne mechanizmy w arkuszu; ostatnie trzy zestawy wp\u0142ywaj\u0105 na wyb\u00f3r. Po wyczerpaniu puli mechanizmy mog\u0105 wraca\u0107. To nie jest wierna kopia struktury ani punktacji konkursu."
                 else "Lokalne \u0107wiczenia nie gwarantuj\u0105 nowych mechanizm\u00f3w mi\u0119dzy kolejnymi arkuszami."
             ), questions = questions, isDemoOffline = true

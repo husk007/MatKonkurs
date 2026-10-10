@@ -27,7 +27,9 @@ object AlfikQuestions {
     /** Scope is per installation/grade because Android account migration is still pending. */
     @Synchronized
     fun select(grade: Int, points: List<Int>, rng: Random, level: DifficultyLevel): List<Question> {
-        val scope = "alfik:$grade:${AlfikCore.VERSION}:offline"
+        // Preserve already-used family IDs from the merged v1 bank after the source-matrix upgrade.
+        // Family IDs/tier assignments are unchanged; do not reset existing history.
+        val scope = "alfik:$grade:alfik-sources-2026-v1:offline"
         // Without an installed persistence adapter this pure library remains stateless (JVM callers).
         // Application installs the adapter before allowing user generation.
         val durable = GenerationMemory.read != null && GenerationMemory.write != null

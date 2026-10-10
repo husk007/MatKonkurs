@@ -1,6 +1,6 @@
 import catalog from '../../shared/generation/alfik.v1.json' with { type: 'json' };
 export { catalog };
-export const ALFIK_VERSION = 'alfik-sources-2026-v1';
+export const ALFIK_VERSION = 'alfik-sources-2026-v2';
 export const exhausted = () => Error('Brak nowych wzorców Alfika w tej puli. Nie utworzono powtórki. Wybierz generowanie AI.');
 const require = (ok, message = 'Nieprawidłowe dane generatora Alfik') => { if (!ok) throw Error(message); };
 export function alfikProfile(grade) {
@@ -65,19 +65,40 @@ export function selectAlfik(grade,points,seed,recent=[],level=0){
     const pool=shuffle(catalog.families.filter(f=>p.allowedFamilies.includes(f.id)&&f.tier===tier&&!excluded.has(f.id)),r);
     if(pool.length<points.filter(n=>n===tier+2).length)throw exhausted();buckets.set(tier,pool);
   }
-  return points.map(n=>instantiate(buckets.get(n-2).shift(),grade,n,r,level));
+  // Match the JVM: source-evidence weights, sixfold diminishing returns,
+  // stable seeded shuffle for ties; no random selection after preflight.
+  const seen=new Map();
+  return points.map(n=>{
+    const pool=buckets.get(n-2);let best=0;
+    const weight=f=>(p.topicWeights[f.topic]||0)+8;
+    for(let i=1;i<pool.length;i++){
+      const candidate=pool[i],chosen=pool[best];
+      const lhs=weight(candidate)*(1+6*(seen.get(chosen.topic)||0));
+      const rhs=weight(chosen)*(1+6*(seen.get(candidate.topic)||0));
+      if(lhs>rhs)best=i;
+    }
+    const [family]=pool.splice(best,1);
+    seen.set(family.topic,(seen.get(family.topic)||0)+1);
+    return instantiate(family,grade,n,r,level);
+  });
 }
 export function alfikSourceContext(grade){
-  const p=alfikProfile(grade);
-  return JSON.stringify({version:ALFIK_VERSION,grade,school:'primary',sourceIds:p.sourceIds,
-    sources:catalog.sources.filter(s=>p.sourceIds.includes(s.id)).map(s=>({id:s.id,sha256:s.sha256,edition:s.edition,grade:s.grade,topics:s.topics,questionCount:s.questionCount})),
-    instruction:'Use broad observed skills to design new reasoning and representations. Do not copy source question order, stories or numbers. This is a reviewed sample, not all 110 files. Historical layouts are separate; use current technical slots. No absent diagrams.',
-    exclusions:p.exclusions,limits:p.limitations});
+  const p=alfikProfile(grade),sources=catalog.sources.filter(s=>p.sourceIds.includes(s.id));
+  require(sources.length===p.sourceIds.length&&sources.every(s=>s.grade===grade&&s.school==='primary'));
+  // Never send authored offline solutions, key letters or source question text.
+  return JSON.stringify({version:ALFIK_VERSION,grade,school:'primary',sourceCount:sources.length,sourceIds:p.sourceIds,
+    sources:sources.map(s=>({id:s.id,sha256:s.sha256,editionId:s.editionId,grade:s.grade,questionCount:s.questionCount,classificationConfidence:s.classificationConfidence})),
+    observedTopicCounts:p.topicWeights,observedMechanisms:p.methodObservations,visualRiskPositions:p.visualRiskPositions,
+    instruction:'Every available primary-grade Alfik source is indexed, including all applicable editions. Topic frequencies are heuristic and illustration-dependent solutions are NOT independently verified. Generate new, grade-appropriate, unambiguous problems inspired by abstract skills only. Do not paraphrase real tasks or require a missing image. Honor current practice slots rather than older paper counts.',
+    exclusions:p.exclusions,limitations:p.limitations});
 }
+
 export function commitAlfik(exam,scope,storage){
   if(exam.profile.contestId!=='alfik'||exam.isDemoOffline!==true)return exam;
   require(storage&&typeof storage.getItem==='function'&&typeof storage.setItem==='function','Brak pamięci na historię generatora. Nie rozpoczęto testu.');
-  const key=`matkonkurs:alfik-offline:${ALFIK_VERSION}:${encodeURIComponent(scope)}:${exam.profile.grade}`;
+  // History is keyed to stable family IDs, not changing corpus versions. Keep v1 key
+  // when upgrading the grade source matrix so installed users retain exclusions.
+  const key=`matkonkurs:alfik-offline:alfik-sources-2026-v1:${encodeURIComponent(scope)}:${exam.profile.grade}`;
   let recent;
   try{const raw=storage.getItem(key);recent=raw===null?[]:JSON.parse(raw)}catch{throw Error('Nie odczytano historii Alfika. Nie rozpoczęto testu ani nie wyczyszczono historii.')}
   const rows=selectAlfik(exam.profile.grade,exam.questions.map(q=>q.points),exam.alfikSeed,recent,exam.alfikLevel||0);
