@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "matrixVersion": "sources-puchacz3-2026-v1",
+  "scope": "Puchacz Piotr, grade 3, stages 1-3, supplied 2026 PDFs only",
+  "provenance": "Sources.zip supplied by owner; 3 full PDFs visually reviewed on 2026-10-10. Not a complete analysis of all 445 PDFs.",
+  "copyrightPolicy": "Abstract features only. No historical prompts, answers, images, file paths or source PDFs in clients.",
+  "observations": [
+    {
+      "grade": 3,
+      "stage": "1",
+      "edition": "2026",
+      "sourceSha256": "45300b90fcf908dd154be7d4f4560b9ffcf886d972b315ce1f9c8441b21e7a95",
+      "reviewMethod": "visual review of all four PDF pages; no OCR",
+      "questionCount": 9,
+      "durationMinutes": 60,
+      "sourcePoints": [
+        8,
+        3,
+        8,
+        5,
+        9,
+        4,
+        4,
+        7,
+        3
+      ],
+      "sourceTotalPoints": 51,
+      "topicEvidence": [
+        "regular_multiples",
+        "geometry_properties",
+        "fraction_equivalence",
+        "money_change",
+        "inverse_operations",
+        "elapsed_time",
+        "unit_rate_comparison",
+        "growing_patterns",
+        "operation_constraints"
+      ]
+    },
+    {
+      "grade": 3,
+      "stage": "2",
+      "edition": "2026",
+      "sourceSha256": "a1af152244c0fe9ddb9b7c291c656ea88d064f1d51d97f1b316f4ff6c244df5c",
+      "reviewMethod": "visual review of all four PDF pages; no OCR",
+      "questionCount": 10,
+      "durationMinutes": 60,
+      "sourcePoints": [
+        6,
+        4,
+        6,
+        2,
+        6,
+        6,
+        5,
+        9,
+        5,
+        4
+      ],
+      "sourceTotalPoints": 53,
+      "topicEvidence": [
+        "sum_product_relations",
+        "place_value_constraints",
+        "operation_order",
+        "systematic_counting",
+        "fraction_of_grid",
+        "table_value_substitution",
+        "divisibility",
+        "plane_solid_classification",
+        "rounding_conditions",
+        "price_relations"
+      ]
+    },
+    {
+      "grade": 3,
+      "stage": "3",
+      "edition": "2026",
+      "sourceSha256": "ed3825cbae357456b942688a337c51dc38c7f49f9186ecf2775be79a4e9179a6",
+      "reviewMethod": "visual review of all four PDF pages; no OCR",
+      "questionCount": 11,
+      "durationMinutes": 60,
+      "sourcePoints": [
+        4,
+        4,
+        2,
+        2,
+        9,
+        6,
+        6,
+        7,
+        6,
+        4,
+        6
+      ],
+      "sourceTotalPoints": 56,
+      "topicEvidence": [
+        "written_arithmetic",
+        "polygon_properties",
+        "part_whole_relations",
+        "symbolic_order",
+        "route_measurements",
+        "inverse_operations",
+        "clock_offsets",
+        "price_relations",
+        "fraction_arithmetic",
+        "periodic_events",
+        "roman_numerals"
+      ]
+    }
+  ],
+  "generationPolicy": {
+    "purpose": "Original practice inspired by abstract subject coverage, not copied task templates. Local practice scoring is not the source scoring.",
+    "instruction": "Choose distinct reasoning methods, vary representations and conditions. Never interpret this topic list as one immutable question per position. Do not reproduce any historical story or numbers. Missing diagrams must be replaced by a complete textual specification, never referenced as visible.",
+    "avoidCosmeticVariants": true,
+    "recentPaperWindow": 3,
+    "offlineLimitation": "Finite deterministic practice bank; not AI, not an official contest replica. Mechanisms eventually recur after older sheets leave the recent window."
+  }
+}
