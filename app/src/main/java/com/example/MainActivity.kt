@@ -72,4 +72,5 @@ fun MatKonkursApp(viewModel: MatKonkursViewModel) {
         }
     }
     AssessmentOverlay(viewModel)
+    GenerationSourceDialog(viewModel)
 }

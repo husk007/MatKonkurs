@@ -2,6 +2,7 @@ import { getAI, getGenerativeModel, GoogleAIBackend } from 'firebase/ai';
 import { firebaseApp, appCheckConfigured, requireUser } from './firebase.js';
 import { AI_MODEL, parseObject, generateVerifiedPractice, validateReference, REFERENCE_PROMPT, pdfPart } from './ai-core.js';
 import { reviewDescriptive } from './answer-review.js';
+import { generateSourced } from './source-profile.js';
 export const enabled = import.meta.env.VITE_FIREBASE_AI_ENABLED === 'true';
 export function unavailableReason() {
   if (!firebaseApp) return 'Brak konfiguracji Firebase.';
@@ -15,9 +16,15 @@ function model() {
     model: AI_MODEL, generationConfig: { responseMimeType: 'application/json', temperature: 0.4, maxOutputTokens: 20000 }
   }, { timeout: 120000 });
 }
-export async function generate(exam, options) {
-  const m = model();
-  return generateVerifiedPractice(exam, async prompt => (await m.generateContent(prompt)).response.text(), options);
+export async function generate(exam, options = {}) {
+  const m = model(), uid = requireUser().uid;
+  let storage;
+  try { storage = window.localStorage; } catch { throw Error('Brak pami\u0119ci na histori\u0119 generatora.'); }
+  const key = `matkonkurs:source-generation-v1:${uid}:${exam.profile.contestId}:${exam.profile.grade}:${exam.profile.stage}`;
+  const originalCurrent = options.isCurrent || (() => true);
+  const isCurrent = () => { try { return requireUser().uid === uid && originalCurrent(); } catch { return false; } };
+  return generateSourced(exam, generateVerifiedPractice,
+    async prompt => (await m.generateContent(prompt)).response.text(), storage, key, {...options,isCurrent});
 }
 export async function review(exam, answers, options) {
   const m = model();
