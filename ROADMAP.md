@@ -143,7 +143,7 @@ Implemented: canonical category source catalog `kangur-sources-2026-v1` identica
 in Android resource and WWW; 60 authored numeric/textual constructions, 48 for
 Zaczek/Maluch and60 for Beniamin/Kadet; source-weighted per-band topic balance;
 21/24/30 questions, five unique answer options with one correct; complete-set
-selection instead of old grade-agnostic ten-pattern random sampling. Fixed old
+selection instead of the old grade-agnostic shared pool of 25 generators. Fixed
 square-cut correct-answer-as-distractor bug by replacing the faulty bank.
 
 Offline accepted-sheet history spans previous3 papers. Category-shared scope
