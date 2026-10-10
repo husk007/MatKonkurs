@@ -13,7 +13,8 @@ export function unavailableReason() {
 function model() {
   requireUser(); const reason = unavailableReason(); if (reason) throw Error(reason);
   return getGenerativeModel(getAI(firebaseApp, { backend: new GoogleAIBackend() }), {
-    model: AI_MODEL, generationConfig: { responseMimeType: 'application/json', temperature: 0.4, maxOutputTokens: 20000 }
+    // Gemini 3.8 migration: do not send deprecated sampling parameters.
+    model: AI_MODEL, generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 20000 }
   }, { timeout: 120000 });
 }
 export async function generate(exam, options = {}) {

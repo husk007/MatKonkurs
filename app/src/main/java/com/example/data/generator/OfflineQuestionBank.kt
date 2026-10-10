@@ -18,6 +18,9 @@ object OfflineQuestionBank {
             // Sample FAMILIES without replacement, not names inside a single puzzle.
             PuchaczQuestions.select(desiredCount, grade, profile.stageName, rng) { rules[it].pointsPerQuestion }
                 .mapIndexed { i, raw -> adaptQuestionToRule(raw, rules[i], profile, rng).copy(number = i + 1) }
+        } else if (contestType == ContestType.ALFIK) {
+            AlfikQuestions.select(grade, rules.map { it.pointsPerQuestion }, rng, difficultyLevel)
+                .mapIndexed { i, raw -> adaptQuestionToRule(raw, rules[i], profile, rng).copy(number = i + 1) }
         } else generateUniqueQuestionList(contestType, grade, profile, rules, rng)
         val startPoints = GenerationRules.scaledStartPoints(profile, mode, questions.size)
         val totalMax = if (mode == "full" && questions.size == profile.totalQuestions) profile.maxPoints
@@ -34,9 +37,10 @@ object OfflineQuestionBank {
             "open_training" -> (questions.size * 8).coerceAtLeast(15)
             else -> (questions.size * 3).coerceAtLeast(15)
         }
+        val alfik = contestType == ContestType.ALFIK
         return GeneratedTest(
             testId = UUID.randomUUID().toString(), contestId = contestType.id, contestName = contestType.displayName,
-            profileVersion = "${profile.profileVersion}-offline-v2", grade = grade,
+            profileVersion = if (alfik) "${profile.profileVersion}-${AlfikCore.VERSION}-offline" else "${profile.profileVersion}-offline-v2", grade = grade,
             category = profile.categoryName, stage = profile.stageName, mode = mode,
             // PrintPreview uses title, not instructions: provenance must be visible there too.
             title = "[OFFLINE] ${contestType.shortName} - Klasa $grade - ${profile.stageName.orEmpty()} ($modeLabel)",
@@ -45,7 +49,8 @@ object OfflineQuestionBank {
             instructions = listOf(
                 "Trening z lokalnego, sko\u0144czonego banku. Ten arkusz nie zosta\u0142 wygenerowany przez AI.",
                 profile.description,
-                if (contestType == ContestType.PUCHACZ) "R\u00f3\u017cne mechanizmy w arkuszu; ostatnie trzy zestawy wp\u0142ywaj\u0105 na wyb\u00f3r. Po wyczerpaniu puli mechanizmy mog\u0105 wraca\u0107. To nie jest wierna kopia struktury ani punktacji konkursu."
+                if (alfik) "Alfik: matryca ${AlfikCore.VERSION}, przeanalizowane arkusze Sources 2022 i 2025 dla klasy $grade. Wzorce z ostatnich trzech arkuszy s\u0105 wykluczane. Brak wolnych wzorc\u00f3w zatrzymuje generowanie zamiast tworzy\u0107 powt\u00f3rki."
+                else if (contestType == ContestType.PUCHACZ) "R\u00f3\u017cne mechanizmy w arkuszu; ostatnie trzy zestawy wp\u0142ywaj\u0105 na wyb\u00f3r. Po wyczerpaniu puli mechanizmy mog\u0105 wraca\u0107. To nie jest wierna kopia struktury ani punktacji konkursu."
                 else "Lokalne \u0107wiczenia nie gwarantuj\u0105 nowych mechanizm\u00f3w mi\u0119dzy kolejnymi arkuszami."
             ), questions = questions, isDemoOffline = true
         )

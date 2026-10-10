@@ -1,0 +1,412 @@
+Actual local output; no live AI, SDK APK build, Vite build or GitHub merge implied.
+
+=== test-report.txt ===
+PASS all eight current format profiles
+PASS no older-cohort templates in grades one to three
+PASS two full sheets are disjoint at every grade and seed
+PASS insufficient pool fails without mutating prior evidence
+PASS short-paper tier quotas and boundary validation
+PASS same seed produces same paper, parameters respect supported grade
+PASS postfix evaluator rejects code, noninteger division and overflow
+PASS Polish cardinal teen exceptions
+PASS all rendered prompts complete and each option unique across levels
+PASS cross-grade unsupported family rejected
+10 JVM checks passed; production AlfikCore, catalog input generated from shared JSON. No Android SDK or live AI test.
+PASS 7200 Kotlin/JavaScript parameter, text, options and answer parity cases
+PASS 72000 answers recalculated from new rendered prompts; 108 families
+TAP version 13
+# Subtest: canonical shared data and Android classpath resource identical
+ok 1 - canonical shared data and Android classpath resource identical
+  ---
+  duration_ms: 1.423063
+  type: 'test'
+  ...
+# Subtest: 110 header classifications and sixteen fully reviewed primary papers only
+ok 2 - 110 header classifications and sixteen fully reviewed primary papers only
+  ---
+  duration_ms: 1.293006
+  type: 'test'
+  ...
+# Subtest: historical layouts are not silently pooled with current edition
+ok 3 - historical layouts are not silently pooled with current edition
+  ---
+  duration_ms: 0.300425
+  type: 'test'
+  ...
+# Subtest: every allowed family has reviewed same-grade topic evidence
+ok 4 - every allowed family has reviewed same-grade topic evidence
+  ---
+  duration_ms: 0.98482
+  type: 'test'
+  ...
+# Subtest: level and tier selection stays within grade; no old all-grade mean/powers
+ok 5 - level and tier selection stays within grade; no old all-grade mean/powers
+  ---
+  duration_ms: 0.166442
+  type: 'test'
+  ...
+# Subtest: a single full sheet never reuses a structural family
+ok 6 - a single full sheet never reuses a structural family
+  ---
+  duration_ms: 69.872363
+  type: 'test'
+  ...
+# Subtest: two accepted full sheets disjoint and third exhaustion leaves history untouched
+ok 7 - two accepted full sheets disjoint and third exhaustion leaves history untouched
+  ---
+  duration_ms: 2.796861
+  type: 'test'
+  ...
+# Subtest: scopes isolate pupils, and reload reads previous completed-or-print-only generation
+ok 8 - scopes isolate pupils, and reload reads previous completed-or-print-only generation
+  ---
+  duration_ms: 1.874736
+  type: 'test'
+  ...
+# Subtest: AI generation never consumes or depends on offline stock
+ok 9 - AI generation never consumes or depends on offline stock
+  ---
+  duration_ms: 0.851438
+  type: 'test'
+  ...
+# Subtest: storage read/write failure and corrupt exclusion record do not start a paper
+ok 10 - storage read/write failure and corrupt exclusion record do not start a paper
+  ---
+  duration_ms: 1.479628
+  type: 'test'
+  ...
+# Subtest: prototype strings, division by zero and overflow are not executable formulas
+ok 11 - prototype strings, division by zero and overflow are not executable formulas
+  ---
+  duration_ms: 0.276258
+  type: 'test'
+  ...
+# Subtest: Polish numeral forms include one, few, teens and compound numerals
+ok 12 - Polish numeral forms include one, few, teens and compound numerals
+  ---
+  duration_ms: 0.193032
+  type: 'test'
+  ...
+# Subtest: AI context is source evidence, never offline questions or proposed answers
+ok 13 - AI context is source evidence, never offline questions or proposed answers
+  ---
+  duration_ms: 0.246082
+  type: 'test'
+  ...
+# Subtest: invalid grade, quota, foreign history or level rejected
+ok 14 - invalid grade, quota, foreign history or level rejected
+  ---
+  duration_ms: 0.192691
+  type: 'test'
+  ...
+# Subtest: all generated distractors are distinct and include exactly one correct number
+ok 15 - all generated distractors are distinct and include exactly one correct number
+  ---
+  duration_ms: 29.521441
+  type: 'test'
+  ...
+1..15
+# tests 15
+# suites 0
+# pass 15
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 176.207632
+
+
+=== adapter.log ===
+PASS Full production bank and adapter create all primary grades
+PASS Exhaustion is reported without fallback or a history rewrite
+PASS Explicit open practice adaptation keeps solved result rather than answer letter
+PASS Grade histories are isolated
+PASS Persistence failure cannot hand out a falsely reserved paper
+PASS No installed persistence adapter is a stateless library call, not a fake history
+6 adapter checks passed; real production engine, bank and memory; model/profile/catalog-loader API doubles.
+
+
+=== web-all.log ===
+TAP version 13
+# Subtest: canonical shared data and Android classpath resource identical
+ok 1 - canonical shared data and Android classpath resource identical
+  ---
+  duration_ms: 1.396243
+  type: 'test'
+  ...
+# Subtest: 110 header classifications and sixteen fully reviewed primary papers only
+ok 2 - 110 header classifications and sixteen fully reviewed primary papers only
+  ---
+  duration_ms: 0.748934
+  type: 'test'
+  ...
+# Subtest: historical layouts are not silently pooled with current edition
+ok 3 - historical layouts are not silently pooled with current edition
+  ---
+  duration_ms: 0.238291
+  type: 'test'
+  ...
+# Subtest: every allowed family has reviewed same-grade topic evidence
+ok 4 - every allowed family has reviewed same-grade topic evidence
+  ---
+  duration_ms: 1.945564
+  type: 'test'
+  ...
+# Subtest: level and tier selection stays within grade; no old all-grade mean/powers
+ok 5 - level and tier selection stays within grade; no old all-grade mean/powers
+  ---
+  duration_ms: 0.167223
+  type: 'test'
+  ...
+# Subtest: a single full sheet never reuses a structural family
+ok 6 - a single full sheet never reuses a structural family
+  ---
+  duration_ms: 99.497503
+  type: 'test'
+  ...
+# Subtest: two accepted full sheets disjoint and third exhaustion leaves history untouched
+ok 7 - two accepted full sheets disjoint and third exhaustion leaves history untouched
+  ---
+  duration_ms: 2.989484
+  type: 'test'
+  ...
+# Subtest: scopes isolate pupils, and reload reads previous completed-or-print-only generation
+ok 8 - scopes isolate pupils, and reload reads previous completed-or-print-only generation
+  ---
+  duration_ms: 2.615148
+  type: 'test'
+  ...
+# Subtest: AI generation never consumes or depends on offline stock
+ok 9 - AI generation never consumes or depends on offline stock
+  ---
+  duration_ms: 0.753971
+  type: 'test'
+  ...
+# Subtest: storage read/write failure and corrupt exclusion record do not start a paper
+ok 10 - storage read/write failure and corrupt exclusion record do not start a paper
+  ---
+  duration_ms: 1.498017
+  type: 'test'
+  ...
+# Subtest: prototype strings, division by zero and overflow are not executable formulas
+ok 11 - prototype strings, division by zero and overflow are not executable formulas
+  ---
+  duration_ms: 0.365212
+  type: 'test'
+  ...
+# Subtest: Polish numeral forms include one, few, teens and compound numerals
+ok 12 - Polish numeral forms include one, few, teens and compound numerals
+  ---
+  duration_ms: 0.173462
+  type: 'test'
+  ...
+# Subtest: AI context is source evidence, never offline questions or proposed answers
+ok 13 - AI context is source evidence, never offline questions or proposed answers
+  ---
+  duration_ms: 0.378623
+  type: 'test'
+  ...
+# Subtest: invalid grade, quota, foreign history or level rejected
+ok 14 - invalid grade, quota, foreign history or level rejected
+  ---
+  duration_ms: 0.272923
+  type: 'test'
+  ...
+# Subtest: all generated distractors are distinct and include exactly one correct number
+ok 15 - all generated distractors are distinct and include exactly one correct number
+  ---
+  duration_ms: 38.10153
+  type: 'test'
+  ...
+# Subtest: all eight UI session routes reserve two disjoint sheets then fail closed
+ok 16 - all eight UI session routes reserve two disjoint sheets then fail closed
+  ---
+  duration_ms: 34.066359
+  type: 'test'
+  ...
+# Subtest: owner/student scopes do not consume one another offline stocks
+ok 17 - owner/student scopes do not consume one another offline stocks
+  ---
+  duration_ms: 2.314943
+  type: 'test'
+  ...
+# Subtest: AI provisional slots never consume local stock
+ok 18 - AI provisional slots never consume local stock
+  ---
+  duration_ms: 0.643013
+  type: 'test'
+  ...
+# Subtest: published session scores correct, incorrect and skipped with source point rules
+ok 19 - published session scores correct, incorrect and skipped with source point rules
+  ---
+  duration_ms: 2.495296
+  type: 'test'
+  ...
+# Subtest: unreviewed contests use original generation and score behavior
+ok 20 - unreviewed contests use original generation and score behavior
+  ---
+  duration_ms: 3.791247
+  type: 'test'
+  ...
+# Subtest: same-grade source context has two observations and no answer templates
+ok 21 - same-grade source context has two observations and no answer templates
+  ---
+  duration_ms: 4.576845
+  type: 'test'
+  ...
+# Subtest: source wrapper uses independent verification request without historical keys
+ok 22 - source wrapper uses independent verification request without historical keys
+  ---
+  duration_ms: 9.88012
+  type: 'test'
+  ...
+# Subtest: source wrapper rejects out-of-grade skills and keeps existing history
+ok 23 - source wrapper rejects out-of-grade skills and keeps existing history
+  ---
+  duration_ms: 0.40956
+  type: 'test'
+  ...
+# Subtest: malformed persistent AI history cannot be silently discarded for Alfik
+ok 24 - malformed persistent AI history cannot be silently discarded for Alfik
+  ---
+  duration_ms: 0.681962
+  type: 'test'
+  ...
+# Subtest: każda klasa konkursu tworzy poprawne autorskie ćwiczenia
+ok 25 - każda klasa konkursu tworzy poprawne autorskie ćwiczenia
+  ---
+  duration_ms: 8.165696
+  type: 'test'
+  ...
+# Subtest: to samo ziarno daje ten sam zestaw
+ok 26 - to samo ziarno daje ten sam zestaw
+  ---
+  duration_ms: 0.768713
+  type: 'test'
+  ...
+# Subtest: nieobsługiwana klasa jest odrzucana
+ok 27 - nieobsługiwana klasa jest odrzucana
+  ---
+  duration_ms: 0.750626
+  type: 'test'
+  ...
+# Subtest: OMJ obejmuje klasy 6-8 zgodnie z profilem Android i macierzą źródeł
+ok 28 - OMJ obejmuje klasy 6-8 zgodnie z profilem Android i macierzą źródeł
+  ---
+  duration_ms: 0.142185
+  type: 'test'
+  ...
+# Subtest: all contest/grade combinations, unique options; Alfik uses its source format
+ok 29 - all contest/grade combinations, unique options; Alfik uses its source format
+  ---
+  duration_ms: 11.712863
+  type: 'test'
+  ...
+# Subtest: seed is reproducible; invalid grade/count/mode/stage rejected
+ok 30 - seed is reproducible; invalid grade/count/mode/stage rejected
+  ---
+  duration_ms: 1.600692
+  type: 'test'
+  ...
+# Subtest: all full-length profiles contain distinct mechanisms and correct option shapes
+ok 31 - all full-length profiles contain distinct mechanisms and correct option shapes
+  ---
+  duration_ms: 187.762045
+  type: 'test'
+  ...
+# Subtest: successive short sessions avoid the previous mechanisms
+ok 32 - successive short sessions avoid the previous mechanisms
+  ---
+  duration_ms: 0.272152
+  type: 'test'
+  ...
+# Subtest: counts match pinned profiles including Puchacz stages
+ok 33 - counts match pinned profiles including Puchacz stages
+  ---
+  duration_ms: 0.256679
+  type: 'test'
+  ...
+# Subtest: Polish inflection handles teen exceptions
+ok 34 - Polish inflection handles teen exceptions
+  ---
+  duration_ms: 0.179742
+  type: 'test'
+  ...
+# Subtest: regression: 15 books, 9 sheets per gap, last answer 126 saved and scored
+ok 35 - regression: 15 books, 9 sheets per gap, last answer 126 saved and scored
+  ---
+  duration_ms: 0.85278
+  type: 'test'
+  ...
+# Subtest: normalization: blank is not zero; decimal comma; no expressions
+ok 36 - normalization: blank is not zero; decimal comma; no expressions
+  ---
+  duration_ms: 0.172391
+  type: 'test'
+  ...
+# Subtest: multi-answer is a set; tf is ordered and gets partial credit
+ok 37 - multi-answer is a set; tf is ordered and gets partial credit
+  ---
+  duration_ms: 0.408288
+  type: 'test'
+  ...
+# Subtest: restore rejects another account and corrupt version/index
+ok 38 - restore rejects another account and corrupt version/index
+  ---
+  duration_ms: 0.521549
+  type: 'test'
+  ...
+# Subtest: shared v1 attempt is private and non-ranking, idempotent history merge
+ok 39 - shared v1 attempt is private and non-ranking, idempotent history merge
+  ---
+  duration_ms: 0.715753
+  type: 'test'
+  ...
+# Subtest: PDF HTML never exports solutions from an active test
+ok 40 - PDF HTML never exports solutions from an active test
+  ---
+  duration_ms: 0.480226
+  type: 'test'
+  ...
+# Subtest: storage failures are explicit and reads recover
+ok 41 - storage failures are explicit and reads recover
+  ---
+  duration_ms: 0.258772
+  type: 'test'
+  ...
+1..41
+# tests 41
+# suites 0
+# pass 41
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 359.053681
+
+
+=== ui.log ===
+MatKonkurs - Alfik i Sources MatKonkurs
+Alfik: baza, matryca i generator
+
+Audyt konkursu 1 z 5. Nagłówki: 110 PDF-ów; analiza całej treści: 16 arkuszy klas 1-8, po jednym z lat 2022 i 2025. Nie są to wszystkie arkusze szczegółowo
+errors []
+grade=1 viewport=390: source layouts, reference, example, no horizontal overflow
+grade=2 viewport=390: source layouts, reference, example, no horizontal overflow
+grade=3 viewport=390: source layouts, reference, example, no horizontal overflow
+grade=4 viewport=390: source layouts, reference, example, no horizontal overflow
+grade=5 viewport=390: source layouts, reference, example, no horizontal overflow
+grade=6 viewport=390: source layouts, reference, example, no horizontal overflow
+grade=7 viewport=390: source layouts, reference, example, no horizontal overflow
+grade=8 viewport=390: source layouts, reference, example, no horizontal overflow
+JSON download grade3 viewport=390
+grade=1 viewport=1280: source layouts, reference, example, no horizontal overflow
+grade=2 viewport=1280: source layouts, reference, example, no horizontal overflow
+grade=3 viewport=1280: source layouts, reference, example, no horizontal overflow
+grade=4 viewport=1280: source layouts, reference, example, no horizontal overflow
+grade=5 viewport=1280: source layouts, reference, example, no horizontal overflow
+grade=6 viewport=1280: source layouts, reference, example, no horizontal overflow
+grade=7 viewport=1280: source layouts, reference, example, no horizontal overflow
+grade=8 viewport=1280: source layouts, reference, example, no horizontal overflow
+JSON download grade3 viewport=1280
+18 browser checks PASS with inlined production controller/core/data. HTTP blocked; not a routing, Vite or Firebase test.

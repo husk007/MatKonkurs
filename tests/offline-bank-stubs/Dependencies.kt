@@ -33,7 +33,12 @@ open class FixtureFamily {
  )
 }
 object KangurQuestions : FixtureFamily()
-object AlfikQuestions : FixtureFamily()
+object AlfikCore { const val VERSION = "alfik-sources-2026-v1" }
+object AlfikQuestions : FixtureFamily() {
+ // Adapter contract only. The actual Alfik engine has its own cross-platform tests.
+ fun select(grade: Int, points: List<Int>, rng: Random, level: DifficultyLevel): List<Question> =
+  points.mapIndexed { i, value -> getGenerators(grade).first()(i+1,value,grade,rng) }
+}
 object LeonQuestions : FixtureFamily()
 object PuchaczQuestions : FixtureFamily() {
  // Adapter contract only; the actual family sampler is exercised by run-puchacz-diversity.sh.

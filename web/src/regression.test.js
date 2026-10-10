@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {contests,VERSION,counted,profileFor,makeQuestions,createExam,score,normalNumber,evaluateExam,rankingKey} from './questions.js';
 import {newSession,selectAnswer,finishSession,toAttempt,restoreSession,mergeHistory,readStored,writeStored} from './session.js';
 import {printableHtml} from './print.js';
-test('legacy API: all contest/grade combinations, four unique answers',()=>{
- for(const c of contests)for(const g of c.grades){const qs=makeQuestions(c.id,g,12,20260929);assert.equal(qs.length,12);for(const q of qs){assert.equal(q.options.length,4);assert.equal(new Set(q.options).size,4);assert.ok(q.options.includes(q.correct));}assert.equal(score(qs,qs.map(q=>q.correct)),12);assert.equal(score(qs,[]),0);}
+test('all contest/grade combinations, unique options; Alfik uses its source format',()=>{
+ for(const c of contests)for(const g of c.grades){const qs=makeQuestions(c.id,g,12,20260929);const count=c.id==='alfik'?profileFor(c.id,g).options:4;assert.equal(qs.length,12);for(const q of qs){assert.equal(q.options.length,count);assert.equal(new Set(q.options).size,count);assert.ok(q.options.includes(q.correct));}assert.equal(score(qs,qs.map(q=>q.correct)),12);assert.equal(score(qs,[]),0);}
 });
 test('seed is reproducible; invalid grade/count/mode/stage rejected',()=>{assert.deepEqual(makeQuestions('kangur',3,5,42),makeQuestions('kangur',3,5,42));assert.throws(()=>makeQuestions('puchacz',8));for(const n of [0,-1,31,1.5,NaN])assert.throws(()=>makeQuestions('leon',3,n));assert.throws(()=>createExam({contestId:'leon',grade:3,mode:'fake'}));assert.throws(()=>profileFor('leon',3,'3'));});
 test('all full-length profiles contain distinct mechanisms and correct option shapes',()=>{

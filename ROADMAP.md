@@ -72,3 +72,24 @@ of approved abstract profiles, client version/provenance inspection and live AI 
 App Check testing. WP-07/08 must precede trusted central ranking publication.
 Use the existing persistent signing key for a NEW release workflow on updated main.
 Publish WWW through the existing phone workflow; no database reset is required.
+
+## SEQUENTIAL-CONTEST-AUDIT - current owner override
+
+Work on ONE contest per explicit request. First: Alfik. STOP after its audit,
+tests and PR/merge; await the owner's "continue" before the next contest. Do not
+release APKs or deploy Hosting during this sequence. This overrides automatic
+advancement to NEXT until the owner resumes normal platform work.
+
+Alfik status: PARTIAL (source review and code/scoped tests prepared; actual SDK,
+Moshi/Java-resource packaging, live AI and device acceptance remain MANUAL).
+110 headers classified, 16 complete source papers reviewed, 456 source tasks.
+Current grade 1-8 profiles plus separate 2025/2022 observations are now consumed
+by Android and WWW source paths. 108 original finite patterns, 60 per grade,
+last-three-sheet exclusion and explicit exhaustion; not infinite originality.
+
+Evidence: 16 scoped Kotlin checks, 7200 Kotlin/JS parity cases, 72000 numerical
+solutions independently recomputed from prompts, 41 selected Node checks and
+18 matrix DOM checks. See docs/ALFIK_AUDIT.md. GitHub is the authority for actual
+PR/merge status; do not infer a successful merge from this file or local tests.
+Kangur, LEON, OMJ and Olimpus audits remain TODO. Puchacz's earlier partial audit
+and all remaining platform work above are preserved. No secrets/rules/Room change.
