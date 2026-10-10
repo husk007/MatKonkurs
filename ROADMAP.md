@@ -1,6 +1,39 @@
 # ROADMAP - MatKonkurs: active status and priorities
 
-Status update: 2026-10-09, following the user's deployed-WWW audit and Firebase/AI recovery.
+Status update: 2026-10-10, descriptive-answer scoring and diagnostic export recovery.
+
+## DESCRIPTIVE-REVIEW-RECOVERY - explicit user request
+
+Status: PARTIAL (implementation and scoped tests; new APK/web deployment and live acceptance MANUAL).
+
+The owner installed github-4 and reported correct conclusions rejected by descriptive
+scoring, plus an empty exported log. Inspection confirmed Android used minimum text
+length and substring matching rather than AI at submission. The new path obtains two
+independent semantic verdicts before point calculation, with explicit consent and a
+versioned TRAINING rubric: short answer = conclusion only; reasoning answer = half
+conclusion plus half derivation. AI never sets points. Uncertain/disagreeing/provider
+failure results remain ungraded, not zero. Partial credit and feedback are shown
+separately. Existing history is not rewritten, Room is not reset or migrated.
+
+A separate /descriptive.html web practice page uses the same assessment policy,
+owner/student-scoped autosave and the existing private history queue. It currently
+supports numeric-conclusion questions with written reasoning, not arbitrary proof
+or text-only generation parity. Descriptive client grades are not trusted rankings.
+
+Export now prepares a private snapshot before the system picker, retains callback
+work in an Activity-owned ViewModel, verifies bytes by re-reading the output and
+shows an explicit byte count. Preview/copy and a write/read self-test provide a
+second diagnostic path. The original empty file/provider trace was not supplied;
+its exact on-device cause is not claimed as reproduced. No automatic log upload.
+
+Evidence: 24 scoped Kotlin/JVM checks and 17 Node checks passed; nine offline
+Chromium DOM checks passed with mocked Firebase/generation/storage. Complete new
+ViewModel sources were compiled with explicit API doubles, not Android SDK.
+Native JUnit policy tests were added but not run here. No full new Gradle or Vite
+build, live Gemini assessment, real Android picker/export or cloud deployment was
+performed. Prior github-4 built successfully in run 38037378288; that is not evidence
+for this new change. Keep the same persistent signing key for the next build.
+Details and remaining boundaries: [docs/DESCRIPTIVE_REVIEW_AND_EXPORT.md](docs/DESCRIPTIVE_REVIEW_AND_EXPORT.md).
 
 ## How to read this roadmap
 
@@ -26,7 +59,7 @@ Evidence: 23 new Node tests and 6 Python restore-config tests passed; syntax che
 
 Subsequent owner evidence confirms 40 web tests, Vite build and Hosting/index deployment succeeded, but certificate parsing failed. The Android recording shows Alfik/grade 3/quick 5 exiting after online-to-offline fallback; no device stack trace was supplied. The follow-up repair adds SDK-range certificate parsing with retained diagnostics, bounded retries of rejected offline candidates, and guarded/cancellable generation across all four Android entry points. Local evidence: 14 parser tests, 6 mocked shell-integration tests, 12 scoped Kotlin/JVM regression checks. Full Android build/device verification, live certificate registration and a new signed APK remain MANUAL. See [docs/ANDROID_CRASH_CERTIFICATE_RECOVERY.md](docs/ANDROID_CRASH_CERTIFICATE_RECOVERY.md). No database migration, key rotation, cloud write or Actions run was performed by the repair.
 
-Not completed: true Android generator parity, trusted backend scoring/ranking publication, diagrams/proof grading, HTTPS/central import, tutor, Android login/history sync, full account deletion. Full-length client AI is not the shared server contest generator.
+Not completed: true Android generator parity, trusted backend scoring/ranking publication, official diagram/proof grading, HTTPS/central import, tutor, Android login/history sync, full account deletion. Full-length client AI is not the shared server contest generator. The descriptive recovery at the top adds client practice grading, not these missing server guarantees.
 
 ## Current WP statuses
 
@@ -35,14 +68,14 @@ Not completed: true Android generator parity, trusted backend scoring/ranking pu
 | 00-05 | DONE | Previously merged bootstrap/contracts/rules/importer/index/profile work; original manual source/emulator caveats remain |
 | 06 | TODO | Shared generator/scorer API contract; next executable platform package |
 | 07 | PARTIAL | Android AI and WWW opt-in two-call AI practice exist; shared backend generation/verification still missing |
-| 08 | PARTIAL | Local scorers exist; trusted server evaluation and answer-key separation missing |
+| 08 | PARTIAL | Local scoring and new descriptive AI practice verdicts; trusted server evaluation, official rubrics and answer-key separation missing |
 | 09 | PARTIAL | WWW owner/student client implemented; Android identity, deletion and real access tests missing |
 | 10 | PARTIAL | Android reference sync exists; account/history/skillStats sync and Room migration missing |
 | 11 | TODO | Android shared-backend client |
 | 12 | PARTIAL | Responsive Vite shell/settings/diagnostics; TypeScript/shared generator/PWA shell still missing |
 | 13 | PARTIAL | Google/email login and explicit student states; real production isolation evidence missing |
 | 14 | PARTIAL | Local and client-AI generation selection; shared profile/API and difficulty calibration missing |
-| 15 | PARTIAL | Full-length practice, four formats, timer, resume and print/PDF; trusted server flow, diagrams/proofs missing |
+| 15 | PARTIAL | Full-length practice, descriptive review, timer, resume and print/PDF; trusted server flow and official diagram/proof rubrics missing |
 | 16 | PARTIAL | Summary history with failure-safe sync and bounded index fallback; Android common history, skillStats and AI tutor missing |
 | 17 | PARTIAL | Central-ranking reader only; no trusted server publication or end-to-end ranking yet |
 | 18 | TODO | Service-worker app shell, offline data policy and cross-device queue design |

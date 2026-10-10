@@ -22,17 +22,11 @@ import com.example.ui.viewmodel.MatKonkursViewModel
 import com.example.ui.viewmodel.Screen
 
 class MainActivity : ComponentActivity() {
-
     private val viewModel: MatKonkursViewModel by viewModels()
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent {
-            MatKonkursTheme {
-                MatKonkursApp(viewModel)
-            }
-        }
+        setContent { MatKonkursTheme { MatKonkursApp(viewModel) } }
     }
 }
 
@@ -40,60 +34,30 @@ class MainActivity : ComponentActivity() {
 fun MatKonkursApp(viewModel: MatKonkursViewModel) {
     val currentScreen by viewModel.currentScreen.collectAsState()
     ObserveDiagnostics(viewModel)
-
-    // Handle back button logically
     BackHandler(enabled = currentScreen !is Screen.Home) {
         when (currentScreen) {
             is Screen.Exam -> viewModel.showSubmitDialog(true)
             else -> viewModel.navigateTo(Screen.Home)
         }
     }
-
-    val showBottomNav = currentScreen !is Screen.Exam &&
-        currentScreen !is Screen.Generating &&
-        currentScreen !is Screen.PrintPreview &&
-        currentScreen !is Screen.Result &&
-        currentScreen !is Screen.Settings
-
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        bottomBar = {
-            if (showBottomNav) {
-                NavigationBar {
-                    NavigationBarItem(
-                        selected = currentScreen is Screen.Home,
-                        onClick = { viewModel.navigateTo(Screen.Home) },
-                        icon = { Icon(Icons.Default.AddCircleOutline, contentDescription = "Nowy test") },
-                        label = { Text("Nowy test") }
-                    )
-                    NavigationBarItem(
-                        selected = currentScreen is Screen.History,
-                        onClick = { viewModel.navigateTo(Screen.History) },
-                        icon = { Icon(Icons.Default.History, contentDescription = "Historia") },
-                        label = { Text("Historia") }
-                    )
-                    NavigationBarItem(
-                        selected = currentScreen is Screen.Leaderboard,
-                        onClick = { viewModel.navigateTo(Screen.Leaderboard) },
-                        icon = { Icon(Icons.Default.EmojiEvents, contentDescription = "Ranking") },
-                        label = { Text("Ranking") }
-                    )
-                    NavigationBarItem(
-                        selected = currentScreen is Screen.Stats,
-                        onClick = { viewModel.navigateTo(Screen.Stats) },
-                        icon = { Icon(Icons.Default.Insights, contentDescription = "Postępy") },
-                        label = { Text("Postępy") }
-                    )
-                    NavigationBarItem(
-                        selected = currentScreen is Screen.Sources,
-                        onClick = { viewModel.navigateTo(Screen.Sources) },
-                        icon = { Icon(Icons.Default.MenuBook, contentDescription = "Źródła") },
-                        label = { Text("Źródła") }
-                    )
-                }
+    val showBottomNav = currentScreen !is Screen.Exam && currentScreen !is Screen.Generating &&
+        currentScreen !is Screen.PrintPreview && currentScreen !is Screen.Result && currentScreen !is Screen.Settings
+    Scaffold(modifier = Modifier.fillMaxSize(), bottomBar = {
+        if (showBottomNav) {
+            NavigationBar {
+                NavigationBarItem(selected = currentScreen is Screen.Home, onClick = { viewModel.navigateTo(Screen.Home) },
+                    icon = { Icon(Icons.Default.AddCircleOutline, contentDescription = "Nowy test") }, label = { Text("Nowy test") })
+                NavigationBarItem(selected = currentScreen is Screen.History, onClick = { viewModel.navigateTo(Screen.History) },
+                    icon = { Icon(Icons.Default.History, contentDescription = "Historia") }, label = { Text("Historia") })
+                NavigationBarItem(selected = currentScreen is Screen.Leaderboard, onClick = { viewModel.navigateTo(Screen.Leaderboard) },
+                    icon = { Icon(Icons.Default.EmojiEvents, contentDescription = "Ranking") }, label = { Text("Ranking") })
+                NavigationBarItem(selected = currentScreen is Screen.Stats, onClick = { viewModel.navigateTo(Screen.Stats) },
+                    icon = { Icon(Icons.Default.Insights, contentDescription = "Post\u0119py") }, label = { Text("Post\u0119py") })
+                NavigationBarItem(selected = currentScreen is Screen.Sources, onClick = { viewModel.navigateTo(Screen.Sources) },
+                    icon = { Icon(Icons.Default.MenuBook, contentDescription = "\u0179r\u00f3d\u0142a") }, label = { Text("\u0179r\u00f3d\u0142a") })
             }
         }
-    ) { innerPadding ->
+    }) { innerPadding ->
         when (val screen = currentScreen) {
             is Screen.Home -> HomeScreen(viewModel, modifier = Modifier.padding(innerPadding))
             is Screen.Generating -> GeneratingScreen(generatingState = screen, viewModel = viewModel, modifier = Modifier.padding(innerPadding))
@@ -107,4 +71,5 @@ fun MatKonkursApp(viewModel: MatKonkursViewModel) {
             is Screen.PrintPreview -> PrintPreviewScreen(screen.test, screen.mode, viewModel, modifier = Modifier.padding(innerPadding))
         }
     }
+    AssessmentOverlay(viewModel)
 }
