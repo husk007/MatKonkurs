@@ -1,8 +1,6 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,7 +16,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.data.model.Question
 import com.example.data.model.QuestionEvaluation
 import com.example.data.model.TestResult
@@ -26,224 +23,61 @@ import com.example.ui.components.MathText
 import com.example.ui.components.VisualSpecRenderer
 import com.example.ui.viewmodel.MatKonkursViewModel
 import com.example.ui.viewmodel.Screen
+import java.util.Locale
+
+private fun pointsText(value: Double) = String.format(Locale.US, "%.2f", value).trimEnd('0').trimEnd('.').replace('.', ',')
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ResultScreen(
-    testResult: TestResult,
-    viewModel: MatKonkursViewModel,
-    modifier: Modifier = Modifier
-) {
-    val durationMinutes = testResult.durationSeconds / 60
-    val durationSeconds = testResult.durationSeconds % 60
-    val timeFormatted = String.format("%d min %02d s", durationMinutes, durationSeconds)
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = "Wyniki: ${testResult.contestName}",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                actions = {
-                    IconButton(
-                        onClick = { viewModel.openPrintPreview() },
-                        modifier = Modifier.testTag("print_button")
-                    ) {
-                        Icon(Icons.Default.Print, contentDescription = "Drukuj arkusz")
-                    }
-                }
-            )
-        },
-        bottomBar = {
-            Surface(
-                tonalElevation = 8.dp,
-                shadowElevation = 8.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    OutlinedButton(
-                        onClick = { viewModel.navigateTo(Screen.Home) },
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
-                    ) {
-                        Icon(Icons.Default.Home, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(3.dp))
-                        Text("Menu", fontSize = 12.sp, maxLines = 1)
-                    }
-
-                    Button(
-                        onClick = { viewModel.viewResultInLeaderboard(testResult) },
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary),
-                        modifier = Modifier.weight(1.1f),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
-                    ) {
-                        Icon(Icons.Default.EmojiEvents, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(3.dp))
-                        Text("Ranking", fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
-                    }
-
-                    Button(
-                        onClick = { viewModel.generateTest() },
-                        modifier = Modifier.weight(1.1f),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 6.dp)
-                    ) {
-                        Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(3.dp))
-                        Text("Nowy test", fontSize = 12.sp, maxLines = 1)
-                    }
-                }
+fun ResultScreen(testResult: TestResult, viewModel: MatKonkursViewModel, modifier: Modifier = Modifier) {
+    val reviewed = testResult.evaluations.any { it.openEvaluation != null }
+    val partial = testResult.evaluations.count { !it.isCorrect && !it.isSkipped && it.pointsAwarded > 0 }
+    Scaffold(topBar = {
+        TopAppBar(title = { Text("Wyniki: ${testResult.contestName}", style = MaterialTheme.typography.titleMedium) }, actions = {
+            IconButton(onClick = { viewModel.openPrintPreview() }, modifier = Modifier.testTag("print_button")) {
+                Icon(Icons.Default.Print, contentDescription = "Drukuj arkusz")
+            }
+        })
+    }, bottomBar = {
+        Surface(tonalElevation = 8.dp) {
+            Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = { viewModel.navigateTo(Screen.Home) }, modifier = Modifier.weight(1f)) { Text("Menu") }
+                if (!reviewed) Button(onClick = { viewModel.viewResultInLeaderboard(testResult) }, modifier = Modifier.weight(1f)) { Text("Ranking") }
+                Button(onClick = { viewModel.generateTest() }, modifier = Modifier.weight(1f)) { Text("Nowy test") }
             }
         }
-    ) { innerPadding ->
-        LazyColumn(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(horizontal = 16.dp),
-            contentPadding = PaddingValues(top = 16.dp, bottom = 100.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // Local Database Success Banner
+    }) { padding ->
+        LazyColumn(modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
+            contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            item { Text("Wynik zapisano w historii na tym urz\u0105dzeniu.") }
+            if (reviewed) item {
+                Text("Odpowiedzi opisowe oceniono z pomoc\u0105 AI. Wynik i uzasadnienie s\u0105 oceniane osobno. To treningowa rubryka (50% + 50%), nie oficjalna ocena konkursowa ani ranking centralny. AI mo\u017ce si\u0119 pomyli\u0107.", style = MaterialTheme.typography.bodySmall)
+            }
             item {
-                Surface(
-                    color = Color(0xFFDCFCE7),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF16A34A))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Wynik został pomyślnie zapisany w lokalnym rankingu i historii na tym urządzeniu.",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.Medium,
-                            color = Color(0xFF14532D)
-                        )
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
+                    Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("${testResult.studentName} \u2022 Klasa ${testResult.grade}", style = MaterialTheme.typography.titleMedium)
+                        Text("${pointsText(testResult.totalPoints)} / ${testResult.maxPoints} pkt", style = MaterialTheme.typography.displaySmall)
+                        Text("Wynik: ${pointsText(testResult.percentage)}%", style = MaterialTheme.typography.titleLarge)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            StatItem("Poprawne", testResult.correctCount.toString(), Color(0xFF16A34A))
+                            StatItem("Cz\u0119\u015bciowe", partial.toString(), MaterialTheme.colorScheme.tertiary)
+                            StatItem("B\u0142\u0119dne", testResult.wrongCount.toString(), MaterialTheme.colorScheme.error)
+                            StatItem("Pomini\u0119te", testResult.skippedCount.toString(), MaterialTheme.colorScheme.outline)
+                        }
+                        Text("Czas: ${testResult.durationSeconds / 60} min ${testResult.durationSeconds % 60} s")
+                        if (!reviewed) OutlinedButton(onClick = { viewModel.viewResultInLeaderboard(testResult) }) { Text("Poka\u017c podej\u015bcie w rankingu lokalnym") }
                     }
                 }
             }
-
-            // Summary Card
-            item {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    )
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(20.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(
-                            text = "${testResult.studentName} • Klasa ${testResult.grade}",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Text(
-                            text = "${testResult.contestName} (${if (testResult.mode == "quick") "Szybki trening" else "Pełny arkusz"})",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                        )
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        // Big Score
-                        val scoreFormatted = String.format(java.util.Locale.US, "%.1f", testResult.totalPoints)
-                            .replace(".0", "")
-                            .replace(".", ",")
-                        Text(
-                            text = "$scoreFormatted / ${testResult.maxPoints} pkt",
-                            style = MaterialTheme.typography.displaySmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-
-                        Text(
-                            text = "Wynik: ${String.format(java.util.Locale.US, "%.1f", testResult.percentage).replace(".", ",")}%",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            color = if (testResult.percentage >= 70) Color(0xFF16A34A) else MaterialTheme.colorScheme.primary
-                        )
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        // Stats Grid Row
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceEvenly
-                        ) {
-                            StatItem(
-                                label = "Poprawne",
-                                value = testResult.correctCount.toString(),
-                                color = Color(0xFF16A34A)
-                            )
-                            StatItem(
-                                label = "Błędne",
-                                value = testResult.wrongCount.toString(),
-                                color = Color(0xFFDC2626)
-                            )
-                            StatItem(
-                                label = "Pominięte",
-                                value = testResult.skippedCount.toString(),
-                                color = MaterialTheme.colorScheme.outline
-                            )
-                            StatItem(
-                                label = "Czas",
-                                value = timeFormatted,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(14.dp))
-
-                        Button(
-                            onClick = { viewModel.viewResultInLeaderboard(testResult) },
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(Icons.Default.EmojiEvents, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Pokaż to podejście w Rankingu", fontWeight = FontWeight.Bold)
-                        }
-                    }
+            if (testResult.wrongCount > 0 || partial > 0) item {
+                OutlinedButton(onClick = { viewModel.generateMistakeTraining() }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Trening b\u0142\u0119d\u00f3w")
                 }
             }
-
-            // Section Header
-            item {
-                Text(
-                    text = "Szczegółowy przegląd odpowiedzi z pełną treścią",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            // List of Question Evaluations with fully explicit answers
-            itemsIndexed(testResult.evaluations) { idx, eval ->
-                EvaluationCard(
-                    index = idx + 1,
-                    eval = eval,
-                    onPracticeSkill = { skill ->
-                        viewModel.practiceSpecificSkill(skill)
-                    }
-                )
+            item { Text("Przegl\u0105d odpowiedzi", style = MaterialTheme.typography.titleLarge) }
+            itemsIndexed(testResult.evaluations) { index, evaluation ->
+                EvaluationCard(index + 1, evaluation, viewModel::practiceSpecificSkill)
             }
         }
     }
@@ -252,359 +86,80 @@ fun ResultScreen(
 @Composable
 fun StatItem(label: String, value: String, color: Color) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = color
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color)
+        Text(label, style = MaterialTheme.typography.labelSmall)
     }
 }
 
 @Composable
-fun EvaluationCard(
-    index: Int,
-    eval: QuestionEvaluation,
-    onPracticeSkill: (String) -> Unit
-) {
+fun EvaluationCard(index: Int, eval: QuestionEvaluation, onPracticeSkill: (String) -> Unit) {
     var expandedSolution by remember { mutableStateOf(!eval.isCorrect && !eval.isSkipped) }
-
+    val partial = !eval.isCorrect && !eval.isSkipped && eval.pointsAwarded > 0
     val statusColor = when {
+        eval.openEvaluation?.needsHumanReview == true -> MaterialTheme.colorScheme.outline
         eval.isCorrect -> Color(0xFF16A34A)
         eval.isSkipped -> MaterialTheme.colorScheme.outline
-        else -> Color(0xFFDC2626)
+        partial -> MaterialTheme.colorScheme.tertiary
+        else -> MaterialTheme.colorScheme.error
     }
-
-    val statusLabel = when {
-        eval.isCorrect -> "Poprawna (+${eval.pointsAwarded.toInt()} pkt)"
-        eval.isSkipped -> "Pominięto (0 pkt)"
-        else -> "Błąd (${String.format(java.util.Locale.US, "%.2f", eval.pointsAwarded).replace(".", ",")} pkt)"
+    val label = when {
+        eval.openEvaluation?.needsHumanReview == true -> "Do sprawdzenia"
+        eval.isCorrect -> "Poprawna"
+        eval.isSkipped -> "Pomini\u0119to"
+        partial -> "Cz\u0119\u015bciowo poprawna"
+        else -> "B\u0142\u0119dna"
     }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = androidx.compose.foundation.BorderStroke(1.5.dp, statusColor.copy(alpha = 0.6f))
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    color = statusColor.copy(alpha = 0.15f),
-                    shape = RoundedCornerShape(6.dp)
-                ) {
-                    Text(
-                        text = "Zadanie $index: $statusLabel",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = statusColor,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
-
-                Text(
-                    text = eval.skill,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline
-                )
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Prompt
-            MathText(
-                text = eval.question.prompt,
-                style = MaterialTheme.typography.bodyMedium
-            )
-
-            // Optional Visual Diagram
-            eval.question.visual?.let {
-                VisualSpecRenderer(visual = it)
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Two answers side by side / stacked with explicit text
-            val studentFormatted = formatExplicitAnswer(eval.question, eval.studentAnswer)
-            val correctFormatted = formatExplicitAnswer(eval.question, eval.question.correctAnswer)
-
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
-                shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(12.dp)) {
-                    // Twoja odpowiedź
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Text(
-                            text = "Twoja odpowiedź: ",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = studentFormatted,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (eval.isCorrect) Color(0xFF16A34A) else if (eval.isSkipped) MaterialTheme.colorScheme.outline else Color(0xFFDC2626)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    // Poprawna odpowiedź
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Text(
-                            text = "Poprawna odpowiedź: ",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = correctFormatted,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF16A34A)
-                        )
-                    }
+        border = androidx.compose.foundation.BorderStroke(1.5.dp, statusColor.copy(alpha = .6f))) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Zadanie $index: $label (${pointsText(eval.pointsAwarded)} pkt)", color = statusColor, fontWeight = FontWeight.Bold)
+            Text(eval.skill, style = MaterialTheme.typography.labelSmall)
+            MathText(text = eval.question.prompt, style = MaterialTheme.typography.bodyMedium)
+            eval.question.visual?.let { VisualSpecRenderer(visual = it) }
+            Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .4f), shape = RoundedCornerShape(10.dp)) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Neutral text for incomplete reasoning: do not paint a correct number as an error.
+                    Text("Twoja odpowied\u017a: ${formatExplicitAnswer(eval.question, eval.studentAnswer)}", fontWeight = FontWeight.Bold)
+                    Text("Odpowied\u017a wzorcowa: ${formatExplicitAnswer(eval.question, eval.question.correctAnswer)}")
                 }
             }
-
-            // Explicit Options Breakdown if question has options
+            eval.openEvaluation?.let { review ->
+                Text("Ocena AI: wynik i uzasadnienie", fontWeight = FontWeight.Bold)
+                Text(review.feedbackForStudent)
+                if (review.matchedCriteria.isNotEmpty()) Text("Spe\u0142nione: ${review.matchedCriteria.joinToString("; ")}", style = MaterialTheme.typography.bodySmall)
+                if (review.missingCriteria.isNotEmpty()) Text("Do uzupe\u0142nienia: ${review.missingCriteria.joinToString("; ")}", style = MaterialTheme.typography.bodySmall)
+            }
             if (eval.question.options.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(10.dp))
-                Text(
-                    text = "Wszystkie warianty odpowiedzi do tego zadania:",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline,
-                    fontWeight = FontWeight.Medium
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    eval.question.options.forEach { opt ->
-                        val isChosenByUser = isOptionChosen(opt.id, eval.studentAnswer)
-                        val isCorrectOpt = isOptionCorrect(opt.id, eval.question.correctAnswer)
-
-                        val bg = when {
-                            isCorrectOpt -> Color(0xFFDCFCE7)
-                            isChosenByUser && !isCorrectOpt -> Color(0xFFFEE2E2)
-                            else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.25f)
-                        }
-                        val borderColor = when {
-                            isCorrectOpt -> Color(0xFF16A34A)
-                            isChosenByUser && !isCorrectOpt -> Color(0xFFDC2626)
-                            else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                        }
-
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(8.dp),
-                            color = bg,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, borderColor)
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "${opt.id})",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (isCorrectOpt) Color(0xFF16A34A) else if (isChosenByUser) Color(0xFFDC2626) else MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = opt.text,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = if (isCorrectOpt || isChosenByUser) FontWeight.Bold else FontWeight.Normal,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                if (isCorrectOpt) {
-                                    Text(
-                                        text = "✔ Poprawna",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color(0xFF16A34A),
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                } else if (isChosenByUser) {
-                                    Text(
-                                        text = "❌ Wybrana",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = Color(0xFFDC2626),
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-                        }
-                    }
+                Text("Warianty odpowiedzi", style = MaterialTheme.typography.labelMedium)
+                eval.question.options.forEach { option ->
+                    val chosen = isOptionChosen(option.id, eval.studentAnswer)
+                    val correct = isOptionCorrect(option.id, eval.question.correctAnswer)
+                    Text("${option.id}) ${option.text}" + if (correct) " - poprawna" else if (chosen) " - wybrana" else "",
+                        color = if (correct) Color(0xFF16A34A) else if (chosen) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
                 }
             }
-
-            // Distractor reason for mistake
-            if (!eval.isCorrect && !eval.isSkipped && !eval.distractorReason.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Surface(
-                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(10.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Icon(
-                            Icons.Default.Lightbulb,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text(
-                                text = "Co mogło pójść nie tak?",
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                            Text(
-                                text = eval.distractorReason,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                        }
-                    }
-                }
+            if (eval.openEvaluation == null && !eval.isCorrect && !eval.isSkipped && !eval.distractorReason.isNullOrBlank()) {
+                Text(eval.distractorReason, style = MaterialTheme.typography.bodySmall)
             }
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Expandable Solution
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { expandedSolution = !expandedSolution }
-                    .padding(vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = if (expandedSolution) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.width(4.dp))
-                Text(
-                    text = if (expandedSolution) "Ukryj pełne rozwiązanie krok po kroku" else "Pokaż pełne rozwiązanie krok po kroku",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            AnimatedVisibility(visible = expandedSolution) {
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 6.dp)
-                ) {
-                    Column(modifier = Modifier.padding(12.dp)) {
-                        Text(
-                            text = "Jak to rozwiązać krok po kroku:",
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        MathText(
-                            text = eval.explanation,
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                }
-            }
-
-            // "Przećwicz to" button for wrong or skipped answers
-            if (!eval.isCorrect) {
-                Spacer(modifier = Modifier.height(10.dp))
-                OutlinedButton(
-                    onClick = { onPracticeSkill(eval.skill) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Icon(Icons.Default.FitnessCenter, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text("Przećwicz to (3 nowe zadania: ${eval.skill})")
-                }
+            Text(if (expandedSolution) "Ukryj rozwi\u0105zanie" else "Poka\u017c pe\u0142ne rozwi\u0105zanie krok po kroku",
+                color = MaterialTheme.colorScheme.primary, modifier = Modifier.clickable { expandedSolution = !expandedSolution })
+            AnimatedVisibility(expandedSolution) { MathText(text = eval.explanation, style = MaterialTheme.typography.bodyMedium) }
+            if (!eval.isCorrect) OutlinedButton(onClick = { onPracticeSkill(eval.skill) }, modifier = Modifier.fillMaxWidth()) {
+                Text("Prze\u0107wicz to (3 nowe zadania: ${eval.skill})")
             }
         }
     }
 }
 
 fun formatExplicitAnswer(question: Question, rawAnswer: String?): String {
-    if (rawAnswer.isNullOrBlank()) return "(brak odpowiedzi – pominięto)"
+    if (rawAnswer.isNullOrBlank()) return "(brak odpowiedzi - pomini\u0119to)"
     if (question.options.isEmpty()) return rawAnswer
-
-    val trimmed = rawAnswer.trim()
-    // Check single choice letter
-    val singleLetterMatch = Regex("""^[A-Ea-e]""").find(trimmed)?.value?.uppercase()
-    if (singleLetterMatch != null) {
-        val opt = question.options.find { it.id.equals(singleLetterMatch, ignoreCase = true) }
-        if (opt != null) {
-            return "${opt.id}) ${opt.text}"
-        }
-    }
-
-    // Check multiple choice comma-separated
-    val parts = trimmed.split(",", ";", " ").map { it.trim().uppercase() }.filter { it.isNotEmpty() }
-    val formattedParts = parts.mapNotNull { letter ->
-        question.options.find { it.id.equals(letter, ignoreCase = true) }?.let { "${it.id}) ${it.text}" }
-    }
-    if (formattedParts.isNotEmpty()) {
-        return formattedParts.joinToString(", ")
-    }
-
-    // Direct text search
-    val foundByText = question.options.find { it.text.trim().equals(trimmed, ignoreCase = true) }
-    if (foundByText != null) {
-        return "${foundByText.id}) ${foundByText.text}"
-    }
-
-    return trimmed
+    val parts = rawAnswer.trim().split(Regex("[,;\\s]+"))
+    val options = parts.mapNotNull { part -> question.options.find { it.id.equals(part.trim('(', ')', '[', ']', '.'), true) } }
+    if (options.size == parts.size) return options.joinToString(", ") { "${it.id}) ${it.text}" }
+    return question.options.find { it.text.trim().equals(rawAnswer.trim(), true) }?.let { "${it.id}) ${it.text}" } ?: rawAnswer
 }
-
-fun isOptionChosen(optId: String, studentAnswer: String?): Boolean {
-    if (studentAnswer.isNullOrBlank()) return false
-    val letter = Regex("""^[A-Ea-e]""").find(studentAnswer.trim())?.value?.uppercase()
-    if (letter != null && letter.equals(optId, ignoreCase = true)) return true
-    val parts = studentAnswer.split(",", ";", " ").map { it.trim().uppercase() }
-    return parts.contains(optId.uppercase())
-}
-
-fun isOptionCorrect(optId: String, correctAnswer: String): Boolean {
-    val letter = Regex("""^[A-Ea-e]""").find(correctAnswer.trim())?.value?.uppercase()
-    if (letter != null && letter.equals(optId, ignoreCase = true)) return true
-    val parts = correctAnswer.split(",", ";", " ").map { it.trim().uppercase() }
-    return parts.contains(optId.uppercase())
-}
+fun isOptionChosen(optId: String, studentAnswer: String?): Boolean = studentAnswer.orEmpty()
+    .split(Regex("[,;\\s]+" )).any { it.trim('(', ')', '[', ']', '.').equals(optId, true) }
+fun isOptionCorrect(optId: String, correctAnswer: String): Boolean = isOptionChosen(optId, correctAnswer)
