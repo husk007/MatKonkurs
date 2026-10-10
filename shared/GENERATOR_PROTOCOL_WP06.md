@@ -1,0 +1,35 @@
+# WP-06 — Shared generator protocol (Android + WWW)
+
+This package defines **one language-neutral JSON contract**, not a deployed HTTP endpoint. The Android app stays in `app/`, the web client stays in `web/`, and their future trusted generator is implemented in WP-07; server scoring and secure answer-key handling are WP-08. No Firebase project, Room schema or production collection is migrated by WP-06.
+
+## Versioned request and response
+
+- `shared/contracts/v1/generator-request.schema.json`: `schemaVersion = "1.0"`, `requestId`, `contestId`, `editionId`, `grade`, `category`, `stage`, `mode`, `difficulty`, `profileVersion`, `executionMode`.
+- `shared/contracts/v1/generator-response.schema.json`: correlated `requestId`, `schemaVersion`, and either `status = "ok"` with `origin` and `publicTest`, or `status = "error"` with a sanitized, stable `error` object.
+- `shared/generator-protocol.mjs`: runtime request/response guards, canonical parameters for idempotency and error constructors. `shared/contracts/v1/manifest.json` registers both schemas.
+- `generatorVersion` is a property of `publicTest`; `profileVersion` represents the pinned contest/reference profile, and is not silently upgraded.
+
+Both clients can serialize the same contract, but WP-06 does **not** provide an operational server API. The future backend must authenticate the owner, validate App Check where available, resolve and pin the contest profile, run blueprint → generation → structural validation/deduplication → independent verification → fallback, and return only the approved public projection. Clients must not supply an answer key, private source or privileged owner ID.
+
+## Identity, idempotency and retry semantics
+
+The backend must scope each `requestId` to the authenticated user and durably bind it to `canonicalGeneratorRequest(request)`. Retries with the same scoped ID and identical parameters return the existing response or job status without recomputing or double charging. Reuse with different parameters yields `REQUEST_CONFLICT`. Never use the untrusted `requestId` alone as global identity.
+
+`RATE_LIMITED` and `TEMPORARILY_UNAVAILABLE` are retryable with bounded attempts and optional `retryAfterSeconds` (1–3600). All other error codes are non-retryable and use fixed public messages. Raw exception details, secrets and model output are never returned.
+
+`executionMode = "online"` can yield only `origin = "backend"`; `executionMode = "offline"` must yield `origin = "offline"` with `publicTest.isDemoOffline = true`. Offline/client AI practice is not eligible for trusted server rankings by itself. All clients must send or store the full ranking compatibility key including scoring model.
+
+## Security boundary
+
+A successful response contains only `PublicTest`. During the active test the client cannot read `PrivateAnswerKey`, `correctAnswer`, `solution`, `fullSolution`, `rubric`, answer-key hints, source-PDF content or private source metadata. The runtime guard rejects forbidden fields even nested in visual data. This is defense in depth: `privateAnswerKeys` remain backend-only by Firestore Rules, and Storage source assets remain private. Post-attempt explanations and AI tutor flows must use authenticated server-side authorization in subsequent WPs.
+
+## Checks and limitations
+
+```bash
+cd shared && npm test
+node --test shared/generator-protocol.test.mjs
+```
+
+The package adds schemas, four synthetic fixtures, 13 regression tests and a dependency-free Node runtime guard. Recheck actual test results on a full checkout before claiming full repository verification. The schema/guard is a shared boundary, not proof of Android/WWW integration, Firebase enforcement, App Check activation or a live end-to-end request.
+
+**Manual evidence still needed:** private Sources corpus import/regression, Android build and device smoke, real WWW ↔ backend interchange when WP-07 exists, Firebase rules/App Check deployment and real separate-user isolation. No historical source tasks or PDFs belong in this repository.
