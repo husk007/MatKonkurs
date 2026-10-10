@@ -43,10 +43,10 @@ object OfflineQuestionBank {
         }
 
         val modeLabel = when (mode) {
-            "quick" -> "Szybki trening",
-            "practice" -> "Przećwicz to",
-            "mistake_training" -> "Trening błędów",
-            "open_training" -> "Trening otwarty",
+            "quick" -> "Szybki trening"
+            "practice" -> "Przećwicz to"
+            "mistake_training" -> "Trening błędów"
+            "open_training" -> "Trening otwarty"
             else -> "Pełny arkusz"
         }
 
