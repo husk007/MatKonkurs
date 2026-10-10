@@ -33,7 +33,7 @@ Not completed: true Android generator parity, trusted backend scoring/ranking pu
 | WP | Status | Scope / remaining evidence |
 | --- | --- | --- |
 | 00-05 | DONE | Previously merged bootstrap/contracts/rules/importer/index/profile work; original manual source/emulator caveats remain |
-| 06 | TODO | Shared generator/scorer API contract; next executable platform package |
+| 06 | PARTIAL | Shared generator request/response schemas, fixtures, runtime guards and retry contract are implemented on `feature/wp-06-generator-contract`; merge to `main` and integration evidence are pending. A live backend/scorer is WP-07/WP-08, not WP-06. |
 | 07 | PARTIAL | Android AI and WWW opt-in two-call AI practice exist; shared backend generation/verification still missing |
 | 08 | PARTIAL | Local scorers exist; trusted server evaluation and answer-key separation missing |
 | 09 | PARTIAL | WWW owner/student client implemented; Android identity, deletion and real access tests missing |
@@ -78,4 +78,4 @@ Firebase fingerprint entry instead of claiming another speculative parser fix.
 
 ## NEXT
 
-**WP-06 - Shared backend generator/scorer contract.** Then WP-07/WP-08 must precede trusted ranking publication. Prioritize the user's visible missing features over further standalone documentation work. Keep activation as a parallel manual gate. Preserve the original dependencies and acceptance criteria in docs/ROADMAP_PLATFORM.md.
+**WP-06 - finish review/merge of the shared generator API contract, then WP-07.** WP-08 must also precede trusted ranking publication. Prioritize the user's visible missing features over further standalone documentation work. Keep activation as a parallel manual gate. Preserve the original dependencies and acceptance criteria in docs/ROADMAP_PLATFORM.md.
