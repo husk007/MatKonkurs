@@ -5,290 +5,115 @@ import java.util.UUID
 import kotlin.random.Random
 
 object OfflineQuestionBank {
-
     fun generateOfflineTest(
-        contestType: ContestType,
-        grade: Int,
-        mode: String,
-        submodeOrStage: String?,
-        quickCount: Int = 10,
-        difficultyLevel: DifficultyLevel = DifficultyLevel.CONTEST
+        contestType: ContestType, grade: Int, mode: String, submodeOrStage: String?,
+        quickCount: Int = 10, difficultyLevel: DifficultyLevel = DifficultyLevel.CONTEST
     ): GeneratedTest {
-        val profile = ContestRegistry
-            .getProfile(contestType, grade, submodeOrStage)
-            .applyDifficulty(difficultyLevel)
+        val profile = ContestRegistry.getProfile(contestType, grade, submodeOrStage).applyDifficulty(difficultyLevel)
         val desiredCount = GenerationRules.questionCount(profile, mode, quickCount)
-
-        // High-entropy random seed so consecutive training sheets are not clones.
         val rng = Random(System.nanoTime() xor (UUID.randomUUID().hashCode().toLong() shl 16))
-
-        var targetRules = GenerationRules.targetRules(profile, desiredCount)
-        if (mode == "open_training") {
-            targetRules = targetRules.map { it.copy(defaultType = QuestionType.OPEN_REASONING) }
-        }
-
-        val uniqueQuestions = generateUniqueQuestionList(
-            contestType = contestType,
-            grade = grade,
-            profile = profile,
-            targetRules = targetRules,
-            rng = rng
-        )
-
-        val startPoints = GenerationRules.scaledStartPoints(profile, mode, uniqueQuestions.size)
-        val totalMax = if (mode == "full" && uniqueQuestions.size == profile.totalQuestions) {
-            profile.maxPoints
-        } else {
-            startPoints + uniqueQuestions.sumOf { it.points }
-        }
-
+        var rules = GenerationRules.targetRules(profile, desiredCount)
+        if (mode == "open_training") rules = rules.map { it.copy(defaultType = QuestionType.OPEN_REASONING) }
+        val questions = if (contestType == ContestType.PUCHACZ) {
+            // Sample FAMILIES without replacement, not names inside a single puzzle.
+            PuchaczQuestions.select(desiredCount, grade, profile.stageName, rng) { rules[it].pointsPerQuestion }
+                .mapIndexed { i, raw -> adaptQuestionToRule(raw, rules[i], profile, rng).copy(number = i + 1) }
+        } else generateUniqueQuestionList(contestType, grade, profile, rules, rng)
+        val startPoints = GenerationRules.scaledStartPoints(profile, mode, questions.size)
+        val totalMax = if (mode == "full" && questions.size == profile.totalQuestions) profile.maxPoints
+            else startPoints + questions.sumOf { it.points }
         val modeLabel = when (mode) {
             "quick" -> "Szybki trening"
-            "practice" -> "Przećwicz to"
-            "mistake_training" -> "Trening błędów"
+            "practice" -> "Prze\u0107wicz to"
+            "mistake_training" -> "Trening b\u0142\u0119d\u00f3w"
             "open_training" -> "Trening otwarty"
-            else -> "Pełny arkusz"
+            else -> "Pe\u0142na d\u0142ugo\u015b\u0107 treningu"
         }
-
         val duration = when (mode) {
             "full" -> profile.durationMinutes
-            "open_training" -> (uniqueQuestions.size * 8).coerceAtLeast(15)
-            else -> (uniqueQuestions.size * 3).coerceAtLeast(15)
+            "open_training" -> (questions.size * 8).coerceAtLeast(15)
+            else -> (questions.size * 3).coerceAtLeast(15)
         }
-
         return GeneratedTest(
-            testId = UUID.randomUUID().toString(),
-            contestId = contestType.id,
-            contestName = contestType.displayName,
-            profileVersion = "${profile.profileVersion}-offline",
-            grade = grade,
-            category = profile.categoryName,
-            stage = profile.stageName,
-            mode = mode,
-            title = "${contestType.shortName} – Klasa $grade ($modeLabel)",
-            durationMinutes = duration,
-            scoringModel = profile.scoringModel,
-            startPoints = startPoints,
-            maxPoints = totalMax,
-            generatedAt = System.currentTimeMillis().toString(),
+            testId = UUID.randomUUID().toString(), contestId = contestType.id, contestName = contestType.displayName,
+            profileVersion = "${profile.profileVersion}-offline-v2", grade = grade,
+            category = profile.categoryName, stage = profile.stageName, mode = mode,
+            // PrintPreview uses title, not instructions: provenance must be visible there too.
+            title = "[OFFLINE] ${contestType.shortName} - Klasa $grade - ${profile.stageName.orEmpty()} ($modeLabel)",
+            durationMinutes = duration, scoringModel = profile.scoringModel, startPoints = startPoints,
+            maxPoints = totalMax, generatedAt = System.currentTimeMillis().toString(),
             instructions = listOf(
-                "Oryginalny arkusz treningowy dla konkursu ${contestType.displayName}.",
+                "Trening z lokalnego, sko\u0144czonego banku. Ten arkusz nie zosta\u0142 wygenerowany przez AI.",
                 profile.description,
-                "Zadania zachowują typ odpowiedzi i krzywą trudności wybranego profilu. Kalkulator jest zabroniony, jeśli regulamin konkursu nie stanowi inaczej."
-            ),
-            questions = uniqueQuestions,
-            isDemoOffline = false
+                if (contestType == ContestType.PUCHACZ) "R\u00f3\u017cne mechanizmy w arkuszu; ostatnie trzy zestawy wp\u0142ywaj\u0105 na wyb\u00f3r. Po wyczerpaniu puli mechanizmy mog\u0105 wraca\u0107. To nie jest wierna kopia struktury ani punktacji konkursu."
+                else "Lokalne \u0107wiczenia nie gwarantuj\u0105 nowych mechanizm\u00f3w mi\u0119dzy kolejnymi arkuszami."
+            ), questions = questions, isDemoOffline = true
         )
     }
-
-    private fun generateUniqueQuestionList(
-        contestType: ContestType,
-        grade: Int,
-        profile: ContestProfile,
-        targetRules: List<QuestionBlockRule>,
-        rng: Random
-    ): List<Question> {
+    private fun generateUniqueQuestionList(contestType: ContestType, grade: Int, profile: ContestProfile,
+        targetRules: List<QuestionBlockRule>, rng: Random): List<Question> {
         if (targetRules.isEmpty()) return emptyList()
-
-        // Keep the selected contest family and its scoring/answer-format rules.
-        val primaryGenerators = getGeneratorsForContest(contestType, grade)
-        require(primaryGenerators.isNotEmpty()) { "Brak generatorów dla ${contestType.id}" }
-
-        return collectUniqueCandidates(
-            count = targetRules.size,
-            maxAttempts = targetRules.size * 120 + 200,
+        val generators = getGeneratorsForContest(contestType, grade)
+        require(generators.isNotEmpty())
+        return collectUniqueCandidates(count = targetRules.size, maxAttempts = targetRules.size * 120 + 200,
             create = { slot, _ ->
                 val rule = targetRules[slot]
-                val raw = primaryGenerators.random(rng)(slot + 1, rule.pointsPerQuestion, grade, rng)
+                val raw = generators.random(rng)(slot + 1, rule.pointsPerQuestion, grade, rng)
                 adaptQuestionToRule(raw, rule, profile, rng).copy(number = slot + 1)
-            },
-            key = { question -> question.prompt.lowercase().filter { it.isLetterOrDigit() } }
-        )
+            }, key = { it.prompt.lowercase().filter { c -> c.isLetterOrDigit() } })
     }
-
-    private fun adaptQuestionToRule(
-        raw: Question,
-        rule: QuestionBlockRule,
-        profile: ContestProfile,
-        rng: Random
-    ): Question {
-        val base = raw.copy(
-            points = rule.pointsPerQuestion,
-            difficulty = rule.difficulty
-        )
-
+    private fun adaptQuestionToRule(raw: Question, rule: QuestionBlockRule, profile: ContestProfile, rng: Random): Question {
+        val base = raw.copy(points = rule.pointsPerQuestion, difficulty = rule.difficulty)
         return when (rule.defaultType) {
-            QuestionType.SINGLE_CHOICE ->
-                normalizeChoice(base, QuestionType.SINGLE_CHOICE, profile.optionCount, rng)
-
-            QuestionType.MULTIPLE_CHOICE ->
-                normalizeChoice(base, QuestionType.MULTIPLE_CHOICE, profile.optionCount, rng)
-
-            QuestionType.TRUE_FALSE_STATEMENTS ->
-                toTrueFalseStatements(base, rng)
-
-            QuestionType.NUMERIC -> base.copy(
-                type = QuestionType.NUMERIC.typeId,
-                options = emptyList(),
-                statements = emptyList(),
-                correctAnswer = canonicalAnswerText(base)
-            )
-
-            QuestionType.SHORT_TEXT -> base.copy(
-                type = QuestionType.SHORT_TEXT.typeId,
-                options = emptyList(),
-                statements = emptyList(),
-                correctAnswer = canonicalAnswerText(base)
-            )
-
-            QuestionType.OPEN_REASONING -> base.copy(
-                type = QuestionType.OPEN_REASONING.typeId,
-                prompt = if (base.prompt.contains("uzasad", ignoreCase = true)) {
-                    base.prompt
-                } else {
-                    base.prompt + " Zapisz tok rozumowania i odpowiedź."
-                },
-                options = emptyList(),
-                statements = emptyList(),
-                correctAnswer = canonicalAnswerText(base),
-                scoringRubric = base.scoringRubric
-                    ?: "Poprawny wynik końcowy oraz rozumowanie prowadzące do rozwiązania."
-            )
+            QuestionType.SINGLE_CHOICE -> normalizeChoice(base, QuestionType.SINGLE_CHOICE, profile.optionCount, rng)
+            QuestionType.MULTIPLE_CHOICE -> normalizeChoice(base, QuestionType.MULTIPLE_CHOICE, profile.optionCount, rng)
+            QuestionType.TRUE_FALSE_STATEMENTS -> toTrueFalseStatements(base, rng)
+            QuestionType.NUMERIC, QuestionType.SHORT_TEXT -> base.copy(type = rule.defaultType.typeId,
+                options = emptyList(), statements = emptyList(), correctAnswer = canonicalAnswerText(base))
+            QuestionType.OPEN_REASONING -> base.copy(type = QuestionType.OPEN_REASONING.typeId,
+                prompt = if (base.prompt.contains("uzasad", true)) base.prompt else base.prompt + " Zapisz tok rozumowania i odpowied\u017a.",
+                options = emptyList(), statements = emptyList(), correctAnswer = canonicalAnswerText(base),
+                scoringRubric = base.scoringRubric ?: "Poprawny wynik ko\u0144cowy oraz rozumowanie prowadz\u0105ce do rozwi\u0105zania.")
         }
     }
-
-    private fun normalizeChoice(
-        question: Question,
-        targetType: QuestionType,
-        optionCount: Int,
-        rng: Random
-    ): Question {
-        if (question.options.isEmpty()) {
-            return question.copy(type = targetType.typeId)
-        }
-
-        val expectedIds = question.correctAnswer
-            .split(",", ";", " ")
-            .map { it.trim().uppercase() }
-            .filter { it.isNotBlank() }
-            .toSet()
-
-        val allCorrect = question.options.filter { it.id.uppercase() in expectedIds }
-        val correctOptions = when (targetType) {
-            QuestionType.SINGLE_CHOICE -> listOfNotNull(allCorrect.firstOrNull() ?: question.options.firstOrNull())
-            else -> if (allCorrect.isNotEmpty()) allCorrect else listOf(question.options.first())
-        }
-
-        val correctTexts = correctOptions.map { it.text }.toSet()
-        val wrongOptions = question.options
-            .filterNot { it.text in correctTexts }
-            .shuffled(rng)
-
-        val selected = (
-            correctOptions + wrongOptions.take((optionCount - correctOptions.size).coerceAtLeast(0))
-        ).take(optionCount).shuffled(rng)
-
-        val newOptions = selected.mapIndexed { index, option ->
-            QuestionOption(id = ('A' + index).toString(), text = option.text)
-        }
-
-        val newCorrect = selected.mapIndexedNotNull { index, option ->
-            if (option.text in correctTexts) ('A' + index).toString() else null
-        }.joinToString(",")
-
-        val oldReasonByText = question.options.associate { option ->
-            option.text to question.distractorReasons[option.id]
-        }
-        val newReasons = selected.mapIndexedNotNull { index, option ->
-            val reason = oldReasonByText[option.text]
-            if (option.text !in correctTexts && !reason.isNullOrBlank()) {
-                ('A' + index).toString() to reason
-            } else {
-                null
-            }
-        }.toMap()
-
-        return question.copy(
-            type = targetType.typeId,
-            options = newOptions,
-            statements = emptyList(),
-            correctAnswer = newCorrect,
-            distractorReasons = newReasons
-        )
+    private fun normalizeChoice(q: Question, type: QuestionType, count: Int, rng: Random): Question {
+        if (q.options.isEmpty()) return q.copy(type = type.typeId)
+        val ids = q.correctAnswer.split(",", ";", " ").map { it.trim().uppercase() }.filter { it.isNotBlank() }.toSet()
+        val allCorrect = q.options.filter { it.id.uppercase() in ids }
+        val correct = if (type == QuestionType.SINGLE_CHOICE) listOfNotNull(allCorrect.firstOrNull() ?: q.options.firstOrNull())
+            else if (allCorrect.isNotEmpty()) allCorrect else listOf(q.options.first())
+        val texts = correct.map { it.text }.toSet()
+        val wrong = q.options.filterNot { it.text in texts }.shuffled(rng)
+        val selected = (correct + wrong.take((count - correct.size).coerceAtLeast(0))).take(count).shuffled(rng)
+        val reasons = q.options.associate { it.text to q.distractorReasons[it.id] }
+        return q.copy(type = type.typeId,
+            options = selected.mapIndexed { i, o -> QuestionOption(('A' + i).toString(), o.text) }, statements = emptyList(),
+            correctAnswer = selected.mapIndexedNotNull { i, o -> if (o.text in texts) ('A' + i).toString() else null }.joinToString(","),
+            distractorReasons = selected.mapIndexedNotNull { i, o -> reasons[o.text]?.takeIf { it.isNotBlank() && o.text !in texts }?.let { ('A' + i).toString() to it } }.toMap())
     }
-
-    private fun toTrueFalseStatements(question: Question, rng: Random): Question {
-        if (question.statements.size == 3 && question.correctAnswer.contains(":")) {
-            return question.copy(
-                type = QuestionType.TRUE_FALSE_STATEMENTS.typeId,
-                options = emptyList()
-            )
-        }
-
-        val expectedId = question.correctAnswer
-            .split(",", ";", " ")
-            .firstOrNull()
-            ?.trim()
-            ?.uppercase()
-        val correct = question.options.firstOrNull { it.id.uppercase() == expectedId }
-            ?: question.options.firstOrNull()
-        val wrong = question.options.filterNot { it == correct }.shuffled(rng).take(2)
-
-        if (correct == null || wrong.size < 2) {
-            return question.copy(type = QuestionType.TRUE_FALSE_STATEMENTS.typeId)
-        }
-
-        val candidates = (
-            listOf(correct.text to true) + wrong.map { it.text to false }
-        ).shuffled(rng)
-
-        val statements = candidates.mapIndexed { index, (text, _) ->
-            QuestionStatement(
-                id = ('a' + index).toString(),
-                text = "Poprawną odpowiedzią na pytanie jest: $text"
-            )
-        }
-        val answer = candidates.mapIndexed { index, (_, isTrue) ->
-            "${('a' + index)}:${if (isTrue) "T" else "N"}"
-        }.joinToString(",")
-
-        return question.copy(
-            type = QuestionType.TRUE_FALSE_STATEMENTS.typeId,
-            prompt = question.prompt + "\nOceń prawdziwość każdego z poniższych stwierdzeń.",
-            options = emptyList(),
-            statements = statements,
-            correctAnswer = answer,
-            distractorReasons = emptyMap()
-        )
+    private fun toTrueFalseStatements(q: Question, rng: Random): Question {
+        if (q.statements.size == 3 && q.correctAnswer.contains(':')) return q.copy(type = QuestionType.TRUE_FALSE_STATEMENTS.typeId, options = emptyList())
+        val id = q.correctAnswer.split(",", ";", " ").firstOrNull()?.trim()?.uppercase()
+        val correct = q.options.firstOrNull { it.id.uppercase() == id } ?: q.options.firstOrNull()
+        val wrong = q.options.filterNot { it == correct }.shuffled(rng).take(2)
+        if (correct == null || wrong.size < 2) return q.copy(type = QuestionType.TRUE_FALSE_STATEMENTS.typeId)
+        val candidates = (listOf(correct.text to true) + wrong.map { it.text to false }).shuffled(rng)
+        return q.copy(type = QuestionType.TRUE_FALSE_STATEMENTS.typeId,
+            prompt = q.prompt + "\nOce\u0144 prawdziwo\u015b\u0107 ka\u017cdego ze stwierdze\u0144.", options = emptyList(),
+            statements = candidates.mapIndexed { i, p -> QuestionStatement(('a' + i).toString(), "Poprawn\u0105 odpowiedzi\u0105 na pytanie jest: ${p.first}") },
+            correctAnswer = candidates.mapIndexed { i, p -> "${'a' + i}:${if (p.second) "T" else "N"}" }.joinToString(","), distractorReasons = emptyMap())
     }
-
-    private fun canonicalAnswerText(question: Question): String {
-        val expectedId = question.correctAnswer
-            .split(",", ";", " ")
-            .firstOrNull()
-            ?.trim()
-            ?.uppercase()
-        return question.options
-            .firstOrNull { it.id.uppercase() == expectedId }
-            ?.text
-            ?: question.correctAnswer
+    private fun canonicalAnswerText(q: Question): String {
+        val id = q.correctAnswer.split(",", ";", " ").firstOrNull()?.trim()?.uppercase()
+        return q.options.firstOrNull { it.id.uppercase() == id }?.text ?: q.correctAnswer
     }
-
-    private fun getGeneratorsForContest(
-        contestType: ContestType,
-        grade: Int
-    ): List<(Int, Int, Int, Random) -> Question> {
-        return when (contestType) {
-            ContestType.KANGUR -> KangurQuestions.getGenerators(grade)
-            ContestType.ALFIK -> AlfikQuestions.getGenerators(grade)
-            ContestType.LEON -> LeonQuestions.getGenerators(grade)
-            ContestType.PUCHACZ -> PuchaczQuestions.getGenerators(grade)
-            ContestType.OMJ -> OMJQuestions.getGenerators(grade)
-            ContestType.OLIMPUS -> OlimpusQuestions.getGenerators(grade)
-            ContestType.CUSTOM ->
-                KangurQuestions.getGenerators(grade) +
-                    AlfikQuestions.getGenerators(grade) +
-                    LeonQuestions.getGenerators(grade)
-        }
+    private fun getGeneratorsForContest(c: ContestType, grade: Int): List<(Int, Int, Int, Random) -> Question> = when (c) {
+        ContestType.KANGUR -> KangurQuestions.getGenerators(grade)
+        ContestType.ALFIK -> AlfikQuestions.getGenerators(grade)
+        ContestType.LEON -> LeonQuestions.getGenerators(grade)
+        ContestType.PUCHACZ -> PuchaczQuestions.getGenerators(grade)
+        ContestType.OMJ -> OMJQuestions.getGenerators(grade)
+        ContestType.OLIMPUS -> OlimpusQuestions.getGenerators(grade)
+        ContestType.CUSTOM -> KangurQuestions.getGenerators(grade) + AlfikQuestions.getGenerators(grade) + LeonQuestions.getGenerators(grade)
     }
 }

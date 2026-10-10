@@ -136,6 +136,10 @@ Jeżeli job kończy się bez żadnych wykonanych kroków, należy najpierw zwery
 
 Testy reguł Firestore można uruchomić osobno przez emulator; instrukcja znajduje się w [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
+## Wspólny kontrakt generatora — etap WP-06
+
+W `shared/contracts/v1/generator-*.schema.json` przygotowywany jest wersjonowany kontrakt żądania i odpowiedzi generatora. `shared/generator-protocol.mjs` sprawdza zgodność payloadów, izolację aktywnego testu od klucza odpowiedzi, semantykę retry oraz tryb offline. Dokumentacja: `shared/GENERATOR_PROTOCOL_WP06.md`. Sam kontrakt nie jest jeszcze uruchomionym backendem ani działającą integracją Android/WWW; zadania te pozostają w ROADMAP.
+
 ## Status projektu
 
 Projekt jest aktywnie rozwijany. Bieżące priorytety znajdują się w [ROADMAP.md](ROADMAP.md).
