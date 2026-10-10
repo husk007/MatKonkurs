@@ -15,11 +15,13 @@ object OfflineQuestionBank {
         var rules = GenerationRules.targetRules(profile, desiredCount)
         if (mode == "open_training") rules = rules.map { it.copy(defaultType = QuestionType.OPEN_REASONING) }
         val questions = if (contestType == ContestType.PUCHACZ) {
-            // Sample FAMILIES without replacement, not names inside a single puzzle.
             PuchaczQuestions.select(desiredCount, grade, profile.stageName, rng) { rules[it].pointsPerQuestion }
                 .mapIndexed { i, raw -> adaptQuestionToRule(raw, rules[i], profile, rng).copy(number = i + 1) }
         } else if (contestType == ContestType.ALFIK) {
             AlfikQuestions.select(grade, rules.map { it.pointsPerQuestion }, rng, difficultyLevel)
+                .mapIndexed { i, raw -> adaptQuestionToRule(raw, rules[i], profile, rng).copy(number = i + 1) }
+        } else if (contestType == ContestType.KANGUR) {
+            KangurQuestions.select(grade, rules.map { it.pointsPerQuestion }, rng, difficultyLevel)
                 .mapIndexed { i, raw -> adaptQuestionToRule(raw, rules[i], profile, rng).copy(number = i + 1) }
         } else generateUniqueQuestionList(contestType, grade, profile, rules, rng)
         val startPoints = GenerationRules.scaledStartPoints(profile, mode, questions.size)
@@ -38,18 +40,22 @@ object OfflineQuestionBank {
             else -> (questions.size * 3).coerceAtLeast(15)
         }
         val alfik = contestType == ContestType.ALFIK
+        val kangur = contestType == ContestType.KANGUR
+        val version = when { alfik -> "${profile.profileVersion}-${AlfikCore.VERSION}-offline"
+            kangur -> "${profile.profileVersion}-${KangurCore.VERSION}-offline"
+            else -> "${profile.profileVersion}-offline-v2" }
         return GeneratedTest(
             testId = UUID.randomUUID().toString(), contestId = contestType.id, contestName = contestType.displayName,
-            profileVersion = if (alfik) "${profile.profileVersion}-${AlfikCore.VERSION}-offline" else "${profile.profileVersion}-offline-v2", grade = grade,
+            profileVersion = version, grade = grade,
             category = profile.categoryName, stage = profile.stageName, mode = mode,
-            // PrintPreview uses title, not instructions: provenance must be visible there too.
             title = "[OFFLINE] ${contestType.shortName} - Klasa $grade - ${profile.stageName.orEmpty()} ($modeLabel)",
             durationMinutes = duration, scoringModel = profile.scoringModel, startPoints = startPoints,
             maxPoints = totalMax, generatedAt = System.currentTimeMillis().toString(),
             instructions = listOf(
                 "Trening z lokalnego, sko\u0144czonego banku. Ten arkusz nie zosta\u0142 wygenerowany przez AI.",
                 profile.description,
-                if (alfik) "Alfik: matryca ${AlfikCore.VERSION}. Cała dostępna baza arkuszy szkoły podstawowej dla klasy $grade została zindeksowana. Dobór tematów uwzględnia ich statystyki. Wzorce z trzech ostatnich arkuszy są wykluczane; wyczerpanie banku zatrzymuje generowanie."
+                if (alfik) "Alfik: matryca ${AlfikCore.VERSION}. Ca\u0142a dost\u0119pna baza arkuszy szko\u0142y podstawowej dla klasy $grade zosta\u0142a zindeksowana. Dob\u00f3r temat\u00f3w uwzgl\u0119dnia ich statystyki. Wzorce z trzech ostatnich arkuszy s\u0105 wykluczane; wyczerpanie banku zatrzymuje generowanie."
+                else if (kangur) "Kangur: ${profile.categoryName}, matryca ${KangurCore.VERSION}, trzy arkusze kategorii z lat 2023-2025. Bank nie odtwarza wszystkich zada\u0144 obrazkowych. Konstrukcje z trzech ostatnich arkuszy s\u0105 wykluczane; po wyczerpaniu puli wybierz AI."
                 else if (contestType == ContestType.PUCHACZ) "R\u00f3\u017cne mechanizmy w arkuszu; ostatnie trzy zestawy wp\u0142ywaj\u0105 na wyb\u00f3r. Po wyczerpaniu puli mechanizmy mog\u0105 wraca\u0107. To nie jest wierna kopia struktury ani punktacji konkursu."
                 else "Lokalne \u0107wiczenia nie gwarantuj\u0105 nowych mechanizm\u00f3w mi\u0119dzy kolejnymi arkuszami."
             ), questions = questions, isDemoOffline = true

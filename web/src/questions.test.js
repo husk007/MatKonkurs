@@ -4,7 +4,7 @@ import {contests,profileFor,makeQuestions,score} from './questions.js';
 test('ka\u017cda klasa konkursu tworzy poprawne autorskie \u0107wiczenia',()=>{
   for(const contest of contests) for(const grade of contest.grades){
     const qs=makeQuestions(contest.id,grade,12,20260929);
-    const count=contest.id==='alfik'?profileFor(contest.id,grade).options:4;
+    const count=['alfik','kangur'].includes(contest.id)?profileFor(contest.id,grade).options:4;
     assert.equal(qs.length,12);
     qs.forEach(q=>{assert.equal(q.options.length,count);assert.equal(new Set(q.options).size,count);assert.ok(q.options.includes(q.correct));});
     assert.equal(score(qs,qs.map(q=>q.correct)),12);

@@ -1,15 +1,15 @@
 import {VERSION,evaluateExam,rankingKey} from './questions.js';
 import {commitAlfik} from './alfik-core.js';
+import {commitKangur} from './kangur-core.js';
 export const storageKey=(scope,kind)=>`matkonkurs-v2:${encodeURIComponent(scope)}:${kind}`;
 export function readStored(storage,key,fallback){try{return JSON.parse(storage.getItem(key))??fallback;}catch{return fallback;}}
 export function writeStored(storage,key,value){try{storage.setItem(key,JSON.stringify(value));return true;}catch{return false;}}
 export function newSession(exam,scope,now=Date.now(),generationStorage=null){
- // Pure non-browser callers may supply storage explicitly. Browsers must persist exclusions.
- if(exam.profile.contestId==='alfik'&&exam.isDemoOffline===true){
+ if(['alfik','kangur'].includes(exam.profile.contestId)&&exam.isDemoOffline===true){
   if(generationStorage===null&&typeof window!=='undefined'){
-   try{generationStorage=window.localStorage}catch{throw Error('Brak dostepu do historii generatora. Nie rozpoczęto testu.')}
+   try{generationStorage=window.localStorage}catch{throw Error('Brak dostepu do historii generatora. Nie rozpocz\u0119to testu.')}
   }
-  if(generationStorage!==null)exam=commitAlfik(exam,scope,generationStorage);
+  if(generationStorage!==null)exam=exam.profile.contestId==='kangur'?commitKangur(exam,scope,generationStorage):commitAlfik(exam,scope,generationStorage);
  }
  return {version:VERSION,scope,exam,answers:{},index:0,startedAt:now,finishedAt:null,result:null};
 }
