@@ -29,6 +29,7 @@ test('visual family mapper covers key source representation mechanisms',()=>{
 
 test('full offline web papers meet audited visual minimums and every emitted visual renders',()=>{
  const cases=[];
+ for(const g of [1,2,3,4,5,6,7,8])cases.push(['alfik',g,'1']);
  for(const g of [2,3,4,5,6,7,8])cases.push(['kangur',g,'1']);
  for(const g of [1,2,3,4,5,6,7,8])cases.push(['leon',g,'1']);
  for(const g of [4,5,6,7,8])cases.push(['olimpus',g,'1']);

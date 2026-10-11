@@ -56,6 +56,7 @@ object SourceVisualPolicy {
 
     /** Conservative minimums from audited visual-risk/context evidence, not copied artwork counts. */
     fun fullTarget(contestId: String, grade: Int, stageOrCategory: String? = null): Int = when (contestId) {
+        "alfik" -> if (grade in 1..3) 3 else if (grade in 4..8) 2 else 0
         "kangur" -> when (grade) { 2 -> 8; 3,4 -> 10; 5,6 -> 10; 7,8 -> 9; else -> 0 }
         "leon" -> when (grade) { 1 -> 3; 2 -> 2; 3 -> 1; 6 -> 2; else -> 0 }
         "olimpus" -> when (grade) { 4 -> 11; 5 -> 9; 6 -> 10; 7 -> 3; 8 -> 2; else -> 0 }

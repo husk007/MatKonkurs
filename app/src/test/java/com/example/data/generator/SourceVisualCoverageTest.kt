@@ -30,6 +30,7 @@ class SourceVisualCoverageTest {
         GenerationMemory.write = { key, value -> memory[key] = value }
         try {
             val cases = buildList {
+                for (g in 1..8) add(Triple(ContestType.ALFIK, g, null))
                 for (g in 2..8) add(Triple(ContestType.KANGUR, g, null))
                 for (g in 1..8) add(Triple(ContestType.LEON, g, null))
                 for (g in 4..8) add(Triple(ContestType.OLIMPUS, g, null))
@@ -39,6 +40,7 @@ class SourceVisualCoverageTest {
             for ((contest, grade, stage) in cases) {
                 val test = OfflineQuestionBank.generateOfflineTest(contest, grade, "full", stage)
                 val expected = when (contest) {
+                    ContestType.ALFIK -> AlfikBuiltinCatalog.visualTargetFor(grade, test.questions.size)
                     ContestType.KANGUR -> SourceVisualPolicy.fullTarget("kangur", grade, test.category)
                     ContestType.LEON -> SourceVisualPolicy.fullTarget("leon", grade)
                     ContestType.OLIMPUS -> SourceVisualPolicy.fullTarget("olimpus", grade)
