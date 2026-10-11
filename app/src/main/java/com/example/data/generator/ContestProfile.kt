@@ -182,6 +182,120 @@ object ContestRegistry {
         )
     }
 
+    private fun getLeonProfile(grade: Int): ContestProfile {
+        require(grade in 1..8)
+        val count = listOf(25, 25, 26, 25, 29, 29, 29, 29)[grade - 1]
+        val difficulty = when { grade <= 2 -> 2; grade <= 4 -> 3; grade <= 6 -> 4; else -> 5 }
+        return ContestProfile(
+            contestType = ContestType.LEON, grade = grade, categoryName = "LEON - Klasa $grade",
+            durationMinutes = 45, scoringModel = "leon", startPoints = 0,
+            questionBlocks = listOf(QuestionBlockRule(count, 1, difficulty, QuestionType.MULTIPLE_CHOICE)),
+            optionCount = 4, allowMultipleChoice = true,
+            description = "Profil treningowy z jednego dostarczonego arkusza LEON Wiosna 2025 dla klasy $grade: $count zadań i odpowiedzi A-D. Źródło miesza zadania z jedną i kilkoma poprawnymi odpowiedziami. 45 minut jest wyłącznie ustawieniem treningowym aplikacji - PDF nie podaje czasu ani kompletnej oficjalnej punktacji. Lokalny bank offline jest samowystarczalnym podzbiorem z jedną poprawną odpowiedzią; nie odtwarza pełnej warstwy obrazkowej.",
+            skillsFocus = listOf("Działania i liczby", "Czas, kalendarz i miary", "Geometria", "Ułamki i procenty", "Algebra, wzory i zadania tekstowe"),
+            profileVersion = "leon-sources-2026-v1"
+        )
+    }
+
+
+    private fun getPuchaczProfile(grade: Int, stage: String): ContestProfile {
+        val validGrade = grade.coerceIn(1, 3)
+        val cleanStage = when {
+            stage.contains("2") -> "Etap 2"
+            stage.contains("3") || stage.contains("Finał", ignoreCase = true) -> "Etap 3 (Finał)"
+            else -> "Etap 1"
+        }
+        val difficulty = when (cleanStage) {
+            "Etap 1" -> 2
+            "Etap 2" -> 3
+            else -> 4
+        }
+
+        // The 2026 official papers do not use a fixed 15-question multiple-choice
+        // layout. They contain numbered open / semi-open tasks and the count
+        // differs by grade and stage.
+        val questionCount = when (cleanStage) {
+            "Etap 1" -> if (validGrade == 1) 8 else 9
+            "Etap 2" -> when (validGrade) {
+                1 -> 9
+                2 -> 8
+                else -> 10
+            }
+            else -> when (validGrade) {
+                1 -> 11
+                2 -> 9
+                else -> 11
+            }
+        }
+
+        return ContestProfile(
+            contestType = ContestType.PUCHACZ,
+            grade = validGrade,
+            categoryName = "Puchacz Piotr – $cleanStage",
+            stageName = cleanStage,
+            durationMinutes = 60,
+            scoringModel = "puchacz_training",
+            startPoints = 0,
+            questionBlocks = listOf(
+                QuestionBlockRule(questionCount, 1, difficulty, QuestionType.OPEN_REASONING)
+            ),
+            allowNumericOpen = true,
+            allowReasoningOpen = true,
+            description = "Profil 2026: 60 minut i $questionCount numerowanych zadań otwartych lub półotwartych. W arkuszach oficjalnych zadania mają różne wagi punktowe; w treningu aplikacji każde numerowane zadanie liczy się jako 1 pkt, aby nie udawać nieistniejącej stałej punktacji.",
+            skillsFocus = listOf(
+                "Zegar, upływ czasu i godziny",
+                "Pieniądze, zakupy i reszta",
+                "Ciągi, tabele i zależności",
+                "Figury, pomiary i symetria",
+                "Sprytne rachunki i zadania wieloetapowe"
+            )
+        )
+    }
+
+
+    private fun getOmjProfile(grade: Int, stageOrSubmode: String): ContestProfile {
+        val isOpen = stageOrSubmode.contains("Otwarte", ignoreCase = true) ||
+            stageOrSubmode.equals("open", ignoreCase = true)
+        val validGrade = grade.coerceIn(6, 8)
+
+        return if (isOpen) {
+            ContestProfile(
+                contestType = ContestType.OMJ,
+                grade = validGrade,
+                categoryName = "OMJ – Zadania otwarte I stopnia",
+                stageName = "Zadania otwarte",
+                durationMinutes = 100,
+                scoringModel = "omj_open",
+                startPoints = 0,
+                questionBlocks = listOf(QuestionBlockRule(7, 3, 5, QuestionType.OPEN_REASONING)),
+                allowReasoningOpen = true,
+                description = "Najnowszy kompletny dostarczony arkusz otwarty to XXI OMJ (08.10.2025): 7 zadań i 100 minut. Źródło opisuje 3 pkt za pełne rozwiązanie, 1 pkt za istotny postęp i 0 pkt za samą odpowiedź bez poprawnego uzasadnienia. Ocena AI w aplikacji jest wyłącznie treningowym przybliżeniem tej skali, nie oceną jury.",
+                skillsFocus = listOf("Teoria liczb i dowodzenie","Geometria płaska","Algebra i liczby rzeczywiste","Kombinatoryka i logika","Geometria przestrzenna"),
+                profileVersion = OMJCore.VERSION
+            )
+        } else {
+            ContestProfile(
+                contestType = ContestType.OMJ,
+                grade = validGrade,
+                categoryName = "OMJ – Część testowa",
+                stageName = "Test OMJ",
+                durationMinutes = 75,
+                scoringModel = "omj_test",
+                startPoints = 0,
+                questionBlocks = listOf(
+                    QuestionBlockRule(5, 1, 3, QuestionType.TRUE_FALSE_STATEMENTS),
+                    QuestionBlockRule(5, 1, 4, QuestionType.TRUE_FALSE_STATEMENTS),
+                    QuestionBlockRule(5, 1, 5, QuestionType.TRUE_FALSE_STATEMENTS)
+                ),
+                optionCount = 3,
+                description = "Dostarczony test XXII OMJ (24.09.2026): 15 zadań, 75 minut i po trzy niezależne stwierdzenia T/N. 3 poprawne oceny = 1 pkt, 2 poprawne = 0,5 pkt, 0–1 = 0 pkt. Matryca źródłowa jest wspólna dla klas 6–8; wybór klasy w aplikacji steruje wyłącznie poziomem treningu.",
+                skillsFocus = listOf("Teoria liczb","Geometria płaska","Algebra i liczby rzeczywiste","Kombinatoryka i logika","Geometria przestrzenna"),
+                profileVersion = OMJCore.VERSION
+            )
+        }
+    }
+
+
     private fun getOlimpusProfile(grade: Int): ContestProfile {
         require(grade in 4..8)
         val source = OlimpusCatalog.data.profile(grade)
