@@ -1,0 +1,29 @@
+OMJ scoped evidence - 2026-10-11
+
+Source audit
+- 214/214 PDFs opened/text-extracted/classified
+- 856 total pages
+- 214 unique SHA-256
+- 79 canonical question papers after exclusions
+- key current papers rendered and visually inspected
+
+Generator evidence before repository integration
+- Node OMJ core: 4/4 tests PASS
+- Kotlin/JVM OMJ core smoke: PASS
+- Kotlin Android-wrapper stub test: PASS; 60 unique accepted test mechanisms and 28 unique accepted open mechanisms before expected exhaustion
+- Kotlin/JavaScript deterministic parity: 16,200 generated test items PASS byte-for-byte fields
+- independent semantic arithmetic checker: 48,000 generated test instances PASS
+- exhaustive construction/runtime sweep: 162,000 test-family instantiations PASS
+- open bank static sanity: 30/30 unique prompts with substantial solutions PASS
+
+Bugs found by validation before PR
+- isosceles-triangle family allowed odd apex angles and could require non-integral division; parameterization fixed
+- sum/difference family could call the smaller generated number 'larger' when b>a; construction rewritten to guarantee semantic consistency
+
+Repository acceptance still to record after PR
+- Node/Vite suite
+- Android Gradle/JVM tests
+- PR check status
+- frontend OMJ matrix Chromium mobile/desktop smoke
+
+No live Gemini/App Check, device/emulator, Firestore/ranking or Hosting deployment is implied by scoped checks.

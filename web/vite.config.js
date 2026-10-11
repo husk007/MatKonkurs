@@ -5,5 +5,6 @@ export default { build: { rollupOptions: { input: {
   matrix: fileURLToPath(new URL('./matrix.html', import.meta.url)),
   alfikMatrix: fileURLToPath(new URL('./alfik-matrix.html', import.meta.url)),
   kangurMatrix: fileURLToPath(new URL('./kangur-matrix.html', import.meta.url)),
-  leonMatrix: fileURLToPath(new URL('./leon-matrix.html', import.meta.url))
+  leonMatrix: fileURLToPath(new URL('./leon-matrix.html', import.meta.url)),
+  omjMatrix: fileURLToPath(new URL('./omj-matrix.html', import.meta.url))
 } } } };

@@ -57,3 +57,5 @@ test('PDF upload rejects oversized/non-PDF data before API calls',async()=>{
  await assert.rejects(()=>pdfPart(new Blob(['<html>not pdf</html>'])));
  const part=await pdfPart(new Blob(['%PDF-1.4\nfixture']));assert.equal(part.inlineData.mimeType,'application/pdf');assert.equal(atob(part.inlineData.data),'%PDF-1.4\nfixture');
 });
+
+test('open reasoning uses independently solved verifier key instead of generator wording',()=>{const openSlot={id:'open-1',type:'open_reasoning',points:3,options:[]};const generated={questions:[{prompt:'Wykaż, że suma dwóch liczb parzystych jest parzysta.',options:[],correct:'Wynik autora',explanation:'Rozwiązanie autora wystarczająco długie.',skill:'logika',mechanism:'even-sum-proof'}]};const q=validateGenerated(generated,[openSlot]);const verified=validateVerification({answers:[{id:'open-1',answer:'Suma jest parzysta',solution:'Niech liczby mają postać 2a i 2b. Ich suma to 2(a+b), więc jest parzysta.',unambiguous:true,correctPolish:true,gradeAppropriate:true}]},q);assert.equal(verified[0].correct,'Suma jest parzysta');assert.match(verified[0].explanation,/2\(a\+b\)/);});
