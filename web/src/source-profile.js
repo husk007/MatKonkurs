@@ -4,6 +4,7 @@ import { alfikProfile, alfikSourceContext, ALFIK_VERSION } from './alfik-core.js
 import { kangurProfile, kangurSourceContext, KANGUR_VERSION } from './kangur-core.js';
 import { leonProfile, leonSourceContext, LEON_VERSION } from './leon-core.js';
 import { omjProfile, omjSourceContext, OMJ_VERSION, OMJ_AI_SKILLS } from './omj-core.js';
+import { olimpusProfile, olimpusSourceContext, OLIMPUS_VERSION, OLIMPUS_AI_SKILLS } from './olimpus-core.js';
 export { matrix };
 export function observation(profile) {
   if (profile.contestId === 'kangur') {
@@ -13,6 +14,10 @@ export function observation(profile) {
   if (profile.contestId === 'leon') {
     if (!Number.isInteger(profile.grade) || profile.grade < 1 || profile.grade > 8 || String(profile.stage || '1') !== '1') return null;
     return { ...leonProfile(profile.grade), matrixVersion: LEON_VERSION, stage: '1' };
+  }
+  if (profile.contestId === 'olimpus') {
+    if (!Number.isInteger(profile.grade) || profile.grade < 4 || profile.grade > 8 || String(profile.stage || '1') !== '1') return null;
+    return { ...olimpusProfile(profile.grade), grade: profile.grade, matrixVersion: OLIMPUS_VERSION, stage: '1' };
   }
   if (profile.contestId === 'omj') {
     if (!Number.isInteger(profile.grade) || profile.grade < 6 || profile.grade > 8) return null;
@@ -34,6 +39,7 @@ export function sourceContext(profile) {
   if (profile.contestId === 'alfik') return alfikSourceContext(profile.grade);
   if (profile.contestId === 'leon') return leonSourceContext(profile.grade);
   if (profile.contestId === 'omj') return omjSourceContext(profile.omjMode === 'open' || profile.stage === 'open' ? 'open' : 'test');
+  if (profile.contestId === 'olimpus') return olimpusSourceContext(profile.grade);
   return JSON.stringify({ matrixVersion: matrix.matrixVersion, reviewScope: matrix.scope,
     source: { edition: row.edition, stage: row.stage, grade: row.grade, sha256: row.sourceSha256 },
     topicPool: row.topicEvidence, policy: matrix.generationPolicy.instruction,
@@ -56,7 +62,7 @@ export function history(storage, key) {
   } catch { return []; }
 }
 function scopedHistory(exam, storage, key) {
-  if (!['alfik','kangur','leon','omj'].includes(exam.profile.contestId)) return history(storage,key);
+  if (!['alfik','kangur','leon','omj','olimpus'].includes(exam.profile.contestId)) return history(storage,key);
   try {
     const raw = storage.getItem(key);
     if (raw === null) return [];
@@ -93,6 +99,8 @@ export async function generateSourced(exam, generateVerified, request, storage, 
     throw Error('Zadanie AI wykracza poza przeanalizowany zakres tematów LEON dla tej klasy. Nie rozpoczęto arkusza.');
   if (exam.profile.contestId === 'omj' && result.questions.some(q => !OMJ_AI_SKILLS.includes(q.skill)))
     throw Error('Zadanie AI wykracza poza przeanalizowany szeroki zakres tematów OMJ. Nie rozpoczęto arkusza.');
+  if (exam.profile.contestId === 'olimpus' && result.questions.some(q => !OLIMPUS_AI_SKILLS.includes(q.skill)))
+    throw Error('Zadanie AI wykracza poza przeanalizowany zakres tematów Olimpus dla tej klasy. Nie rozpoczęto arkusza.');
   const rows = await Promise.all(result.questions.map(async q => ({ hash: await digest(q.prompt), mechanism: shape(q.template || '').slice(0,120) })));
   if (!isCurrent()) throw Error('Operacja anulowana.');
   assertUnseen(rows, scopedHistory(exam,storage,key));
