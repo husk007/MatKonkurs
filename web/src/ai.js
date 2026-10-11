@@ -21,7 +21,8 @@ export async function generate(exam, options = {}) {
   const m = model(), uid = requireUser().uid;
   let storage;
   try { storage = window.localStorage; } catch { throw Error('Brak pami\u0119ci na histori\u0119 generatora.'); }
-  const key = `matkonkurs:source-generation-v1:${uid}:${exam.profile.contestId}:${exam.profile.grade}:${exam.profile.stage}`;
+  const historyScope=exam.profile.contestId==='omj'?`omj:${exam.profile.omjMode||'test'}`:`${exam.profile.contestId}:${exam.profile.grade}:${exam.profile.stage}`;
+  const key = `matkonkurs:source-generation-v1:${uid}:${historyScope}`;
   const originalCurrent = options.isCurrent || (() => true);
   const isCurrent = () => { try { return requireUser().uid === uid && originalCurrent(); } catch { return false; } };
   return generateSourced(exam, generateVerifiedPractice,

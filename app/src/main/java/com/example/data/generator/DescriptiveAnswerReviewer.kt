@@ -54,7 +54,7 @@ object DescriptiveAnswerReviewer {
                         val second = parse(model.generateContent(prompt(independent, true)).text, batch.size)
                         coroutineContext.ensureActive()
                         batch.forEachIndexed { index, q ->
-                            accepted[q.id] = AnswerReviewPolicy.combine(q.type, q.points, first.getValue(index), second.getValue(index))
+                            accepted[q.id] = AnswerReviewPolicy.combine(q.type, q.points, first.getValue(index), second.getValue(index), test.scoringModel)
                         }
                     }
                     LocalDiagnostics.event(DiagnosticEvent.REVIEW_FINISHED)
@@ -89,7 +89,7 @@ Solve every mathematical question yourself. ${if (independent) "No answer key is
 Separate final answer from its justification. Equivalent wording, Polish inflection, omitted diacritics, a unit, or a longer sentence do not make the final answer wrong. Match the complete meaning: negations, units, contradictions and wrong intermediate steps matter. An occurrence of a correct number inside an incorrect answer is not enough.
 short_text: assess ONLY what the question asks; reasoning must be not_required. open_reasoning: assess the final answer and the actual reasoning independently. Correct final answer without a derivation is answerCorrect=true, reasoning=missing, not a wrong answer. A correct number with an incorrect construction is NOT fully correct. A valid different method is accepted. Do not require facts outside the question or penalize an explanation for not matching the reference wording.
 For open_reasoning reasoning is correct, partial, incorrect or missing; partial means at least one mathematically valid step relevant to the solution but an incomplete derivation. Empty padding is missing. If the statement, diagram, reference key or answer is ambiguous, lower confidence and explain what a teacher must check. Confidence is an estimate, not a guarantee.
-The practice rubric is version ${AnswerReviewPolicy.VERSION}: short_text uses the final answer only; open_reasoning uses 50% final answer and 50% reasoning (half of the reasoning part for partial). This is practice feedback, NOT official contest scoring.
+The application, not you, maps this semantic verdict to a versioned practice rubric. Most open_reasoning practice uses a conclusion/reasoning split; OMJ open practice may instead use a source-shaped 3/1/0 scale. Never assign points yourself. This is practice feedback, NOT official contest scoring.
 Return exactly {"reviews":[{"index":0,"answerCorrect":true,"reasoning":"correct","keyValid":true,"confidence":0.95,"feedback":"Wynik jest poprawny. Uzasadnienie ..."}]}, one entry per index and no extra entries. Do not echo personal information from the answer.
 DATA:
 $data

@@ -15,7 +15,7 @@ object AnswerReviewPolicy {
         val feedback: String
     )
 
-    fun combine(type: String, points: Int, first: Verdict, second: Verdict): OpenEvaluationResult {
+    fun combine(type: String, points: Int, first: Verdict, second: Verdict, scoringModel: String? = null): OpenEvaluationResult {
         require(type in descriptiveTypes && points > 0)
         for (v in listOf(first, second)) {
             require(v.confidence.isFinite() && v.confidence in 0.0..1.0)
@@ -32,6 +32,13 @@ object AnswerReviewPolicy {
         val conclusion = if (first.answerCorrect) 1.0 else 0.0
         val reasoning = when (first.reasoning) { "correct" -> 1.0; "partial" -> .5; else -> 0.0 }
         val fraction = if (type == "short_text") conclusion else .5 * conclusion + .5 * reasoning
+        val awarded = if (type == "open_reasoning" && scoringModel == "omj_open") {
+            when {
+                first.answerCorrect && first.reasoning == "correct" -> points.toDouble()
+                first.reasoning == "partial" || first.reasoning == "correct" -> minOf(1.0, points.toDouble())
+                else -> 0.0
+            }
+        } else points * fraction
         val matched = buildList {
             if (first.answerCorrect) add("Poprawny wynik / odpowied\u017a")
             if (type == "open_reasoning" && reasoning > 0) add(if (reasoning == 1.0) "Poprawne uzasadnienie" else "Cz\u0119\u015bciowo poprawne uzasadnienie")
@@ -41,7 +48,7 @@ object AnswerReviewPolicy {
             if (type == "open_reasoning" && reasoning < 1) add("Pe\u0142ne poprawne uzasadnienie")
         }
         return OpenEvaluationResult(
-            awardedPoints = points * fraction,
+            awardedPoints = awarded,
             maxPoints = points.toDouble(),
             matchedCriteria = matched,
             missingCriteria = missing,

@@ -8,7 +8,7 @@ const q={prompt:'Piotrek kupil zabawke za 60 zl. Sprzedal ja za 70 zl.',template
 const verified=async(e,request)=>{await request('GENERATE');await request('VERIFY WITHOUT KEY');return {...e,questions:[q],generator:{provider:'mock'}}};
 test('exact stage and grade only; no invented Sources coverage',()=>{
  assert.equal(observation(exam.profile).questionCount,9);assert.equal(observation({...exam.profile,stage:'2'}).questionCount,10);
- assert.equal(observation({...exam.profile,grade:2}),null);assert.equal(observation({...exam.profile,contestId:'leon'}),null);
+ assert.equal(observation({...exam.profile,grade:2}),null);assert.equal(observation({...exam.profile,contestId:'olimpus'}),null);
 });
 test('source weights agree with independently visible counts',()=>{
  assert.deepEqual(matrix.observations.map(x=>[x.questionCount,x.sourcePoints.length,x.sourcePoints.reduce((a,b)=>a+b,0)]),[[9,9,51],[10,10,53],[11,11,56]]);
@@ -39,3 +39,5 @@ test('storage failure is explicit, not silently lost history',async()=>{
 test('corrupt and unbounded history is ignored',()=>{
  const s=memory();s.setItem('scope','{"bad":true}');assert.deepEqual(history(s,'scope'),[]);s.setItem('scope',JSON.stringify([[],[],[],[]]));assert.deepEqual(history(s,'scope'),[]);
 });
+
+test('OMJ source context is audited, mode-specific and common across grades',()=>{const t=observation({contestId:'omj',grade:6,stage:'test',omjMode:'test'}),o=observation({contestId:'omj',grade:8,stage:'open',omjMode:'open'});assert.equal(t.questionCount,15);assert.equal(t.durationMinutes,75);assert.equal(o.questionCount,7);assert.equal(o.durationMinutes,100);const text=sourceContext({contestId:'omj',grade:7,stage:'test',omjMode:'test'});assert(text.includes('omj-sources-2026-v1'));assert(!text.includes('Oblicz największy wspólny dzielnik'));});

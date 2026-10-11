@@ -209,3 +209,44 @@ Moshi build, complete npm/Vite suite, live Gemini/App Check, Firestore/ranking,
 device/Hosting. No release/deploy, secret, signing, rule or DB migration.
 
 Next sequential contest: OMJ after explicit 'kontynuuj'. Olimpus remains queued.
+
+
+## SOURCE-OMJ - sequential next contest, 2026-10-11
+
+Status: implementation and scoped validation prepared; production acceptance remains PARTIAL.
+All 214 supplied OMJ/OMG PDFs (856 pages) were opened, text-extracted, fingerprinted
+and classified. All SHA-256 values are unique. Inventory: 80 question papers,
+71 solution files, 60 statistics files, 2 Kwadrat magazines and 1 thematic test
+compilation. The canonical question-paper set contains 79 papers.
+
+Latest supplied complete test: XXII OMJ, 2026-09-24 - 15 tasks, three independent
+T/N decisions per task, 75 minutes, source-confirmed 1 / 0.5 / 0 scoring.
+Latest supplied complete first-degree open/task paper: XXI OMJ, 2025-10-08 -
+7 proof/reasoning tasks, 100 minutes, 3 / 1 / 0 source scoring. The supplied archive
+does not yet contain a complete XXII open/task paper; do not claim otherwise.
+Source papers are common, not grade-specific, so grade 6-8 changes do not reset
+offline or AI novelty history.
+
+Canonical client matrix omj-sources-2026-v1 contains abstract metadata only.
+Offline bank: 60 authored test mechanisms and 30 open proof mechanisms. Accepted
+construction IDs remain excluded cumulatively until finite-bank exhaustion:
+four 15-task test sheets are disjoint, then another full sheet is refused; four
+7-task open sheets use 28 unique mechanisms, then another full sheet is refused.
+No cosmetic recycling through names/numbers/grade.
+
+AI receives mode-specific abstract source context only. Web/Android descriptive
+generation now lets an independent verifier provide the canonical answer/solution
+for open questions without seeing the generator key. OMJ open practice scoring is
+source-shaped 3/1/0; AI review remains practice-only and central-ranking ineligible.
+
+Pre-PR scoped evidence: 4 Node core tests, 162000 construction/runtime instances,
+48000 independent semantic arithmetic checks, 16200 Kotlin/JS parity items, Kotlin
+core smoke, Android-wrapper stub test and 30/30 open-bank static checks. Validation
+found and fixed two real family bugs (non-integral isosceles angle; invalid larger
+number in sum/difference task). Browser plugin unavailable; regular Chromium
+Playwright was attempted but this runtime blocked localhost and file navigation
+with ERR_BLOCKED_BY_ADMINISTRATOR, so no rendered-browser claim is made here.
+See docs/OMJ_AUDIT.md and docs/OMJ_TEST_EVIDENCE.txt.
+
+No release/Hosting deploy, secrets, signing, Firebase rules or database migration.
+Next sequential contest: Olimpus after the owner's next explicit 'kontynuuj'.

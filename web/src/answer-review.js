@@ -10,13 +10,16 @@ function valid(v) {
     typeof v.confidence === 'number' && Number.isFinite(v.confidence) && v.confidence >= 0 && v.confidence <= 1 &&
     typeof v.feedback === 'string' && v.feedback.trim().length > 0 && v.feedback.length <= 1200;
 }
-export function combineReview(type, points, a, b) {
+export function combineReview(type, points, a, b, scoring='practice') {
   if (!types.includes(type) || !Number.isInteger(points) || points < 1 || !valid(a) || !valid(b)) throw new ReviewUnavailable();
   if (!a.keyValid || !b.keyValid || a.confidence < .85 || b.confidence < .85 || a.answerCorrect !== b.answerCorrect ||
       a.reasoning !== b.reasoning || (type === 'short_text' ? a.reasoning !== 'not_required' : a.reasoning === 'not_required')) throw new ReviewUnavailable();
   const reasoning = a.reasoning === 'correct' ? 1 : a.reasoning === 'partial' ? .5 : 0;
   const fraction = type === 'short_text' ? Number(a.answerCorrect) : .5 * Number(a.answerCorrect) + .5 * reasoning;
-  return { points: points * fraction, correct: fraction === 1, partial: fraction > 0 && fraction < 1,
+  const awarded = type === 'open_reasoning' && scoring === 'omj_open'
+    ? (a.answerCorrect && a.reasoning === 'correct' ? points : ['partial','correct'].includes(a.reasoning) ? Math.min(1,points) : 0)
+    : points * fraction;
+  return { points: awarded, correct: awarded === points, partial: awarded > 0 && awarded < points,
     answerCorrect: a.answerCorrect, reasoning: a.reasoning, feedback: a.feedback, rubricVersion: REVIEW_VERSION };
 }
 export function parseReviews(text, count) {
@@ -41,7 +44,7 @@ export function reviewPrompt(questions, answers, grade, independent = false) {
 Solve each problem yourself. ${independent ? 'No key is supplied: keyValid means a clear, solvable question.' : 'The reference can be wrong: keyValid=false for an invalid or ambiguous key.'}
 Evaluate meaning, not substrings: equivalent Polish wording, inflection, omitted diacritics and appropriate units are accepted. Negations, contradictions, wrong units, steps and constructions still matter. A correct number mentioned inside a wrong solution is not proof of a correct conclusion.
 For short_text assess ONLY the requested final answer, reasoning=not_required. For open_reasoning assess final answer AND actual justification separately. A correct result without steps: answerCorrect=true, reasoning=missing. A correct number with an invalid construction is not fully correct. Accept different valid methods, not only the sample solution. Reasoning: correct, partial (some valid relevant steps), incorrect, missing. If unsure, use confidence below 0.85. Check internal consistency. No points in output.
-Practice rubric ${REVIEW_VERSION}: short_text final answer only; open_reasoning 50% final answer and 50% reasoning, half of reasoning credit for partial. Not official contest scoring.
+The application maps this semantic verdict to its versioned practice rubric. Do not assign points yourself and do not change answerCorrect/reasoning to fit a point scale. Some contests, including OMJ open practice, use a source-shaped rubric rather than the generic split. This is not official contest scoring.
 Return {"reviews":[{"index":0,"answerCorrect":true,"reasoning":"correct","keyValid":true,"confidence":0.95,"feedback":"Wynik i uzasadnienie s\u0105 poprawne."}]} exactly once per index.
 DATA: ${JSON.stringify(data)}`;
 }
@@ -73,7 +76,7 @@ export async function reviewDescriptive(exam, answers, request, { isCurrent = ()
     progress('Drugie wywo\u0142anie niezale\u017cnie sprawdza ocen\u0119...');
     const b = parseReviews(await invoke(reviewPrompt(batch, answers, exam.profile.grade, true)), batch.length);
     check();
-    batch.forEach((q, i) => accepted.set(q.id, combineReview(q.type, q.points, a.get(i), b.get(i))));
+    batch.forEach((q, i) => accepted.set(q.id, combineReview(q.type, q.points, a.get(i), b.get(i), exam.profile.scoring)));
   }
   check();
   const details = exam.questions.map(q => accepted.has(q.id) ? { id: q.id, answer: answers[q.id], skipped: false, ...accepted.get(q.id) } :
