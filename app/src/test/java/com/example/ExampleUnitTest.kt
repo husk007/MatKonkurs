@@ -13,10 +13,29 @@ import com.example.data.model.Question
 import com.example.data.model.QuestionOption
 import com.example.data.model.QuestionStatement
 import com.example.ui.screens.escapeHtmlForPrint
+import com.example.ui.viewmodel.PrintMode
+import com.example.ui.viewmodel.securePrintMode
 import org.junit.Assert.*
 import org.junit.Test
 
 class ExampleUnitTest {
+
+    @Test
+    fun testActiveAttemptPrintPolicyCannotRevealSolutions() {
+        assertEquals(
+            PrintMode.WITHOUT_ANSWERS,
+            securePrintMode(PrintMode.WITH_SOLUTIONS, allowSolutions = false)
+        )
+        assertEquals(
+            PrintMode.WITH_ANSWER_KEY,
+            securePrintMode(PrintMode.WITH_ANSWER_KEY, allowSolutions = false)
+        )
+        assertEquals(
+            PrintMode.WITH_SOLUTIONS,
+            securePrintMode(PrintMode.WITH_SOLUTIONS, allowSolutions = true)
+        )
+    }
+
 
     @Test
     fun testKangurScoringRules() {
