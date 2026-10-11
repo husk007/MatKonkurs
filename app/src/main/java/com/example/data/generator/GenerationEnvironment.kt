@@ -22,11 +22,12 @@ object GenerationEnvironment {
         }
     }
     @Volatile private var matrix: JSONObject? = null
-    private fun strict(scope:String)=scope.startsWith("alfik:")||scope.startsWith("kangur:")
+    private fun strict(scope:String)=scope.startsWith("alfik:")||scope.startsWith("kangur:")||scope.startsWith("leon:")
     fun install(context: Context) {
         val preferences = context.getSharedPreferences("generation-diversity-v2", Context.MODE_PRIVATE)
         AlfikQuestions.onExhausted = { _offlineFailure.value = true }
         KangurQuestions.onExhausted = { _offlineFailure.value = true }
+        LeonQuestions.onExhausted = { _offlineFailure.value = true }
         GenerationMemory.read = { scope ->
             val raw = preferences.getString(scope, null)
             if (raw == null) emptyList() else try {
@@ -62,6 +63,10 @@ object GenerationEnvironment {
         if (contestId == "alfik") {
             require(grade in 1..8 && (stage.isNullOrBlank() || stage == "1"))
             return AlfikBuiltinCatalog.contextFor(grade)
+        }
+        if (contestId == "leon") {
+            require(grade in 1..8 && (stage.isNullOrBlank() || stage == "1"))
+            return LeonCatalog.contextFor(grade)
         }
         val data = matrix ?: return "Brak za\u0142adowanej matrycy z Sources. Nie twierd\u017a, \u017ce u\u017cyto materia\u0142\u00f3w \u017ar\u00f3d\u0142owych."
         if (contestId != "puchacz" || grade != 3) return "Brak do\u0142\u0105czonej matrycy Sources dla tego wariantu. Dodatkowe profile importowane s\u0105 osobnym kontekstem."

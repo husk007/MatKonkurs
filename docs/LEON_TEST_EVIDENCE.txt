@@ -1,0 +1,27 @@
+LEON local verification - 2026-10-11
+Base main intended: 5ade189874231e9b5b92c60b88c5c57847d0b4e6
+
+Source evidence:
+- 8/8 supplied PDFs opened, native text extracted, 16/16 pages rendered and visually reviewed.
+- 217 numbered source positions: 25,25,26,25,29,29,29,29 by grade.
+- 8 unique SHA-256 values; private sorted ZIP re-verifies byte-identical originals.
+- 8 visually dependent/risk positions explicitly tagged; editorial classification only.
+- 16 analogous JSON sets / 320 generated tasks reviewed structurally; normalized unique shapes per grade: 22,20,25,21,19,21,19,21 of 40. Not accepted as originality evidence.
+
+Executed local code checks:
+1) bash tests/run-leon-regression.sh
+   - 8 Kotlin/JVM LeonCore checks PASS.
+   - 27,600 Kotlin/JavaScript parity cases PASS (prompt, solution, options, answer).
+   - 8 Node leon-core tests PASS.
+2) node tests/leon-dump.mjs | python tests/check-leon-math.py
+   - 68,400 generated numeric answers independently recalculated from rendered prompts PASS.
+   - Validator reads prompt numbers and family semantics, not RPN formulas, source keys or generated answer values.
+   - During this validation it found and fixed a real authored-bank bug: number-of-tens could render >=10 'ones'; b is now constrained to digit 0..9.
+3) bash tests/run-leon-wrapper.sh
+   - 6 actual LeonQuestions wrapper checks PASS with explicit Android model/memory stubs: counts/options, two disjoint full sheets, exhaustion signal, grade isolation, difficulty, persistence failure/invalid grade.
+   - This is NOT a full OfflineQuestionBank/Android SDK build.
+4) python tests/leon-matrix-ui.py
+   - 18 Chromium checks PASS at 390x844 and 1280x900: grades1-8, exact counts, one source each, metadata JSON download, no horizontal overflow/JS errors.
+   - Browser plugin not available; regular Playwright fallback used. Module/data inlined for sandbox-only local validation; not Vite/Hosting evidence.
+
+Not executed: Gradle assemble/test with Android SDK and real Moshi classpath resource, emulator/device, full npm test or Vite production build, live Gemini/App Check, Firestore publication, ranking, Hosting, release/APK signing. Do not infer production acceptance from these scoped checks.
