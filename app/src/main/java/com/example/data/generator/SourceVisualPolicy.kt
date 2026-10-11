@@ -9,12 +9,13 @@ object SourceVisualPolicy {
         "route-branches","route-displacement","path-choice","two-step-machine","weighted-shares",
         "equalise-transfer","heads-legs","overlap-count","token-value","nested-cups","displaced-water",
         "symbol-value","machine-double-plus","same-total-transfer","table-total","route-choices","order-cards",
-        "pair-sums","fence-intervals"
+        "pair-sums","fence-intervals","scale-map","route-manhattan","arithmetic-sequence-next",
+        "arithmetic-sequence-missing","doubling-sequence","set-union","favourable-count"
     )
     private val gridFamilies = setOf(
         "grid-complement","row-stripe","cross-stripes","staircase-total","periodic-symbol","grid-rectangles",
         "grid-two-dimensional","grid-count","rectangle-tiles","border-stones","square-tiles-area","grid-cells",
-        "frame-area","growing-rectangle","triangular-rows","grid-border"
+        "frame-area","growing-rectangle","triangular-rows","grid-border","equal-rows"
     )
     private val polygonFamilies = setOf(
         "cut-perimeter","isosceles-angle","perimeter-rectangle","rectangle-perimeter","rectangle-area",
@@ -34,7 +35,7 @@ object SourceVisualPolicy {
         "clock-hour","cyclic-clock","clock-drift","elapsed-minutes","time-duration-hours","time-end-hour",
         "clock-offset","nt-clock"
     )
-    private val numberLineFamilies = setOf("reflection-position","number-line","number-line-distance","nt-distance-multiples")
+    private val numberLineFamilies = setOf("reflection-position","number-line","number-line-distance","nt-distance-multiples","temperature-difference","fence-posts-segments")
     private val matchstickFamilies = setOf("shared-matchsticks")
     private val barFamilies = setOf("data-difference")
 
