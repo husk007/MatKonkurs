@@ -327,28 +327,17 @@ object ContestRegistry {
     }
 
     private fun getLeonProfile(grade: Int): ContestProfile {
+        require(grade in 1..8)
+        val count = listOf(25, 25, 26, 25, 29, 29, 29, 29)[grade - 1]
+        val difficulty = when { grade <= 2 -> 2; grade <= 4 -> 3; grade <= 6 -> 4; else -> 5 }
         return ContestProfile(
-            contestType = ContestType.LEON,
-            grade = grade,
-            categoryName = "Profil treningowy LEON – Klasa $grade",
-            durationMinutes = 45,
-            scoringModel = "leon",
-            startPoints = 0,
-            questionBlocks = listOf(
-                QuestionBlockRule(10, 2, 2, QuestionType.SINGLE_CHOICE),
-                QuestionBlockRule(6, 3, 3, QuestionType.MULTIPLE_CHOICE),
-                QuestionBlockRule(4, 4, 4, QuestionType.NUMERIC)
-            ),
-            optionCount = 4,
-            allowMultipleChoice = true,
-            allowNumericOpen = true,
-            description = "Profil treningowy LEON dla szkoły podstawowej (45 min). Zadania jednokrotnego i wielokrotnego wyboru oraz krótkie zadania otwarte z życia codziennego.",
-            skillsFocus = listOf(
-                "Arytmetyka i kolejność działań",
-                "Pomiary, zegar i kalendarz",
-                "Podstawy geometrii i obwody",
-                "Wieloetapowe zadania z treścią"
-            )
+            contestType = ContestType.LEON, grade = grade, categoryName = "LEON - Klasa $grade",
+            durationMinutes = 45, scoringModel = "leon", startPoints = 0,
+            questionBlocks = listOf(QuestionBlockRule(count, 1, difficulty, QuestionType.MULTIPLE_CHOICE)),
+            optionCount = 4, allowMultipleChoice = true,
+            description = "Profil treningowy z jednego dostarczonego arkusza LEON Wiosna 2025 dla klasy $grade: $count zadań i odpowiedzi A-D. Źródło miesza zadania z jedną i kilkoma poprawnymi odpowiedziami. 45 minut jest wyłącznie ustawieniem treningowym aplikacji - PDF nie podaje czasu ani kompletnej oficjalnej punktacji. Lokalny bank offline jest samowystarczalnym podzbiorem z jedną poprawną odpowiedzią; nie odtwarza pełnej warstwy obrazkowej.",
+            skillsFocus = listOf("Działania i liczby", "Czas, kalendarz i miary", "Geometria", "Ułamki i procenty", "Algebra, wzory i zadania tekstowe"),
+            profileVersion = "leon-sources-2026-v1"
         )
     }
 

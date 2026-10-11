@@ -165,3 +165,35 @@ Hosting deploy, secrets/key changes, Room migration or Firebase-rule change.
 
 Next: LEON after the owner's next explicit 'kontynuuj'. OMJ/Olimpus remain queued;
 Puchacz partial source work and all platform requirements are preserved.
+
+
+## SOURCE-LEON - sequential next contest, 2026-10-11
+
+Status: implementation and scoped validation prepared; production acceptance remains PARTIAL.
+All 8 supplied Wiosna-2025 LEON PDFs (16 pages) were opened/rendered: exactly one paper
+per grade 1-8 and 217 numbered positions, counts 25/25/26/25/29/29/29/29. Source
+uses A-D and mixes single/multiple-selection semantics. It does not state duration
+or complete scoring; 45 minutes is labelled training-only. Eight clearly visual
+positions were tagged. Historical answers were not independently solution-checked;
+one paper per grade is not enough for statistical calibration.
+
+The separate 16-file analog archive has 320 generated tasks, but normalized unique
+structural shapes per 40 are only 22/20/25/21/19/21/19/21 by grade, so it is not
+accepted as no-repeat evidence.
+
+New leon-sources-2026-v1 is byte-identical in shared/Android resources and sends AI
+only grade-scoped abstract observations. Offline: 60 authored self-contained
+numeric/textual constructions, grade gates, source-weighted topic diversity, A-D
+with one correct answer. The previous three accepted sets are retained per grade
+(device on Android, pupil+grade on WWW). Two fresh full sheets have disjoint
+construction IDs; a third full sheet is refused instead of recycling variants.
+This does not reproduce the full visual/multiple-select source repertoire.
+
+Executed: 8 Kotlin core checks, 27,600 Kotlin/JS parity cases, 68,400 independently
+recomputed answers, 8 Node core checks, 6 LeonQuestions wrapper checks and 18
+Chromium matrix checks. Validation caught and fixed a digit-range bug before commit.
+Browser plugin unavailable; Playwright fallback used. Not run: full Android SDK /
+Moshi build, complete npm/Vite suite, live Gemini/App Check, Firestore/ranking,
+device/Hosting. No release/deploy, secret, signing, rule or DB migration.
+
+Next sequential contest: OMJ after explicit 'kontynuuj'. Olimpus remains queued.

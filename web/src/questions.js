@@ -2,6 +2,7 @@
 import * as legacy from './generic-questions.js';
 import {catalog,alfikProfile,selectAlfik,ALFIK_VERSION} from './alfik-core.js';
 import {kangurProfile,selectKangur,KANGUR_VERSION} from './kangur-core.js';
+import {leonProfile,selectLeon,LEON_VERSION} from './leon-core.js';
 export {VERSION,contests,counted,normalNumber,sameAnswer,score,evaluateExam,rankingKey} from './generic-questions.js';
 export function profileFor(contestId,grade,stage='1'){
   const profile=legacy.profileFor(contestId,grade,stage);
@@ -11,6 +12,13 @@ export function profileFor(contestId,grade,stage='1'){
     return {...profile,count:p.count,options:5,minutes:75,profileVersion:KANGUR_VERSION,category:p.name,
       editionId:'practice-sources-2023-2025',sourceIds:p.sourceIds,
       notice:'Kangur: autorski trening na podstawie trzech arkuszy tej kategorii z lat 2023-2025. Bank lokalny jest ograniczony; brak wolnych konstrukcji zatrzymuje generowanie. Nie odtwarza wszystkich zadan obrazkowych ani nie potwierdza regulaminu nowej edycji.'};
+  }
+  if(contestId==='leon'){
+    if(String(stage)!=='1')throw Error('LEON nie ma wybranego etapu.');
+    const p=leonProfile(Number(grade));
+    return {...profile,count:p.count,options:4,minutes:p.durationMinutes,type:'multi',scoring:'unit',profileVersion:LEON_VERSION,
+      editionId:'2025-spring-source-practice',sourceIds:p.sourceIds,
+      notice:'LEON: trening z jednego dostarczonego arkusza Wiosna 2025 dla tej klasy. Liczba zadań i A-D pochodzą ze źródła; 45 minut pozostaje ustawieniem treningowym, bo PDF nie podaje czasu. Źródło miesza zadania z jedną i kilkoma poprawnymi odpowiedziami; lokalny bank jest samowystarczalnym podzbiorem z jedną poprawną odpowiedzią.'};
   }
   if(contestId!=='alfik')return profile;
   const p=alfikProfile(Number(grade));
@@ -29,6 +37,13 @@ export function makeQuestions(contestId,grade,count=5,seed=Date.now(),settings={
       .map((r,i)=>({id:`${KANGUR_VERSION}-${Number(seed)}-${i}`,type:'single',points:r.points,template:'kangur:'+r.family,
         skill:r.topic,prompt:r.prompt,correct:r.answer,numericCorrect:r.answer,options:r.options,explanation:r.solution}));
   }
+  if(contestId==='leon'){
+    const p=profileFor(contestId,grade,settings.stage||'1');
+    if(!Number.isInteger(count)||count<1||count>p.count)throw Error('Nieprawidłowa liczba zadań LEON.');
+    const hints=[...new Set((settings.recent||[]).map(x=>String(x).replace(/^leon:/,'')))].filter(id=>leonProfile(Number(grade)).familyIds.includes(id));
+    return selectLeon(Number(grade),count,Number(seed),hints.length?[hints]:[],settings.level||0)
+      .map((r,i)=>({id:LEON_VERSION+'-'+Number(seed)+'-'+i,type:'single',points:1,template:'leon:'+r.family,skill:r.topic,prompt:r.prompt,correct:r.answer,numericCorrect:r.answer,options:r.options,explanation:r.solution}));
+  }
   if(contestId!=='alfik')return legacy.makeQuestions(contestId,grade,count,seed,settings);
   const p=profileFor(contestId,grade,settings.stage||'1');
   if(!Number.isInteger(count)||count<1||count>p.count)throw Error('Nieprawid\u0142owa liczba zada\u0144 Alfika.');
@@ -39,13 +54,15 @@ export function makeQuestions(contestId,grade,count=5,seed=Date.now(),settings={
     skill:r.topic,prompt:r.prompt,correct:r.answer,numericCorrect:r.answer,options:r.options,explanation:r.solution}));
 }
 export function createExam(config){
-  if(!['alfik','kangur'].includes(config.contestId))return legacy.createExam(config);
+  if(!['alfik','kangur','leon'].includes(config.contestId))return legacy.createExam(config);
   const {contestId,grade,mode='short',stage='1',seed=Date.now(),level=0}=config;
   if(!['short','ten','full'].includes(mode))throw Error('Nieobs\u0142ugiwany tryb');
   const profile=profileFor(contestId,grade,stage),count=mode==='full'?profile.count:mode==='ten'?10:5;
   // AI receives provisional slots only; offline history is reserved in newSession.
-  const questions=makeQuestions(contestId,Number(grade),count,seed,{stage,level});
+  let questions=makeQuestions(contestId,Number(grade),count,seed,{stage,level});
+  if(contestId==='leon') questions=questions.map(q=>({...q,type:'multi',numericCorrect:q.correct,correct:[q.options.indexOf(q.correct)]}));
+  const startPoints=['alfik','kangur'].includes(contestId)?count:0;
   return {id:globalThis.crypto?.randomUUID?.()||`${seed}-${Math.random()}`,version:legacy.VERSION,profile,mode,
-    questions,startPoints:count,maxPoints:count+questions.reduce((sum,q)=>sum+q.points,0),rankingEligible:false,
-    isDemoOffline:true,...(contestId==='kangur'?{kangurSeed:Number(seed),kangurLevel:level}:{alfikSeed:Number(seed),alfikLevel:level})};
+    questions,startPoints,maxPoints:startPoints+questions.reduce((sum,q)=>sum+q.points,0),rankingEligible:false,
+    isDemoOffline:true,...(contestId==='kangur'?{kangurSeed:Number(seed),kangurLevel:level}:contestId==='alfik'?{alfikSeed:Number(seed),alfikLevel:level}:{leonSeed:Number(seed),leonLevel:level})};
 }
