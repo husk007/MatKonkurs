@@ -3,6 +3,13 @@ const finite=(n,min,max)=>Number.isFinite(Number(n))&&Number(n)>=min&&Number(n)<
 export function normalizeVisual(raw){
  if(raw==null)return null;if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Nieprawidłowa grafika zadania.');
  const type=String(raw.type||'');if(!['grid','clock','number_line','polygon','bar_chart','table','matchsticks'].includes(type))throw Error('Nieobsługiwany typ grafiki.');
+ const allowed={
+  grid:['type','title','rows','cols','filledCells'],clock:['type','title','hours','minutes'],
+  number_line:['type','title','min','max','step','points'],polygon:['type','title','shape','labels'],
+  bar_chart:['type','title','categories','values','yMax'],table:['type','title','headers','rows'],
+  matchsticks:['type','title','text']
+ }[type];
+ if(Object.keys(raw).some(k=>!allowed.includes(k)))throw Error('Niedozwolone pole grafiki.');
  const title=String(raw.title||'').slice(0,120);const out={type,title};
  if(type==='grid'){
   const rows=finite(raw.rows,2,8),cols=finite(raw.cols,2,8);if(!Number.isInteger(rows)||!Number.isInteger(cols))throw Error('Nieprawidłowa siatka.');
@@ -14,7 +21,7 @@ export function normalizeVisual(raw){
   const min=finite(raw.min,-10000,10000),max=finite(raw.max,-10000,10000),step=finite(raw.step,0.0001,10000);if(min===null||max===null||step===null||max<=min)throw Error('Nieprawidłowa oś.');out.min=min;out.max=max;out.step=step;
   const pts=raw.points&&typeof raw.points==='object'&&!Array.isArray(raw.points)?raw.points:{};out.points={};for(const [k,v] of Object.entries(pts)){if(Object.keys(out.points).length>=8)throw Error('Za dużo punktów.');const n=finite(v,min,max);if(n===null||String(k).length>20)throw Error('Nieprawidłowy punkt.');out.points[String(k)]=n}
  } else if(type==='polygon'){
-  const shape=['rectangle','triangle','square','circle'].includes(raw.shape)?raw.shape:'rectangle';out.shape=shape;out.labels={};const labels=raw.labels&&typeof raw.labels==='object'?raw.labels:{};for(const k of ['top','left'])if(labels[k]!=null)out.labels[k]=String(labels[k]).slice(0,40);
+  const shape=String(raw.shape||'');if(!['rectangle','triangle','square','circle'].includes(shape))throw Error('Nieprawidłowy wielokąt.');out.shape=shape;out.labels={};const labels=raw.labels&&typeof raw.labels==='object'?raw.labels:{};for(const k of ['top','left'])if(labels[k]!=null)out.labels[k]=String(labels[k]).slice(0,40);
  } else if(type==='bar_chart'){
   if(!Array.isArray(raw.categories)||!Array.isArray(raw.values)||raw.categories.length!==raw.values.length||raw.values.length<1||raw.values.length>8)throw Error('Nieprawidłowy wykres.');out.categories=raw.categories.map(x=>String(x).slice(0,30));out.values=raw.values.map(x=>{const n=finite(x,0,100000);if(n===null)throw Error('Nieprawidłowy słupek.');return n});out.yMax=Math.max(...out.values,finite(raw.yMax,0.001,100000)||1);
  } else if(type==='table'){

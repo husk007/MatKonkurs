@@ -86,6 +86,10 @@ Repair requested: $repair
                     try {
                         val raw = request(base + "\nPlan data: $plan\n" + generationInstructions())
                         val questions = parseQuestions(raw, rules, profile.optionCount)
+                        if (contestType == ContestType.ALFIK) {
+                            val target = AlfikBuiltinCatalog.visualTargetFor(grade, questions.size)
+                            if (questions.count { it.visual != null } < target) throw GenerationQualityException("alfik-visual-target")
+                        }
                         GenerationQuality.requireNovel(questions, recent)
                         onProgressUpdate(3, 4, "Niezale\u017cne rozwi\u0105zanie bez klucza autora i kontrola j\u0119zyka...")
                         validateVerification(request(verificationPrompt(questions, grade)), questions)

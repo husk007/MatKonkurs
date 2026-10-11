@@ -24,7 +24,7 @@ export function profileFor(contestId,grade,stage='1'){
   if(contestId!=='alfik')return profile;
   const p=alfikProfile(Number(grade));
   return {...profile,count:p.questionCount,options:p.optionCount,minutes:p.durationMinutes,
-    profileVersion:ALFIK_VERSION,editionId:p.edition,
+    profileVersion:ALFIK_VERSION,editionId:p.edition,visualTargetFull:p.visualTargetFull,
     notice:'Alfik: trening oparty na wszystkich dost\u0119pnych arkuszach szko\u0142y podstawowej z w\u0142a\u015bciwej klasy, z rozdzieleniem rocznik\u00f3w. Aktualny format 2026/27. Bank lokalny jest sko\u0144czony; po wykorzystaniu nowych wzorc\u00f3w wybierz AI. Nie odtwarza wszystkich rysunkowych zada\u0144 konkursu.',
     sourceIds:p.sourceIds};
 }

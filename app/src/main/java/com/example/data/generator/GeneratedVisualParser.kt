@@ -14,12 +14,23 @@ object GeneratedVisualParser {
     fun parse(obj:JSONObject?):VisualSpec? {
         if(obj==null)return null
         val type=obj.text("type",30); val title=obj.text("title",120)
+        val allowed = when(type) {
+            "grid" -> setOf("type","title","rows","cols","filledCells")
+            "clock" -> setOf("type","title","hours","minutes")
+            "number_line" -> setOf("type","title","min","max","step","points")
+            "polygon" -> setOf("type","title","shape","labels")
+            "bar_chart" -> setOf("type","title","categories","values","yMax")
+            "table" -> setOf("type","title","headers","rows")
+            "matchsticks" -> setOf("type","title","text")
+            else -> throw GenerationQualityException("visual-type")
+        }
+        for (key in obj.keys()) if (key !in allowed) throw GenerationQualityException("visual-field")
         return when(type){
             "grid"->{ val rows=int(obj,"rows",2,8);val cols=int(obj,"cols",2,8);val a=obj.optJSONArray("filledCells")?:JSONArray();if(a.length()>64)throw GenerationQualityException("visual-grid-size");val cells=(0 until a.length()).map{i->val c=a.optJSONArray(i)?:throw GenerationQualityException("visual-cell");if(c.length()!=2)throw GenerationQualityException("visual-cell");listOf(c.getInt(0),c.getInt(1)).also{if(it[0] !in 0 until rows||it[1] !in 0 until cols)throw GenerationQualityException("visual-cell")}};VisualSpec("grid",title=title,grid=GridSpec(rows,cols,cells)) }
             "clock"->VisualSpec("clock",title=title,clock=ClockSpec(int(obj,"hours",0,23),int(obj,"minutes",0,59)))
             "number_line"->{val min=number(obj,"min",-10000.0,10000.0);val max=number(obj,"max",-10000.0,10000.0);val step=number(obj,"step",0.0001,10000.0);if(max<=min)throw GenerationQualityException("visual-line-range");val pts=linkedMapOf<String,Double>();val po=obj.optJSONObject("points")?:JSONObject();for(k in po.keys()){if(pts.size>=8||k.length>20)throw GenerationQualityException("visual-points");val v=po.optDouble(k,Double.NaN);if(!v.isFinite()||v<min||v>max)throw GenerationQualityException("visual-point");pts[k]=v};VisualSpec("number_line",title=title,numberLine=NumberLineSpec(min,max,step,pts))}
             "polygon"->{val shape=obj.text("shape",20);if(shape !in setOf("rectangle","triangle","square","circle"))throw GenerationQualityException("visual-shape");val labels=obj.optJSONObject("labels")?:JSONObject();val m=linkedMapOf<String,String>();for(k in listOf("top","left"))if(labels.has(k))m[k]=labels.optString(k).take(40);VisualSpec("polygon",title=title,polygon=PolygonSpec(shape,sideLabels=m))}
-            "bar_chart"->{val cats=obj.optJSONArray("categories")?:throw GenerationQualityException("visual-bars");val vals=obj.optJSONArray("values")?:throw GenerationQualityException("visual-bars");if(cats.length() !in 1..8||cats.length()!=vals.length())throw GenerationQualityException("visual-bars");val c=(0 until cats.length()).map{cats.getString(it).take(30)};val v=(0 until vals.length()).map{vals.getDouble(it).toFloat().also{x->if(!x.isFinite()||x<0||x>100000)throw GenerationQualityException("visual-bars")}};VisualSpec("bar_chart",title=title,barChart=BarChartSpec(categories=c,values=v,yMax=maxOf(v.maxOrNull()?:1f,obj.optDouble("yMax",1.0).toFloat()))) }
+            "bar_chart"->{val cats=obj.optJSONArray("categories")?:throw GenerationQualityException("visual-bars");val vals=obj.optJSONArray("values")?:throw GenerationQualityException("visual-bars");if(cats.length() !in 1..8||cats.length()!=vals.length())throw GenerationQualityException("visual-bars");val c=(0 until cats.length()).map{cats.getString(it).take(30)};val v=(0 until vals.length()).map{vals.getDouble(it).toFloat().also{x->if(!x.isFinite()||x<0||x>100000)throw GenerationQualityException("visual-bars")}};VisualSpec("bar_chart",title=title,barChart=BarChartSpec(categories=c,values=v,yMax=maxOf(v.maxOrNull()?:1f,number(obj,"yMax",0.001,100000.0).toFloat()))) }
             "table"->{val hs=obj.optJSONArray("headers")?:throw GenerationQualityException("visual-table");val rs=obj.optJSONArray("rows")?:throw GenerationQualityException("visual-table");if(hs.length() !in 1..5||rs.length()>8)throw GenerationQualityException("visual-table");val headers=(0 until hs.length()).map{hs.getString(it).take(60)};val rows=(0 until rs.length()).map{i->val row=rs.getJSONArray(i);if(row.length()!=headers.size)throw GenerationQualityException("visual-table");(0 until row.length()).map{row.getString(it).take(80)}};VisualSpec("table",title=title,table=TableSpec(headers,rows))}
             "matchsticks"->{val t=obj.text("text",120);if(t.isBlank())throw GenerationQualityException("visual-matchsticks");VisualSpec("matchsticks",title=title,matchsticks=MatchsticksSpec(t))}
             else->throw GenerationQualityException("visual-type")

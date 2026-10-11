@@ -39,6 +39,14 @@ object AlfikBuiltinCatalog {
         }
     ).validate() }
 
+    fun visualTargetFor(grade: Int, questionCount: Int): Int {
+        val p = data.profile(grade)
+        require(questionCount in 1..p.count)
+        if (p.visualTargetFull == 0) return 0
+        return ((questionCount * p.visualTargetFull + p.count - 1) / p.count)
+            .coerceAtLeast(if (questionCount >= 5) 1 else 0)
+    }
+
     fun contextFor(grade: Int): String {
         val p = data.profile(grade)
         val rawProfile = root["profiles"].list().map { it.map() }.single { it["grade"].number() == grade }
