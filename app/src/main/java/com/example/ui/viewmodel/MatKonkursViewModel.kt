@@ -46,7 +46,8 @@ sealed interface Screen {
     object Settings : Screen
     data class PrintPreview(
         val test: GeneratedTest,
-        val mode: PrintMode = PrintMode.WITHOUT_ANSWERS
+        val mode: PrintMode = PrintMode.WITHOUT_ANSWERS,
+        val allowSolutions: Boolean = false
     ) : Screen
 }
 
@@ -55,6 +56,9 @@ enum class PrintMode(val label: String) {
     WITH_ANSWER_KEY("Arkusz + karta odpowiedzi"),
     WITH_SOLUTIONS("Arkusz + pe\u0142ne rozwi\u0105zania")
 }
+
+internal fun securePrintMode(requested: PrintMode, allowSolutions: Boolean): PrintMode =
+    if (!allowSolutions && requested == PrintMode.WITH_SOLUTIONS) PrintMode.WITHOUT_ANSWERS else requested
 
 data class ExamUiState(
     val studentName: String = "",
@@ -203,7 +207,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             )
             publish {
                 _uiState.update { it.copy(activeTest = generatedTest) }
-                if (openPrintDirectly) _currentScreen.value = Screen.PrintPreview(generatedTest, PrintMode.WITHOUT_ANSWERS)
+                if (openPrintDirectly) _currentScreen.value = Screen.PrintPreview(generatedTest, PrintMode.WITHOUT_ANSWERS, allowSolutions = true)
                 else startExam(generatedTest)
             }
         }
@@ -360,7 +364,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             }
             publish {
                 _uiState.update { it.copy(activeTest = test) }
-                if (openPrintDirectly) _currentScreen.value = Screen.PrintPreview(test, PrintMode.WITHOUT_ANSWERS)
+                if (openPrintDirectly) _currentScreen.value = Screen.PrintPreview(test, PrintMode.WITHOUT_ANSWERS, allowSolutions = true)
                 else startExam(test)
             }
         }
@@ -580,7 +584,12 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
     }
     fun openPrintPreview(mode: PrintMode = PrintMode.WITHOUT_ANSWERS) {
         val test = _uiState.value.activeTest ?: return
-        _currentScreen.value = Screen.PrintPreview(test, mode)
+        val allowSolutions = _currentScreen.value is Screen.Result
+        _currentScreen.value = Screen.PrintPreview(
+            test = test,
+            mode = securePrintMode(mode, allowSolutions),
+            allowSolutions = allowSolutions
+        )
     }
     fun getLeaderboardFlow(contestId: String?, grade: Int?, mode: String?): Flow<List<AttemptEntity>> {
         val cleanContest = if (contestId == "all" || contestId.isNullOrBlank()) null else contestId
