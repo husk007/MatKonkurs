@@ -68,7 +68,7 @@ fun MatKonkursApp(viewModel: MatKonkursViewModel) {
             is Screen.Stats -> StatsScreen(viewModel, modifier = Modifier.padding(innerPadding))
             is Screen.Sources -> SourcesScreen(modifier = Modifier.padding(innerPadding))
             is Screen.Settings -> SettingsWithDiagnostics(viewModel, modifier = Modifier.padding(innerPadding))
-            is Screen.PrintPreview -> PrintPreviewScreen(screen.test, screen.mode, viewModel, modifier = Modifier.padding(innerPadding))
+            is Screen.PrintPreview -> PrintPreviewScreen(screen.test, screen.mode, screen.allowSolutions, viewModel, modifier = Modifier.padding(innerPadding))
         }
     }
     AssessmentOverlay(viewModel)

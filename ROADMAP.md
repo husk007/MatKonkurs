@@ -76,6 +76,22 @@ or production source import was executed. See [docs/GENERATOR_SOURCE_RECOVERY.md
   not end-to-end acceptance.
 - All other WP statuses remain as recorded in the preserved previous active table.
 
+## P0-ANDROID-PRINT-ANSWER-LEAK - 2026-10-11
+
+Status: **DONE in main after merge of this changeset; while unmerged, PARTIAL**.
+
+Audit confirmed a real Android leak: `ExamScreen` could open `PrintPreviewScreen`
+during an active attempt, and the preview exposed `WITH_SOLUTIONS`, rendering
+`correctAnswer` and `fullSolution`. The patch carries an explicit
+`allowSolutions` capability from the navigation origin. Active `Screen.Exam`
+can print/share only public paper modes; only a completed `Screen.Result` may
+authorize the solutions mode. The export/share functions sanitize the requested
+mode again, so hiding the chip is not the only control.
+
+Regression coverage: `ExampleUnitTest.testActiveAttemptPrintPolicyCannotRevealSolutions`
+and `tests/print-security-boundaries.test.py`. Full Android Gradle/device print
+verification remains MANUAL in this environment. No Firebase rules, secrets,
+Room schema, source matrices or scoring logic changed.
 ## NEXT
 
 WP-06 shared generator/scorer contract remains the next platform package. In

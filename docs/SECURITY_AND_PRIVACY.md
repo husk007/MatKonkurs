@@ -76,6 +76,20 @@ Security Rules stosują least privilege:
 
 Aktywny `PublicTest` i `PrivateAnswerKey` są zapisywane oddzielnie. Sam dostęp do `tests` nie daje klientowi dostępu do poprawnych odpowiedzi, solution ani rubric.
 
+### Wydruk i udostępnianie podczas aktywnego testu
+
+Ta sama granica obowiązuje eksport klienta. Podczas aktywnego podejścia Android
+może udostępnić lub wydrukować treść arkusza i pustą kartę odpowiedzi, ale nie
+może wyrenderować poprawnych odpowiedzi ani pełnych rozwiązań. Uprawnienie do
+wariantu z rozwiązaniami jest nadawane dopiero po przejściu do zakończonego
+`Screen.Result`. Funkcje drukowania i udostępniania ponownie sanitizują żądany
+tryb, niezależnie od stanu selektora UI.
+
+To zabezpieczenie jest warstwą kompatybilności obecnej aplikacji, w której lokalny
+`GeneratedTest` nadal zawiera klucz. Docelowa granica zaufania pozostaje silniejsza:
+aktywny `PublicTest` z WP-06/WP-07 nie może w ogóle dostarczać klientowi
+`correctAnswer`, `solution`, `fullSolution` ani rubryki.
+
 Cloud Storage jest prywatny: `storage.rules` blokuje read/write dla Androida i WWW. Oryginalne PDF-y i artefakty źródłowe może obsługiwać tylko uprzywilejowany backend/Admin SDK.
 
 Legacy `reference_library_v1` pozostaje kompatybilne z obecnymi klientami do późniejszego pakietu migracyjnego i nadal przechowuje wyłącznie abstrakcyjne profile, nie PDF-y ani answer keys.

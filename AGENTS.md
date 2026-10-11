@@ -60,6 +60,8 @@ Deterministyczna punktacja pozostaje w kodzie/testach, nie tylko w promptach.
 
 Podczas aktywnego testu klient nie może otrzymać `correctAnswer`, `solution`, `fullSolution` ani `rubric`. Publiczny payload i prywatny answer key muszą być rozdzielone.
 
+Wydruk, PDF i udostępnianie podlegają tej samej granicy: podczas aktywnego podejścia nie wolno oferować ani renderować wariantu z poprawnymi odpowiedziami/rozwiązaniami. Nie wystarcza ukrycie kontrolki UI; warstwa eksportu ma ponownie wymusić bezpieczny tryb. Rozwiązania mogą być ujawnione dopiero po zakończeniu podejścia.
+
 Ranking porównuje wyłącznie zgodne: `contestId`, `grade`, `category/stage`, `mode`, `scoringModel`, `profileVersion`. Nie łącz wyników demo/offline z rankingiem produkcyjnym, jeśli nie są równoważne.
 
 Zachowaj ścieżkę ekran + wydruk/PDF. AI „Mistrz Gry” może korzystać z rozwiązań i błędów dopiero po zakończeniu próby; nie może omijać izolacji answer key podczas aktywnego testu. Import pliku/HTTPS URL jest funkcją ustawień/narzędzi, a nie głównego ekranu ucznia; przy niepewnym rozpoznaniu konkursu/etapu/klasy/edycji wymagaj potwierdzenia.

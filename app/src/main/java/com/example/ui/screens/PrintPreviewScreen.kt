@@ -36,6 +36,7 @@ import com.example.ui.components.visualToPrintHtml
 import com.example.ui.viewmodel.MatKonkursViewModel
 import com.example.ui.viewmodel.PrintMode
 import com.example.ui.viewmodel.Screen
+import com.example.ui.viewmodel.securePrintMode
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -45,11 +46,15 @@ import java.util.Locale
 fun PrintPreviewScreen(
     test: GeneratedTest,
     initialMode: PrintMode,
+    allowSolutions: Boolean,
     viewModel: MatKonkursViewModel,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
-    var currentPrintMode by remember { mutableStateOf(initialMode) }
+    var currentPrintMode by remember(initialMode, allowSolutions) {
+        mutableStateOf(securePrintMode(initialMode, allowSolutions))
+    }
+    val effectivePrintMode = securePrintMode(currentPrintMode, allowSolutions)
     val uiState by viewModel.uiState.collectAsState()
 
     val todayStr = SimpleDateFormat("dd.MM.yyyy", Locale("pl", "PL")).format(Date())
@@ -66,14 +71,14 @@ fun PrintPreviewScreen(
                 actions = {
                     IconButton(
                         onClick = {
-                            shareTestAsText(context, test, currentPrintMode)
+                            shareTestAsText(context, test, currentPrintMode, allowSolutions)
                         }
                     ) {
                         Icon(Icons.Default.Share, contentDescription = "Udostępnij")
                     }
                     Button(
                         onClick = {
-                            launchAndroidPrint(context, test, uiState.studentName, currentPrintMode, todayStr)
+                            launchAndroidPrint(context, test, uiState.studentName, currentPrintMode, todayStr, allowSolutions)
                         },
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                         modifier = Modifier.padding(end = 4.dp)
@@ -141,11 +146,11 @@ fun PrintPreviewScreen(
                     LazyRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        items(PrintMode.entries) { mode ->
-                            val isSel = currentPrintMode == mode
+                        items(PrintMode.entries.filter { allowSolutions || it != PrintMode.WITH_SOLUTIONS }) { mode ->
+                            val isSel = effectivePrintMode == mode
                             FilterChip(
                                 selected = isSel,
-                                onClick = { currentPrintMode = mode },
+                                onClick = { currentPrintMode = securePrintMode(mode, allowSolutions) },
                                 label = { Text(mode.label, fontSize = 13.sp) }
                             )
                         }
@@ -157,7 +162,7 @@ fun PrintPreviewScreen(
             item {
                 Button(
                     onClick = {
-                        launchAndroidPrint(context, test, uiState.studentName, currentPrintMode, todayStr)
+                        launchAndroidPrint(context, test, uiState.studentName, currentPrintMode, todayStr, allowSolutions)
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -226,7 +231,7 @@ fun PrintPreviewScreen(
                         )
 
                         // Bubble grid if answer key requested
-                        if (currentPrintMode == PrintMode.WITH_ANSWER_KEY) {
+                        if (effectivePrintMode == PrintMode.WITH_ANSWER_KEY) {
                             Surface(
                                 color = Color(0xFFF8FAFC),
                                 shape = RoundedCornerShape(6.dp),
@@ -295,7 +300,7 @@ fun PrintPreviewScreen(
                                             }
                                         }
 
-                                        if (currentPrintMode == PrintMode.WITH_SOLUTIONS) {
+                                        if (effectivePrintMode == PrintMode.WITH_SOLUTIONS) {
                                             Spacer(modifier = Modifier.height(6.dp))
                                             Surface(
                                                 color = Color(0xFFF1F5F9),
@@ -354,7 +359,8 @@ fun PrintPreviewScreen(
 private fun printableAnswer(q: Question): String =
     if (q.type == "multiple_choice" && q.correctAnswer.equals("NONE", true)) "żadna z A-D" else q.correctAnswer
 
-fun shareTestAsText(context: Context, test: GeneratedTest, mode: PrintMode) {
+fun shareTestAsText(context: Context, test: GeneratedTest, requestedMode: PrintMode, allowSolutions: Boolean) {
+    val mode = securePrintMode(requestedMode, allowSolutions)
     val sb = StringBuilder()
     sb.appendLine("${test.title.uppercase()}")
     sb.appendLine("Konkurs: ${test.contestName} • Klasa ${test.grade}")
@@ -393,9 +399,11 @@ fun launchAndroidPrint(
     context: Context,
     test: GeneratedTest,
     studentName: String,
-    mode: PrintMode,
-    dateStr: String
+    requestedMode: PrintMode,
+    dateStr: String,
+    allowSolutions: Boolean
 ) {
+    val mode = securePrintMode(requestedMode, allowSolutions)
     val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return
 
     val safeTitle = escapeHtmlForPrint(test.title)
