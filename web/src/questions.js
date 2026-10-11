@@ -1,6 +1,7 @@
 // Audited contests use their category/grade source bank; other contests stay unchanged.
 import * as legacy from './generic-questions.js';
 import {catalog,alfikProfile,selectAlfik,ALFIK_VERSION} from './alfik-core.js';
+import {alfikVisual} from './alfik-visual.js';
 import {kangurProfile,selectKangur,KANGUR_VERSION} from './kangur-core.js';
 import {leonProfile,selectLeon,LEON_VERSION} from './leon-core.js';
 export {VERSION,contests,counted,normalNumber,sameAnswer,score,evaluateExam,rankingKey} from './generic-questions.js';
@@ -23,7 +24,7 @@ export function profileFor(contestId,grade,stage='1'){
   if(contestId!=='alfik')return profile;
   const p=alfikProfile(Number(grade));
   return {...profile,count:p.questionCount,options:p.optionCount,minutes:p.durationMinutes,
-    profileVersion:ALFIK_VERSION,editionId:p.edition,
+    profileVersion:ALFIK_VERSION,editionId:p.edition,visualTargetFull:p.visualTargetFull,
     notice:'Alfik: trening oparty na wszystkich dost\u0119pnych arkuszach szko\u0142y podstawowej z w\u0142a\u015bciwej klasy, z rozdzieleniem rocznik\u00f3w. Aktualny format 2026/27. Bank lokalny jest sko\u0144czony; po wykorzystaniu nowych wzorc\u00f3w wybierz AI. Nie odtwarza wszystkich rysunkowych zada\u0144 konkursu.',
     sourceIds:p.sourceIds};
 }
@@ -51,7 +52,7 @@ export function makeQuestions(contestId,grade,count=5,seed=Date.now(),settings={
   const validHints=[...new Set(hints)].filter(id=>catalog.profiles.find(x=>x.grade===Number(grade)).allowedFamilies.includes(id));
   const rows=selectAlfik(Number(grade),pointsFor(count),seed,validHints.length?[validHints]:[],settings.level||0);
   return rows.map((r,i)=>({id:`${ALFIK_VERSION}-${Number(seed)}-${i}`,type:'single',points:r.points,template:'alfik:'+r.family,
-    skill:r.topic,prompt:r.prompt,correct:r.answer,numericCorrect:r.answer,options:r.options,explanation:r.solution}));
+    skill:r.topic,prompt:r.prompt,visual:alfikVisual(r),correct:r.answer,numericCorrect:r.answer,options:r.options,explanation:r.solution}));
 }
 export function createExam(config){
   if(!['alfik','kangur','leon'].includes(config.contestId))return legacy.createExam(config);

@@ -59,7 +59,7 @@ test('each paper has a complete abstract question-index map and valid source blo
  assert.equal(sources.reduce((n,s)=>n+s.visualRiskQuestionNumbers.length,0),285);
 });
 test('canonical byte-identical Android catalog and privacy boundary',()=>{
- assert.equal(app,text);assert.equal(data.version,'alfik-sources-2026-v2');
+ assert.equal(app,text);assert.equal(data.version,'alfik-sources-2026-v3');
  for(const s of ['Sources/Alfik','Zadania-ALFIK-','AM-2025-','Klucz-ALFIK','/mnt/data/','sourceFilename','sourcePath','correctAnswer','PDF binary'])assert(!text.includes(s),s);
  assert(data.audit.fullyReviewedPapers===16);
  assert(data.audit.automaticallyIndexedAdditionalPapers===84);
@@ -76,5 +76,5 @@ test('catalog version agrees with Android JVM constant and web API',()=>{
  const javascript=readFileSync(new URL('./alfik-core.js',import.meta.url),'utf8');
  assert(kotlin.includes(`const val VERSION = "${data.version}"`));
  assert(javascript.includes(`export const ALFIK_VERSION = '${data.version}'`));
- assert(kotlin.includes('alfik-sources-2026-v2'));
+ assert(kotlin.includes('alfik-sources-2026-v3'));
 });

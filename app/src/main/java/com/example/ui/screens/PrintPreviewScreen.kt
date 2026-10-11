@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.example.data.model.GeneratedTest
 import com.example.ui.components.MathText
 import com.example.ui.components.VisualSpecRenderer
+import com.example.ui.components.visualToPrintHtml
 import com.example.ui.viewmodel.MatKonkursViewModel
 import com.example.ui.viewmodel.PrintMode
 import com.example.ui.viewmodel.Screen
@@ -486,6 +487,7 @@ fun launchAndroidPrint(
         val safeSolution = escapeHtmlForPrint(q.fullSolution)
         htmlBuilder.append("<div class='q-block'>")
         htmlBuilder.append("<div><span class='q-num'>Zadanie ${q.number}.</span> (${q.points} pkt) $safePrompt</div>")
+        htmlBuilder.append(visualToPrintHtml(q.visual))
         if (q.options.isNotEmpty()) {
             htmlBuilder.append("<div class='options'>")
             q.options.forEach { opt ->
