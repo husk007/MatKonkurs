@@ -57,7 +57,19 @@ fun visualToPrintHtml(visual: VisualSpec?): String {
             "<table style='border-collapse:collapse;margin:6px auto'><tr>$headers</tr>$rows</table>"
         }.orEmpty()
         "matchsticks" -> visual.matchsticks?.let {
-            "<div style='text-align:center;font-size:24px;margin:8px'>${h(it.equationText)}</div>"
+            "<div style=\'text-align:center;font-size:24px;margin:8px\'>${h(it.equationText)}</div>"
+        }.orEmpty()
+        "cube_net" -> visual.cubeNet?.let { net ->
+            val labels = (net.faceLabels + List(6) { (it + 1).toString() }).take(6)
+            val cells = mapOf("0-1" to 0,"1-0" to 1,"1-1" to 2,"1-2" to 3,"1-3" to 4,"2-1" to 5)
+            buildString {
+                append("<table style=\'border-collapse:collapse;margin:6px auto\'>")
+                for (r in 0..2) { append("<tr>"); for (c in 0..3) {
+                    val i = cells["$r-$c"]
+                    if (i == null) append("<td style=\'width:28px;height:28px\'></td>")
+                    else append("<td style=\'width:28px;height:28px;border:1px solid #333;text-align:center\'>" + h(labels[i]) + "</td>")
+                }; append("</tr>") }; append("</table>")
+            }
         }.orEmpty()
         else -> ""
     }

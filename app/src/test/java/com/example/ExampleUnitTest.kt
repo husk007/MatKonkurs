@@ -313,9 +313,9 @@ class ExampleUnitTest {
         assertTrue(omj.questions.all { it.statements.size == 3 })
 
         val olimpus = OfflineQuestionBank.generateOfflineTest(
-            ContestType.OLIMPUS, 3, "full", null
+            ContestType.OLIMPUS, 4, "full", null
         )
-        assertEquals(26, olimpus.questions.size)
+        assertEquals(30, olimpus.questions.size)
         assertTrue(olimpus.questions.all { it.type == "multiple_choice" })
         assertTrue(olimpus.questions.all { it.options.size == 4 })
 
@@ -328,10 +328,10 @@ class ExampleUnitTest {
         val leon = OfflineQuestionBank.generateOfflineTest(
             ContestType.LEON, 3, "full", null
         )
-        val typeCounts = leon.questions.groupingBy { it.type }.eachCount()
-        assertEquals(10, typeCounts["single_choice"])
-        assertEquals(6, typeCounts["multiple_choice"])
-        assertEquals(4, typeCounts["numeric"])
+        assertEquals(26, leon.questions.size)
+        assertTrue(leon.questions.all { it.type == "multiple_choice" })
+        assertTrue(leon.questions.all { it.options.size == 4 })
+        assertTrue(leon.questions.all { it.correctAnswer.split(',').filter(String::isNotBlank).size == 1 })
     }
 
     @Test
