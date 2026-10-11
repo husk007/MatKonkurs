@@ -80,14 +80,23 @@ object KangurCore {
         val buckets=(1..3).associateWith{tier->r.shuffle(c.families.filter{it.id in p.families&&it.tier==tier&&it.id !in excluded}).toMutableList()}
         for(tier in 1..3)if(buckets.getValue(tier).size<points.count{it==tier+2})throw Exhausted()
         val seen=mutableMapOf<String,Int>()
-        return points.map{pts->val pool=buckets.getValue(pts-2);var best=0
-            for(i in 1 until pool.size){val a=pool[i];val b=pool[best]
+        val target=SourceVisualPolicy.scaledTarget("kangur",grade,p.category,points.size,p.count)
+        var visualCount=0
+        val out=points.map{pts->
+            val pool=buckets.getValue(pts-2)
+            val preferred=if(visualCount<target)pool.indices.filter{SourceVisualPolicy.isVisualFamily(pool[it].id)}else emptyList()
+            val candidates=if(preferred.isNotEmpty())preferred else pool.indices.toList()
+            var best=candidates.first()
+            for(i in candidates.drop(1)){val a=pool[i];val b=pool[best]
                 val lhs=(p.weights.getOrDefault(a.topic,0)+3).toLong()*(1+6*seen.getOrDefault(b.topic,0))
                 val rhs=(p.weights.getOrDefault(b.topic,0)+3).toLong()*(1+6*seen.getOrDefault(a.topic,0))
                 if(lhs>rhs)best=i
             }
             val f=pool.removeAt(best);seen[f.topic]=seen.getOrDefault(f.topic,0)+1
+            if(SourceVisualPolicy.isVisualFamily(f.id))visualCount++
             instantiate(c,f,grade,pts,r,level)
         }
+        if(visualCount<target)throw Exhausted()
+        return out
     }
 }

@@ -12,6 +12,7 @@ object KangurQuestions {
         id=java.util.UUID.randomUUID().toString(),number=n,type="single_choice",prompt=x.prompt,
         options=x.options.mapIndexed{i,v->QuestionOption(('A'+i).toString(),v.toString())},
         points=x.points,difficulty=x.difficulty,skill=x.topic,
+        visual=SourceVisualFactory.forFamily("kangur",x.family,x.values,x.prompt),
         subskills=listOf("mechanism:kangur-${x.family}","source:${KangurCore.VERSION}"),
         correctAnswer=('A'+x.options.indexOf(x.answer)).toString(),fullSolution=x.solution)
     /** CUSTOM legacy calls remain stateless. Normal Kangur generation uses select(). */

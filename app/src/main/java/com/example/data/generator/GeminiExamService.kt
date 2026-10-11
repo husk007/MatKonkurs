@@ -89,13 +89,15 @@ Repair requested: $repair
                         val allowNoCorrectChoice = contestType == ContestType.OLIMPUS
                         val raw = request(base + "\nPlan data: $plan\n" + generationInstructions(allowNoCorrectChoice))
                         val questions = parseQuestions(raw, rules, profile.optionCount, allowNoCorrectChoice)
-                        if (contestType == ContestType.ALFIK) {
-                            val target = AlfikBuiltinCatalog.visualTargetFor(grade, questions.size)
-                            if (questions.count { it.visual != null } < target) throw GenerationQualityException("alfik-visual-target")
+                        val visualTarget = when (contestType) {
+                            ContestType.ALFIK -> AlfikBuiltinCatalog.visualTargetFor(grade, questions.size)
+                            ContestType.OLIMPUS -> OlimpusCatalog.visualTargetFor(grade, questions.size)
+                            ContestType.KANGUR, ContestType.LEON, ContestType.PUCHACZ ->
+                                SourceVisualPolicy.scaledTarget(contestType.id, grade, profile.stageName, questions.size, profile.totalQuestions)
+                            else -> 0
                         }
+                        if (questions.count { it.visual != null } < visualTarget) throw GenerationQualityException(contestType.id + "-visual-target")
                         if (contestType == ContestType.OLIMPUS) {
-                            val target = OlimpusCatalog.visualTargetFor(grade, questions.size)
-                            if (questions.count { it.visual != null } < target) throw GenerationQualityException("olimpus-visual-target")
                             val allowedSkills = OlimpusCatalog.data.profile(grade).weights.keys
                             if (questions.any { it.skill !in allowedSkills }) throw GenerationQualityException("olimpus-skill-outside-profile")
                         }

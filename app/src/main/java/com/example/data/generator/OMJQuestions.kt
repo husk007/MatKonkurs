@@ -12,10 +12,12 @@ object OMJQuestions {
     private fun testQuestion(x:OMJCore.TestItem,n:Int)=Question(
         id=java.util.UUID.randomUUID().toString(),number=n,type="true_false_statements",prompt=x.prompt,
         statements=x.statements.mapIndexed{i,s->QuestionStatement(('a'+i).toString(),s)},points=1,difficulty=x.difficulty,skill=x.topic,
+        visual=SourceVisualFactory.forFamily("omj",x.family,prompt=x.prompt),
         subskills=listOf("mechanism:omj-test-${x.family}","source:${OMJCore.VERSION}"),
         correctAnswer=x.truth.mapIndexed{i,v->"${'a'+i}:${if(v)"T" else "N"}"}.joinToString(","),fullSolution=x.solution)
     private fun openQuestion(x:OMJCore.OpenItem,n:Int)=Question(
         id=java.util.UUID.randomUUID().toString(),number=n,type="open_reasoning",prompt=x.prompt,points=3,difficulty=x.difficulty,skill=x.topic,
+        visual=SourceVisualFactory.forFamily("omj",x.family,prompt=x.prompt),
         subskills=listOf("mechanism:omj-open-${x.family}","source:${OMJCore.VERSION}"),correctAnswer=x.answer,fullSolution=x.solution,
         scoringRubric="OMJ training: pełne poprawne rozwiązanie 3 pkt; istotny poprawny postęp 1 pkt; sama odpowiedź bez uzasadnienia 0 pkt. Automatyczna ocena AI jest treningowa, nie oficjalna.")
     @Synchronized fun select(grade:Int,count:Int,stage:String?,rng:Random,difficulty:DifficultyLevel):List<Question>{

@@ -31,8 +31,15 @@ object PuchaczQuestions {
         val normalizedStage = Regex("[123]").find(stage.orEmpty())?.value ?: "1"
         val scope = "puchacz:$grade:$normalizedStage:offline-v2"
         val ordered = GenerationDiversity.order(ids, GenerationMemory.recent(scope), ids.shuffled(random))
-        val order = ordered.take(count)
-        require(order.size == count)
+        val fullCount = when(normalizedStage) {
+            "1" -> when(grade){1->8;2->9;else->9}
+            "2" -> when(grade){1->9;2->8;else->10}
+            else -> when(grade){1->11;2->9;else->11}
+        }
+        val target = SourceVisualPolicy.scaledTarget("puchacz",grade,normalizedStage,count,fullCount)
+        val visualFirst = ordered.filter(SourceVisualPolicy::isVisualFamily).take(target)
+        val order = (visualFirst + ordered).distinct().take(count)
+        require(order.size == count && order.count(SourceVisualPolicy::isVisualFamily) >= target)
         val result = order.mapIndexed { i, id -> question(problem(id, grade, random), i + 1, pointsAt(i), random) }
         GenerationMemory.remember(scope, order)
         return result
@@ -41,7 +48,7 @@ object PuchaczQuestions {
         val choices = listOf(p.answer, p.answer + 1, p.answer + 2, p.answer + 3, p.answer + 4).shuffled(rng)
         return Question(id = UUID.randomUUID().toString(), number = number, type = "single_choice", prompt = p.prompt,
             options = choices.mapIndexed { i, value -> QuestionOption(('A' + i).toString(), value.toString()) },
-            points = points, difficulty = 2, skill = p.topic, subskills = listOf("mechanism:${p.family}"),
+            points = points, difficulty = 2, skill = p.topic, visual = SourceVisualFactory.forFamily("puchacz",p.family,prompt=p.prompt), subskills = listOf("mechanism:${p.family}"),
             correctAnswer = ('A' + choices.indexOf(p.answer)).toString(), fullSolution = p.solution)
     }
     private fun gcd(a: Int, b: Int): Int = if (b == 0) a else gcd(b, a % b)
