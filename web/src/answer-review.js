@@ -10,13 +10,16 @@ function valid(v) {
     typeof v.confidence === 'number' && Number.isFinite(v.confidence) && v.confidence >= 0 && v.confidence <= 1 &&
     typeof v.feedback === 'string' && v.feedback.trim().length > 0 && v.feedback.length <= 1200;
 }
-export function combineReview(type, points, a, b) {
+export function combineReview(type, points, a, b, scoring='practice') {
   if (!types.includes(type) || !Number.isInteger(points) || points < 1 || !valid(a) || !valid(b)) throw new ReviewUnavailable();
   if (!a.keyValid || !b.keyValid || a.confidence < .85 || b.confidence < .85 || a.answerCorrect !== b.answerCorrect ||
       a.reasoning !== b.reasoning || (type === 'short_text' ? a.reasoning !== 'not_required' : a.reasoning === 'not_required')) throw new ReviewUnavailable();
   const reasoning = a.reasoning === 'correct' ? 1 : a.reasoning === 'partial' ? .5 : 0;
   const fraction = type === 'short_text' ? Number(a.answerCorrect) : .5 * Number(a.answerCorrect) + .5 * reasoning;
-  return { points: points * fraction, correct: fraction === 1, partial: fraction > 0 && fraction < 1,
+  const awarded = type === 'open_reasoning' && scoring === 'omj_open'
+    ? (a.answerCorrect && a.reasoning === 'correct' ? points : ['partial','correct'].includes(a.reasoning) ? Math.min(1,points) : 0)
+    : points * fraction;
+  return { points: awarded, correct: awarded === points, partial: awarded > 0 && awarded < points,
     answerCorrect: a.answerCorrect, reasoning: a.reasoning, feedback: a.feedback, rubricVersion: REVIEW_VERSION };
 }
 export function parseReviews(text, count) {
@@ -73,7 +76,7 @@ export async function reviewDescriptive(exam, answers, request, { isCurrent = ()
     progress('Drugie wywo\u0142anie niezale\u017cnie sprawdza ocen\u0119...');
     const b = parseReviews(await invoke(reviewPrompt(batch, answers, exam.profile.grade, true)), batch.length);
     check();
-    batch.forEach((q, i) => accepted.set(q.id, combineReview(q.type, q.points, a.get(i), b.get(i))));
+    batch.forEach((q, i) => accepted.set(q.id, combineReview(q.type, q.points, a.get(i), b.get(i), exam.profile.scoring)));
   }
   check();
   const details = exam.questions.map(q => accepted.has(q.id) ? { id: q.id, answer: answers[q.id], skipped: false, ...accepted.get(q.id) } :
