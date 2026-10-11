@@ -48,7 +48,12 @@ object SourceVisualFactory {
                 nums.getOrNull(1)?.let { labels["left"] = clean(it) }
                 VisualSpec("polygon", title, polygon = PolygonSpec(shape, sideLabels = labels))
             }
-            "cube_net" -> VisualSpec("cube_net", title, cubeNet = CubeNetSpec(listOf("1","2","3","4","5","6")))
+            "cube_net" -> {
+                val base = nums.take(3).map(::clean)
+                val labels = if (base.isEmpty()) listOf("1","2","3","4","5","6") else
+                    List(6) { i -> base.getOrElse(i % base.size) { "" } }
+                VisualSpec("cube_net", title, cubeNet = CubeNetSpec(labels))
+            }
             "bar_chart" -> {
                 val vals = if (nums.isEmpty()) listOf(2f,4f,3f) else nums.take(6).map { kotlin.math.abs(it).toFloat() }
                 VisualSpec("bar_chart", title, barChart = BarChartSpec(categories = vals.indices.map { ('A'+it).toString() }, values = vals, yMax = (vals.maxOrNull() ?: 1f).coerceAtLeast(1f)))

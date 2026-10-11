@@ -9,13 +9,13 @@ object SourceVisualPolicy {
         "route-branches","route-displacement","path-choice","two-step-machine","weighted-shares",
         "equalise-transfer","heads-legs","overlap-count","token-value","nested-cups","displaced-water",
         "symbol-value","machine-double-plus","same-total-transfer","table-total","route-choices","order-cards",
-        "pair-sums","fence-intervals","scale-map","route-manhattan","arithmetic-sequence-next",
+        "pair-sums","fence-intervals","scale-map","route-manhattan","arithmetic-sequence-next","cycle-count",
         "arithmetic-sequence-missing","doubling-sequence","set-union","favourable-count"
     )
     private val gridFamilies = setOf(
         "grid-complement","row-stripe","cross-stripes","staircase-total","periodic-symbol","grid-rectangles",
         "grid-two-dimensional","grid-count","rectangle-tiles","border-stones","square-tiles-area","grid-cells",
-        "frame-area","growing-rectangle","triangular-rows","grid-border","equal-rows"
+        "frame-area","growing-rectangle","triangular-rows","grid-border","equal-rows","hidden-layer"
     )
     private val polygonFamilies = setOf(
         "cut-perimeter","isosceles-angle","perimeter-rectangle","rectangle-perimeter","rectangle-area",
@@ -27,7 +27,7 @@ object SourceVisualPolicy {
         "open-vertical-angles","open-similar-perimeter"
     )
     private val cubeFamilies = setOf(
-        "painted-cube","cube-layers","cuboid-edge-sum","cuboid-vertices","sp-cube-edges",
+        "painted-cube","cube-layers","cube-edges","cuboid-edge-sum","cuboid-vertices","sp-cube-edges",
         "sp-cuboid-volume","sp-cuboid-edge-sum","sp-shared-faces","sp-cube-volume",
         "open-cube-opposite","open-cuboid-diagonal","open-cube-faces","open-box-edge-sum"
     )
@@ -46,7 +46,7 @@ object SourceVisualPolicy {
             f in clockFamilies || f.contains("clock") -> "clock"
             f in numberLineFamilies || f.contains("number-line") -> "number_line"
             f in matchstickFamilies || f.contains("matchstick") -> "matchsticks"
-            f in cubeFamilies || f.contains("cube") || f.contains("cuboid") -> "cube_net"
+            f in cubeFamilies -> "cube_net"
             f in gridFamilies || f.startsWith("grid-") -> "grid"
             f in polygonFamilies -> "polygon"
             f in tableFamilies || f.contains("table") || f.contains("balance") -> "table"

@@ -48,3 +48,12 @@ test('full offline web papers meet audited visual minimums and every emitted vis
 test('OMJ current canonical profiles do not require an absent diagram',()=>{
  for(const g of [6,7,8])assert.equal(visualTargetFull('omj',g,'1'),0);
 });
+
+test('explicit visual references in generated full papers never point to a missing graphic',()=>{
+ const re=/(na wykresie|w tabeli|na osi liczbowej|na zegarze|siatka|plansz[ay]|na rysunku|na planie)/i;
+ const cases=[...Array.from({length:7},(_,i)=>['kangur',i+2,'1']),...Array.from({length:8},(_,i)=>['leon',i+1,'1']),...Array.from({length:5},(_,i)=>['olimpus',i+4,'1'])];
+ for(const [contestId,grade,stage] of cases)for(let seed=1;seed<=8;seed++){
+  const exam=createExam({contestId,grade,stage,mode:'full',seed:700000+seed*100+grade});
+  for(const q of exam.questions)if(re.test(q.prompt))assert(q.visual,`${contestId} g${grade} missing visual for ${q.template}: ${q.prompt}`);
+ }
+});
