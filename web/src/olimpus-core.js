@@ -1,3 +1,4 @@
+import {isVisualFamily,sourceVisual,scaledVisualTarget} from './source-visual.js';
 import catalog from '../../shared/generation/olimpus.v1.json' with {type:'json'};
 export {catalog};
 export const OLIMPUS_VERSION='olimpus-sources-2026-v1';
@@ -58,7 +59,9 @@ export function selectOlimpus(grade,count,seed,recent=[],level=0){
  const eligible=catalog.bank.filter(f=>f[3]<=grade),ids=new Set(eligible.map(f=>f[0]));
  ensure(recent.every(row=>Array.isArray(row)&&row.length<=catalog.bank.length&&new Set(row).size===row.length&&row.every(x=>ids.has(x))));
  const excluded=new Set(recent.flat()),r=random32(seed),pool=shuffle(eligible.filter(f=>!excluded.has(f[0])),r);if(pool.length<count)throw Error('Brak nowych konstrukcji Olimpus dla tej klasy. Nie utworzono kosmetycznej powtórki. Wybierz AI.');
- return weighted(pool,count,r,p.topicWeights).map(f=>instantiate(f,grade,r,level));
+ const target=scaledVisualTarget('olimpus',grade,'1',count,p.count),visualPool=pool.filter(f=>isVisualFamily(f[0])),nonVisual=pool.filter(f=>!isVisualFamily(f[0]));
+ const picked=weighted(visualPool,Math.min(target,visualPool.length),r,p.topicWeights);const used=new Set(picked.map(f=>f[0]));const rest=pool.filter(f=>!used.has(f[0]));picked.push(...weighted(rest,count-picked.length,r,p.topicWeights));if(picked.filter(f=>isVisualFamily(f[0])).length<target)throw Error('Brak wystarczającej liczby nowych konstrukcji obrazkowych Olimpus. Wybierz AI.');
+ return picked.map(f=>instantiate(f,grade,r,level));
 }
 export function olimpusSourceContext(grade){
  const p=olimpusProfile(grade),sources=catalog.sources.filter(s=>p.sourceIds.includes(s.id));ensure(sources.length===2&&sources.every(s=>s.grade===grade));
@@ -70,5 +73,5 @@ export function commitOlimpus(exam,scope,storage){
  try{const raw=storage.getItem(key);recent=raw===null?[]:JSON.parse(raw)}catch{throw Error('Nie odczytano historii Olimpus. Nie rozpoczęto arkusza.')}
  const used=Array.isArray(recent?.[0])?recent[0]:[],rows=selectOlimpus(grade,exam.questions.length,exam.olimpusSeed,[used],exam.olimpusLevel||0);
  const text=JSON.stringify([[...new Set([...used,...rows.map(x=>x.family)])]]);storage.setItem(key,text);ensure(storage.getItem(key)===text,'Nie potwierdzono zapisu historii Olimpus. Nie rozpoczęto arkusza.');
- return{...exam,questions:rows.map((x,i)=>({...exam.questions[i],type:'multi',prompt:x.prompt,options:x.options,correct:x.correct,numericCorrect:x.answer,explanation:x.solution,skill:x.topic,template:`olimpus:${x.family}`,points:4}))};
+ return{...exam,questions:rows.map((x,i)=>({...exam.questions[i],type:'multi',prompt:x.prompt,visual:sourceVisual('olimpus',x.family,x.values,x.prompt),options:x.options,correct:x.correct,numericCorrect:x.answer,explanation:x.solution,skill:x.topic,template:`olimpus:${x.family}`,points:4}))};
 }
