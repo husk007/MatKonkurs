@@ -1,0 +1,41 @@
+Olimpus source audit - scoped test evidence
+Date: 2026-10-11
+Matrix: olimpus-sources-2026-v1
+
+SOURCE INVENTORY
+PASS - 10 supplied official autumn mathematics PDFs.
+PASS - grades 4,5,6,7,8 for 2024 and 2025.
+PASS - 2 pages per PDF, 20 pages total.
+PASS - 30 numbered A-D positions per PDF, 300 positions total.
+PASS - all 10 SHA-256 values unique.
+
+FINITE AUTHORED BANK
+PASS - 81 authored families in the canonical matrix.
+PASS - eligible family counts grade 4..8: 61, 67, 71, 74, 81.
+PASS - two full 30-question local sheets per grade use 60 distinct family IDs.
+PASS - another full sheet is refused when fewer than 30 unused families remain.
+PASS - decision generator includes zero, one, several and four correct A-D cases.
+PASS - zero-correct technical NONE is distinct from a blank whole-question abstention.
+
+SCOPED EXECUTION IN THE PROVIDED RUNTIME
+PASS - Node Olimpus core stress test: five grades x 200 seeds x 30 generated rows.
+PASS - Python independent arithmetic validator: 48,600 family/seed instantiations.
+PASS - Kotlin core smoke: five grades x 200 seeds x 30 generated rows.
+PASS - Android OlimpusQuestions wrapper smoke.
+PASS - Kotlin/JavaScript parity: 18,000 rows, byte-for-byte comparison under UTF-8.
+PASS - shared/generation/olimpus.v1.json and app resource are the same Git blob on the branch.
+
+QUALITY / POLICY CHECKS
+PASS - current 2026 rules are stored separately from 2024/2025 archive observations.
+PASS - current primary-school scope is grades 4-8, 30 questions, four A-D decisions, 80 minutes.
+PASS - scoring path models 120 starting points, +1/-1 per A-D decision and 0 for whole-question abstention.
+PASS - AI empty-correct-set allowance is restricted to Olimpus; independent verification remains required.
+PASS - AI source skill gate is grade-specific and visual target is derived from source observations.
+PASS - original source prompts, answer keys and PDF bytes are not bundled in the client matrix.
+
+LIMITATIONS / NOT CLAIMED
+- Full Android SDK/Gradle build was not executed in this runtime.
+- Full repository npm/Vite suite was not executed locally because the container has no GitHub/DNS access for cloning the current branch.
+- GitHub CI may remain queued because repository Actions capacity is currently constrained; queued is not counted as PASS.
+- No live Gemini/App Check, Firestore, device, Hosting or release acceptance was performed.
+- The local finite bank is primarily textual and does not reproduce the complete visual typography of the archived papers.
