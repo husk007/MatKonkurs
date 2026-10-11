@@ -59,8 +59,9 @@ export function selectOlimpus(grade,count,seed,recent=[],level=0){
  const eligible=catalog.bank.filter(f=>f[3]<=grade),ids=new Set(eligible.map(f=>f[0]));
  ensure(recent.every(row=>Array.isArray(row)&&row.length<=catalog.bank.length&&new Set(row).size===row.length&&row.every(x=>ids.has(x))));
  const excluded=new Set(recent.flat()),r=random32(seed),pool=shuffle(eligible.filter(f=>!excluded.has(f[0])),r);if(pool.length<count)throw Error('Brak nowych konstrukcji Olimpus dla tej klasy. Nie utworzono kosmetycznej powtórki. Wybierz AI.');
- const target=scaledVisualTarget('olimpus',grade,'1',count,p.count),visualPool=pool.filter(f=>isVisualFamily(f[0])),nonVisual=pool.filter(f=>!isVisualFamily(f[0]));
- const picked=weighted(visualPool,Math.min(target,visualPool.length),r,p.topicWeights);const used=new Set(picked.map(f=>f[0]));const rest=pool.filter(f=>!used.has(f[0]));picked.push(...weighted(rest,count-picked.length,r,p.topicWeights));if(picked.filter(f=>isVisualFamily(f[0])).length<target)throw Error('Brak wystarczającej liczby nowych konstrukcji obrazkowych Olimpus. Wybierz AI.');
+ const target=scaledVisualTarget('olimpus',grade,'1',count,p.count),seen=new Map(),picked=[];let visualCount=0;
+ for(let k=0;k<count;k++){const preferred=visualCount<target?[...pool.keys()].filter(i=>isVisualFamily(pool[i][0])):[],candidates=preferred.length?preferred:[...pool.keys()];let best=candidates[0];for(const i of candidates.slice(1)){const a=pool[i],b=pool[best],ta=a[2],tb=b[2],lhs=((p.topicWeights[ta]||0)+2)*(1+5*(seen.get(tb)||0)),rhs=((p.topicWeights[tb]||0)+2)*(1+5*(seen.get(ta)||0));if(lhs>rhs)best=i}const[f]=pool.splice(best,1);seen.set(f[2],(seen.get(f[2])||0)+1);if(isVisualFamily(f[0]))visualCount++;picked.push(f)}
+ if(visualCount<target)throw Error('Brak wystarczającej liczby nowych konstrukcji obrazkowych Olimpus. Wybierz AI.');
  return picked.map(f=>instantiate(f,grade,r,level));
 }
 export function olimpusSourceContext(grade){
