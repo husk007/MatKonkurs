@@ -343,13 +343,16 @@ fun ExamScreen(
 
                         "multiple_choice" -> {
                             Text(
-                                text = "Uwaga: możliwa więcej niż jedna poprawna odpowiedź.",
+                                text = if (test.scoringModel == "olimpus")
+                                    "Zaznacz wszystkie poprawne A-D. Może też nie być żadnej poprawnej odpowiedzi. Brak zaznaczenia oznacza wstrzymanie się od całego pytania (0 pkt)."
+                                else "Uwaga: możliwa więcej niż jedna poprawna odpowiedź.",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.tertiary,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(bottom = 8.dp)
                             )
-                            val currentSelectedSet = currentAnswer.split(",", " ").map { it.trim().uppercase() }.toSet()
+                            val explicitNone = test.scoringModel == "olimpus" && currentAnswer == "NONE"
+                            val currentSelectedSet = if (explicitNone) emptySet() else currentAnswer.split(",", " ").map { it.trim().uppercase() }.filter { it.isNotBlank() }.toSet()
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 currentQuestion.options.forEach { opt ->
                                     val isChecked = currentSelectedSet.contains(opt.id)
@@ -403,6 +406,28 @@ fun ExamScreen(
                                                 style = MaterialTheme.typography.bodyLarge
                                             )
                                         }
+                                    }
+                                }
+                            }
+                            if (test.scoringModel == "olimpus") {
+                                Spacer(modifier = Modifier.height(10.dp))
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth().clickable {
+                                        viewModel.selectAnswer(currentQuestion.id, if (explicitNone) "" else "NONE")
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = if (explicitNone) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                                    border = androidx.compose.foundation.BorderStroke(
+                                        width = if (explicitNone) 2.dp else 1.dp,
+                                        color = if (explicitNone) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                                    )
+                                ) {
+                                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        RadioButton(selected = explicitNone, onClick = {
+                                            viewModel.selectAnswer(currentQuestion.id, if (explicitNone) "" else "NONE")
+                                        })
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("Żadna z odpowiedzi A-D nie jest poprawna")
                                     }
                                 }
                             }

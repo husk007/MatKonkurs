@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.GeneratedTest
+import com.example.data.model.Question
 import com.example.ui.components.MathText
 import com.example.ui.components.VisualSpecRenderer
 import com.example.ui.components.visualToPrintHtml
@@ -303,7 +304,7 @@ fun PrintPreviewScreen(
                                             ) {
                                                 Column(modifier = Modifier.padding(6.dp)) {
                                                     Text(
-                                                        text = "Prawidłowa odpowiedź: ${q.correctAnswer}",
+                                                        text = "Prawidłowa odpowiedź: ${printableAnswer(q)}",
                                                         fontWeight = FontWeight.Bold,
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = Color(0xFF16A34A)
@@ -350,6 +351,9 @@ fun PrintPreviewScreen(
     }
 }
 
+private fun printableAnswer(q: Question): String =
+    if (q.type == "multiple_choice" && q.correctAnswer.equals("NONE", true)) "żadna z A-D" else q.correctAnswer
+
 fun shareTestAsText(context: Context, test: GeneratedTest, mode: PrintMode) {
     val sb = StringBuilder()
     sb.appendLine("${test.title.uppercase()}")
@@ -363,7 +367,7 @@ fun shareTestAsText(context: Context, test: GeneratedTest, mode: PrintMode) {
             sb.appendLine("  ${opt.id}) ${opt.text}")
         }
         if (mode == PrintMode.WITH_SOLUTIONS) {
-            sb.appendLine(">> Odpowiedź: ${q.correctAnswer}")
+            sb.appendLine(">> Odpowiedź: ${printableAnswer(q)}")
             sb.appendLine(">> Rozwiązanie: ${q.fullSolution}")
         }
     }
@@ -476,14 +480,14 @@ fun launchAndroidPrint(
     if (mode == PrintMode.WITH_ANSWER_KEY) {
         htmlBuilder.append("<div class='bubble-grid'><strong>KARTA ODPOWIEDZI UCZNIA:</strong><br>")
         test.questions.forEach { q ->
-            htmlBuilder.append("Zad. ${q.number}: [A] [B] [C] [D] [E] &nbsp;&nbsp;&nbsp; ")
+            htmlBuilder.append("Zad. ${q.number}: [A] [B] [C] [D] [brak odpowiedzi] &nbsp;&nbsp;&nbsp; ")
         }
         htmlBuilder.append("</div>")
     }
 
     test.questions.forEach { q ->
         val safePrompt = escapeHtmlForPrint(q.prompt)
-        val safeCorrectAnswer = escapeHtmlForPrint(q.correctAnswer)
+        val safeCorrectAnswer = escapeHtmlForPrint(printableAnswer(q))
         val safeSolution = escapeHtmlForPrint(q.fullSolution)
         htmlBuilder.append("<div class='q-block'>")
         htmlBuilder.append("<div><span class='q-num'>Zadanie ${q.number}.</span> (${q.points} pkt) $safePrompt</div>")
