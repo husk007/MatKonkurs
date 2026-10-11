@@ -56,7 +56,10 @@ function quiz() {
   let controls;
   if (q.type === 'numeric') controls = `<label>Twoja odpowied\u017a<input id="numeric" inputmode="decimal" maxlength="100" value="${e(answer ?? '')}" autocomplete="off"></label>`;
   else if (q.type === 'tf') controls = q.options.map((text, i) => `<label class="statement">${e(text)}<select data-tf="${i}">${options([['', 'Wybierz'], ['T', 'Prawda'], ['N', 'Fa\u0142sz']], answer?.[i] || '')}</select></label>`).join('');
-  else if (q.type === 'multi') controls = `<fieldset class="answers"><legend>Zaznacz wszystkie poprawne odpowiedzi.</legend>${q.options.map((v, i) => `<label class="answer"><input type="checkbox" data-multi="${i}" ${answer?.includes(i) ? 'checked' : ''}><strong>${String.fromCharCode(65 + i)}</strong><span>${e(v)}</span></label>`).join('')}</fieldset>`;
+  else if (q.type === 'multi') {
+    const explicitNone = answer === 'NONE', isOlimpus = s.exam.profile.contestId === 'olimpus';
+    controls = `<fieldset class="answers"><legend>${isOlimpus ? 'Zaznacz wszystkie poprawne A-D. Brak zaznaczenia oznacza wstrzymanie się od pytania (0 pkt).' : 'Zaznacz wszystkie poprawne odpowiedzi.'}</legend>${q.options.map((v, i) => `<label class="answer"><input type="checkbox" data-multi="${i}" ${Array.isArray(answer) && answer.includes(i) ? 'checked' : ''}><strong>${String.fromCharCode(65 + i)}</strong><span>${e(v)}</span></label>`).join('')}${isOlimpus ? `<button type="button" class="answer ${explicitNone ? 'active' : ''}" data-none="1" aria-pressed="${explicitNone}"><strong>Ø</strong><span>Żadna z A-D nie jest poprawna</span></button>` : ''}</fieldset>`;
+  }
   else controls = q.options.map((v, i) => `<button class="answer ${String(answer) === String(v) ? 'active' : ''}" data-answer="${e(v)}" aria-pressed="${String(answer) === String(v)}"><strong>${String.fromCharCode(65 + i)}</strong><span>${e(v)}</span></button>`).join('');
   return `<div class="flow-top">${button('home', '\u2190 Konkursy')}<span>${e(s.exam.profile.contestId)} \u00b7 Klasa ${s.exam.profile.grade}</span></div>
   <div class="progress"><span style="width:${100 * s.index / s.exam.questions.length}%"></span></div>
@@ -64,7 +67,9 @@ function quiz() {
   <div class="actions">${s.index ? button('previous', 'Wstecz') : ''}${button('clear', 'Wyczy\u015b\u0107 odpowied\u017a')}${button(s.index === s.exam.questions.length - 1 ? 'finish' : 'next', s.index === s.exam.questions.length - 1 ? 'Zobacz wynik' : 'Dalej', true)}</div></section>
   <div class="question-nav">${s.exam.questions.map((x, i) => `<button data-jump="${i}" class="${i === s.index ? 'active' : ''}" aria-label="Zadanie ${i + 1}">${i + 1}${s.answers[x.id] !== undefined ? ' \u2022' : ''}</button>`).join('')}</div><div class="actions">${button('print', 'Arkusz do PDF / druku')}</div><p class="muted">${e(s.exam.profile.notice)}</p>`;
 }
-function answerLabel(q, value) {
+function answerLabel(q, value, answerKey = false) {
+  if (value === 'NONE') return 'żadna z A-D';
+  if (answerKey && q.type === 'multi' && Array.isArray(value) && !value.length) return 'żadna z A-D';
   if (value === null || value === undefined || value === '' || (Array.isArray(value) && !value.length)) return 'brak odpowiedzi';
   return Array.isArray(value) ? q.type === 'tf' ? value.map(x => x || '?').join(', ') : value.map(i => String.fromCharCode(65 + i)).join(', ') : String(value);
 }
@@ -72,7 +77,7 @@ function result() {
   const s = state.session; if (!s || s.finishedAt === null) return '<p>Najpierw zako\u0144cz arkusz.</p>';
   return `<h1>Tw\u00f3j wynik</h1><p class="score">${s.result.totalPoints} <span>/ ${s.result.maxPoints} pkt</span></p><p>${s.result.correctCount} poprawnych odpowiedzi; ${s.result.skippedCount} pomini\u0119tych.</p><p class="notice">${e(s.exam.profile.notice)}</p>
   <div class="actions">${button('home', 'Kolejny trening', true)}${button('print', 'Arkusz PDF / druk')}${button('solutions', 'Rozwi\u0105zania PDF / druk')}</div>
-  ${s.exam.questions.map((q, i) => { const row = s.result.details[i]; return `<section class="panel"><p class="eyebrow">Zadanie ${i + 1} \u00b7 ${row.correct ? 'poprawnie' : row.skipped ? 'pomini\u0119te' : 'sprawd\u017a rozwi\u0105zanie'}</p><h2>${e(q.prompt)}</h2>${renderVisual(q.visual)}<p>Twoja odpowied\u017a: <strong>${e(answerLabel(q, row.answer))}</strong></p><p>Poprawna odpowied\u017a: <strong>${e(answerLabel(q, q.correct))}</strong></p><p>${e(q.explanation)}</p></section>`; }).join('')}`;
+  ${s.exam.questions.map((q, i) => { const row = s.result.details[i]; return `<section class="panel"><p class="eyebrow">Zadanie ${i + 1} \u00b7 ${row.correct ? 'poprawnie' : row.skipped ? 'pomini\u0119te' : 'sprawd\u017a rozwi\u0105zanie'}</p><h2>${e(q.prompt)}</h2>${renderVisual(q.visual)}<p>Twoja odpowied\u017a: <strong>${e(answerLabel(q, row.answer))}</strong></p><p>Poprawna odpowied\u017a: <strong>${e(answerLabel(q, q.correct, true))}</strong></p><p>${e(q.explanation)}</p></section>`; }).join('')}`;
 }
 function history() {
   const rows = historyForStudent(), stats = summary(rows);
@@ -123,7 +128,8 @@ function render() {
     const save = value => { selectAnswer(state.session, q.id, value); persist(); };
     app.querySelector('#numeric')?.addEventListener('input', ev => save(ev.target.value));
     app.querySelectorAll('[data-answer]').forEach(el => el.onclick = () => { save(el.dataset.answer); render(); });
-    app.querySelectorAll('[data-multi]').forEach(el => el.onchange = () => { save([...app.querySelectorAll('[data-multi]:checked')].map(x => Number(x.dataset.multi))); });
+    app.querySelectorAll('[data-multi]').forEach(el => el.onchange = () => { save([...app.querySelectorAll('[data-multi]:checked')].map(x => Number(x.dataset.multi))); render(); });
+    app.querySelector('[data-none]')?.addEventListener('click', () => { save(state.session.answers[q.id] === 'NONE' ? [] : 'NONE'); render(); });
     app.querySelectorAll('[data-tf]').forEach(el => el.onchange = () => save([...app.querySelectorAll('[data-tf]')].map(x => x.value)));
     app.querySelectorAll('[data-jump]').forEach(el => el.onclick = () => { state.session.index = Number(el.dataset.jump); persist(); render(); });
   }

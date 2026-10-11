@@ -5,6 +5,7 @@ import {alfikVisual} from './alfik-visual.js';
 import {kangurProfile,selectKangur,KANGUR_VERSION} from './kangur-core.js';
 import {leonProfile,selectLeon,LEON_VERSION} from './leon-core.js';
 import {omjProfile,selectOmjTest,selectOmjOpen,OMJ_VERSION} from './omj-core.js';
+import {olimpusProfile,selectOlimpus,OLIMPUS_VERSION} from './olimpus-core.js';
 export {VERSION,contests,counted,normalNumber,sameAnswer,score,evaluateExam,rankingKey} from './generic-questions.js';
 export function profileFor(contestId,grade,stage='1'){
   const omjOpen=contestId==='omj'&&(String(stage).toLowerCase()==='open'||String(stage).toLowerCase().includes('otwarte'));
@@ -22,6 +23,14 @@ export function profileFor(contestId,grade,stage='1'){
     return {...profile,count:p.count,options:4,minutes:p.durationMinutes,type:'multi',scoring:'unit',profileVersion:LEON_VERSION,
       editionId:'2025-spring-source-practice',sourceIds:p.sourceIds,
       notice:'LEON: trening z jednego dostarczonego arkusza Wiosna 2025 dla tej klasy. Liczba zadań i A-D pochodzą ze źródła; 45 minut pozostaje ustawieniem treningowym, bo PDF nie podaje czasu. Źródło miesza zadania z jedną i kilkoma poprawnymi odpowiedziami; lokalny bank jest samowystarczalnym podzbiorem z jedną poprawną odpowiedzią.'};
+  }
+  if(contestId==='olimpus'){
+    if(String(stage)!=='1')throw Error('Olimpus nie ma wybranego etapu.');
+    const p=olimpusProfile(Number(grade));
+    return {...profile,count:p.count,options:p.optionCount,minutes:p.durationMinutes,type:'multi',scoring:'decisions',
+      profileVersion:OLIMPUS_VERSION,editionId:'autumn-2026-source-profile',category:'Matematyka · sesja jesienna',stage:'1',
+      sourceIds:p.sourceIds,visualTargetFull:p.visualTargetFull,
+      notice:'Olimpus matematyka: profil 2026 ma 30 pytań, 4 decyzje A-D i 80 minut. Żadna, jedna, kilka albo wszystkie odpowiedzi mogą być poprawne. Wstrzymanie się od całego pytania daje 0 pkt; trening odwzorowuje 120 pkt startowych oraz +1/-1 za każdą decyzję. Matryca treści korzysta z dostarczonych arkuszy 2024 i 2025 dla tej klasy.'};
   }
   if(contestId==='omj'){
     if(Number(grade)<6||Number(grade)>8)throw Error('Nieobsługiwana klasa OMJ.');
@@ -58,6 +67,13 @@ export function makeQuestions(contestId,grade,count=5,seed=Date.now(),settings={
     return selectLeon(Number(grade),count,Number(seed),hints.length?[hints]:[],settings.level||0)
       .map((r,i)=>({id:LEON_VERSION+'-'+Number(seed)+'-'+i,type:'single',points:1,template:'leon:'+r.family,skill:r.topic,prompt:r.prompt,correct:r.answer,numericCorrect:r.answer,options:r.options,explanation:r.solution}));
   }
+  if(contestId==='olimpus'){
+    const p=profileFor(contestId,grade,settings.stage||'1');
+    if(!Number.isInteger(count)||count<1||count>p.count)throw Error('Nieprawidłowa liczba zadań Olimpus.');
+    return selectOlimpus(Number(grade),count,Number(seed),[],settings.level||0)
+      .map((r,i)=>({id:OLIMPUS_VERSION+'-'+Number(seed)+'-'+i,type:'multi',points:4,template:'olimpus:'+r.family,
+        skill:r.topic,prompt:r.prompt,correct:r.correct,numericCorrect:r.answer,options:r.options,explanation:r.solution}));
+  }
   if(contestId==='omj'){
     const p=profileFor(contestId,grade,settings.stage||'1');
     if(!Number.isInteger(count)||count<1||count>p.count)throw Error('Nieprawidłowa liczba zadań OMJ.');
@@ -78,15 +94,15 @@ export function makeQuestions(contestId,grade,count=5,seed=Date.now(),settings={
     skill:r.topic,prompt:r.prompt,visual:alfikVisual(r),correct:r.answer,numericCorrect:r.answer,options:r.options,explanation:r.solution}));
 }
 export function createExam(config){
-  if(!['alfik','kangur','leon','omj'].includes(config.contestId))return legacy.createExam(config);
+  if(!['alfik','kangur','leon','omj','olimpus'].includes(config.contestId))return legacy.createExam(config);
   const {contestId,grade,mode='short',stage='1',seed=Date.now(),level=0}=config;
   if(!['short','ten','full'].includes(mode))throw Error('Nieobs\u0142ugiwany tryb');
   const profile=profileFor(contestId,grade,stage),count=mode==='full'?profile.count:mode==='ten'?Math.min(10,profile.count):Math.min(5,profile.count);
   // AI receives provisional slots only; offline history is reserved in newSession.
   let questions=makeQuestions(contestId,Number(grade),count,seed,{stage,level});
   if(contestId==='leon') questions=questions.map(q=>({...q,type:'multi',numericCorrect:q.correct,correct:[q.options.indexOf(q.correct)]}));
-  const startPoints=['alfik','kangur'].includes(contestId)?count:0;
+  const startPoints=['alfik','kangur'].includes(contestId)?count:contestId==='olimpus'?count*4:0;
   return {id:globalThis.crypto?.randomUUID?.()||`${seed}-${Math.random()}`,version:legacy.VERSION,profile,mode,
     questions,startPoints,maxPoints:startPoints+questions.reduce((sum,q)=>sum+q.points,0),rankingEligible:false,
-    isDemoOffline:true,...(contestId==='kangur'?{kangurSeed:Number(seed),kangurLevel:level}:contestId==='alfik'?{alfikSeed:Number(seed),alfikLevel:level}:contestId==='leon'?{leonSeed:Number(seed),leonLevel:level}:{omjSeed:Number(seed),omjLevel:level})};
+    isDemoOffline:true,...(contestId==='kangur'?{kangurSeed:Number(seed),kangurLevel:level}:contestId==='alfik'?{alfikSeed:Number(seed),alfikLevel:level}:contestId==='leon'?{leonSeed:Number(seed),leonLevel:level}:contestId==='omj'?{omjSeed:Number(seed),omjLevel:level}:{olimpusSeed:Number(seed),olimpusLevel:level})};
 }

@@ -29,6 +29,9 @@ object OfflineQuestionBank {
         } else if (contestType == ContestType.OMJ) {
             OMJQuestions.select(grade, desiredCount, profile.stageName, rng, difficultyLevel)
                 .mapIndexed { i, raw -> raw.copy(number = i + 1) }
+        } else if (contestType == ContestType.OLIMPUS) {
+            OlimpusQuestions.select(grade, desiredCount, rng, difficultyLevel)
+                .mapIndexed { i, raw -> raw.copy(number = i + 1) }
         } else generateUniqueQuestionList(contestType, grade, profile, rules, rng)
         val startPoints = GenerationRules.scaledStartPoints(profile, mode, questions.size)
         val totalMax = if (mode == "full" && questions.size == profile.totalQuestions) profile.maxPoints
@@ -49,10 +52,12 @@ object OfflineQuestionBank {
         val kangur = contestType == ContestType.KANGUR
         val leon = contestType == ContestType.LEON
         val omj = contestType == ContestType.OMJ
+        val olimpus = contestType == ContestType.OLIMPUS
         val version = when { alfik -> "${profile.profileVersion}-${AlfikCore.VERSION}-offline"
             kangur -> "${profile.profileVersion}-${KangurCore.VERSION}-offline"
             leon -> "${profile.profileVersion}-${LeonCore.VERSION}-offline"
             omj -> "${profile.profileVersion}-${OMJCore.VERSION}-offline"
+            olimpus -> "${profile.profileVersion}-${OlimpusCore.VERSION}-offline"
             else -> "${profile.profileVersion}-offline-v2" }
         return GeneratedTest(
             testId = UUID.randomUUID().toString(), contestId = contestType.id, contestName = contestType.displayName,
@@ -68,6 +73,7 @@ object OfflineQuestionBank {
                 else if (kangur) "Kangur: ${profile.categoryName}, matryca ${KangurCore.VERSION}, trzy arkusze kategorii z lat 2023-2025. Bank nie odtwarza wszystkich zada\u0144 obrazkowych. Konstrukcje z trzech ostatnich arkuszy s\u0105 wykluczane; po wyczerpaniu puli wybierz AI."
                 else if (leon) "LEON: matryca ${LeonCore.VERSION}, jeden dostarczony arkusz Wiosna 2025 dla klasy $grade. 45 minut to ustawienie treningowe, nie informacja z PDF. Bank offline ma A-D i jedną poprawną odpowiedź; ostatnie trzy zestawy wykluczają wykorzystane konstrukcje, a wyczerpanie puli zatrzymuje generowanie."
                 else if (omj) "OMJ: matryca ${OMJCore.VERSION}. Tryb ${if (profile.scoringModel == "omj_open") "otwarty" else "testowy"} korzysta z osobnego skończonego banku. Raz zaakceptowana konstrukcja nie wraca po zmianie klasy ani liczb; po wyczerpaniu banku wybierz AI. Bank offline nie odtwarza całej warstwy rysunkowej ani pełnej głębi historycznych etapów."
+                else if (olimpus) "Olimpus: matryca ${OlimpusCore.VERSION}, dwa dostarczone arkusze sesji jesiennej (2024 i 2025) dla klasy $grade oraz osobno przypięty bieżący profil 2026. Bank offline ma cztery decyzje A-D i obsługuje także przypadek, gdy żadna odpowiedź nie jest poprawna. Po dwóch pełnych arkuszach bez powtórek kolejny pełny zestaw może zostać jawnie odrzucony."
                 else if (contestType == ContestType.PUCHACZ) "R\u00f3\u017cne mechanizmy w arkuszu; ostatnie trzy zestawy wp\u0142ywaj\u0105 na wyb\u00f3r. Po wyczerpaniu puli mechanizmy mog\u0105 wraca\u0107. To nie jest wierna kopia struktury ani punktacji konkursu."
                 else "Lokalne \u0107wiczenia nie gwarantuj\u0105 nowych mechanizm\u00f3w mi\u0119dzy kolejnymi arkuszami."
             ), questions = questions, isDemoOffline = true

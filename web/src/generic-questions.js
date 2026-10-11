@@ -6,7 +6,7 @@ export const contests = [
  {id:'leon',name:'LEON',grades:[1,2,3,4,5,6,7,8],label:'Matematyka szkolna'},
  {id:'puchacz',name:'Puchacz Piotr',grades:[1,2,3],label:'Odpowiedzi otwarte'},
  {id:'omj',name:'OMJ',grades:[6,7,8],label:'Trening odpowiedzi T/N'},
- {id:'olimpus',name:'Olimpus',grades:[1,2,3,4,5,6,7,8],label:'Wielokrotny wybór'}
+ {id:'olimpus',name:'Olimpus',grades:[4,5,6,7,8],label:'Matematyka · sesja jesienna'}
 ];
 export function counted(n,one,few,many) {
  const a=Math.abs(n), t=a%100;
@@ -22,7 +22,7 @@ export function profileFor(contestId,grade,stage='1') {
  if(contestId==='leon') type='multi';
  if(contestId==='puchacz'){count=({'1':[8,9,9],'2':[9,8,10],'3':[11,9,11]})[String(stage)][grade-1];minutes=60;type='numeric';}
  if(contestId==='omj'){count=15;minutes=75;type='tf';scoring='omj';category='Test I stopnia';}
- if(contestId==='olimpus'){count=26;type='multi';scoring='decisions';category=grade<=3?'Poziom 1':grade<=6?'Poziom 2':'Poziom 3';}
+ if(contestId==='olimpus'){count=30;minutes=80;options=4;type='multi';scoring='decisions';category=`Matematyka · klasa ${grade}`;}
  return {contestId,grade,stage:contestId==='puchacz'?String(stage):'1',category,count,minutes,options,type,scoring,
   profileVersion:VERSION,editionId:contestId==='olimpus'?'2026-27':contestId==='puchacz'?'2026':contestId==='omj'?'test-2026':'reference-2025',
   notice:contests.find(c=>c.id===contestId).name+' — autorski profil treningowy. Generator lokalny ma ograniczoną trudność i nie odtwarza oficjalnego konkursu.'+(contestId==='leon'?' LEON: 20 zadań i 45 minut to niepotwierdzone parametry treningowe.':'')+(contestId==='puchacz'?' Wagi uproszczone: 1 punkt za zadanie.':'')};
@@ -135,7 +135,7 @@ export function evaluateExam(exam,answers){
     const right=x.correct.reduce((n,v,i)=>n+(a?.[i]===v?1:0),0);correct=right===3;points=right===3?1:right===2?0.5:0;
    }else{
     correct=sameAnswer(a,x.correct);
-    if(exam.profile.scoring==='decisions') points=x.options.reduce((n,_,j)=>n+(Array.isArray(a)&&a.includes(j)===x.correct.includes(j)?1:-1),0);
+    if(exam.profile.scoring==='decisions'){points=x.options.reduce((n,_,j)=>n+(((Array.isArray(a)&&a.includes(j))===x.correct.includes(j))?1:-1),0);correct=points===x.options.length;}
     else points=correct?x.points:exam.profile.scoring==='quarter'?-x.points/4:0;
    }
   }

@@ -154,6 +154,7 @@ fun EvaluationCard(index: Int, eval: QuestionEvaluation, onPracticeSkill: (Strin
 
 fun formatExplicitAnswer(question: Question, rawAnswer: String?): String {
     if (rawAnswer.isNullOrBlank()) return "(brak odpowiedzi - pomini\u0119to)"
+    if (question.type == "multiple_choice" && rawAnswer.equals("NONE", true)) return "żadna z A-D"
     if (question.options.isEmpty()) return rawAnswer
     val parts = rawAnswer.trim().split(Regex("[,;\\s]+"))
     val options = parts.mapNotNull { part -> question.options.find { it.id.equals(part.trim('(', ')', '[', ']', '.'), true) } }

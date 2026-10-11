@@ -62,13 +62,13 @@ enum class ContestType(
     ),
     OLIMPUS(
         id = "olimpus",
-        displayName = "Olimpus – Zadania Logiczne",
+        displayName = "Olimpus – Matematyka, sesja jesienna",
         shortName = "Olimpus",
-        description = "Olimpus – Zadania Logiczne: 26 pytań, cztery decyzje A-D, 45 minut i punktacja zgodna z aktualnym regulaminem 2026/27. Profil należy wersjonować przy zmianie edycji.",
-        defaultMinutes = 45,
-        grades = listOf(1, 2, 3, 4, 5, 6, 7, 8),
+        description = "Olimpus matematyka: klasy 4-8, 30 pytań, cztery decyzje A-D na pytanie. Żadna, jedna, kilka albo wszystkie odpowiedzi mogą być poprawne; możliwe jest też wstrzymanie się od całego pytania.",
+        defaultMinutes = 80,
+        grades = listOf(4, 5, 6, 7, 8),
         organizer = "Olimpus",
-        officialUrl = "https://olimpus.edu.pl"
+        officialUrl = "https://www.olimpus.edu.pl/sesja-jesienna/matematyka"
     ),
     CUSTOM(
         id = "custom",
