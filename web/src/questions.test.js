@@ -6,6 +6,7 @@ test('ka\u017cda klasa konkursu tworzy poprawne autorskie \u0107wiczenia',()=>{
     const qs=makeQuestions(contest.id,grade,12,20260929);
     assert.equal(qs.length,12);
     if(contest.id==='omj') qs.forEach(q=>{assert.equal(q.type,'tf');assert.equal(q.options.length,3);assert.equal(q.correct.length,3);});
+    else if(contest.id==='olimpus') qs.forEach(q=>{assert.equal(q.type,'multi');assert.equal(q.options.length,4);assert.equal(new Set(q.options).size,4);assert(Array.isArray(q.correct));assert(q.correct.every(i=>Number.isInteger(i)&&i>=0&&i<4));});
     else {const count=['alfik','kangur'].includes(contest.id)?profileFor(contest.id,grade).options:4;qs.forEach(q=>{assert.equal(q.options.length,count);assert.equal(new Set(q.options).size,count);assert.ok(q.options.includes(q.correct));});}
     assert.equal(score(qs,qs.map(q=>q.correct)),12);
     assert.equal(score(qs,[]),0);
@@ -16,3 +17,5 @@ test('nieobs\u0142ugiwana klasa jest odrzucana',()=>assert.throws(()=>makeQuesti
 test('OMJ obejmuje klasy 6-8 zgodnie z profilem Android i macierz\u0105 \u017ar\u00f3de\u0142',()=>{
   assert.equal(makeQuestions('omj',6,5,42).length,5);
 });
+
+test('Olimpus uses source-backed grades 4-8 and 30-question profile',()=>{for(let g=4;g<=8;g++){const p=profileFor('olimpus',g);assert.equal(p.count,30);assert.equal(p.minutes,80);assert.equal(p.options,4);}assert.throws(()=>profileFor('olimpus',3));});

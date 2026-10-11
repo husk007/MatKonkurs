@@ -250,3 +250,46 @@ See docs/OMJ_AUDIT.md and docs/OMJ_TEST_EVIDENCE.txt.
 
 No release/Hosting deploy, secrets, signing, Firebase rules or database migration.
 Next sequential contest: Olimpus after the owner's next explicit 'kontynuuj'.
+
+
+## SOURCE-OLIMPUS - sequential next contest, 2026-10-11
+
+Status: implementation and scoped validation prepared; production acceptance remains PARTIAL.
+The owner supplied the missing official autumn-mathematics source set: 10 PDFs,
+two years (2024 and 2025) for each primary-school grade 4-8. Every PDF has 2 pages
+and 30 numbered A-D questions: 20 pages / 300 source positions total. All ten
+SHA-256 values are unique. Historical PDFs are observations for topic/representation
+shape; original tasks, drawings and answer keys are not bundled.
+
+Current 2026 format is pinned separately from official Olimpus pages rather than
+inferred from the archive: mathematics is for grades 4-8, 30 questions, four
+independent A-D decisions, 80 minutes (+10 organisational), with none/one/several/all
+answers potentially correct. A pupil may abstain from the whole question for 0.
+Practice scoring mirrors the current instruction: 120 starting points and +1/-1
+for each of the four decisions, bounded to the 0-240 result range. The current
+grade-specific topic scope is bundled separately from historical observations.
+
+Canonical matrix `olimpus-sources-2026-v1` is byte-identical in shared and Android
+resources. It contains 10 abstract source records, current official profile/topic
+scope, visual-density estimates and 81 authored recipe families. Eligible family
+counts are 61/67/71/74/81 for grades 4-8, so two full 30-question local sheets are
+structurally disjoint; another full sheet is refused when fewer than 30 unused
+families remain. Local history is pupil+grade scoped. The bank explicitly supports
+0, 1, several and all four correct decisions. Technical NONE means “none of A-D”
+and is kept distinct from a blank whole-question abstention.
+
+Android and WWW use the native multi-choice format and source-specific AI context.
+AI generation/verifier paths accept an empty correct set only for Olimpus and keep
+the second independent solve. A source-derived visual target is enforced for AI;
+the finite local bank remains primarily textual and does not claim full reproduction
+of source diagrams.
+
+Pre-PR scoped evidence: JS core stress across five grades and 200 seeds, Kotlin core
+stress across five grades and 200 seeds, Android wrapper smoke, 18,000 Kotlin/JS
+parity rows and independent arithmetic validation over all 81 authored families.
+See docs/OLIMPUS_AUDIT.md. Full Android SDK/device, live Gemini/App Check, Firebase,
+Hosting and release acceptance remain outside this sequential audit.
+
+No release, Hosting deploy, secrets, signing, Firebase rules or database migration.
+Sequential contest source audits are now complete through Olimpus. Resume normal
+ROADMAP/NEXT only after the owner's next explicit instruction.
