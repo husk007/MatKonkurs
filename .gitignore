@@ -21,3 +21,6 @@ google-services.json
 /Sources/
 /Sources.zip
 /tools/source-importer/out/
+
+# Historical contest PDFs stay on the dedicated private source branch, never main/client assets.
+/reference/alfik/pdfs/**/*.pdf
