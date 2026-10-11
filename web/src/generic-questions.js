@@ -25,7 +25,8 @@ export function profileFor(contestId,grade,stage='1') {
  if(contestId==='omj'){count=15;minutes=75;type='tf';scoring='omj';category='Test I stopnia';}
  if(contestId==='olimpus'){count=30;minutes=80;options=4;type='multi';scoring='decisions';category=`Matematyka · klasa ${grade}`;}
  return {contestId,grade,stage:contestId==='puchacz'?String(stage):'1',category,count,minutes,options,type,scoring,
-  profileVersion:VERSION,editionId:contestId==='olimpus'?'2026-27':contestId==='puchacz'?'2026':contestId==='omj'?'test-2026':'reference-2025',
+  visualTargetFull:contestId==='puchacz'?scaledVisualTarget('puchacz',grade,String(stage),count,count):0,
+  profileVersion:VERSION,editionId:contestId==='olimpus'?'2026-27':contestId==='puchacz'?'2026':contestId==='omj'?'test-2025',
   notice:contests.find(c=>c.id===contestId).name+' — autorski profil treningowy. Generator lokalny ma ograniczoną trudność i nie odtwarza oficjalnego konkursu.'+(contestId==='leon'?' LEON: 20 zadań i 45 minut to niepotwierdzone parametry treningowe.':'')+(contestId==='puchacz'?' Wagi uproszczone: 1 punkt za zadanie.':'')};
 }
 function rng(seed){let s=Number(seed)>>>0;return n=>{s=(Math.imul(1664525,s)+1013904223)>>>0;return Math.floor(s/4294967296*n);};}

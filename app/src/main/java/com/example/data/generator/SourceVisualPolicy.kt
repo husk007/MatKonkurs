@@ -62,9 +62,9 @@ object SourceVisualPolicy {
         "puchacz" -> {
             val stage = Regex("[123]").find(stageOrCategory.orEmpty())?.value ?: "1"
             when (stage) {
-                "1" -> when (grade) { 1 -> 4; 2 -> 5; 3 -> 4; else -> 0 }
-                "2" -> when (grade) { 1 -> 4; 2 -> 5; 3 -> 4; else -> 0 }
-                else -> when (grade) { 1 -> 5; 2 -> 4; 3 -> 2; else -> 0 }
+                "1" -> when (grade) { 1 -> 5; 2 -> 6; 3 -> 5; else -> 0 }
+                "2" -> when (grade) { 1 -> 5; 2 -> 7; 3 -> 5; else -> 0 }
+                else -> when (grade) { 1 -> 6; 2 -> 4; 3 -> 2; else -> 0 }
             }
         }
         "omj" -> 0
