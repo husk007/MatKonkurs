@@ -1,3 +1,5 @@
+> **Aktualizacja 11.10.2026:** pełny follow-up odpowiedzi i grafik jest opisany w [ALFIK_COMPLETE_AUDIT_20261011.md](ALFIK_COMPLETE_AUDIT_20261011.md). Matryca runtime ma wersję `alfik-sources-2026-v3`; poniższy tekst pozostaje zapisem wcześniejszego etapu PR #28.
+
 # Alfik — kompletny audyt 110 PDF-ów (10.10.2026)
 
 ## Uczciwy zakres analizy

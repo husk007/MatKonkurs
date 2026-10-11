@@ -5,6 +5,7 @@ import * as cloud from './firebase.js';
 import * as ai from './ai.js';
 import { synchronizeAccount } from './cloud-utils.js';
 import { escapeHtml as e, openPrint } from './print.js';
+import { renderVisual } from './visual.js';
 const app = document.querySelector('#app');
 let store;
 try { store = window.localStorage; }
@@ -59,7 +60,7 @@ function quiz() {
   else controls = q.options.map((v, i) => `<button class="answer ${String(answer) === String(v) ? 'active' : ''}" data-answer="${e(v)}" aria-pressed="${String(answer) === String(v)}"><strong>${String.fromCharCode(65 + i)}</strong><span>${e(v)}</span></button>`).join('');
   return `<div class="flow-top">${button('home', '\u2190 Konkursy')}<span>${e(s.exam.profile.contestId)} \u00b7 Klasa ${s.exam.profile.grade}</span></div>
   <div class="progress"><span style="width:${100 * s.index / s.exam.questions.length}%"></span></div>
-  <section class="panel quiz"><p class="eyebrow">Zadanie ${s.index + 1} / ${s.exam.questions.length}</p><p id="timer" class="muted"></p><h2>${e(q.prompt)}</h2><div class="answers">${controls}</div>
+  <section class="panel quiz"><p class="eyebrow">Zadanie ${s.index + 1} / ${s.exam.questions.length}</p><p id="timer" class="muted"></p><h2>${e(q.prompt)}</h2>${renderVisual(q.visual)}<div class="answers">${controls}</div>
   <div class="actions">${s.index ? button('previous', 'Wstecz') : ''}${button('clear', 'Wyczy\u015b\u0107 odpowied\u017a')}${button(s.index === s.exam.questions.length - 1 ? 'finish' : 'next', s.index === s.exam.questions.length - 1 ? 'Zobacz wynik' : 'Dalej', true)}</div></section>
   <div class="question-nav">${s.exam.questions.map((x, i) => `<button data-jump="${i}" class="${i === s.index ? 'active' : ''}" aria-label="Zadanie ${i + 1}">${i + 1}${s.answers[x.id] !== undefined ? ' \u2022' : ''}</button>`).join('')}</div><div class="actions">${button('print', 'Arkusz do PDF / druku')}</div><p class="muted">${e(s.exam.profile.notice)}</p>`;
 }
@@ -71,7 +72,7 @@ function result() {
   const s = state.session; if (!s || s.finishedAt === null) return '<p>Najpierw zako\u0144cz arkusz.</p>';
   return `<h1>Tw\u00f3j wynik</h1><p class="score">${s.result.totalPoints} <span>/ ${s.result.maxPoints} pkt</span></p><p>${s.result.correctCount} poprawnych odpowiedzi; ${s.result.skippedCount} pomini\u0119tych.</p><p class="notice">${e(s.exam.profile.notice)}</p>
   <div class="actions">${button('home', 'Kolejny trening', true)}${button('print', 'Arkusz PDF / druk')}${button('solutions', 'Rozwi\u0105zania PDF / druk')}</div>
-  ${s.exam.questions.map((q, i) => { const row = s.result.details[i]; return `<section class="panel"><p class="eyebrow">Zadanie ${i + 1} \u00b7 ${row.correct ? 'poprawnie' : row.skipped ? 'pomini\u0119te' : 'sprawd\u017a rozwi\u0105zanie'}</p><h2>${e(q.prompt)}</h2><p>Twoja odpowied\u017a: <strong>${e(answerLabel(q, row.answer))}</strong></p><p>Poprawna odpowied\u017a: <strong>${e(answerLabel(q, q.correct))}</strong></p><p>${e(q.explanation)}</p></section>`; }).join('')}`;
+  ${s.exam.questions.map((q, i) => { const row = s.result.details[i]; return `<section class="panel"><p class="eyebrow">Zadanie ${i + 1} \u00b7 ${row.correct ? 'poprawnie' : row.skipped ? 'pomini\u0119te' : 'sprawd\u017a rozwi\u0105zanie'}</p><h2>${e(q.prompt)}</h2>${renderVisual(q.visual)}<p>Twoja odpowied\u017a: <strong>${e(answerLabel(q, row.answer))}</strong></p><p>Poprawna odpowied\u017a: <strong>${e(answerLabel(q, q.correct))}</strong></p><p>${e(q.explanation)}</p></section>`; }).join('')}`;
 }
 function history() {
   const rows = historyForStudent(), stats = summary(rows);

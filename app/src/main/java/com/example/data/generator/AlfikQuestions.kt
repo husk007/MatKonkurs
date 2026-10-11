@@ -14,6 +14,7 @@ object AlfikQuestions {
         prompt = item.prompt, options = item.options.mapIndexed { i,v -> QuestionOption(('A' + i).toString(), v.toString()) },
         points = item.points, difficulty = item.difficulty, skill = item.topic,
         subskills = listOf("mechanism:alfik-${item.family}", "source:${AlfikCore.VERSION}"),
+        visual = AlfikVisualFactory.forItem(item),
         correctAnswer = ('A' + item.options.indexOf(item.answer)).toString(), fullSolution = item.solution
     )
     fun getGenerators(grade: Int): List<(Int, Int, Int, Random) -> Question> =

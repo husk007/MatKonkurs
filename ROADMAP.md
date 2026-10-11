@@ -1,5 +1,17 @@
 # ROADMAP - MatKonkurs: active status and priorities
 
+## SOURCE-ALFIK-VISUAL-ANSWER-COMPLETION - 2026-10-11
+
+Status: PARTIAL (code and corpus audit complete; full Android build, live Gemini and device acceptance remain MANUAL).
+
+All 110 supplied Alfik PDFs were re-inventoried by SHA and canonical private path: 100 question papers / 2904 numbered positions plus 10 bundled key PDFs. Key matching now distinguishes the February 2021 key from the November 2021 edition. November 2021 answer coverage is taken from the official JERSZ report for 24 Nov 2021, so the developer audit covers 2904/2904 historical positions without inventing missing historical answers. Five cancelled tasks and one task with two accepted letters are preserved explicitly.
+
+Every question PDF page was scanned for text and non-text graphic structure. The conservative structured index found 68 confirmed/likely graphic-dependent positions overall, 60 in primary-school sources; the broader 285 text-risk flags from PR28 remain as a safety net instead of being silently reclassified. No historical question text or image bytes are client assets.
+
+Alfik source contract is v3. Twenty-five existing structural families can emit bounded structured visuals; full offline papers target 3 visual tasks in grades 1-3 and 2 in grades 4-8 while retaining family dedup/history. Android and WWW use the same family/visual seed data. Web and Android AI accept only allowlisted structured visual JSON; SVG/HTML/URL/binary model output is rejected. Independent AI verification receives the structured visual with the public task. Android on-screen Compose, Android print HTML, WWW solving/results and WWW print are wired for generated diagrams.
+
+Private developer evidence lives under tools/source-importer/private/alfik: canonical 110-document manifest, portable answer/visual audit builders and compact summaries. Original PDFs remain in the separately supplied private sorted archive and are not bundled into APK/PWA/Firestore. See docs/ALFIK_COMPLETE_AUDIT_20261011.md.
+
 Updated 2026-10-11 after the sequential Kangur source audit.
 
 ## Preserve the complete platform scope

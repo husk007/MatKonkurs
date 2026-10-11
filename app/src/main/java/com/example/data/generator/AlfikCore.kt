@@ -4,13 +4,13 @@ import kotlin.math.abs
 
 /** Original source-linked local practice. Pure JVM engine; no network or pupil data. */
 object AlfikCore {
-    const val VERSION = "alfik-sources-2026-v2"
+    const val VERSION = "alfik-sources-2026-v3"
     data class Profile(val grade: Int, val count: Int, val options: Int, val range: List<Int>,
         val families: List<String>, val topics: Set<String>, val sources: List<String>,
-        val topicWeights: Map<String, Int> = emptyMap())
+        val topicWeights: Map<String, Int> = emptyMap(), val visualTargetFull: Int = 0)
     data class Family(val id: String, val tier: Int, val topic: String, val grades: Set<Int>,
         val params: Map<String, List<Int>>, val variables: List<Pair<String, String>>,
-        val prompt: String, val solution: String)
+        val prompt: String, val solution: String, val visualKind: String? = null)
     data class Catalog(val profiles: List<Profile>, val families: List<Family>) {
         fun profile(grade: Int): Profile = profiles.single { it.grade == grade }
         fun validate(): Catalog {
@@ -21,6 +21,7 @@ object AlfikCore {
                 require(p.options == if (p.grade == 1) 4 else 5)
                 require(p.sources.size >= 2 && p.range.size == 2 && p.range[0] <= p.range[1])
                 require(p.topicWeights.values.all { it in 0..5000 })
+                require(p.visualTargetFull in 0..p.count)
                 require(p.families.distinct().size == p.families.size)
                 val pool = families.filter { it.id in p.families }
                 require(pool.size == p.families.size && pool.all { p.grade in it.grades && it.topic in p.topics })
@@ -31,7 +32,7 @@ object AlfikCore {
     }
     data class Item(val family: String, val topic: String, val prompt: String, val answer: Long,
         val solution: String, val options: List<Long>, val points: Int, val difficulty: Int,
-        val values: Map<String, Long>)
+        val values: Map<String, Long>, val visualKind: String? = null)
     class Exhausted : IllegalStateException("Brak nowych wzorcow Alfika w tej puli. Nie utworzono powtorki. Wybierz generowanie AI.")
     class Random32(seed: Long) {
         private var state = seed and 0xffffffffL
@@ -107,7 +108,7 @@ object AlfikCore {
         }
         return Item(family.id, family.topic, render(family.prompt, values), answer,
             render(family.solution, values), rng.shuffle(options.toList()), points,
-            (family.tier + 1 + level).coerceIn(1, 5), values.toMap())
+            (family.tier + 1 + level).coerceIn(1, 5), values.toMap(), family.visualKind)
     }
     fun select(catalog: Catalog, grade: Int, points: List<Int>, seed: Long, recent: List<List<String>> = emptyList(), level: Int = 0): List<Item> {
         val profile = catalog.profile(grade)
@@ -123,10 +124,19 @@ object AlfikCore {
         // diminishing returns within a sheet. Integer cross-products avoid float
         // rounding/parity drift across Kotlin and JavaScript. Random shuffle breaks ties.
         val seen = mutableMapOf<String, Int>()
-        return points.map { score ->
+        val visualTarget = if (profile.visualTargetFull == 0) 0 else
+            ((points.size * profile.visualTargetFull + profile.count - 1) / profile.count)
+                .coerceAtLeast(if (points.size >= 5) 1 else 0)
+        var visualCount = 0
+        return points.mapIndexed { index, score ->
             val bucket = buckets.getValue(score - 2)
-            var best = 0
-            for (i in 1 until bucket.size) {
+            val remainingSlots = points.size - index
+            val stillNeeded = (visualTarget - visualCount).coerceAtLeast(0)
+            val visualIndexes = bucket.indices.filter { bucket[it].visualKind != null }
+            if (stillNeeded > 0 && remainingSlots <= stillNeeded && visualIndexes.isEmpty()) throw Exhausted()
+            val candidateIndexes = if (stillNeeded > 0 && visualIndexes.isNotEmpty()) visualIndexes else bucket.indices.toList()
+            var best = candidateIndexes.first()
+            for (i in candidateIndexes.drop(1)) {
                 val candidate = bucket[i]; val chosen = bucket[best]
                 val lhs = (profile.topicWeights.getOrDefault(candidate.topic, 0) + 8).toLong() *
                     (1 + 6 * seen.getOrDefault(chosen.topic, 0))
@@ -136,6 +146,7 @@ object AlfikCore {
             }
             val family = bucket.removeAt(best)
             seen[family.topic] = seen.getOrDefault(family.topic, 0) + 1
+            if (family.visualKind != null) visualCount++
             instantiate(catalog, family, grade, score, rng, level)
         }
     }

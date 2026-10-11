@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "contestId": "alfik",
+  "documents": 110,
+  "questionPapers": 100,
+  "questionPositions": 2904,
+  "coveredPositions": 2904,
+  "missingPositions": 0,
+  "bundledKeyPdfs": 10,
+  "externalOfficialKey": "JERSZ report for 24 Nov 2021 (used only because bundled 2021 key is February)",
+  "anomalies": [
+    {
+      "sourceId": "alfik-2016-nov-gm2",
+      "number": 16,
+      "status": "cancelled",
+      "accepted": "any_or_blank"
+    },
+    {
+      "sourceId": "alfik-2016-nov-sp2",
+      "number": 30,
+      "status": "cancelled",
+      "accepted": "any_or_blank"
+    },
+    {
+      "sourceId": "alfik-2018-nov-sp2",
+      "number": 26,
+      "status": "cancelled",
+      "accepted": "any_or_blank"
+    },
+    {
+      "sourceId": "alfik-2018-nov-sp4",
+      "number": 16,
+      "status": "cancelled",
+      "accepted": "any_or_blank"
+    },
+    {
+      "sourceId": "alfik-2025-nov-lic2-3-4",
+      "number": 19,
+      "status": "cancelled",
+      "accepted": "any_or_blank"
+    },
+    {
+      "sourceId": "alfik-2023-nov-sp5",
+      "number": 14,
+      "status": "keyed",
+      "accepted": [
+        "D",
+        "E"
+      ]
+    }
+  ],
+  "fullDeveloperAnswerIndexSha256": "14a36b28e1ffec1f05299facef63704c23657540c7288669656f5bfcc5835dba",
+  "note": "The full developer answer index is generated locally and is not packaged into APK/PWA/Firestore."
+}

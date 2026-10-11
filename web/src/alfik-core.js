@@ -1,6 +1,7 @@
 import catalog from '../../shared/generation/alfik.v1.json' with { type: 'json' };
+import { alfikVisual } from './alfik-visual.js';
 export { catalog };
-export const ALFIK_VERSION = 'alfik-sources-2026-v2';
+export const ALFIK_VERSION = 'alfik-sources-2026-v3';
 export const exhausted = () => Error('Brak nowych wzorców Alfika w tej puli. Nie utworzono powtórki. Wybierz generowanie AI.');
 const require = (ok, message = 'Nieprawidłowe dane generatora Alfik') => { if (!ok) throw Error(message); };
 export function alfikProfile(grade) {
@@ -55,7 +56,7 @@ export function instantiate(f,grade,points,r,level=0){
   for(const {name,expression:formula} of f.variables){require(/^[a-zA-Z][a-zA-Z0-9_]{0,30}$/.test(name)&&!Object.hasOwn(values,name));values[name]=expression(formula,values)}
   const answer=values.ans,options=new Set([answer]);let d=1;
   while(options.size<p.optionCount){for(const value of [answer-d,answer+d])if((answer<0||value>=0)&&options.size<p.optionCount)options.add(value);d++}
-  return {family:f.id,topic:f.topic,prompt:render(f.prompt,values),answer,solution:render(f.solution,values),options:shuffle([...options],r),points,difficulty:Math.max(1,Math.min(5,f.tier+1+level)),values:{...values}};
+  return {family:f.id,topic:f.topic,prompt:render(f.prompt,values),answer,solution:render(f.solution,values),options:shuffle([...options],r),points,difficulty:Math.max(1,Math.min(5,f.tier+1+level)),values:{...values},visualKind:f.visualKind||null};
 }
 export function selectAlfik(grade,points,seed,recent=[],level=0){
   const p=alfikProfile(grade);require(points.length>=1&&points.length<=p.questionCount&&points.every(n=>[3,4,5].includes(n)));
@@ -68,18 +69,16 @@ export function selectAlfik(grade,points,seed,recent=[],level=0){
   // Match the JVM: source-evidence weights, sixfold diminishing returns,
   // stable seeded shuffle for ties; no random selection after preflight.
   const seen=new Map();
-  return points.map(n=>{
-    const pool=buckets.get(n-2);let best=0;
-    const weight=f=>(p.topicWeights[f.topic]||0)+8;
-    for(let i=1;i<pool.length;i++){
-      const candidate=pool[i],chosen=pool[best];
-      const lhs=weight(candidate)*(1+6*(seen.get(chosen.topic)||0));
-      const rhs=weight(chosen)*(1+6*(seen.get(candidate.topic)||0));
-      if(lhs>rhs)best=i;
-    }
-    const [family]=pool.splice(best,1);
-    seen.set(family.topic,(seen.get(family.topic)||0)+1);
-    return instantiate(family,grade,n,r,level);
+  const visualTarget=!p.visualTargetFull?0:Math.max(points.length>=5?1:0,Math.ceil(points.length*p.visualTargetFull/p.questionCount));
+  let visualCount=0;
+  return points.map((n,index)=>{
+    const pool=buckets.get(n-2),remaining=points.length-index,needed=Math.max(0,visualTarget-visualCount);
+    const visual=[...pool.keys()].filter(i=>pool[i].visualKind);
+    if(needed>0&&remaining<=needed&&!visual.length)throw exhausted();
+    const candidates=needed>0&&visual.length?visual:[...pool.keys()];
+    let best=candidates[0],weight=f=>(p.topicWeights[f.topic]||0)+8;
+    for(const i of candidates.slice(1)){const candidate=pool[i],chosen=pool[best];const lhs=weight(candidate)*(1+6*(seen.get(chosen.topic)||0));const rhs=weight(chosen)*(1+6*(seen.get(candidate.topic)||0));if(lhs>rhs)best=i}
+    const [family]=pool.splice(best,1);seen.set(family.topic,(seen.get(family.topic)||0)+1);if(family.visualKind)visualCount++;return instantiate(family,grade,n,r,level);
   });
 }
 export function alfikSourceContext(grade){
@@ -88,8 +87,8 @@ export function alfikSourceContext(grade){
   // Never send authored offline solutions, key letters or source question text.
   return JSON.stringify({version:ALFIK_VERSION,grade,school:'primary',sourceCount:sources.length,sourceIds:p.sourceIds,
     sources:sources.map(s=>({id:s.id,sha256:s.sha256,editionId:s.editionId,grade:s.grade,questionCount:s.questionCount,classificationConfidence:s.classificationConfidence})),
-    observedTopicCounts:p.topicWeights,observedMechanisms:p.methodObservations,visualRiskPositions:p.visualRiskPositions,
-    instruction:'Every available primary-grade Alfik source is indexed, including all applicable editions. Topic frequencies are heuristic and illustration-dependent solutions are NOT independently verified. Generate new, grade-appropriate, unambiguous problems inspired by abstract skills only. Do not paraphrase real tasks or require a missing image. Honor current practice slots rather than older paper counts.',
+    observedTopicCounts:p.topicWeights,observedMechanisms:p.methodObservations,visualRiskPositions:p.visualRiskPositions,visualConfirmedCandidates:p.visualConfirmedCandidates,visualMotifs:p.visualMotifs,visualTargetFull:p.visualTargetFull,
+    instruction:'Every available primary-grade Alfik source is indexed, including all applicable editions. Topic frequencies remain heuristic. Every source page was scanned for visual structure; generated diagrams must use the supported structured visual schema and be original, not copied images. Generate new, grade-appropriate, unambiguous problems inspired by abstract skills only. Do not paraphrase real tasks or require an external or missing image. Honor current practice slots rather than older paper counts.',
     exclusions:p.exclusions,limitations:p.limitations});
 }
 
@@ -105,5 +104,5 @@ export function commitAlfik(exam,scope,storage){
   const text=JSON.stringify([rows.map(x=>x.family),...recent].slice(0,3));
   // Store BEFORE handing out questions, including print-only sessions.
   storage.setItem(key,text);require(storage.getItem(key)===text,'Nie potwierdzono zapisu historii Alfika. Nie rozpoczęto testu.');
-  return {...exam,questions:rows.map((r,i)=>({...exam.questions[i],prompt:r.prompt,correct:r.answer,numericCorrect:r.answer,options:r.options,explanation:r.solution,skill:r.topic,template:`alfik:${r.family}`}))};
+  return {...exam,questions:rows.map((r,i)=>({...exam.questions[i],prompt:r.prompt,correct:r.answer,numericCorrect:r.answer,options:r.options,explanation:r.solution,skill:r.topic,template:`alfik:${r.family}`,visual:alfikVisual(r)}))};
 }

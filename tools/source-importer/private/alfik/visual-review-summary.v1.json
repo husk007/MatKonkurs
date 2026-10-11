@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "contestId": "alfik",
+  "documentsReviewed": 110,
+  "questionPapersReviewed": 100,
+  "keyDocumentsReviewed": 10,
+  "visualCandidatesAllSchools": 68,
+  "visualCandidatesPrimary": 60,
+  "primarySummary": {
+    "1": {
+      "sourcePapers": 6,
+      "visualCandidates": 21,
+      "motifs": {
+        "dice": 3,
+        "grid": 4,
+        "diagram": 10,
+        "shape_cut": 2,
+        "target": 1,
+        "polygon": 1
+      }
+    },
+    "2": {
+      "sourcePapers": 11,
+      "visualCandidates": 22,
+      "motifs": {
+        "polygon": 3,
+        "dice": 3,
+        "diagram": 4,
+        "target": 1,
+        "shape_cut": 3,
+        "blocks": 2,
+        "grid": 3,
+        "pattern": 1,
+        "clock": 2
+      }
+    },
+    "3": {
+      "sourcePapers": 11,
+      "visualCandidates": 15,
+      "motifs": {
+        "polygon": 2,
+        "dice": 1,
+        "diagram": 5,
+        "target": 1,
+        "blocks": 1,
+        "shape_cut": 2,
+        "grid": 3
+      }
+    },
+    "4": {
+      "sourcePapers": 10,
+      "visualCandidates": 0,
+      "motifs": {}
+    },
+    "5": {
+      "sourcePapers": 10,
+      "visualCandidates": 0,
+      "motifs": {}
+    },
+    "6": {
+      "sourcePapers": 10,
+      "visualCandidates": 1,
+      "motifs": {
+        "diagram": 1
+      }
+    },
+    "7": {
+      "sourcePapers": 8,
+      "visualCandidates": 1,
+      "motifs": {
+        "diagram": 1
+      }
+    },
+    "8": {
+      "sourcePapers": 7,
+      "visualCandidates": 0,
+      "motifs": {}
+    }
+  },
+  "fullDeveloperVisualIndexSha256": "8993a8a967b12f920e670df3f1188e66d446fa0265afa8d07c22315ad03b938e",
+  "reviewMethod": "all 100 question PDFs: full text segmentation + all pages inspected for non-text graphic overlap; explicit references and graphic-only options are high-confidence, other graphic overlap medium-confidence. No historic image bytes or question text retained.",
+  "note": "Historical image bytes and question text are not committed or packaged."
+}
