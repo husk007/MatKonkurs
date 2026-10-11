@@ -128,7 +128,7 @@ function render() {
     const save = value => { selectAnswer(state.session, q.id, value); persist(); };
     app.querySelector('#numeric')?.addEventListener('input', ev => save(ev.target.value));
     app.querySelectorAll('[data-answer]').forEach(el => el.onclick = () => { save(el.dataset.answer); render(); });
-    app.querySelectorAll('[data-multi]').forEach(el => el.onchange = () => { save([...app.querySelectorAll('[data-multi]:checked')].map(x => Number(x.dataset.multi))); });
+    app.querySelectorAll('[data-multi]').forEach(el => el.onchange = () => { save([...app.querySelectorAll('[data-multi]:checked')].map(x => Number(x.dataset.multi))); render(); });
     app.querySelector('[data-none]')?.addEventListener('click', () => { save(state.session.answers[q.id] === 'NONE' ? [] : 'NONE'); render(); });
     app.querySelectorAll('[data-tf]').forEach(el => el.onchange = () => save([...app.querySelectorAll('[data-tf]')].map(x => x.value)));
     app.querySelectorAll('[data-jump]').forEach(el => el.onclick = () => { state.session.index = Number(el.dataset.jump); persist(); render(); });

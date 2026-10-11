@@ -96,6 +96,8 @@ Repair requested: $repair
                         if (contestType == ContestType.OLIMPUS) {
                             val target = OlimpusCatalog.visualTargetFor(grade, questions.size)
                             if (questions.count { it.visual != null } < target) throw GenerationQualityException("olimpus-visual-target")
+                            val allowedSkills = OlimpusCatalog.data.profile(grade).weights.keys
+                            if (questions.any { it.skill !in allowedSkills }) throw GenerationQualityException("olimpus-skill-outside-profile")
                         }
                         GenerationQuality.requireNovel(questions, recent)
                         onProgressUpdate(3, 4, "Niezale\u017cne rozwi\u0105zanie bez klucza autora i kontrola j\u0119zyka...")
