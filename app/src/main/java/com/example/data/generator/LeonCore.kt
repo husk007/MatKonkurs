@@ -125,7 +125,8 @@ object LeonCore {
         val target=SourceVisualPolicy.scaledTarget("leon",grade,null,count,p.count)
         var visualCount=0
         repeat(count) {
-            val preferred=if(visualCount<target)pool.indices.filter{SourceVisualPolicy.isVisualFamily(pool[it].id)}else emptyList()
+            val preferred=if(visualCount<target) pool.indices.filter{SourceVisualPolicy.isVisualFamily(pool[it].id)}
+                else pool.indices.filter{!SourceVisualPolicy.isVisualFamily(pool[it].id)}
             val candidates=if(preferred.isNotEmpty())preferred else pool.indices.toList()
             var best = candidates.first()
             for (i in candidates.drop(1)) {

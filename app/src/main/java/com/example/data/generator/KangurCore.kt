@@ -84,7 +84,8 @@ object KangurCore {
         var visualCount=0
         val out=points.map{pts->
             val pool=buckets.getValue(pts-2)
-            val preferred=if(visualCount<target)pool.indices.filter{SourceVisualPolicy.isVisualFamily(pool[it].id)}else emptyList()
+            val preferred=if(visualCount<target) pool.indices.filter{SourceVisualPolicy.isVisualFamily(pool[it].id)}
+                else pool.indices.filter{!SourceVisualPolicy.isVisualFamily(pool[it].id)}
             val candidates=if(preferred.isNotEmpty())preferred else pool.indices.toList()
             var best=candidates.first()
             for(i in candidates.drop(1)){val a=pool[i];val b=pool[best]
