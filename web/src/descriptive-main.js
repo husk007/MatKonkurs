@@ -5,6 +5,7 @@ import { escapeHtml as e, openPrint } from './print.js';
 import * as cloud from './firebase.js';
 import * as ai from './ai.js';
 import { REVIEW_VERSION } from './answer-review.js';
+import { commitOmj } from './omj-core.js';
 const root = document.querySelector('#app');
 let storage, memoryOnly = false;
 try { storage = window.localStorage; } catch { memoryOnly = true; const mem = new Map(); storage = { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) }; }
@@ -26,10 +27,10 @@ function render() {
   let body = !state.ready ? '<p>Wczytywanie konta...</p>' : !state.user ? '<p>Zaloguj si\u0119 w zak\u0142adce Konto na stronie g\u0142\u00f3wnej.</p><button data-action="login">Zaloguj przez Google</button>' :
     `<label>Profil ucznia<select id="student" ${disabled()}>${opt(state.students.map(s => [s.studentId, s.displayName]), state.studentId)}</select></label>`;
   if (state.user && !state.students.length && state.ready) body += '<p>Dodaj najpierw profil ucznia w zak\u0142adce Konto.</p>';
-  if (state.studentId && !state.session) body += `<section class="panel"><form id="generate"><label>Konkurs<select name="contest">${opt(contests.map(c => [c.id, c.name]), 'puchacz')}</select></label><label>Klasa<input name="grade" type="number" min="1" max="8" value="3" required></label><label>Etap Puchacza<select name="stage">${opt(['1','2','3'].map(x => [x, x]), '1')}</select></label><label>Zakres<select name="mode">${opt([['short','5 zada\u0144'],['ten','10 zada\u0144'],['full','Pe\u0142na d\u0142ugo\u015b\u0107 treningu']], 'short')}</select></label><label>Odpowiedzi<select name="type">${opt([['open_reasoning','Wynik i uzasadnienie'],['short_text','Tylko wynik, w\u0142asnymi s\u0142owami']], 'open_reasoning')}</select></label><p>Autorski trening, nie oficjalny arkusz konkursowy. AI generuje zadania, a potem dwa wywo\u0142ania oceniaj\u0105 odpowiedzi. Generowanie i ocena zu\u017cywaj\u0105 limit AI.</p><button class="button primary" ${disabled()}>Wygeneruj trening</button></form></section>`;
+  if (state.studentId && !state.session) body += `<section class="panel"><form id="generate"><label>Konkurs<select name="contest">${opt(contests.map(c => [c.id, c.name]), 'puchacz')}</select></label><label>Klasa<input name="grade" type="number" min="1" max="8" value="3" required></label><label>Etap Puchacza<select name="stage">${opt(['1','2','3'].map(x => [x, x]), '1')}</select></label><label>Zakres<select name="mode">${opt([['short','5 zada\u0144'],['ten','10 zada\u0144'],['full','Pe\u0142na d\u0142ugo\u015b\u0107 treningu']], 'short')}</select></label><label>Odpowiedzi<select name="type">${opt([['open_reasoning','Wynik i uzasadnienie'],['short_text','Tylko wynik, w\u0142asnymi s\u0142owami']], 'open_reasoning')}</select></label><label>Generator<select name="generator">${opt([['ai','AI z matrycą Sources'],['local','Lokalny skończony bank (OMJ)']], 'ai')}</select></label><p>Autorski trening, nie oficjalny arkusz konkursowy. AI generuje zadania, a potem dwa wywo\u0142ania oceniaj\u0105 odpowiedzi. Generowanie i ocena zu\u017cywaj\u0105 limit AI.</p><button class="button primary" ${disabled()}>Wygeneruj trening</button></form></section>`;
   const s = state.session;
   if (s) {
-    body += `<p class="notice">${s.exam.questions[0].type === 'open_reasoning' ? 'Rubryka treningowa: 50% za wynik, 50% za uzasadnienie; niepe\u0142ne poprawne rozumowanie daje po\u0142ow\u0119 jego cz\u0119\u015bci.' : 'Oceniany jest sens ko\u0144cowej odpowiedzi, nie brzmienie zdania.'} Nie jest to oficjalna punktacja konkursowa. Wynik nie trafia do rankingu.</p>`;
+    body += `<p class="notice">${s.exam.profile.scoring === 'omj_open' ? 'OMJ — treningowe przybliżenie skali źródłowej: 3 pkt za pełne poprawne rozwiązanie, 1 pkt za istotny poprawny postęp, 0 pkt za sam wynik bez poprawnego uzasadnienia.' : s.exam.questions[0].type === 'open_reasoning' ? 'Rubryka treningowa: 50% za wynik, 50% za uzasadnienie; niepełne poprawne rozumowanie daje połowę jego części.' : 'Oceniany jest sens końcowej odpowiedzi, nie brzmienie zdania.'} Nie jest to oficjalna punktacja konkursowa. Wynik nie trafia do rankingu.</p>`;
     if (s.result) body += `<h2>Wynik: ${s.result.totalPoints} / ${s.result.maxPoints} pkt</h2><p>${s.result.correctCount} poprawnych, ${s.result.partialCount} cz\u0119\u015bciowych, ${s.result.wrongCount} b\u0142\u0119dnych, ${s.result.skippedCount} pomini\u0119tych.</p>`;
     body += s.exam.questions.map((q, i) => {
       const row = s.result?.details[i];
@@ -56,11 +57,11 @@ async function record(s, uid, student, isCurrent) {
   // detailed practice results distinguish partials on this screen and in local session.
   const payload = { schemaVersion: '1.0', attemptId: s.exam.id, studentId: student, testId: s.exam.id,
     rankingKey: { schemaVersion: '1.0', contestId: p.contestId, editionId: p.editionId, grade: p.grade,
-      category: p.category, stage: p.stage, mode: s.exam.mode, scoringModel: REVIEW_VERSION, profileVersion: p.profileVersion },
+      category: p.category, stage: p.stage, mode: s.exam.mode, scoringModel: p.scoring === 'omj_open' ? 'omj_open-' + REVIEW_VERSION : REVIEW_VERSION, profileVersion: p.profileVersion },
     startPoints: 0, earnedPoints: r.earnedPoints, totalPoints: r.totalPoints, maxPoints: r.maxPoints, percentage: r.percentage,
     correctCount: r.correctCount, wrongCount: r.wrongCount + r.partialCount, skippedCount: r.skippedCount, totalQuestions: r.totalQuestions,
     durationSeconds: Math.max(0, Math.floor((s.finishedAt - s.startedAt) / 1000)), completedAt: new Date(s.finishedAt).toISOString(),
-    isDemoOffline: false, rankingEligible: false, source: 'shared-v1' };
+    isDemoOffline: s.exam.isDemoOffline, rankingEligible: false, source: 'shared-v1' };
   if (!isCurrent()) return;
   const historyKey = storageKey(uid, 'history'), pendingKey = storageKey(uid, 'pending');
   if (!writeStored(storage, historyKey, mergeHistory([payload], readStored(storage, historyKey, []))) ||
@@ -88,19 +89,29 @@ root.addEventListener('change', event => {
 root.addEventListener('submit', event => {
   if (event.target.id !== 'generate') return;
   event.preventDefault(); const f = new FormData(event.target);
-  const contestId = String(f.get('contest')), grade = Number(f.get('grade')), mode = String(f.get('mode')), type = String(f.get('type'));
+  const contestId = String(f.get('contest')), grade = Number(f.get('grade')), mode = String(f.get('mode')), type = String(f.get('type')), generator = String(f.get('generator') || 'ai');
   operation(async ({ isCurrent, progress }) => {
-    const reason = ai.unavailableReason(); if (reason) throw Error(reason);
-    let exam = createExam({ contestId, grade, mode, stage: contestId === 'puchacz' ? String(f.get('stage')) : '1' });
-    exam = { ...exam, startPoints: 0, maxPoints: exam.questions.length, profile: { ...exam.profile, type: 'numeric', scoring: 'unit' },
-      questions: exam.questions.map(q => ({ ...q, type: 'numeric', options: [], correct: q.numericCorrect ?? q.correct, points: 1 })) };
+    const omjOpen = contestId === 'omj';
+    if (omjOpen && type !== 'open_reasoning') throw Error('Zadania otwarte OMJ wymagają odpowiedzi z uzasadnieniem.');
+    if (generator === 'local' && !omjOpen) throw Error('Lokalny bank odpowiedzi opisowych jest obecnie dostępny dla OMJ.');
+    if (generator === 'ai') { const reason = ai.unavailableReason(); if (reason) throw Error(reason); }
+    let exam = createExam({ contestId, grade, mode, stage: contestId === 'puchacz' ? String(f.get('stage')) : omjOpen ? 'open' : '1' });
     const recentKey = storageKey(scope(), 'descriptive-recent');
-    exam = await ai.generate(exam, { isCurrent, progress, recent: readStored(storage, recentKey, []) });
+    if (omjOpen) {
+      exam = generator === 'local' ? commitOmj(exam, scope(), storage) :
+        await ai.generate(exam, { isCurrent, progress, recent: readStored(storage, recentKey, []) });
+    } else {
+      exam = { ...exam, startPoints: 0, maxPoints: exam.questions.length, profile: { ...exam.profile, type: 'numeric', scoring: 'unit' },
+        questions: exam.questions.map(q => ({ ...q, type: 'numeric', options: [], correct: q.numericCorrect ?? q.correct, points: 1 })) };
+      exam = await ai.generate(exam, { isCurrent, progress, recent: readStored(storage, recentKey, []) });
+    }
     if (!isCurrent()) return;
     exam.questions = exam.questions.map(q => ({ ...q, type, correct: String(q.correct), options: [],
-      prompt: q.prompt + (type === 'open_reasoning' ? ' Zapisz wynik i wyja\u015bnij, jak go otrzymano.' : '') }));
+      prompt: q.prompt + (type === 'open_reasoning' && !q.prompt.toLowerCase().includes('wykaż') && !q.prompt.toLowerCase().includes('udowodnij') ? ' Zapisz wynik i wyjaśnij, jak go otrzymano.' : '') }));
     exam.profile.profileVersion += '-' + REVIEW_VERSION;
-    exam.profile.notice += type === 'open_reasoning' ? ' Rubryka treningowa: 50% za wynik i 50% za uzasadnienie.' : ' Oceniamy sens odpowiedzi, nie jej doslowne brzmienie.';
+    exam.profile.notice += exam.profile.scoring === 'omj_open'
+      ? ' Treningowe przybliżenie źródłowej skali 3/1/0; AI nie zastępuje jury OMJ.'
+      : type === 'open_reasoning' ? ' Rubryka treningowa: 50% za wynik i 50% za uzasadnienie.' : ' Oceniamy sens odpowiedzi, nie jej doslowne brzmienie.';
     exam.mode = 'descriptive-' + mode;
     state.session = { version: REVIEW_VERSION, scope: scope(), exam, answers: {}, startedAt: Date.now(), finishedAt: null, result: null };
     writeStored(storage, recentKey, exam.questions.map(q => q.prompt)); save(); state.message = memoryOnly ? 'Arkusz gotowy. Odpowiedzi pozostaj\u0105 tylko w tej otwartej karcie.' : 'Arkusz gotowy. Odpowiedzi s\u0105 zapisywane lokalnie.';
