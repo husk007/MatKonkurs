@@ -220,30 +220,24 @@ object ContestRegistry {
     }
 
     private fun getOmjProfile(grade: Int, stageOrSubmode: String): ContestProfile {
-        val isOpen = stageOrSubmode.contains("Otwarte", ignoreCase = true)
+        val isOpen = stageOrSubmode.contains("Otwarte", ignoreCase = true) ||
+            stageOrSubmode.equals("open", ignoreCase = true)
         val validGrade = grade.coerceIn(6, 8)
 
         return if (isOpen) {
             ContestProfile(
                 contestType = ContestType.OMJ,
                 grade = validGrade,
-                categoryName = "OMJ – Zadania otwarte",
+                categoryName = "OMJ – Zadania otwarte I stopnia",
                 stageName = "Zadania otwarte",
                 durationMinutes = 100,
                 scoringModel = "omj_open",
                 startPoints = 0,
-                questionBlocks = listOf(
-                    QuestionBlockRule(7, 3, 5, QuestionType.OPEN_REASONING)
-                ),
+                questionBlocks = listOf(QuestionBlockRule(7, 3, 5, QuestionType.OPEN_REASONING)),
                 allowReasoningOpen = true,
-                description = "7 olimpijskich zadań otwartych wymagających uzasadnienia (100 min). Materiały źródłowe potwierdzają skalę 3/1/0, ale automatyczna ocena częściowego postępu według rubryki nie jest jeszcze domknięta; obecny scorer nie powinien być traktowany jako oficjalna ocena dowodu.",
-                skillsFocus = listOf(
-                    "Dowodzenie i teoria liczb",
-                    "Geometria euklidesowa",
-                    "Nierówności i algebra",
-                    "Kombinatoryka i przykłady",
-                    "Zasada Dirichleta i niezmienniki"
-                )
+                description = "Najnowszy kompletny dostarczony arkusz otwarty to XXI OMJ (08.10.2025): 7 zadań i 100 minut. Źródło opisuje 3 pkt za pełne rozwiązanie, 1 pkt za istotny postęp i 0 pkt za samą odpowiedź bez poprawnego uzasadnienia. Ocena AI w aplikacji jest wyłącznie treningowym przybliżeniem tej skali, nie oceną jury.",
+                skillsFocus = listOf("Teoria liczb i dowodzenie","Geometria płaska","Algebra i liczby rzeczywiste","Kombinatoryka i logika","Geometria przestrzenna"),
+                profileVersion = OMJCore.VERSION
             )
         } else {
             ContestProfile(
@@ -259,15 +253,10 @@ object ContestRegistry {
                     QuestionBlockRule(5, 1, 4, QuestionType.TRUE_FALSE_STATEMENTS),
                     QuestionBlockRule(5, 1, 5, QuestionType.TRUE_FALSE_STATEMENTS)
                 ),
-                optionCount = 3, // Stwierdzenia a, b, c
-                description = "Aktualny regulamin OMJ dla pierwszej części I stopnia: 15 zadań testowych (75 min), każde z trzema niezależnymi stwierdzeniami. 3 poprawne oceny = 1 pkt, 2 poprawne = 0,5 pkt, 0-1 poprawna = 0 pkt (max 15 pkt). Profil należy wersjonować dla konkretnej edycji.",
-                skillsFocus = listOf(
-                    "Teoria liczb i podzielność",
-                    "Własności trójkątów i wielokątów",
-                    "Równania diofantyczne",
-                    "Niezmienniki i kolorowanie",
-                    "Wnioskowanie ścisłe"
-                )
+                optionCount = 3,
+                description = "Dostarczony test XXII OMJ (24.09.2026): 15 zadań, 75 minut i po trzy niezależne stwierdzenia T/N. 3 poprawne oceny = 1 pkt, 2 poprawne = 0,5 pkt, 0–1 = 0 pkt. Matryca źródłowa jest wspólna dla klas 6–8; wybór klasy w aplikacji steruje wyłącznie poziomem treningu.",
+                skillsFocus = listOf("Teoria liczb","Geometria płaska","Algebra i liczby rzeczywiste","Kombinatoryka i logika","Geometria przestrzenna"),
+                profileVersion = OMJCore.VERSION
             )
         }
     }

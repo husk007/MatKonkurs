@@ -194,30 +194,15 @@ fun HomeScreen(
                 }
             }
 
-            // Warning for OMJ in younger grades
-            if (uiState.selectedContest == ContestType.OMJ && uiState.selectedGrade < 7) {
+            // Supplied OMJ papers are common rather than grade-specific.
+            if (uiState.selectedContest == ContestType.OMJ) {
                 Spacer(modifier = Modifier.height(8.dp))
-                Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer
+                Card {
+                    Text(
+                        text = "Arkusze źródłowe OMJ w tej bazie nie mają osobnych wersji dla klas 6–8. Wybór klasy steruje poziomem treningu, ale nie resetuje historii użytych konstrukcji.",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(12.dp)
                     )
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Default.Warning,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Uwaga: Olimpiada Matematyczna Juniorów przeznaczona jest dla klas 7-8 i wymaga ponadstandardowych umiejętności olimpijskich.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer
-                        )
-                    }
                 }
             }
         }

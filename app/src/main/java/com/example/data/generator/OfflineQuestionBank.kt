@@ -26,6 +26,9 @@ object OfflineQuestionBank {
         } else if (contestType == ContestType.LEON) {
             LeonQuestions.select(grade, desiredCount, rng, difficultyLevel)
                 .mapIndexed { i, raw -> adaptQuestionToRule(raw, rules[i], profile, rng).copy(number = i + 1) }
+        } else if (contestType == ContestType.OMJ) {
+            OMJQuestions.select(grade, desiredCount, profile.stageName, rng, difficultyLevel)
+                .mapIndexed { i, raw -> raw.copy(number = i + 1) }
         } else generateUniqueQuestionList(contestType, grade, profile, rules, rng)
         val startPoints = GenerationRules.scaledStartPoints(profile, mode, questions.size)
         val totalMax = if (mode == "full" && questions.size == profile.totalQuestions) profile.maxPoints
@@ -45,9 +48,11 @@ object OfflineQuestionBank {
         val alfik = contestType == ContestType.ALFIK
         val kangur = contestType == ContestType.KANGUR
         val leon = contestType == ContestType.LEON
+        val omj = contestType == ContestType.OMJ
         val version = when { alfik -> "${profile.profileVersion}-${AlfikCore.VERSION}-offline"
             kangur -> "${profile.profileVersion}-${KangurCore.VERSION}-offline"
             leon -> "${profile.profileVersion}-${LeonCore.VERSION}-offline"
+            omj -> "${profile.profileVersion}-${OMJCore.VERSION}-offline"
             else -> "${profile.profileVersion}-offline-v2" }
         return GeneratedTest(
             testId = UUID.randomUUID().toString(), contestId = contestType.id, contestName = contestType.displayName,
@@ -62,6 +67,7 @@ object OfflineQuestionBank {
                 if (alfik) "Alfik: matryca ${AlfikCore.VERSION}. Ca\u0142a dost\u0119pna baza arkuszy szko\u0142y podstawowej dla klasy $grade zosta\u0142a zindeksowana. Dob\u00f3r temat\u00f3w uwzgl\u0119dnia ich statystyki. Wzorce z trzech ostatnich arkuszy s\u0105 wykluczane; wyczerpanie banku zatrzymuje generowanie."
                 else if (kangur) "Kangur: ${profile.categoryName}, matryca ${KangurCore.VERSION}, trzy arkusze kategorii z lat 2023-2025. Bank nie odtwarza wszystkich zada\u0144 obrazkowych. Konstrukcje z trzech ostatnich arkuszy s\u0105 wykluczane; po wyczerpaniu puli wybierz AI."
                 else if (leon) "LEON: matryca ${LeonCore.VERSION}, jeden dostarczony arkusz Wiosna 2025 dla klasy $grade. 45 minut to ustawienie treningowe, nie informacja z PDF. Bank offline ma A-D i jedną poprawną odpowiedź; ostatnie trzy zestawy wykluczają wykorzystane konstrukcje, a wyczerpanie puli zatrzymuje generowanie."
+                else if (omj) "OMJ: matryca ${OMJCore.VERSION}. Tryb ${if (profile.scoringModel == "omj_open") "otwarty" else "testowy"} korzysta z osobnego skończonego banku. Raz zaakceptowana konstrukcja nie wraca po zmianie klasy ani liczb; po wyczerpaniu banku wybierz AI. Bank offline nie odtwarza całej warstwy rysunkowej ani pełnej głębi historycznych etapów."
                 else if (contestType == ContestType.PUCHACZ) "R\u00f3\u017cne mechanizmy w arkuszu; ostatnie trzy zestawy wp\u0142ywaj\u0105 na wyb\u00f3r. Po wyczerpaniu puli mechanizmy mog\u0105 wraca\u0107. To nie jest wierna kopia struktury ani punktacji konkursu."
                 else "Lokalne \u0107wiczenia nie gwarantuj\u0105 nowych mechanizm\u00f3w mi\u0119dzy kolejnymi arkuszami."
             ), questions = questions, isDemoOffline = true
