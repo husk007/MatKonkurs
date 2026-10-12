@@ -17,6 +17,7 @@ import com.example.data.local.SkillStatEntity
 import com.example.data.model.*
 import com.example.diagnostics.DiagnosticEvent
 import com.example.diagnostics.LocalDiagnostics
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import kotlinx.coroutines.CancellationException
@@ -233,15 +234,34 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                     if (!SharedReferenceLibraryService.isShareable(sheet)) continue
                     SharedReferenceLibraryService.publish(sheet)
                 }
-                val remoteSheets = SharedReferenceLibraryService.downloadSharedLibrary()
-                ReferenceLibraryCacheReconciler.reconcile(remoteSheets = remoteSheets, findLocal = referenceDao::getByContentHash, save = referenceDao::insert)
+                val download = SharedReferenceLibraryService.downloadSharedLibraryWithStatus()
+                ReferenceLibraryCacheReconciler.reconcile(remoteSheets = download.sheets, findLocal = referenceDao::getByContentHash, save = referenceDao::insert)
                 val sharedCount = referenceDao.countSharedSheets()
+                val status = when {
+                    download.remoteDocumentCount == 0 ->
+                        "Połączono z serwerem Firestore, ale kolekcja reference_library_v1 jest pusta. Zaimportuj i potwierdź pierwszy arkusz."
+                    download.rejectedDocumentCount > 0 ->
+                        "Firestore: ${download.remoteDocumentCount} dokumentów, ${download.rejectedDocumentCount} odrzuconych z powodu niezgodnego profilu. Cache: $sharedCount."
+                    else ->
+                        "Pobrano ${download.sheets.size} profili z serwera Firestore. Lokalny cache: $sharedCount."
+                }
                 _referenceLibrarySyncState.value = ReferenceLibrarySyncUiState(isSyncing = false, sharedCount = sharedCount,
-                    statusMessage = if (showStatus) "Wsp\u00f3lna baza zsynchronizowana: $sharedCount arkuszy." else null)
+                    statusMessage = if (showStatus) status else null)
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
+                LocalDiagnostics.event(DiagnosticEvent.SYNC_FAILED, e)
+                val firestoreError = generateSequence(e as Throwable) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>().firstOrNull()
+                val message = when (firestoreError?.code) {
+                    FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+                        "Firestore odmówił dostępu. Sprawdź reguły bazy, App Check i projekt Firebase."
+                    FirebaseFirestoreException.Code.UNAVAILABLE ->
+                        "Nie udało się połączyć z serwerem Firestore. Sprawdź internet i spróbuj ponownie."
+                    else ->
+                        "Nie udało się pobrać profili z serwera Firestore. Szczegóły w lokalnym dzienniku błędów."
+                }
                 _referenceLibrarySyncState.value = ReferenceLibrarySyncUiState(isSyncing = false, sharedCount = referenceDao.countSharedSheets(),
-                    errorMessage = "Nie uda\u0142o si\u0119 zsynchronizowa\u0107 wsp\u00f3lnej bazy. Aplikacja nadal u\u017cywa lokalnego cache.")
+                    errorMessage = "$message Lokalny cache pozostaje dostępny.")
             }
         }
     }
