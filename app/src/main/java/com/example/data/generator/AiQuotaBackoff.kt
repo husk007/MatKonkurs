@@ -23,4 +23,4 @@ internal object AiQuotaBackoff {
     }
 }
 
-internal class AiQuotaCooldownException : IllegalStateException("ai-quota-cooldown")
+internal class AiQuotaCooldownException(val modelName: String) : IllegalStateException("ai-quota-cooldown")
