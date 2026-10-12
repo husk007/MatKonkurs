@@ -423,6 +423,14 @@ internal fun escapeHtmlForPrint(value: String): String = value
     .replace("\"", "&quot;")
     .replace("'", "&#39;")
 
+/** HTML-escape after TeX normalization; only our static <sup>/<sub> tags are added. */
+internal fun mathForPrint(raw: String): String =
+    escapeHtmlForPrint(MathNotation.display(raw))
+        .replace(Regex("""\^\{([^{}]+)\}"""), "<sup>$1</sup>")
+        .replace(Regex("""\^([0-9]+)"""), "<sup>$1</sup>")
+        .replace(Regex("""_\{([^{}]+)\}"""), "<sub>$1</sub>")
+        .replace(Regex("""_([0-9]+)"""), "<sub>$1</sub>")
+
 fun launchAndroidPrint(
     context: Context,
     test: GeneratedTest,
@@ -526,16 +534,22 @@ fun launchAndroidPrint(
     }
 
     test.questions.forEach { q ->
-        val safePrompt = escapeHtmlForPrint(q.prompt)
-        val safeCorrectAnswer = escapeHtmlForPrint(printableAnswer(q))
-        val safeSolution = escapeHtmlForPrint(q.fullSolution)
+        val safePrompt = mathForPrint(q.prompt)
+        val safeCorrectAnswer = mathForPrint(printableAnswer(q))
+        val safeSolution = mathForPrint(q.fullSolution)
         htmlBuilder.append("<div class='q-block'>")
         htmlBuilder.append("<div><span class='q-num'>Zadanie ${q.number}.</span> (${q.points} pkt) $safePrompt</div>")
         htmlBuilder.append(visualToPrintHtml(q.visual))
         if (q.options.isNotEmpty()) {
             htmlBuilder.append("<div class='options'>")
             q.options.forEach { opt ->
-                htmlBuilder.append("<span><strong>${escapeHtmlForPrint(opt.id)})</strong> ${escapeHtmlForPrint(opt.text)}</span>")
+                htmlBuilder.append("<span><strong>${escapeHtmlForPrint(opt.id)})</strong> ${mathForPrint(opt.text)}</span>")
+            }
+            htmlBuilder.append("</div>")
+        } else if (q.statements.isNotEmpty()) {
+            htmlBuilder.append("<div class='tf-statements'>")
+            q.statements.forEach { stmt ->
+                htmlBuilder.append("<div style='margin:5px 0'><strong>${escapeHtmlForPrint(stmt.id)})</strong> ${mathForPrint(stmt.text)} &nbsp; [P] [F]</div>")
             }
             htmlBuilder.append("</div>")
         } else {
