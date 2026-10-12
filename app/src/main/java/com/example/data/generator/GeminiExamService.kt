@@ -118,7 +118,7 @@ Repair requested: $repair
                 val maximum = if (mode == "full") profile.maxPoints else start + questions.sumOf { it.points }
                 onProgressUpdate(4, 4, "Gotowy arkusz AI. Informacja o u\u017cytej matrycy jest w opisie arkusza.")
                 GeneratedTest(testId = UUID.randomUUID().toString(), contestId = contestType.id, contestName = contestType.displayName,
-                    profileVersion = profile.profileVersion + "-sourced-ai-v2", grade = grade,
+                    profileVersion = profile.profileVersion + "-sourced-ai-v3", grade = grade,
                     category = profile.categoryName, stage = profile.stageName, mode = mode,
                     title = "[AI] ${contestType.shortName} - Klasa $grade - ${profile.stageName.orEmpty()} (trening)",
                     durationMinutes = if (mode == "full") profile.durationMinutes else (count * if (mode == "open_training") 8 else 3).coerceAtLeast(15),
