@@ -2,6 +2,7 @@ package com.example
 
 import android.app.Application
 import android.util.Log
+import com.example.data.generator.AiModelRemoteConfig
 import com.example.data.generator.GenerationEnvironment
 import com.example.diagnostics.AndroidDiagnostics
 import com.example.diagnostics.DiagnosticEvent
@@ -23,6 +24,9 @@ class MatKonkursApplication : Application() {
         LocalDiagnostics.event(DiagnosticEvent.FIREBASE_READY)
         AppCheckProviderInstaller.install()
         LocalDiagnostics.event(DiagnosticEvent.APP_CHECK_INSTALLED)
+        // Async fetch only; built-in defaults are valid even before Remote Config responds.
+        runCatching { AiModelRemoteConfig.install() }
+            .onFailure { Log.w(TAG, "Remote Config not available: ${it.javaClass.simpleName}") }
     }
     private companion object { const val TAG = "MatKonkursApplication" }
 }
