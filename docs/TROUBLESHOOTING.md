@@ -10,9 +10,24 @@ Możliwe przyczyny:
 - App Check odrzuca żądanie,
 - model zwrócił zestaw, który nie przeszedł walidacji.
 
-Oczekiwane zachowanie aplikacji: przejście na generator offline zamiast przerwania całej sesji.
+Oczekiwane zachowanie: aplikacja pokazuje przyczynę błędu i pozwala **osobno** wybrać trening offline. Nie miesza automatycznie zadań offline z arkuszem AI. Jeśli uruchomiono przygotowanie PDF, przejście na offline zachowuje zamiar wydrukowania arkusza.
 
-W logach szukaj komunikatów z `GeminiExamService`, ale nie dodawaj do logów prywatnej treści ucznia ani materiałów PDF.
+### `APINotConfiguredException` na Androidzie
+
+Jest to odmowa wywołania wybranego dostawcy AI Logic dla projektu Firebase, a nie błąd matematyczny ani automatycznie błąd SHA certyfikatu.
+
+1. Wybierz właściwy projekt w https://console.firebase.google.com.
+2. W **AI Services → AI Logic** ukończ konfigurację **Gemini Developer API**. Potrzebne są włączone `generativelanguage.googleapis.com` i `firebasevertexai.googleapis.com`.
+3. Zweryfikuj `app/google-services.json`, identyfikator projektu, package ID i App Check. Zainstalowana wersja debug wymaga rejestracji **tokenu App Check debug** przy aktywnym egzekwowaniu; wpisanie SHA certyfikatu nie zastępuje tego kroku.
+4. Ponów generowanie krótkiego zestawu, a przy kolejnym niepowodzeniu wyeksportuj lokalny dziennik (typ wyjątku, bez wiadomości i danych ucznia).
+
+Nie kopiuj prywatnego klucza Gemini do kodu Androida. Nazwa `gemini-3.8-flash` jest obsługiwana przez Firebase AI Logic (stan na październik 2026), ale sam poprawny identyfikator modelu nie włącza API.
+
+### `PatternSyntaxException` w KangurCore / AlfikCore
+
+Starszy kod tworzył regex z nieescapowanym zamykającym nawiasem klamrowym, który Android ICU odrzucał. Poprawiony parser używa `\\{([^{}]+)\\}` we wzorcu regex; do weryfikacji po aktualizacji APK służy test instrumentacyjny na Androidzie. Nie wymaga to czyszczenia danych ani usuwania aplikacji.
+
+W logach szukaj typów wyjątków z `GeminiExamService` i `KangurCore/AlfikCore`, ale nie dodawaj do logów prywatnej treści ucznia ani materiałów PDF.
 
 ## Wspólna baza pokazuje 0 arkuszy
 
@@ -22,11 +37,19 @@ Sprawdź:
 2. czy wdrożono `firestore.rules`,
 3. czy aplikacja ma dostęp do internetu,
 4. czy App Check jest poprawnie skonfigurowany,
-5. czy kolekcja `reference_library_v1` zawiera dokumenty.
+5. czy kolekcja `reference_library_v1` zawiera dokumenty (to **nie** to samo co lokalna macierz źródeł w APK).
 
-Następnie użyj „Synchronizuj teraz”.
+Następnie użyj „Synchronizuj teraz”. Od wersji poprawionej w październiku 2026 żądanie sprawdza serwer, nie udaje udanej synchronizacji na podstawie pustego cache; komunikat odróżnia pustą kolekcję, błędy dostępu oraz dokumenty odrzucone podczas walidacji.
 
-Jeżeli Firestore jest niedostępny, lokalny cache nadal może być używany przez generator.
+Jeżeli Firestore jest niedostępny, lokalny cache nadal może być używany przez generator. Jeśli serwer zwraca **0 profili**, oznacza to brak opublikowanych dokumentów albo inny projekt Firebase, a nie automatycznie awarię synchronizacji. Do zapełnienia bazy potrzeba zatwierdzonych, zgodnych z regułami abstrakcyjnych profili; sam katalog `Sources.zip` na GitHub niczego nie publikuje.
+
+Obecny Android synchronizuje tylko `reference_library_v1`; historii uczniów, ich wyników i rankingów nie synchronizuje jeszcze z WWW. Jest to osobny zakres ROADMAP.
+
+## Przycisk „Pobierz arkusz PDF” otwiera test
+
+Przycisk PDF przygotowuje nowy arkusz, ale **nie powinien rozpoczynać interaktywnego egzaminu ani naliczać wyniku**. W starszej wersji aplikacji przejście po błędzie AI do jawnie wybranego offline gubiło opcję PDF i uruchamiało zwykły ekran rozwiązywania.
+
+Poprawiona ścieżka zachowuje zamiar PDF zarówno po generowaniu AI, jak i offline, a po zakończeniu uruchamia od razu natywny dialog drukowania Android. W tym dialogu wybierz **Zapisz jako PDF** i wskaż lokalizację pliku. Sam Android decyduje o szczegółach systemowego zapisu. Podgląd pozostaje dostępny, ale dodatkowe otwieranie interaktywnego testu nie jest potrzebne. Wydruk podczas aktywnego egzaminu nie może ujawniać rozwiązań.
 
 ## Import PDF z URL nie działa
 

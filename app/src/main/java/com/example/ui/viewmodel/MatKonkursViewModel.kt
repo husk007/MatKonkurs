@@ -17,6 +17,7 @@ import com.example.data.local.SkillStatEntity
 import com.example.data.model.*
 import com.example.diagnostics.DiagnosticEvent
 import com.example.diagnostics.LocalDiagnostics
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import kotlinx.coroutines.CancellationException
@@ -47,7 +48,8 @@ sealed interface Screen {
     data class PrintPreview(
         val test: GeneratedTest,
         val mode: PrintMode = PrintMode.WITHOUT_ANSWERS,
-        val allowSolutions: Boolean = false
+        val allowSolutions: Boolean = false,
+        val autoPrint: Boolean = false
     ) : Screen
 }
 
@@ -127,6 +129,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
     private var assessmentJob: Job? = null
     private var assessmentEpoch = 0L
     private var submittedTestId: String? = null
+    private var pendingPrintOnly: Boolean = false
     private val moshi = Moshi.Builder().build()
     private val evalListType = Types.newParameterizedType(List::class.java, QuestionEvaluation::class.java)
     private val evalAdapter = moshi.adapter<List<QuestionEvaluation>>(evalListType)
@@ -190,6 +193,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
     fun generateTest(openPrintDirectly: Boolean = false) {
         val state = _uiState.value
         if (state.isGenerating || state.isAssessing) return
+        pendingPrintOnly = openPrintDirectly
         val currentName = if (state.studentName.isBlank()) "Ucze\u0144" else state.studentName
         _uiState.update { it.copy(studentName = currentName, isGenerating = true) }
         _currentScreen.value = Screen.Generating(step = 1, totalSteps = 4, message = "Inicjalizuj\u0119 profil ${state.selectedContest.displayName}...", elapsedSeconds = 0)
@@ -207,7 +211,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             )
             publish {
                 _uiState.update { it.copy(activeTest = generatedTest) }
-                if (openPrintDirectly) _currentScreen.value = Screen.PrintPreview(generatedTest, PrintMode.WITHOUT_ANSWERS, allowSolutions = true)
+                if (openPrintDirectly) _currentScreen.value = Screen.PrintPreview(generatedTest, PrintMode.WITHOUT_ANSWERS, allowSolutions = true, autoPrint = true)
                 else startExam(generatedTest)
             }
         }
@@ -230,15 +234,34 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                     if (!SharedReferenceLibraryService.isShareable(sheet)) continue
                     SharedReferenceLibraryService.publish(sheet)
                 }
-                val remoteSheets = SharedReferenceLibraryService.downloadSharedLibrary()
-                ReferenceLibraryCacheReconciler.reconcile(remoteSheets = remoteSheets, findLocal = referenceDao::getByContentHash, save = referenceDao::insert)
+                val download = SharedReferenceLibraryService.downloadSharedLibraryWithStatus()
+                ReferenceLibraryCacheReconciler.reconcile(remoteSheets = download.sheets, findLocal = referenceDao::getByContentHash, save = referenceDao::insert)
                 val sharedCount = referenceDao.countSharedSheets()
+                val status = when {
+                    download.remoteDocumentCount == 0 ->
+                        "Połączono z serwerem Firestore, ale kolekcja reference_library_v1 jest pusta. Zaimportuj i potwierdź pierwszy arkusz."
+                    download.rejectedDocumentCount > 0 ->
+                        "Firestore: ${download.remoteDocumentCount} dokumentów, ${download.rejectedDocumentCount} odrzuconych z powodu niezgodnego profilu. Cache: $sharedCount."
+                    else ->
+                        "Pobrano ${download.sheets.size} profili z serwera Firestore. Lokalny cache: $sharedCount."
+                }
                 _referenceLibrarySyncState.value = ReferenceLibrarySyncUiState(isSyncing = false, sharedCount = sharedCount,
-                    statusMessage = if (showStatus) "Wsp\u00f3lna baza zsynchronizowana: $sharedCount arkuszy." else null)
+                    statusMessage = if (showStatus) status else null)
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
+                LocalDiagnostics.event(DiagnosticEvent.SYNC_FAILED, e)
+                val firestoreError = generateSequence(e as Throwable) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>().firstOrNull()
+                val message = when (firestoreError?.code) {
+                    FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+                        "Firestore odmówił dostępu. Sprawdź reguły bazy, App Check i projekt Firebase."
+                    FirebaseFirestoreException.Code.UNAVAILABLE ->
+                        "Nie udało się połączyć z serwerem Firestore. Sprawdź internet i spróbuj ponownie."
+                    else ->
+                        "Nie udało się pobrać profili z serwera Firestore. Szczegóły w lokalnym dzienniku błędów."
+                }
                 _referenceLibrarySyncState.value = ReferenceLibrarySyncUiState(isSyncing = false, sharedCount = referenceDao.countSharedSheets(),
-                    errorMessage = "Nie uda\u0142o si\u0119 zsynchronizowa\u0107 wsp\u00f3lnej bazy. Aplikacja nadal u\u017cywa lokalnego cache.")
+                    errorMessage = "$message Lokalny cache pozostaje dostępny.")
             }
         }
     }
@@ -350,9 +373,14 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             _referenceImportState.value = ReferenceImportUiState(statusMessage = "Lokalny arkusz usuni\u0119ty z bazy referencyjnej.")
         }
     }
+    // Preserve print-only intent when AI fails and the user explicitly chooses offline.
+    fun retryOfflineAfterAiFailure() = forceOfflineGenerate(openPrintDirectly = pendingPrintOnly)
+    fun retryAiAfterOfflineExhaustion() = generateTest(openPrintDirectly = pendingPrintOnly)
+
     fun forceOfflineGenerate(openPrintDirectly: Boolean = false) {
         val state = _uiState.value
-        if (state.isAssessing) return
+        if (state.isGenerating || state.isAssessing) return
+        pendingPrintOnly = openPrintDirectly
         _uiState.update { it.copy(isGenerating = true) }
         _currentScreen.value = Screen.Generating(message = "Przygotowuj\u0119 zadania offline...")
         startGeneratingTimer()
@@ -364,7 +392,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             }
             publish {
                 _uiState.update { it.copy(activeTest = test) }
-                if (openPrintDirectly) _currentScreen.value = Screen.PrintPreview(test, PrintMode.WITHOUT_ANSWERS, allowSolutions = true)
+                if (openPrintDirectly) _currentScreen.value = Screen.PrintPreview(test, PrintMode.WITHOUT_ANSWERS, allowSolutions = true, autoPrint = true)
                 else startExam(test)
             }
         }

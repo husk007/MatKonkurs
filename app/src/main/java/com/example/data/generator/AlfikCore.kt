@@ -73,7 +73,7 @@ object AlfikCore {
         require(stack.size == 1)
         return stack.single()
     }
-    fun render(text: String, values: Map<String, Long>): String = Regex("\\{([^{}]+)}").replace(text) { match ->
+    fun render(text: String, values: Map<String, Long>): String = Regex("\\{([^{}]+)\\}").replace(text) { match ->
         val parts = match.groupValues[1].split('|'); val number = values.getValue(parts[0])
         require(parts.size == 1 || parts.size == 4)
         if (parts.size == 1) number.toString() else {

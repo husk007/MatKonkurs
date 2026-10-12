@@ -4,6 +4,7 @@ import com.example.data.local.ReferenceSheetEntity
 import com.example.data.model.ContestType
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Source
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
@@ -107,17 +108,34 @@ object SharedReferenceLibraryService {
         }
     }
 
-    suspend fun downloadSharedLibrary(): List<ReferenceSheetEntity> = withContext(Dispatchers.IO) {
+    data class DownloadResult(
+        val sheets: List<ReferenceSheetEntity>,
+        val remoteDocumentCount: Int
+    ) {
+        val rejectedDocumentCount: Int get() = remoteDocumentCount - sheets.size
+    }
+
+    /**
+     * SERVER is deliberate: a cached empty query must not be reported as a
+     * successful cloud synchronization when the network or App Check fails.
+     * Invalid remote profiles are counted, not silently reported as an empty cloud.
+     */
+    suspend fun downloadSharedLibraryWithStatus(): DownloadResult = withContext(Dispatchers.IO) {
         val snapshot = Tasks.await(
-            firestore.collection(COLLECTION_NAME).get(),
+            firestore.collection(COLLECTION_NAME).get(Source.SERVER),
             REQUEST_TIMEOUT_SECONDS,
             TimeUnit.SECONDS
         )
-
-        snapshot.documents.mapNotNull { document ->
-            fromFirestorePayload(document.id, document.data.orEmpty())
-        }
+        DownloadResult(
+            sheets = snapshot.documents.mapNotNull { document ->
+                fromFirestorePayload(document.id, document.data.orEmpty())
+            },
+            remoteDocumentCount = snapshot.size()
+        )
     }
+
+    suspend fun downloadSharedLibrary(): List<ReferenceSheetEntity> =
+        downloadSharedLibraryWithStatus().sheets
 
     suspend fun downloadSharedProfile(contentHash: String): ReferenceSheetEntity? =
         withContext(Dispatchers.IO) {

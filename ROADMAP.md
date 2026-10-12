@@ -1,5 +1,23 @@
 # ROADMAP - MatKonkurs: active status and priorities
 
+## P0-ANDROID-INCIDENT-20261012 — naprawa zgłoszenia z urządzenia
+
+Status: **PARTIAL** do czasu nowego APK, testu na Androidzie 16 i rzeczywistej aktywacji Firebase AI Logic. Kod korekcyjny przygotowano na gałęzi `fix/android-ai-offline-pdf-sync-20261012`; samo wystawienie PR/merge ani test JVM nie potwierdza akceptacji urządzenia/produkcji.
+
+Dane źródłowe: lokalny dziennik użytkownika z 2026-10-12, z błędami `APINotConfiguredException` w generowaniu AI oraz `PatternSyntaxException` w `KangurCore.render` i `AlfikCore.render`; ekran 0 wspólnych/0 lokalnych profili i zgłoszenie utraty ścieżki PDF.
+
+Zakres poprawy w kodzie:
+- Android ICU: domknięcie wzorca regex escaped `}` w silnikach Kangura i Alfika oraz test instrumentacyjny obu rendererów.
+- Firebase AI Logic: rozpoznawanie błędu brakującej aktywacji od błędów jakości generacji. Nie ustawiamy API ani billing za użytkownika; prywatnego klucza Gemini nie umieszczamy w aplikacji.
+- PDF: print-only intent jest zachowany po jawnie wybranym offline lub ponownej próbie AI; po uzyskaniu nowego arkusza systemowy dialog drukowania/PDF otwierany jest automatycznie. Nie uruchamiamy podejścia ani nie obchodzimy ochrony rozwiązań podczas aktywnej próby.
+- Firestore: wymuszony odczyt `Source.SERVER`; rozróżnienie pustej kolekcji, wadliwych zdalnych profili i rzeczywistego błędu dostępu; bezpieczny wyjątek w dzienniku lokalnym. Nie seedujemy Firestore z niezweryfikowanych źródeł.
+- Zestaw testów statycznych `tests/test_android_incident_recovery.py`; uruchomienie pełnego Android Gradle, instrumentacji, live Gemini i Firestore nadal wymagane.
+
+Manual acceptance: na tym samym zainstalowanym pakiecie z poprawną konfiguracją projektu sprawdzić krótkie AI dla Kangur/Alfik, dwa generowania offline na Androidzie 16, PDF przez offline po błędzie AI oraz bezpośrednie AI→PDF, a w ustawieniach rozróżnienie server-empty / profil na serwerze / odmowa App Check. Wdrożenie wymaga nowego APK podpisanego zgodnie z obecną instalacją. Brak resetu Room, reguł Firestore, sekretów, korpusu źródłowego i płatnych usług.
+
+Istniejące WP-06...22 oraz zakończone audyty pojedynczych konkursów pozostają bez zmiany statusów.
+
+
 ## SOURCE-ALFIK-VISUAL-ANSWER-COMPLETION - 2026-10-11
 
 Status: PARTIAL (code and corpus audit complete; full Android build, live Gemini and device acceptance remain MANUAL).
