@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.GeneratedTest
+import com.example.data.model.MathNotation
 import com.example.data.model.Question
 import com.example.ui.components.MathText
 import com.example.ui.components.VisualSpecRenderer
@@ -262,7 +263,11 @@ fun PrintPreviewScreen(
                                     Spacer(modifier = Modifier.height(6.dp))
                                     Text(
                                         text = test.questions.joinToString("   ") { q ->
-                                            "Zad. ${q.number}: [A] [B] [C] [D] [E]"
+                                            when (q.type) {
+                                                "true_false_statements" -> "Zad. ${q.number}: a) [P/F] b) [P/F] c) [P/F]"
+                                                "numeric", "short_text", "open_reasoning" -> "Zad. ${q.number}: ..............."
+                                                else -> "Zad. ${q.number}: [A] [B] [C] [D] [E]"
+                                            }
                                         },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = Color.DarkGray,
@@ -284,7 +289,7 @@ fun PrintPreviewScreen(
                                         modifier = Modifier.width(28.dp)
                                     )
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(
+                                        MathText(
                                             text = "(${q.points} pkt) ${q.prompt}",
                                             style = MaterialTheme.typography.bodyMedium,
                                             color = Color.Black,
@@ -303,12 +308,23 @@ fun PrintPreviewScreen(
                                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                                             ) {
                                                 q.options.forEach { opt ->
-                                                    Text(
+                                                    MathText(
                                                         text = "${opt.id}) ${opt.text}",
                                                         style = MaterialTheme.typography.bodySmall,
                                                         color = Color.Black
                                                     )
                                                 }
+                                            }
+                                        }
+
+                                        if (q.statements.isNotEmpty()) {
+                                            Spacer(modifier = Modifier.height(6.dp))
+                                            q.statements.forEach { statement ->
+                                                MathText(
+                                                    text = "${statement.id}) ${statement.text}   [P] [F]",
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = Color.Black
+                                                )
                                             }
                                         }
 
@@ -326,7 +342,7 @@ fun PrintPreviewScreen(
                                                         style = MaterialTheme.typography.labelSmall,
                                                         color = Color(0xFF16A34A)
                                                     )
-                                                    Text(
+                                                    MathText(
                                                         text = "Rozwiązanie: ${q.fullSolution}",
                                                         style = MaterialTheme.typography.bodySmall,
                                                         color = Color.Black
@@ -368,8 +384,7 @@ fun PrintPreviewScreen(
     }
 }
 
-private fun printableAnswer(q: Question): String =
-    if (q.type == "multiple_choice" && q.correctAnswer.equals("NONE", true)) "żadna z A-D" else q.correctAnswer
+private fun printableAnswer(q: Question): String = formatExplicitAnswer(q, q.correctAnswer)
 
 fun shareTestAsText(context: Context, test: GeneratedTest, requestedMode: PrintMode, allowSolutions: Boolean) {
     val mode = securePrintMode(requestedMode, allowSolutions)
@@ -380,13 +395,14 @@ fun shareTestAsText(context: Context, test: GeneratedTest, requestedMode: PrintM
     sb.appendLine("----------------------------------------")
     test.questions.forEach { q ->
         sb.appendLine("\nZadanie ${q.number}. (${q.points} pkt)")
-        sb.appendLine(q.prompt)
+        sb.appendLine(MathNotation.display(q.prompt))
+        q.statements.forEach { stmt -> sb.appendLine("  ${stmt.id}) ${MathNotation.display(stmt.text)}   [P] [F]") }
         q.options.forEach { opt ->
-            sb.appendLine("  ${opt.id}) ${opt.text}")
+            sb.appendLine("  ${opt.id}) ${MathNotation.display(opt.text)}")
         }
         if (mode == PrintMode.WITH_SOLUTIONS) {
             sb.appendLine(">> Odpowiedź: ${printableAnswer(q)}")
-            sb.appendLine(">> Rozwiązanie: ${q.fullSolution}")
+            sb.appendLine(">> Rozwiązanie: ${MathNotation.display(q.fullSolution)}")
         }
     }
     sb.appendLine("\n----------------------------------------")
@@ -500,7 +516,11 @@ fun launchAndroidPrint(
     if (mode == PrintMode.WITH_ANSWER_KEY) {
         htmlBuilder.append("<div class='bubble-grid'><strong>KARTA ODPOWIEDZI UCZNIA:</strong><br>")
         test.questions.forEach { q ->
-            htmlBuilder.append("Zad. ${q.number}: [A] [B] [C] [D] [brak odpowiedzi] &nbsp;&nbsp;&nbsp; ")
+            htmlBuilder.append(escapeHtmlForPrint(when (q.type) {
+                "true_false_statements" -> "Zad. ${q.number}: a) [P/F] b) [P/F] c) [P/F]"
+                "numeric", "short_text", "open_reasoning" -> "Zad. ${q.number}: ................"
+                else -> "Zad. ${q.number}: [A] [B] [C] [D] [E]"
+            }) + " &nbsp;&nbsp;&nbsp; ")
         }
         htmlBuilder.append("</div>")
     }
