@@ -240,7 +240,7 @@ answer for choices is a letter or sorted comma-separated letters${if (allowNoCor
 DATA: $data
 """.trimIndent()
     }
-    private fun validateVerification(raw: String, questions: List<Question>): List<Question> {
+    internal fun validateVerification(raw: String, questions: List<Question>): List<Question> {
         val root = parseObject(raw)
         if (root.opt("distinctMechanisms") != true) throw GenerationQualityException("verifier-duplicate")
         val answers = root.optJSONArray("answers") ?: throw GenerationQualityException("missing-verification")
