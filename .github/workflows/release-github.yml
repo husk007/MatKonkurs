@@ -48,15 +48,20 @@ jobs:
       - name: Verify embedded build provenance
         run: |
           set -euo pipefail
-          expected="1.0.${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:8}"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -F "versionName='${expected}'"
+          build_id="$((GITHUB_RUN_ID / 100))"
+          expected="1.0.${build_id}-${GITHUB_SHA:0:8}"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk > /tmp/matkonkurs-badging.txt
+          grep -F "versionName='${expected}'" /tmp/matkonkurs-badging.txt
+          grep -F "versionCode='${build_id}'" /tmp/matkonkurs-badging.txt
+          echo "Android versionCode: ${build_id}" >> "$GITHUB_STEP_SUMMARY"
           echo "Embedded Android version: ${expected}" >> "$GITHUB_STEP_SUMMARY"
       - name: Prepare and verify release assets
         run: |
           set -euo pipefail
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk dist/MatKonkurs-github.apk
-          printf 'commit=%s\nrun=%s\nversion=1.0.%s-%s\n' "$GITHUB_SHA" "$GITHUB_RUN_NUMBER" "$GITHUB_RUN_NUMBER" "${GITHUB_SHA:0:8}" > dist/BUILD_INFO.txt
+          build_id="$((GITHUB_RUN_ID / 100))"
+          printf 'commit=%s\nworkflow_run=%s\nrun_id=%s\nversion_code=%s\nversion=1.0.%s-%s\n' "$GITHUB_SHA" "$GITHUB_RUN_NUMBER" "$GITHUB_RUN_ID" "$build_id" "$build_id" "${GITHUB_SHA:0:8}" > dist/BUILD_INFO.txt
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs dist/MatKonkurs-github.apk > dist/SIGNING_CERTIFICATE.txt
           cat dist/SIGNING_CERTIFICATE.txt >> "$GITHUB_STEP_SUMMARY"
           (cd dist && sha256sum MatKonkurs-github.apk > SHA256SUMS.txt)
@@ -65,10 +70,11 @@ jobs:
         with:
           tag_name: github-${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          name: "MatKonkurs 1.0.${{ github.run_number }} - ${{ github.sha }}"
+          name: "MatKonkurs GitHub #${{ github.run_number }} - ${{ github.sha }}"
           body: |
             Debug APK built from commit ${{ github.sha }}, run #${{ github.run_number }}.
-            BUILD_INFO.txt lists the source commit and installed version.
+            BUILD_INFO.txt lists the source commit, monotonic versionCode and installed version.
+            Use this APK instead of older github-6: that run used workflow-local versionCode and could be rejected as a downgrade.
             Firebase configuration and existing signing key are validated; the installed Android version will show the run and short SHA.
             SIGNING_CERTIFICATE.txt: certificate fingerprints for Firebase.
             SHA256SUMS.txt: file integrity checksum, NOT a certificate fingerprint.

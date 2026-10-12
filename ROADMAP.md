@@ -1,5 +1,11 @@
 # ROADMAP - MatKonkurs: active status and priorities
 
+## P0-ANDROID-VERSIONCODE-20261012
+
+Status: PARTIAL until release APK installation on top of `1.0.129-698f3dc3` is validated without uninstalling. Android CI and release - GitHub have independent `GITHUB_RUN_NUMBER` counters. Release `github-6` on new code may have `versionCode=100006`, which is lower than installed `versionCode=100129`; the phone will reject in-place replacement despite newer SHA. Do not advise uninstall or allowDowngrade.
+
+Fix: derive `versionCode` and visible build ID from `GITHUB_RUN_ID / 100`, shared across workflow types, and keep exact SHA8 in versionName. Release workflow asserts both embedded code and versionName, signs with existing persistent keystore, emits `BUILD_INFO.txt`, and builds automatically on main. Target new release after this patch, not `github-6`. Tests: `tests/test_android_version_provenance.py`. Manual acceptance: check signer SHA-256 against installed APK and update installation preserving Room.
+
 ## P0-ANDROID-OMJ-MATH-QUALITY-20261012
 
 Status: **PARTIAL** — kod zmieniony; nowe APK, pełny Android Gradle build, test instrumentacyjny Android 16, żywy Gemini i kontrola poprawności zestawu przez człowieka pozostają do potwierdzenia. Nie ma zmian w Room, kluczu podpisu, regułach Firebase ani w istniejących wynikach.
