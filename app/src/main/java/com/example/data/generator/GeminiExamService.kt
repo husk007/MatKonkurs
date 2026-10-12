@@ -25,7 +25,6 @@ import kotlin.coroutines.coroutineContext
 
 /** Online practice generation. Failures never masquerade as a successful AI paper. */
 object GeminiExamService {
-    private const val MODEL_NAME = "gemini-3.8-flash"
     private val referenceClient = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
         .connectTimeout(10, TimeUnit.SECONDS).readTimeout(15, TimeUnit.SECONDS).build()
 
@@ -35,9 +34,8 @@ object GeminiExamService {
         onProgressUpdate: (step: Int, totalSteps: Int, message: String) -> Unit
     ): GeneratedTest = withContext(Dispatchers.IO) {
         GenerationEnvironment.clearFailure()
+        var lastRequestedModel: String? = null
         try {
-            // Do not send another provider request immediately after a confirmed 429.
-            if (GenerationEnvironment.quotaWaitMinutes() > 0) throw AiQuotaCooldownException()
             withTimeout(240_000) {
                 val profile = ContestRegistry.getProfile(contestType, grade, submodeOrStage).applyDifficulty(difficultyLevel)
                 val count = GenerationRules.questionCount(profile, mode, quickCount)
@@ -52,12 +50,30 @@ object GeminiExamService {
                 val imported = buildReferenceContext(referenceText, referenceUrls)
                 val context = matrixContext + "\n" + imported
                 val callId = UUID.randomUUID().toString()
-                val model = Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
-                    modelName = MODEL_NAME, generationConfig = generationConfig { responseMimeType = "application/json"; maxOutputTokens = 20000 }
+                val route = AiModelRouting.select(contestType, grade, difficultyLevel, mode, AiModelRemoteConfig::get)
+                // Preflight both legs, so an exhausted Flash verifier never consumes
+                // Lite generation requests before encountering a known cooldown.
+                for (name in listOf(route.generation, route.verification).distinct()) {
+                    if (GenerationEnvironment.quotaWaitMinutes(name) > 0) {
+                        lastRequestedModel = name
+                        throw AiQuotaCooldownException(name)
+                    }
+                }
+                val api = Firebase.ai(backend = GenerativeBackend.googleAI())
+                val generationModel = api.generativeModel(
+                    modelName = route.generation,
+                    generationConfig = generationConfig { responseMimeType = "application/json"; maxOutputTokens = 20000 }
                 )
-                suspend fun request(prompt: String): String {
+                val verificationModel = if (route.verification == route.generation) generationModel else api.generativeModel(
+                    modelName = route.verification,
+                    generationConfig = generationConfig { responseMimeType = "application/json"; maxOutputTokens = 20000 }
+                )
+                suspend fun request(modelName: String, prompt: String): String {
                     coroutineContext.ensureActive()
-                    val text = model.generateContent(prompt).text ?: throw GenerationQualityException("empty-ai-response")
+                    lastRequestedModel = modelName
+                    if (GenerationEnvironment.quotaWaitMinutes(modelName) > 0) throw AiQuotaCooldownException(modelName)
+                    val target = if (modelName == route.generation) generationModel else verificationModel
+                    val text = target.generateContent(prompt).text ?: throw GenerationQualityException("empty-ai-response")
                     coroutineContext.ensureActive()
                     return text
                 }
@@ -87,7 +103,7 @@ Repair requested: $repair
                         val allowNoCorrectChoice = contestType == ContestType.OLIMPUS
                         // Co-generate an explicit blueprint and its questions in ONE AI call.
                         // Independent, answer-blind verification remains a separate call.
-                        val raw = request(base + "\nPlan exactly one distinct reasoning method per technical slot; output the plan and its matching questions in one JSON object. " +
+                        val raw = request(route.generation, base + "\nPlan exactly one distinct reasoning method per technical slot; output the plan and its matching questions in one JSON object. " +
                             "Avoid repeated mechanisms; the plan must describe the actual generated questions.\n" + generationInstructions(allowNoCorrectChoice))
                         val questions = parseQuestions(raw, rules, profile.optionCount, allowNoCorrectChoice)
                         validateCombinedPlan(parseObject(raw).optJSONArray("plan"), questions)
@@ -106,7 +122,7 @@ Repair requested: $repair
                         }
                         GenerationQuality.requireNovel(questions, recent)
                         onProgressUpdate(3, 4, "Niezale\u017cne rozwi\u0105zanie bez klucza autora i kontrola j\u0119zyka...")
-                        val verified = validateVerification(request(verificationPrompt(questions, grade, allowNoCorrectChoice)), questions)
+                        val verified = validateVerification(request(route.verification, verificationPrompt(questions, grade, allowNoCorrectChoice)), questions)
                         accepted = verified
                         break
                     } catch (quality: GenerationQualityException) {
@@ -121,14 +137,14 @@ Repair requested: $repair
                 val maximum = if (mode == "full") profile.maxPoints else start + questions.sumOf { it.points }
                 onProgressUpdate(4, 4, "Gotowy arkusz AI. Informacja o u\u017cytej matrycy jest w opisie arkusza.")
                 GeneratedTest(testId = UUID.randomUUID().toString(), contestId = contestType.id, contestName = contestType.displayName,
-                    profileVersion = profile.profileVersion + "-sourced-ai-v4", grade = grade,
+                    profileVersion = profile.profileVersion + "-sourced-ai-v5-${route.tier.key}-${route.signature}", grade = grade,
                     category = profile.categoryName, stage = profile.stageName, mode = mode,
                     title = "[AI] ${contestType.shortName} - Klasa $grade - ${profile.stageName.orEmpty()} (trening)",
                     durationMinutes = if (mode == "full") profile.durationMinutes else (count * if (mode == "open_training") 8 else 3).coerceAtLeast(15),
                     scoringModel = profile.scoringModel, startPoints = start, maxPoints = maximum,
                     generatedAt = System.currentTimeMillis().toString(),
                     instructions = listOf("Autorski trening AI; nie oficjalny arkusz konkursowy.", profile.description,
-                        matrixContext, "Drugie wywo\u0142anie rozwi\u0105zuje zadania bez podanego klucza. Nie jest to gwarancja bezb\u0142\u0119dno\u015bci."),
+                        matrixContext, "Modele AI: tworzenie=${route.generation}, weryfikacja=${route.verification}. Drugie wywo\u0142anie rozwi\u0105zuje zadania bez podanego klucza. Nie jest to gwarancja bezb\u0142\u0119dno\u015bci."),
                     questions = questions, isDemoOffline = false)
             }
         } catch (error: TimeoutCancellationException) {
@@ -144,13 +160,15 @@ Repair requested: $repair
                 is com.google.firebase.ai.type.ServerException -> "server"
                 is com.google.firebase.ai.type.ResponseStoppedException -> "stopped"
                 is com.google.firebase.ai.type.QuotaExceededException -> {
-                    GenerationEnvironment.rememberQuotaExceeded()
+                    // A 429 applies to the model actually called; do not punish Lite
+                    // sessions when only the Flash quota is exhausted.
+                    lastRequestedModel?.let { GenerationEnvironment.rememberQuotaExceeded(it) }
                     "quota"
                 }
                 is AiQuotaCooldownException -> "quota"
                 else -> if (generateSequence(error as Throwable) { it.cause }.any { it is java.net.UnknownHostException })
                     "network" else "provider"
-            })
+            }, (error as? AiQuotaCooldownException)?.modelName ?: lastRequestedModel)
             throw error
         }
     }

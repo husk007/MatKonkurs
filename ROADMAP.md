@@ -1,4 +1,22 @@
 # ROADMAP - MatKonkurs: active status and priorities
+ 
+## P0-AI-TIER-ROUTING-20261012
+
+Status: **PARTIAL**. Implementation on `feature/ai-tier-routing-remoteconfig-20261012`; verification requires an Android CI unit-test/build run, GitHub-signed APK, actual Gemini Lite paper, independent maths review and device/Firestore App Check acceptance. No backend/WWW parity claim.
+
+Evidence: AI Studio screenshots on 2026-10-12 for this project display **Gemini 3.5 Flash-Lite: 500 RPD, 10 RPM, 250k TPM**. The previous screenshot showed **Gemini 3.8 Flash: 20 RPD**, with observed provider 429 after crossing that boundary. These are observed project quotas, not promises of future capacity or a paid plan. The supported Firebase model IDs are `gemini-3.5-flash-lite` and `gemini-3.8-flash`. Source: https://firebase.google.com/docs/ai-logic/models and https://firebase.google.com/docs/ai-logic/quotas.
+
+Policy:
+- BASIC: Puchacz grades 1–3, Kangur 2–4, Alfik 1–3, LEON 1–3, excluding requested `hard`/`open_training`: Lite generates and **separately verifies**. Ideal ceiling **250 short papers/day** at 2 Lite calls each, minus retries, concurrency and other project limits.
+- ADVANCED: older/harder Kangur/Alfik/LEON, Olimpus, custom, and intentionally hard/open modes: Lite generates, Flash **independently verifies**; with Flash's 20 RPD, ceiling about 20 papers per day assuming one Flash call each.
+- OLYMPIAD: OMJ classes 6–8 uses Flash both for generation and answer-blind verification (ideal ceiling 10/day before retries); Remote Config cannot silently downgrade OMJ to Lite.
+- Maintain existing plan-and-questions JSON validation, novelty checks, diagram quality, answer-blind verification and fail-closed on invalid arithmetic/keys.
+- Android Firebase Remote Config optional, nonblocking (defaults work before fetch); six allowlisted keys: `ai_model_{basic,advanced,olympiad}_{generation,verification}`. Accept only the two reviewed model IDs; fall back to embedded defaults on unknown/unavailable values.
+- Keep rate-limit cooldowns local and **model-specific**: exhausted Flash must not block independent BASIC Lite paper; preflight both model cooldowns so a known exhausted Flash verifier does not waste a new Lite-generation call. Legacy single-model cooldown is mapped to Flash, without clearing data.
+- New model choices and tier are encoded in a `-sourced-ai-v5-{tier}-{signature}` profileVersion to preserve result/ranking cohort boundaries. No secrets, billing, destructive Room migration, Firestore Rules or manual workflow dispatch.
+
+Manual follow-up: install a signed Android APK over existing app, verify version suffix, generate an easy BASIC 5-question Kangur/Alfik paper in new daily quota, verify mathematical answers as a person, generate one advanced short paper and OMJ when Flash quota resets, test Remote Config override only with allowlisted values and public App Check. Add matching Web model routing in separate WP because WWW currently has its own generator.
+
 
 ## P0-ANDROID-AI-QUOTA-20261012
 
