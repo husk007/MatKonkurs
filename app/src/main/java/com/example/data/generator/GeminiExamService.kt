@@ -135,7 +135,11 @@ Repair requested: $repair
         catch (error: Exception) {
             coroutineContext.ensureActive()
             LocalDiagnostics.event(DiagnosticEvent.GENERATION_FAILED, error)
-            GenerationEnvironment.showFailure(if (error is GenerationQualityException) "quality" else "provider")
+            GenerationEnvironment.showFailure(when (error) {
+                is GenerationQualityException -> "quality"
+                is com.google.firebase.ai.type.APINotConfiguredException -> "configuration"
+                else -> "provider"
+            })
             throw error
         }
     }
