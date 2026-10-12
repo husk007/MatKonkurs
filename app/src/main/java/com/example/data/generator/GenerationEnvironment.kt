@@ -14,24 +14,28 @@ object GenerationEnvironment {
     private val _offlineFailure = MutableStateFlow(false)
     val offlineFailure = _offlineFailure.asStateFlow()
 
-    // One small, local cooldown is shared by all AI generation entry points.
-    // It survives a process restart but never represents an actual Google quota reset.
+    // Google quotas are model-specific; a Flash 429 must not block independent
+    // Lite-only practice. Firebase AI Logic's shared per-user gateway may still
+    // impose additional project limits.
     @Volatile private var quotaPreferences: SharedPreferences? = null
-    @Volatile private var quotaBlockedUntilMillis: Long = 0L
-    private const val QUOTA_UNTIL_KEY = "blocked_until_utc_millis"
+    private val quotaUntilByModel = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private const val LEGACY_QUOTA_KEY = "blocked_until_utc_millis"
 
-    fun quotaWaitMinutes(nowMillis: Long = System.currentTimeMillis()): Int =
-        AiQuotaBackoff.remainingMinutes(quotaBlockedUntilMillis, nowMillis)
+    fun quotaWaitMinutes(
+        modelName: String,
+        nowMillis: Long = System.currentTimeMillis()
+    ): Int = AiQuotaBackoff.remainingMinutes(quotaUntilByModel[modelName] ?: 0L, nowMillis)
 
-    fun rememberQuotaExceeded(nowMillis: Long = System.currentTimeMillis()) {
+    fun rememberQuotaExceeded(modelName: String, nowMillis: Long = System.currentTimeMillis()) {
+        if (modelName !in setOf(AiModelRouting.LITE, AiModelRouting.FLASH)) return
         val until = AiQuotaBackoff.nextAllowedAt(nowMillis)
-        quotaBlockedUntilMillis = until
-        quotaPreferences?.edit()?.putLong(QUOTA_UNTIL_KEY, until)?.apply()
+        quotaUntilByModel[modelName] = until
+        quotaPreferences?.edit()?.putLong("until_$modelName", until)?.apply()
     }
 
     fun clearFailure() { _failure.value = null }
     fun clearOfflineFailure() { _offlineFailure.value = false }
-    fun showFailure(code: String) {
+    fun showFailure(code: String, modelName: String? = null) {
         _failure.value = when (code) {
             "quality" -> "AI nie przygotowa\u0142a jednoznacznego, poprawnego i dostatecznie nowego arkusza. Nie zast\u0105piono go bankiem lokalnym."
             "timeout" -> "Up\u0142yn\u0105\u0142 czas generowania AI. Nie zast\u0105piono arkusza bankiem lokalnym."
@@ -39,9 +43,9 @@ object GenerationEnvironment {
             "network" -> "Brak łączności z usługą Gemini (błąd DNS/sieci). Sprawdź internet i spróbuj ponownie, ewentualnie przez inne Wi-Fi."
             "server" -> "Usługa Gemini zwróciła błąd serwera. Spróbuj ponownie później; nie jest to dowód złej konfiguracji Firebase."
             "stopped" -> "Gemini przerwało generowanie odpowiedzi. Spróbuj krótszego testu (5 pytań); arkusz nie został zapisany jako gotowy."
-            "quota" -> "Gemini zwróciło błąd 429 (limit żądań/tokenów albo chwilowa niedostępność modelu). " +
+            "quota" -> "Model ${modelName ?: "Gemini"} zwrócił błąd 429 (limit żądań/tokenów albo chwilowa niedostępność modelu). " +
                 "Kolejna próba AI na tym urządzeniu będzie możliwa za około " +
-                "${quotaWaitMinutes().coerceAtLeast(1)} min. To nie oznacza, że limit dostawcy wtedy na pewno się odnowi. " +
+                "${(modelName?.let { quotaWaitMinutes(it) } ?: 10).coerceAtLeast(1)} min. To nie oznacza, że limit dostawcy wtedy na pewno się odnowi. " +
                 "Jeżeli wyczerpano limit dzienny, potrzebny jest jego reset; nie ponawiaj próby co kilka sekund. " +
                 "Możesz teraz wybrać trening offline. Nie uruchomiono płatnych usług."
             else -> "Generowanie AI nie powiod\u0142o si\u0119. Sprawd\u017a Firebase AI Logic, limit, internet i App Check. Nie zast\u0105piono arkusza bankiem lokalnym."
@@ -51,7 +55,12 @@ object GenerationEnvironment {
     private fun strict(scope:String)=scope.startsWith("alfik:")||scope.startsWith("kangur:")||scope.startsWith("leon:")||scope.startsWith("omj:")||scope.startsWith("olimpus:")
     fun install(context: Context) {
         quotaPreferences = context.getSharedPreferences("ai-quota-cooldown-v1", Context.MODE_PRIVATE)
-        quotaBlockedUntilMillis = quotaPreferences?.getLong(QUOTA_UNTIL_KEY, 0L) ?: 0L
+        val prefs = quotaPreferences
+        // Migrate the previous single-model (Flash) cooldown without clearing user data.
+        quotaUntilByModel[AiModelRouting.FLASH] =
+            prefs?.getLong("until_${AiModelRouting.FLASH}", prefs.getLong(LEGACY_QUOTA_KEY, 0L)) ?: 0L
+        quotaUntilByModel[AiModelRouting.LITE] =
+            prefs?.getLong("until_${AiModelRouting.LITE}", 0L) ?: 0L
         val preferences = context.getSharedPreferences("generation-diversity-v2", Context.MODE_PRIVATE)
         AlfikQuestions.onExhausted = { _offlineFailure.value = true }
         KangurQuestions.onExhausted = { _offlineFailure.value = true }
