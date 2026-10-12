@@ -1,5 +1,12 @@
 # Troubleshooting
 
+## APK z GitHub nie chce się aktualizować: wersja starsza (downgrade)
+
+Na 12 października 2026 użytkownik miał Android `1.0.129-698f3dc3` o `versionCode=100129`. GitHub Actions posiada niezależne numery `run_number` w różnych workflow: release #6 mógł wyprodukować `versionCode=100006` (z nowym kodem!), czego Android nie przyjmie w miejsce 100129.
+
+**Nie odinstalowuj aplikacji i nie czyść danych Room.** Nie instaluj wydania `github-6` jako naprawy tego incydentu. W nowszej poprawce oba workflow obliczają `versionCode` ze wspólnego `GITHUB_RUN_ID / 100`, a `versionName` pokazuje ten numer i SHA8 commita. Po skończonym zielonym wydaniu sprawdź w `BUILD_INFO.txt`, że `version_code` jest większy od obecnego, a w `SIGNING_CERTIFICATE.txt` sprawdź SHA-256 dotychczasowego certyfikatu. Wtedy instaluj APK w miejscu obecnej aplikacji.
+
+
 ## Nieczytelne działania matematyczne / OMJ Prawda-Fałsz
 
 Diagnostyka ze zrzutów i dziennika APK `1.0.129-698f3dc3` (Android 16, 2026-10-12): dawniej teksty matematyczne z generatora AI zawierały nieprzetworzony LaTeX, np. `$AB# Troubleshooting
