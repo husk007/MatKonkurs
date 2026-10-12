@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -48,6 +49,7 @@ fun PrintPreviewScreen(
     initialMode: PrintMode,
     allowSolutions: Boolean,
     viewModel: MatKonkursViewModel,
+    autoPrint: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -58,6 +60,16 @@ fun PrintPreviewScreen(
     val uiState by viewModel.uiState.collectAsState()
 
     val todayStr = SimpleDateFormat("dd.MM.yyyy", Locale("pl", "PL")).format(Date())
+
+    // Print-only generation should open the Android PDF/print chooser immediately,
+    // without making the user open a test or tap a second download button.
+    var autoPrintLaunched by rememberSaveable(test.testId) { mutableStateOf(false) }
+    LaunchedEffect(test.testId, autoPrint) {
+        if (autoPrint && !autoPrintLaunched) {
+            autoPrintLaunched = true
+            launchAndroidPrint(context, test, uiState.studentName, PrintMode.WITHOUT_ANSWERS, todayStr, allowSolutions)
+        }
+    }
 
     Scaffold(
         topBar = {
