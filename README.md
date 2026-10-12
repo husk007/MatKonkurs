@@ -8,7 +8,7 @@ Aplikacja nie ma kopiować historycznych zadań. Materiały referencyjne służ�
 
 - profile konkursów: Kangur, Alfik, LEON, Puchacz Piotr, OMJ i Olimpus,
 - pełne arkusze oraz krótsze tryby treningowe,
-- generowanie zadań przez Firebase AI Logic / Gemini,
+- generowanie zadań przez Firebase AI Logic / Gemini, z doborem modeli Lite/Flash do trudności i niezależną weryfikacją,
 - niezależna walidacja wygenerowanych zadań i fallback offline,
 - deterministic scoring zgodny z profilem konkursu,
 - historia prób i statystyki umiejętności,
@@ -17,6 +17,8 @@ Aplikacja nie ma kopiować historycznych zadań. Materiały referencyjne służ�
 - wspólna biblioteka profili konkursowych w Cloud Firestore,
 - Room jako lokalny cache oraz magazyn prywatnych danych użytkownika,
 - App Check: Play Integrity dla release oraz debug provider dla buildów debug.
+
+Zasady wyboru modeli AI (w tym Gemini 3.5 Flash-Lite, limity i Firebase Remote Config) opisano w [docs/AI_MODEL_ROUTING.md](docs/AI_MODEL_ROUTING.md). Zmiany modelu dla Androida nie aktualizują jeszcze generatora WWW.
 
 ## Jak działa wspólna baza arkuszy
 
