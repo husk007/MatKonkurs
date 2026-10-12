@@ -18,6 +18,7 @@ object GenerationEnvironment {
         _failure.value = when (code) {
             "quality" -> "AI nie przygotowa\u0142a jednoznacznego, poprawnego i dostatecznie nowego arkusza. Nie zast\u0105piono go bankiem lokalnym."
             "timeout" -> "Up\u0142yn\u0105\u0142 czas generowania AI. Nie zast\u0105piono arkusza bankiem lokalnym."
+            "configuration" -> "Firebase AI Logic nie jest jeszcze w\u0142\u0105czone dla Gemini Developer API w tym projekcie. W Firebase Console otw\u00f3rz AI Logic i doko\u0144cz konfiguracj\u0119. Nie dodawaj klucza Gemini do APK."
             else -> "Generowanie AI nie powiod\u0142o si\u0119. Sprawd\u017a Firebase AI Logic, limit, internet i App Check. Nie zast\u0105piono arkusza bankiem lokalnym."
         }
     }
