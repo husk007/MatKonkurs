@@ -1,13 +1,16 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 
-// GitHub-hosted builds derive an immutable version from the exact checkout.
-// Retain the legacy 1.0 version for local builds without GitHub metadata.
-val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.takeIf { it > 0 }
+// GITHUB_RUN_NUMBER is separate for each workflow: using it as versionCode
+// made release #6 older than Android CI #129, preventing in-place updates.
+// GITHUB_RUN_ID is increasing across workflows. Divide by 100 to fit
+// Android's versionCode range; use the same code in CI and release builds.
+val ciBuildId = System.getenv("GITHUB_RUN_ID")
+  ?.toLongOrNull()
+  ?.takeIf { it >= 100L }
+  ?.div(100L)
+  ?.takeIf { it in 1L..2_000_000_000L }
+  ?.toInt()
 val ciCommit = System.getenv("GITHUB_SHA")?.takeIf { it.matches(Regex("[a-fA-F0-9]{40}")) }?.take(8)?.lowercase()
-val ciVersionCode = ciRunNumber?.let { run ->
-  require(run <= 2_000_000_000) { "GitHub run number too large" }
-  100_000 + run
-}
 
 
 plugins {
@@ -25,8 +28,8 @@ android {
     applicationId = "com.aistudio.matkonkurs.wvxq"
     minSdk = 24
     targetSdk = 36
-    versionCode = ciVersionCode ?: 1
-    versionName = if (ciRunNumber != null && ciCommit != null) "1.0.${ciRunNumber}-${ciCommit}" else "1.0-local"
+    versionCode = ciBuildId ?: 1
+    versionName = if (ciBuildId != null && ciCommit != null) "1.0.${ciBuildId}-${ciCommit}" else "1.0-local"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
