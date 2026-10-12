@@ -138,7 +138,10 @@ Repair requested: $repair
             GenerationEnvironment.showFailure(when (error) {
                 is GenerationQualityException -> "quality"
                 is com.google.firebase.ai.type.APINotConfiguredException -> "configuration"
-                else -> "provider"
+                is com.google.firebase.ai.type.ServerException -> "server"
+                is com.google.firebase.ai.type.ResponseStoppedException -> "stopped"
+                else -> if (generateSequence(error as Throwable) { it.cause }.any { it is java.net.UnknownHostException })
+                    "network" else "provider"
             })
             throw error
         }
