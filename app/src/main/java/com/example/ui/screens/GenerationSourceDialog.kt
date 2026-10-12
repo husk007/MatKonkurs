@@ -19,7 +19,7 @@ fun GenerationSourceDialog(viewModel: MatKonkursViewModel) {
         text = { Text("W tej kategorii zabrak\u0142o nieu\u017cytych wzorc\u00f3w odpowiedniej trudno\u015bci. Nie utworzono kolejnej wersji tego samego zadania. Historia pozostaje bez zmian. Mo\u017cesz wybra\u0107 generowanie AI.") },
         confirmButton = { TextButton(onClick = {
             GenerationEnvironment.clearOfflineFailure()
-            viewModel.generateTest()
+            viewModel.retryAiAfterOfflineExhaustion()
         }) { Text("Wybieram generowanie AI") } },
         dismissButton = { TextButton(onClick = GenerationEnvironment::clearOfflineFailure) { Text("Wr\u00f3\u0107") } }
     ) else if (error != null) AlertDialog(
@@ -28,7 +28,7 @@ fun GenerationSourceDialog(viewModel: MatKonkursViewModel) {
         text = { Text(error!! + "\n\nMo\u017cesz wybra\u0107 osobno trening OFFLINE. Ma sko\u0144czon\u0105 pul\u0119 wzorc\u00f3w i nie gwarantuje nowych zada\u0144 bez ko\u0144ca.") },
         confirmButton = { TextButton(onClick = {
             GenerationEnvironment.clearFailure()
-            viewModel.forceOfflineGenerate()
+            viewModel.retryOfflineAfterAiFailure()
         }) { Text("Wybieram trening offline") } },
         dismissButton = { TextButton(onClick = GenerationEnvironment::clearFailure) { Text("Wr\u00f3\u0107") } }
     )
