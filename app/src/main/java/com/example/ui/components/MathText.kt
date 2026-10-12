@@ -1,6 +1,7 @@
 package com.example.ui.components
 
 import androidx.compose.material3.MaterialTheme
+import com.example.data.model.MathNotation
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -39,52 +40,54 @@ fun MathText(
 }
 
 fun buildMathAnnotatedString(raw: String): AnnotatedString {
+    val text = MathNotation.display(raw)
     return buildAnnotatedString {
         var i = 0
-        while (i < raw.length) {
+        while (i < text.length) {
             when {
-                // Handle exponents like x^2 or cm^2
-                raw[i] == '^' && i + 1 < raw.length -> {
+                // Superscripts/subscripts in concise plain math, e.g. x^2 or a_{10}.
+                (text[i] == '^' || text[i] == '_') && i + 1 < text.length &&
+                    (text[i + 1] == '{' || text[i + 1].isDigit()) -> {
+                    val superscript = text[i] == '^'
                     i++
-                    var exponentStr = ""
-                    if (raw[i] == '{') {
+                    val symbol = if (superscript) '^' else '_'
+                    val digits = StringBuilder()
+                    if (text[i] == '{') {
                         i++
-                        while (i < raw.length && raw[i] != '}') {
-                            exponentStr += raw[i]
+                        while (i < text.length && text[i] != '}') {
+                            digits.append(text[i])
                             i++
                         }
-                        if (i < raw.length && raw[i] == '}') i++
+                        if (i < text.length && text[i] == '}') i++
                     } else {
-                        while (i < raw.length && (raw[i].isDigit() || raw[i] == '-' || raw[i] == '+')) {
-                            exponentStr += raw[i]
+                        while (i < text.length && (text[i].isDigit() || text[i] == '-' || text[i] == '+')) {
+                            digits.append(text[i])
                             i++
                         }
                     }
-                    val start = length
-                    append(exponentStr)
-                    addStyle(
-                        SpanStyle(
-                            baselineShift = BaselineShift.Superscript,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        start,
-                        length
-                    )
+                    if (digits.isEmpty()) append(symbol)
+                    else {
+                        val start = length
+                        append(digits.toString())
+                        addStyle(
+                            SpanStyle(
+                                baselineShift = if (superscript) BaselineShift.Superscript else BaselineShift.Subscript,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            start,
+                            length
+                        )
+                    }
                 }
-                // Handle degree symbol
-                raw[i] == '°' -> {
+                text[i] == '°' -> {
                     val start = length
                     append("°")
-                    addStyle(
-                        SpanStyle(fontWeight = FontWeight.Bold),
-                        start,
-                        length
-                    )
+                    addStyle(SpanStyle(fontWeight = FontWeight.Bold), start, length)
                     i++
                 }
                 else -> {
-                    append(raw[i])
+                    append(text[i])
                     i++
                 }
             }

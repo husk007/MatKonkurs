@@ -50,6 +50,13 @@ fun ResultScreen(testResult: TestResult, viewModel: MatKonkursViewModel, modifie
         LazyColumn(modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
             contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             item { Text("Wynik zapisano w historii na tym urz\u0105dzeniu.") }
+            if (testResult.profileVersion.endsWith("-sourced-ai-v2")) item {
+                Text(
+                    "Ten arkusz AI powstał przed wzmocnieniem kontroli matematycznej. Starszy klucz odpowiedzi może zawierać błędy; zachowano historyczny wynik, ale nie traktuj go jako pewnej oceny ani porównania rankingowego.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
             if (reviewed) item {
                 Text("Odpowiedzi opisowe oceniono z pomoc\u0105 AI. Wynik i uzasadnienie s\u0105 oceniane osobno. To treningowa rubryka (50% + 50%), nie oficjalna ocena konkursowa ani ranking centralny. AI mo\u017ce si\u0119 pomyli\u0107.", style = MaterialTheme.typography.bodySmall)
             }
@@ -117,6 +124,15 @@ fun EvaluationCard(index: Int, eval: QuestionEvaluation, onPracticeSkill: (Strin
             Text(eval.skill, style = MaterialTheme.typography.labelSmall)
             MathText(text = eval.question.prompt, style = MaterialTheme.typography.bodyMedium)
             eval.question.visual?.let { VisualSpecRenderer(visual = it) }
+            if (eval.question.type == "true_false_statements") {
+                Text("Oceniane stwierdzenia:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                eval.question.statements.forEach { statement ->
+                    Row(verticalAlignment = Alignment.Top) {
+                        Text("${statement.id})", modifier = Modifier.width(24.dp), fontWeight = FontWeight.SemiBold)
+                        MathText(text = statement.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
             Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .4f), shape = RoundedCornerShape(10.dp)) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     // Neutral text for incomplete reasoning: do not paint a correct number as an error.
@@ -153,7 +169,23 @@ fun EvaluationCard(index: Int, eval: QuestionEvaluation, onPracticeSkill: (Strin
 }
 
 fun formatExplicitAnswer(question: Question, rawAnswer: String?): String {
-    if (rawAnswer.isNullOrBlank()) return "(brak odpowiedzi - pomini\u0119to)"
+    if (rawAnswer.isNullOrBlank()) return "(brak odpowiedzi - pominięto)"
+    if (question.type == "true_false_statements") {
+        val answers = rawAnswer.split(',', ';').mapNotNull { token ->
+            val match = Regex("""(?i)^\s*([a-z])\s*[:=]\s*([TN])\s*$""").matchEntire(token.trim())
+                ?: return@mapNotNull null
+            match.groupValues[1].lowercase() to match.groupValues[2].uppercase()
+        }.toMap()
+        val order = question.statements.map { it.id.lowercase() }.ifEmpty { listOf("a", "b", "c") }
+        val readable = order.mapNotNull { id ->
+            when (answers[id]) {
+                "T" -> "$id) Prawda"
+                "N" -> "$id) Fałsz"
+                else -> null
+            }
+        }
+        return if (readable.isNotEmpty()) readable.joinToString("; ") else rawAnswer
+    }
     if (question.type == "multiple_choice" && rawAnswer.equals("NONE", true)) return "żadna z A-D"
     if (question.options.isEmpty()) return rawAnswer
     val parts = rawAnswer.trim().split(Regex("[,;\\s]+"))

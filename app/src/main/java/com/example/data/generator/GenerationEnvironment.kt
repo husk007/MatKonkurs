@@ -19,6 +19,9 @@ object GenerationEnvironment {
             "quality" -> "AI nie przygotowa\u0142a jednoznacznego, poprawnego i dostatecznie nowego arkusza. Nie zast\u0105piono go bankiem lokalnym."
             "timeout" -> "Up\u0142yn\u0105\u0142 czas generowania AI. Nie zast\u0105piono arkusza bankiem lokalnym."
             "configuration" -> "Firebase AI Logic nie jest jeszcze w\u0142\u0105czone dla Gemini Developer API w tym projekcie. W Firebase Console otw\u00f3rz AI Logic i doko\u0144cz konfiguracj\u0119. Nie dodawaj klucza Gemini do APK."
+            "network" -> "Brak łączności z usługą Gemini (błąd DNS/sieci). Sprawdź internet i spróbuj ponownie, ewentualnie przez inne Wi-Fi."
+            "server" -> "Usługa Gemini zwróciła błąd serwera. Spróbuj ponownie później; nie jest to dowód złej konfiguracji Firebase."
+            "stopped" -> "Gemini przerwało generowanie odpowiedzi. Spróbuj krótszego testu (5 pytań); arkusz nie został zapisany jako gotowy."
             else -> "Generowanie AI nie powiod\u0142o si\u0119. Sprawd\u017a Firebase AI Logic, limit, internet i App Check. Nie zast\u0105piono arkusza bankiem lokalnym."
         }
     }
