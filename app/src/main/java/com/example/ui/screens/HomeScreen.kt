@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.data.generator.AiModelRemoteConfig
+import com.example.data.generator.AiModelRouting
 import com.example.data.generator.ContestRegistry
 import com.example.data.model.ContestType
 import com.example.data.model.DifficultyLevel
@@ -423,11 +425,22 @@ fun HomeScreen(
         // 8. Main Action Buttons: ROZWIĄŻ W APLIKACJI vs POBIERZ ARKUSZ PDF
         item {
             val isReady = !uiState.isGenerating
+            val models = AiModelRouting.select(
+                uiState.selectedContest, uiState.selectedGrade,
+                uiState.difficultyLevel, uiState.selectedMode.id,
+                AiModelRemoteConfig::get
+            )
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     text = "Co chcesz teraz zrobić?",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "AI: tworzenie ${models.generation}, sprawdzanie ${models.verification}. " +
+                        "Niepoprawne arkusze są odrzucane. Generowanie zużywa limity Google.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 // Option 1: Interactive in-app test
