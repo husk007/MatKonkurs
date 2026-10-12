@@ -1,5 +1,18 @@
 # Troubleshooting
 
+## Nieczytelne działania matematyczne / OMJ Prawda-Fałsz
+
+Diagnostyka ze zrzutów i dziennika APK `1.0.129-698f3dc3` (Android 16, 2026-10-12): dawniej teksty matematyczne z generatora AI zawierały nieprzetworzony LaTeX, np. `$AB# Troubleshooting
+
+, `\times`, `\le`, `\ldots` i `\circ`. Ekran wyników OMJ pokazywał techniczny kod `a:T,b:N,c:N` zamiast zdań a/b/c i pełnych odpowiedzi. Również druk nie umieszczał wszystkich stwierdzeń.
+
+Naprawa w kolejnej wersji obejmuje wspólne, bezpieczne tłumaczenie **obsługiwanego podzbioru** LaTeX na symbole matematyczne w widoku, historii, podglądzie PDF, udostępnianiu i HTML wydruku. Nieznane komendy LaTeX w nowych zadaniach AI powodują odrzucenie arkusza (nie jego ciche przycięcie). PDF jest generowany z HTML po escapowaniu, więc model nie może wstrzyknąć HTML.
+
+Wyniki T/F powinny pokazywać zarówno treść każdego stwierdzenia, jak i odpowiedzi `a) Prawda; b) Fałsz; ...`; wydruk musi zawierać trzy stwierdzenia oraz pola P/F. Starszych prób i wyników zapisanych w Room nie usuwaj: nadal są dostępne, ale poprzednie klucze AI mogły być błędne. Nowe AI ma profil `sourced-ai-v3`, by nie mieszać jakościowo odmiennych arkuszy z dawnymi.
+
+Znany błąd matematyczny w starej próbie OMJ: jeśli z liczb 1–20 wybiera się 11 różnych, zawsze istnieją dwie różniące się o 10, bo 20 liczb tworzy 10 par `(1,11), …, (10,20)`. Poprawna odpowiedź na takie stwierdzenie to **Prawda**, nie Fałsz. Wzmocniony weryfikator ma wymagać pełnego uzasadnienia trzech podpunktów; AI nadal nie gwarantuje nieomylności. Podejrzane arkusze weryfikuj ręcznie, nie używaj starych wyników AI do oceniania ucznia.
+
+Z logu widać też `ServerException`, `ResponseStoppedException`, `UnknownHostException` (DNS/sieć) i `GenerationQualityException` (niezgodny obiekt graficzny); to odrębne przyczyny, nie dowód braku API. Komunikaty błędów mają teraz rozróżniać serwer, zatrzymaną odpowiedź i sieć. Nowa wersja wymaga kompilacji i instalacji aktualizacji podpisanej tym samym kluczem. Nie odinstalowuj aplikacji dla samego naprawienia formatowania.
 ## AI nie generuje testu
 
 Możliwe przyczyny:
