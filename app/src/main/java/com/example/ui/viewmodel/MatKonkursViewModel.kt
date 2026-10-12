@@ -47,7 +47,8 @@ sealed interface Screen {
     data class PrintPreview(
         val test: GeneratedTest,
         val mode: PrintMode = PrintMode.WITHOUT_ANSWERS,
-        val allowSolutions: Boolean = false
+        val allowSolutions: Boolean = false,
+        val autoPrint: Boolean = false
     ) : Screen
 }
 
@@ -127,6 +128,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
     private var assessmentJob: Job? = null
     private var assessmentEpoch = 0L
     private var submittedTestId: String? = null
+    private var pendingPrintOnly: Boolean = false
     private val moshi = Moshi.Builder().build()
     private val evalListType = Types.newParameterizedType(List::class.java, QuestionEvaluation::class.java)
     private val evalAdapter = moshi.adapter<List<QuestionEvaluation>>(evalListType)
@@ -190,6 +192,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
     fun generateTest(openPrintDirectly: Boolean = false) {
         val state = _uiState.value
         if (state.isGenerating || state.isAssessing) return
+        pendingPrintOnly = openPrintDirectly
         val currentName = if (state.studentName.isBlank()) "Ucze\u0144" else state.studentName
         _uiState.update { it.copy(studentName = currentName, isGenerating = true) }
         _currentScreen.value = Screen.Generating(step = 1, totalSteps = 4, message = "Inicjalizuj\u0119 profil ${state.selectedContest.displayName}...", elapsedSeconds = 0)
@@ -207,7 +210,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             )
             publish {
                 _uiState.update { it.copy(activeTest = generatedTest) }
-                if (openPrintDirectly) _currentScreen.value = Screen.PrintPreview(generatedTest, PrintMode.WITHOUT_ANSWERS, allowSolutions = true)
+                if (openPrintDirectly) _currentScreen.value = Screen.PrintPreview(generatedTest, PrintMode.WITHOUT_ANSWERS, allowSolutions = true, autoPrint = true)
                 else startExam(generatedTest)
             }
         }
@@ -350,9 +353,14 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             _referenceImportState.value = ReferenceImportUiState(statusMessage = "Lokalny arkusz usuni\u0119ty z bazy referencyjnej.")
         }
     }
+    // Preserve print-only intent when AI fails and the user explicitly chooses offline.
+    fun retryOfflineAfterAiFailure() = forceOfflineGenerate(openPrintDirectly = pendingPrintOnly)
+    fun retryAiAfterOfflineExhaustion() = generateTest(openPrintDirectly = pendingPrintOnly)
+
     fun forceOfflineGenerate(openPrintDirectly: Boolean = false) {
         val state = _uiState.value
-        if (state.isAssessing) return
+        if (state.isGenerating || state.isAssessing) return
+        pendingPrintOnly = openPrintDirectly
         _uiState.update { it.copy(isGenerating = true) }
         _currentScreen.value = Screen.Generating(message = "Przygotowuj\u0119 zadania offline...")
         startGeneratingTimer()
@@ -364,7 +372,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             }
             publish {
                 _uiState.update { it.copy(activeTest = test) }
-                if (openPrintDirectly) _currentScreen.value = Screen.PrintPreview(test, PrintMode.WITHOUT_ANSWERS, allowSolutions = true)
+                if (openPrintDirectly) _currentScreen.value = Screen.PrintPreview(test, PrintMode.WITHOUT_ANSWERS, allowSolutions = true, autoPrint = true)
                 else startExam(test)
             }
         }
