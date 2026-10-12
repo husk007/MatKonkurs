@@ -1,6 +1,7 @@
 package com.example.data.generator
 
 import android.content.Context
+import android.content.SharedPreferences
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -12,6 +13,22 @@ object GenerationEnvironment {
     val failure = _failure.asStateFlow()
     private val _offlineFailure = MutableStateFlow(false)
     val offlineFailure = _offlineFailure.asStateFlow()
+
+    // One small, local cooldown is shared by all AI generation entry points.
+    // It survives a process restart but never represents an actual Google quota reset.
+    @Volatile private var quotaPreferences: SharedPreferences? = null
+    @Volatile private var quotaBlockedUntilMillis: Long = 0L
+    private const val QUOTA_UNTIL_KEY = "blocked_until_utc_millis"
+
+    fun quotaWaitMinutes(nowMillis: Long = System.currentTimeMillis()): Int =
+        AiQuotaBackoff.remainingMinutes(quotaBlockedUntilMillis, nowMillis)
+
+    fun rememberQuotaExceeded(nowMillis: Long = System.currentTimeMillis()) {
+        val until = AiQuotaBackoff.nextAllowedAt(nowMillis)
+        quotaBlockedUntilMillis = until
+        quotaPreferences?.edit()?.putLong(QUOTA_UNTIL_KEY, until)?.apply()
+    }
+
     fun clearFailure() { _failure.value = null }
     fun clearOfflineFailure() { _offlineFailure.value = false }
     fun showFailure(code: String) {
@@ -22,12 +39,19 @@ object GenerationEnvironment {
             "network" -> "Brak łączności z usługą Gemini (błąd DNS/sieci). Sprawdź internet i spróbuj ponownie, ewentualnie przez inne Wi-Fi."
             "server" -> "Usługa Gemini zwróciła błąd serwera. Spróbuj ponownie później; nie jest to dowód złej konfiguracji Firebase."
             "stopped" -> "Gemini przerwało generowanie odpowiedzi. Spróbuj krótszego testu (5 pytań); arkusz nie został zapisany jako gotowy."
+            "quota" -> "Gemini zwróciło błąd 429 (limit żądań/tokenów albo chwilowa niedostępność modelu). " +
+                "Kolejna próba AI na tym urządzeniu będzie możliwa za około " +
+                "${quotaWaitMinutes().coerceAtLeast(1)} min. To nie oznacza, że limit dostawcy wtedy na pewno się odnowi. " +
+                "Jeżeli wyczerpano limit dzienny, potrzebny jest jego reset; nie ponawiaj próby co kilka sekund. " +
+                "Możesz teraz wybrać trening offline. Nie uruchomiono płatnych usług."
             else -> "Generowanie AI nie powiod\u0142o si\u0119. Sprawd\u017a Firebase AI Logic, limit, internet i App Check. Nie zast\u0105piono arkusza bankiem lokalnym."
         }
     }
     @Volatile private var matrix: JSONObject? = null
     private fun strict(scope:String)=scope.startsWith("alfik:")||scope.startsWith("kangur:")||scope.startsWith("leon:")||scope.startsWith("omj:")||scope.startsWith("olimpus:")
     fun install(context: Context) {
+        quotaPreferences = context.getSharedPreferences("ai-quota-cooldown-v1", Context.MODE_PRIVATE)
+        quotaBlockedUntilMillis = quotaPreferences?.getLong(QUOTA_UNTIL_KEY, 0L) ?: 0L
         val preferences = context.getSharedPreferences("generation-diversity-v2", Context.MODE_PRIVATE)
         AlfikQuestions.onExhausted = { _offlineFailure.value = true }
         KangurQuestions.onExhausted = { _offlineFailure.value = true }

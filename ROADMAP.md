@@ -1,5 +1,21 @@
 # ROADMAP - MatKonkurs: active status and priorities
 
+## P0-ANDROID-AI-QUOTA-20261012
+
+Status: **PARTIAL** — implementation and regression fixtures in branch; compiled Android release, live quota verification, certificate-compatible device update and actual quota reset are manual gates. This is a bounded recovery package, NOT provider quota removal.
+
+Device evidence: diagnostic export 2026-10-12 records installed **1.0.129-698f3dc3**, even though GitHub release `github-7` exists. At 17:51–17:54 UTC (~19:51–19:54 CEST) repeated AI attempts fail at `STAGE_PLAN` with `com.google.firebase.ai.type.QuotaExceededException` before any mathematics can be checked. An earlier 14:56 UTC OMJ paper did succeed. Therefore the current blocker is Gemini/Firebase quota/capacity/plan access (HTTP 429), not the math rendering patch. The log does not reveal which project-level limit was hit; do not invent the reset time for RPM/TPM/TPD.
+
+Changes:
+- Map Firebase `QuotaExceededException` to a distinct, actionable Polish dialog offering explicit OFFLINE. No automatic billing/Blaze, alternate API key, hidden offline substitution or rate-limit bypass.
+- After a **confirmed provider 429**, persist a local 10-minute **anti-spam cooldown** across app restarts; reject new AI generation attempts locally before sending anything. This is NOT a claim that the provider quota has reset after 10 minutes. Handle stale/wrong-clock timestamps conservatively.
+- For a valid generated paper, co-generate the explicit `plan` and `questions` object in one request, validate slot ordering, distinct stable mechanisms and exact question-plan correspondence, then run the **separate independent, answer-blind verification** call as before. Baseline 3 Gemini calls → 2 (up to 4 if quality retry). Preserve output/answer-key boundaries, deduplication, corpus policy, and stop on invalid quality rather than publish a paper. The algorithmic format is now `sourced-ai-v4`.
+- Suppress the generic retry toast when the detailed AI provider dialog is already available.
+- Tests: `AiQuotaBackoffTest`, `GeminiCombinedPlanTest`. No secrets or Room migration.
+
+Manual acceptance: install a newly signed APK on top of the existing application without erasing data, verify reported version and signer, test the quota dialog and cooldown once provider returns 429, then inspect Firebase/Google AI Studio project/model usage and limits. After quota/capacity recovers generate one short paper and check mathematical verification plus PDF. Do not mark DONE until a real device/live Gemini run succeeds.
+
+
 ## P0-ANDROID-VERSIONCODE-20261012
 
 Status: PARTIAL until release APK installation on top of `1.0.129-698f3dc3` is validated without uninstalling. Android CI and release - GitHub have independent `GITHUB_RUN_NUMBER` counters. Release `github-6` on new code may have `versionCode=100006`, which is lower than installed `versionCode=100129`; the phone will reject in-place replacement despite newer SHA. Do not advise uninstall or allowDowngrade.

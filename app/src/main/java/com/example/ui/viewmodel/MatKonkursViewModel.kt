@@ -401,7 +401,13 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         generationTasks.start(onFailure = { error ->
             Log.e("MatKonkursGeneration", "Generation failed: ${error.javaClass.simpleName}")
             _currentScreen.value = Screen.Home
-            Toast.makeText(getApplication<Application>(), "Nie uda\u0142o si\u0119 przygotowa\u0107 arkusza. Twoje dane zosta\u0142y zachowane. Spr\u00f3buj ponownie.", Toast.LENGTH_LONG).show()
+            // Detailed AI errors have their own dialog with explicit offline choice.
+            // Do not obscure a 429/cooldown explanation with a generic retry toast.
+            if (GenerationEnvironment.failure.value == null) {
+                Toast.makeText(getApplication<Application>(),
+                    "Nie udało się przygotować arkusza. Twoje dane zostały zachowane.",
+                    Toast.LENGTH_LONG).show()
+            }
         }, onFinished = {
             stopGeneratingTimer()
             _uiState.update { it.copy(isGenerating = false) }
