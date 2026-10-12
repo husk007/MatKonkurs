@@ -43,6 +43,7 @@ object MathNotation {
         }
         value = command.replace(value) { commands[it.groupValues[1]] ?: it.value }
         return value.replace("\\{", "{").replace("\\}", "}")
+            .replace("\\%", "%").replace("\\&", "&").replace("\\_", "_")
             .replace("\\,", " ").replace("\\;", " ").replace("\\:", " ")
             .replace("\\!", "").replace("\\ ", " ")
             .replace(whitespace, " ").trim()
