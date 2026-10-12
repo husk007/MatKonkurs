@@ -90,11 +90,8 @@ fun VisualSpecRenderer(
                         )
                     }
                 }
-                "table" -> {
-                    visual.table?.let { t ->
-                        TableRenderer(headers = t.headers, rows = t.rows)
-                    }
-                }
+                "table" -> { visual.table?.let { t -> TableRenderer(headers = t.headers, rows = t.rows) } }
+                "cube_net" -> { visual.cubeNet?.let { CubeNetRenderer(it.faceLabels) } }
                 else -> {
                     // Matchstick or fallback
                     visual.matchsticks?.let { ms ->
@@ -304,6 +301,10 @@ fun PolygonRenderer(polygon: com.example.data.model.PolygonSpec) {
                     drawPath(path, fillColor)
                     drawPath(path, strokeColor, style = Stroke(width = 3.dp.toPx()))
                 }
+                "trapezoid" -> {
+                    val path = Path().apply { moveTo(w * 0.28f, 12f); lineTo(w * 0.72f, 12f); lineTo(w - 10f, h - 12f); lineTo(10f, h - 12f); close() }
+                    drawPath(path, fillColor); drawPath(path, strokeColor, style = Stroke(width = 3.dp.toPx()))
+                }
                 "circle" -> {
                     drawCircle(fillColor, radius = (w / 2f) - 10f, center = Offset(w / 2f, h / 2f))
                     drawCircle(strokeColor, radius = (w / 2f) - 10f, center = Offset(w / 2f, h / 2f), style = Stroke(width = 3.dp.toPx()))
@@ -465,6 +466,26 @@ fun TableRenderer(
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.weight(1f)
                     )
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+fun CubeNetRenderer(faceLabels: List<String>) {
+    val labels = (faceLabels + List(6) { (it + 1).toString() }).take(6)
+    val cells = listOf(0 to 1, 1 to 0, 1 to 1, 1 to 2, 1 to 3, 2 to 1)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        for (r in 0..2) {
+            Row {
+                for (c in 0..3) {
+                    val i = cells.indexOf(r to c)
+                    Box(
+                        modifier = Modifier.size(42.dp).then(if (i >= 0) Modifier.border(1.dp, MaterialTheme.colorScheme.onSurface).background(MaterialTheme.colorScheme.surface) else Modifier),
+                        contentAlignment = Alignment.Center
+                    ) { if (i >= 0) Text(labels[i], fontWeight = FontWeight.Bold) }
                 }
             }
         }

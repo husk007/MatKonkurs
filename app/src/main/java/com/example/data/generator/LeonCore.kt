@@ -122,17 +122,24 @@ object LeonCore {
         val pool = r.shuffle(c.families.filter { it.id in p.families && it.id !in excluded }).toMutableList()
         if (pool.size < count) throw Exhausted()
         val seen = mutableMapOf<String,Int>(); val out = mutableListOf<Item>()
+        val target=SourceVisualPolicy.scaledTarget("leon",grade,null,count,p.count)
+        var visualCount=0
         repeat(count) {
-            var best = 0
-            for (i in 1 until pool.size) {
+            val preferred=if(visualCount<target) pool.indices.filter{SourceVisualPolicy.isVisualFamily(pool[it].id)}
+                else pool.indices.filter{!SourceVisualPolicy.isVisualFamily(pool[it].id)}
+            val candidates=if(preferred.isNotEmpty())preferred else pool.indices.toList()
+            var best = candidates.first()
+            for (i in candidates.drop(1)) {
                 val a=pool[i]; val b=pool[best]
                 val lhs=(p.weights.getOrDefault(a.topic,0)+2).toLong()*(1+5*seen.getOrDefault(b.topic,0))
                 val rhs=(p.weights.getOrDefault(b.topic,0)+2).toLong()*(1+5*seen.getOrDefault(a.topic,0))
                 if(lhs>rhs) best=i
             }
             val f=pool.removeAt(best); seen[f.topic]=seen.getOrDefault(f.topic,0)+1
+            if(SourceVisualPolicy.isVisualFamily(f.id))visualCount++
             out += instantiate(c,f,grade,r,level)
         }
+        if(visualCount<target)throw Exhausted()
         return out
     }
 }

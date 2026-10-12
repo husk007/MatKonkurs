@@ -16,6 +16,7 @@ object OlimpusQuestions {
             id = java.util.UUID.randomUUID().toString(), number = number, type = "multiple_choice",
             prompt = x.prompt, options = x.options.mapIndexed { i, text -> QuestionOption(('A' + i).toString(), text) },
             points = 4, difficulty = x.difficulty, skill = x.topic,
+            visual = SourceVisualFactory.forFamily("olimpus", x.family, x.values, x.prompt),
             subskills = listOf("mechanism:olimpus-${x.family}", "source:${OlimpusCore.VERSION}"),
             correctAnswer = correct, fullSolution = x.solution
         )

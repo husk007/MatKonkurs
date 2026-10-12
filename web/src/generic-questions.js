@@ -1,3 +1,4 @@
+import {isVisualFamily,scaledVisualTarget,sourceVisual} from './source-visual.js';
 // Original practice material. Local fallback only; never eligible for central rankings.
 export const VERSION = 'web-practice-2.0';
 export const contests = [
@@ -24,6 +25,7 @@ export function profileFor(contestId,grade,stage='1') {
  if(contestId==='omj'){count=15;minutes=75;type='tf';scoring='omj';category='Test I stopnia';}
  if(contestId==='olimpus'){count=30;minutes=80;options=4;type='multi';scoring='decisions';category=`Matematyka · klasa ${grade}`;}
  return {contestId,grade,stage:contestId==='puchacz'?String(stage):'1',category,count,minutes,options,type,scoring,
+  visualTargetFull:contestId==='puchacz'?scaledVisualTarget('puchacz',grade,String(stage),count,count):0,
   profileVersion:VERSION,editionId:contestId==='olimpus'?'2026-27':contestId==='puchacz'?'2026':contestId==='omj'?'test-2026':'reference-2025',
   notice:contests.find(c=>c.id===contestId).name+' — autorski profil treningowy. Generator lokalny ma ograniczoną trudność i nie odtwarza oficjalnego konkursu.'+(contestId==='leon'?' LEON: 20 zadań i 45 minut to niepotwierdzone parametry treningowe.':'')+(contestId==='puchacz'?' Wagi uproszczone: 1 punkt za zadanie.':'')};
 }
@@ -85,11 +87,17 @@ export function makeQuestions(contestId,grade,count=5,seed=Date.now(),settings={
  if(Number(grade)===1) pool=pool.filter(x=>!['overlap','unit-conversion','choices','containers','borders','grid','perimeter','symmetric'].includes(x.template));
  if(count>pool.length) throw Error('Brak wystarczającej liczby różnych zadań dla tej klasy.');
  pool.sort((a,b)=>Number(recent.has(a.template))-Number(recent.has(b.template)));
+ if(contestId==='puchacz'){
+  const target=scaledVisualTarget('puchacz',Number(grade),String(settings.stage||'1'),count,p.count);
+  const visual=pool.filter(x=>isVisualFamily(x.template)).slice(0,target),used=new Set(visual.map(x=>x.template));
+  pool=[...visual,...pool.filter(x=>!used.has(x.template))];
+  if(visual.length<target)throw Error('Brak wystarczającej liczby nowych konstrukcji obrazkowych Puchacza. Wybierz AI.');
+ }
  const numberOfOptions=settings.options||4;
  return pool.slice(0,count).map((x,i)=>{
   const alternatives=new Set([x.correct]);let d=1;
   while(alternatives.size<numberOfOptions){const value=x.correct+(d%2?d:-d);if(value>=0) alternatives.add(value);d++;}
-  return {...x,id:`${VERSION}-${Number(seed)}-${i}`,options:shuffle([...alternatives],r)};
+  return {...x,id:`${VERSION}-${Number(seed)}-${i}`,visual:contestId==='puchacz'?sourceVisual('puchacz',x.template,{},x.prompt):undefined,options:shuffle([...alternatives],r)};
  });
 }
 export function normalNumber(value){

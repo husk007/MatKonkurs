@@ -79,15 +79,21 @@ object GenerationEnvironment {
             val mode = if (stage?.contains("otwarte", true) == true || stage.equals("open", true)) OMJCore.OPEN else OMJCore.TEST
             return OMJCatalog.contextFor(mode)
         }
-        val data = matrix ?: return "Brak za\u0142adowanej matrycy z Sources. Nie twierd\u017a, \u017ce u\u017cyto materia\u0142\u00f3w \u017ar\u00f3d\u0142owych."
-        if (contestId != "puchacz" || grade != 3) return "Brak do\u0142\u0105czonej matrycy Sources dla tego wariantu. Dodatkowe profile importowane s\u0105 osobnym kontekstem."
+        val data = matrix ?: return "Brak załadowanej matrycy z Sources. Nie twierdź, że użyto materiałów źródłowych."
+        if (contestId != "puchacz" || grade !in 1..3) return "Brak dołączonej matrycy Sources dla tego wariantu. Dodatkowe profile importowane są osobnym kontekstem."
         val selectedStage = Regex("[123]").find(stage.orEmpty())?.value ?: "1"
+        val visualTarget = SourceVisualPolicy.fullTarget("puchacz", grade, selectedStage)
+        if (grade != 3) return "Puchacz 2026, klasa $grade, etap $selectedStage: warstwa wizualna arkusza została przejrzana oddzielnie. " +
+            "Dla pełnego treningu wymagaj co najmniej $visualTarget autorskich, strukturalnych diagramów, gdy mechanizm jest wizualny. " +
+            "Nie kopiuj grafiki ze źródła; wszystkie dane potrzebne do rozwiązania powtórz w treści. " +
+            "Szczegółowa matryca tematów dla tej klasy nie jest jeszcze dołączona, więc nie twierdź inaczej."
         val array = data.getJSONArray("observations")
-        val item = (0 until array.length()).map { array.getJSONObject(it) }.single { it.getString("stage") == selectedStage }
-        return "Matryca ${data.getString("matrixVersion")}; zakres: Puchacz, klasa 3, etap $selectedStage, materia\u0142 z 2026. " +
+        val item = (0 until array.length()).map { row -> array.getJSONObject(row) }.single { it.getString("stage") == selectedStage }
+        return "Matryca ${data.getString("matrixVersion")}; zakres: Puchacz, klasa 3, etap $selectedStage, materiał z 2026. " +
             "Zweryfikowany PDF: ${item.getString("sourceSha256")}. " +
-            "Pula temat\u00f3w (bez wymaganej kolejno\u015bci): ${item.getJSONArray("topicEvidence")}. " +
+            "Pula tematów (bez wymaganej kolejności): ${item.getJSONArray("topicEvidence")}. " +
+            "Minimalna liczba autorskich diagramów w pełnym treningu: $visualTarget. " +
             data.getJSONObject("generationPolicy").getString("instruction") +
-            " Liczby punkt\u00f3w s\u0105 obserwacj\u0105 historycznego arkusza, nie automatyczn\u0105 rubryk\u0105 nowych zada\u0144."
+            " Liczby punktów są obserwacją historycznego arkusza, nie automatyczną rubryką nowych zadań."
     }
 }

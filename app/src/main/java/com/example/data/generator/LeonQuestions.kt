@@ -12,6 +12,7 @@ object LeonQuestions {
         id = java.util.UUID.randomUUID().toString(), number = n, type = "single_choice", prompt = x.prompt,
         options = x.options.mapIndexed { i, v -> QuestionOption(('A' + i).toString(), v.toString()) },
         points = x.points, difficulty = x.difficulty, skill = x.topic,
+        visual = SourceVisualFactory.forFamily("leon", x.family, x.values, x.prompt),
         subskills = listOf("mechanism:leon-${x.family}", "source:${LeonCore.VERSION}"),
         correctAnswer = ('A' + x.options.indexOf(x.answer)).toString(), fullSolution = x.solution
     )

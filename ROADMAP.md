@@ -309,3 +309,32 @@ Hosting and release acceptance remain outside this sequential audit.
 No release, Hosting deploy, secrets, signing, Firebase rules or database migration.
 Sequential contest source audits are now complete through Olimpus. Resume normal
 ROADMAP/NEXT only after the owner's next explicit instruction.
+
+
+## VISUAL-PARITY-CROSS-CONTEST - 2026-10-11
+
+Status: implementation in branch; merge only after current Android/Web checks.
+
+A cross-contest visual audit found that Alfik already had end-to-end structured
+graphics, while Kangur, LEON, Puchacz and the Olimpus offline path still lost part
+of the visual representation present in source papers. OMJ's current canonical
+test/open papers are self-contained text and do not justify an artificial visual
+quota.
+
+Implemented in this package:
+- shared source-informed visual targets for Alfik, Kangur, LEON, Puchacz, Olimpus;
+- visual-first offline family selection without copying source artwork;
+- structured visuals on Android and WWW for grid/clock/number-line/polygon/chart/
+  table/matchsticks/cube-net; trapezoid and cube-net rendering added end-to-end;
+- the same proportional visual minimum in AI generation before blind verification;
+- Puchacz visual review covers grades 1-3 and stages 1-3; grades 1-2 remain honestly
+  labelled as visual-only source context until their complete topic matrices exist;
+- current stale Android regression expectations for old Olimpus and LEON profiles
+  corrected.
+
+Generated questions remain text-complete even with a diagram. The goal is parity
+of the mathematical representation, not reproduction of copyrighted source art.
+See docs/VISUAL_COVERAGE_AUDIT_20261011.md.
+
+No release, Hosting deploy, Firebase rule/database change or secret/signing change
+is part of this package.

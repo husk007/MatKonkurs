@@ -1,3 +1,4 @@
+import {sourceVisual} from './source-visual.js';
 import catalog from '../../shared/generation/omj.v1.json' with {type:'json'};
 export {catalog}; export const OMJ_VERSION='omj-sources-2026-v1'; export const OMJ_AI_SKILLS=Object.freeze([...catalog.generationPolicy.aiSkills]);
 const ensure=(ok,msg='Nieprawidlowe dane generatora OMJ')=>{if(!ok)throw Error(msg)};

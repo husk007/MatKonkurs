@@ -181,16 +181,23 @@ object OlimpusCore {
         val pool = r.shuffle(eligible.filter { it.id !in excluded }).toMutableList()
         if (pool.size < count) throw Exhausted()
         val seen = mutableMapOf<String, Int>(); val picked = mutableListOf<Family>()
+        val target=SourceVisualPolicy.scaledTarget("olimpus",grade,null,count,p.count)
+        var visualCount=0
         repeat(count) {
-            var best = 0
-            for (i in 1 until pool.size) {
+            val preferred=if(visualCount<target) pool.indices.filter{SourceVisualPolicy.isVisualFamily(pool[it].id)}
+                else pool.indices.filter{!SourceVisualPolicy.isVisualFamily(pool[it].id)}
+            val candidates=if(preferred.isNotEmpty())preferred else pool.indices.toList()
+            var best = candidates.first()
+            for (i in candidates.drop(1)) {
                 val a = pool[i]; val b = pool[best]
                 val lhs = (p.weights.getOrDefault(a.topic, 0) + 2).toLong() * (1 + 5 * seen.getOrDefault(b.topic, 0))
                 val rhs = (p.weights.getOrDefault(b.topic, 0) + 2).toLong() * (1 + 5 * seen.getOrDefault(a.topic, 0))
                 if (lhs > rhs) best = i
             }
             val f = pool.removeAt(best); seen[f.topic] = seen.getOrDefault(f.topic, 0) + 1; picked += f
+            if(SourceVisualPolicy.isVisualFamily(f.id))visualCount++
         }
+        if(visualCount<target)throw Exhausted()
         return picked.map { instantiate(c, it, grade, r, level) }
     }
 }

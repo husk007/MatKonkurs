@@ -6,6 +6,7 @@ import {kangurProfile,selectKangur,KANGUR_VERSION} from './kangur-core.js';
 import {leonProfile,selectLeon,LEON_VERSION} from './leon-core.js';
 import {omjProfile,selectOmjTest,selectOmjOpen,OMJ_VERSION} from './omj-core.js';
 import {olimpusProfile,selectOlimpus,OLIMPUS_VERSION} from './olimpus-core.js';
+import {sourceVisual,visualTargetFull} from './source-visual.js';
 export {VERSION,contests,counted,normalNumber,sameAnswer,score,evaluateExam,rankingKey} from './generic-questions.js';
 export function profileFor(contestId,grade,stage='1'){
   const omjOpen=contestId==='omj'&&(String(stage).toLowerCase()==='open'||String(stage).toLowerCase().includes('otwarte'));
@@ -13,14 +14,14 @@ export function profileFor(contestId,grade,stage='1'){
   if(contestId==='kangur'){
     if(String(stage)!=='1')throw Error('Kangur nie ma wybranego etapu.');
     const p=kangurProfile(Number(grade));
-    return {...profile,count:p.count,options:5,minutes:75,profileVersion:KANGUR_VERSION,category:p.name,
+    return {...profile,count:p.count,options:5,minutes:75,profileVersion:KANGUR_VERSION,category:p.name,visualTargetFull:visualTargetFull('kangur',Number(grade),p.name),
       editionId:'practice-sources-2023-2025',sourceIds:p.sourceIds,
       notice:'Kangur: autorski trening na podstawie trzech arkuszy tej kategorii z lat 2023-2025. Bank lokalny jest ograniczony; brak wolnych konstrukcji zatrzymuje generowanie. Nie odtwarza wszystkich zadan obrazkowych ani nie potwierdza regulaminu nowej edycji.'};
   }
   if(contestId==='leon'){
     if(String(stage)!=='1')throw Error('LEON nie ma wybranego etapu.');
     const p=leonProfile(Number(grade));
-    return {...profile,count:p.count,options:4,minutes:p.durationMinutes,type:'multi',scoring:'unit',profileVersion:LEON_VERSION,
+    return {...profile,count:p.count,options:4,minutes:p.durationMinutes,type:'multi',scoring:'unit',profileVersion:LEON_VERSION,visualTargetFull:visualTargetFull('leon',Number(grade),'1'),
       editionId:'2025-spring-source-practice',sourceIds:p.sourceIds,
       notice:'LEON: trening z jednego dostarczonego arkusza Wiosna 2025 dla tej klasy. Liczba zadań i A-D pochodzą ze źródła; 45 minut pozostaje ustawieniem treningowym, bo PDF nie podaje czasu. Źródło miesza zadania z jedną i kilkoma poprawnymi odpowiedziami; lokalny bank jest samowystarczalnym podzbiorem z jedną poprawną odpowiedzią.'};
   }
@@ -43,6 +44,7 @@ export function profileFor(contestId,grade,stage='1'){
         ?'OMJ: źródłowy profil XXII 2026 — 15 zadań, po trzy decyzje T/N, 75 minut. Matryca jest wspólna dla klas 6–8; klasa steruje tylko trudnością treningu.'
         :'OMJ: najnowszy kompletny dostarczony profil otwarty to XXI 2025 — 7 zadań, 100 minut i skala 3/1/0. Ocena AI jest treningowa, nie oficjalna.'};
   }
+  if(contestId==='puchacz')return {...profile,visualTargetFull:visualTargetFull('puchacz',Number(grade),String(stage))};
   if(contestId!=='alfik')return profile;
   const p=alfikProfile(Number(grade));
   return {...profile,count:p.questionCount,options:p.optionCount,minutes:p.durationMinutes,
@@ -58,31 +60,31 @@ export function makeQuestions(contestId,grade,count=5,seed=Date.now(),settings={
     const hints=[...new Set((settings.recent||[]).map(x=>String(x).replace(/^kangur:/,'')))].filter(id=>kangurProfile(Number(grade)).familyIds.includes(id));
     return selectKangur(Number(grade),pointsFor(count),Number(seed),hints.length?[hints]:[],settings.level||0)
       .map((r,i)=>({id:`${KANGUR_VERSION}-${Number(seed)}-${i}`,type:'single',points:r.points,template:'kangur:'+r.family,
-        skill:r.topic,prompt:r.prompt,correct:r.answer,numericCorrect:r.answer,options:r.options,explanation:r.solution}));
+        skill:r.topic,prompt:r.prompt,visual:sourceVisual('kangur',r.family,r.values,r.prompt),correct:r.answer,numericCorrect:r.answer,options:r.options,explanation:r.solution}));
   }
   if(contestId==='leon'){
     const p=profileFor(contestId,grade,settings.stage||'1');
     if(!Number.isInteger(count)||count<1||count>p.count)throw Error('Nieprawidłowa liczba zadań LEON.');
     const hints=[...new Set((settings.recent||[]).map(x=>String(x).replace(/^leon:/,'')))].filter(id=>leonProfile(Number(grade)).familyIds.includes(id));
     return selectLeon(Number(grade),count,Number(seed),hints.length?[hints]:[],settings.level||0)
-      .map((r,i)=>({id:LEON_VERSION+'-'+Number(seed)+'-'+i,type:'single',points:1,template:'leon:'+r.family,skill:r.topic,prompt:r.prompt,correct:r.answer,numericCorrect:r.answer,options:r.options,explanation:r.solution}));
+      .map((r,i)=>({id:LEON_VERSION+'-'+Number(seed)+'-'+i,type:'single',points:1,template:'leon:'+r.family,skill:r.topic,prompt:r.prompt,visual:sourceVisual('leon',r.family,r.values,r.prompt),correct:r.answer,numericCorrect:r.answer,options:r.options,explanation:r.solution}));
   }
   if(contestId==='olimpus'){
     const p=profileFor(contestId,grade,settings.stage||'1');
     if(!Number.isInteger(count)||count<1||count>p.count)throw Error('Nieprawidłowa liczba zadań Olimpus.');
     return selectOlimpus(Number(grade),count,Number(seed),[],settings.level||0)
       .map((r,i)=>({id:OLIMPUS_VERSION+'-'+Number(seed)+'-'+i,type:'multi',points:4,template:'olimpus:'+r.family,
-        skill:r.topic,prompt:r.prompt,correct:r.correct,numericCorrect:r.answer,options:r.options,explanation:r.solution}));
+        skill:r.topic,prompt:r.prompt,visual:sourceVisual('olimpus',r.family,r.values,r.prompt),correct:r.correct,numericCorrect:r.answer,options:r.options,explanation:r.solution}));
   }
   if(contestId==='omj'){
     const p=profileFor(contestId,grade,settings.stage||'1');
     if(!Number.isInteger(count)||count<1||count>p.count)throw Error('Nieprawidłowa liczba zadań OMJ.');
     if(p.omjMode==='open')return selectOmjOpen(Number(grade),count,Number(seed),[],settings.level||0)
       .map((r,i)=>({id:OMJ_VERSION+'-open-'+Number(seed)+'-'+i,type:'open_reasoning',points:3,template:'omj-open:'+r.family,
-        skill:r.topic,prompt:r.prompt,correct:r.answer,options:[],explanation:r.solution}));
+        skill:r.topic,prompt:r.prompt,visual:sourceVisual('omj',r.family,r.values||{},r.prompt),correct:r.answer,options:[],explanation:r.solution}));
     return selectOmjTest(Number(grade),count,Number(seed),[],settings.level||0)
       .map((r,i)=>({id:OMJ_VERSION+'-test-'+Number(seed)+'-'+i,type:'tf',points:1,template:'omj-test:'+r.family,
-        skill:r.topic,prompt:r.prompt,correct:r.truth.map(v=>v?'T':'N'),numericCorrect:r.answer,options:r.statements,explanation:r.solution}));
+        skill:r.topic,prompt:r.prompt,visual:sourceVisual('omj',r.family,r.values||{},r.prompt),correct:r.truth.map(v=>v?'T':'N'),numericCorrect:r.answer,options:r.statements,explanation:r.solution}));
   }
   if(contestId!=='alfik')return legacy.makeQuestions(contestId,grade,count,seed,settings);
   const p=profileFor(contestId,grade,settings.stage||'1');

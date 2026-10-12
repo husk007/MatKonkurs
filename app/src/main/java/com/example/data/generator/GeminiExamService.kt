@@ -89,13 +89,15 @@ Repair requested: $repair
                         val allowNoCorrectChoice = contestType == ContestType.OLIMPUS
                         val raw = request(base + "\nPlan data: $plan\n" + generationInstructions(allowNoCorrectChoice))
                         val questions = parseQuestions(raw, rules, profile.optionCount, allowNoCorrectChoice)
-                        if (contestType == ContestType.ALFIK) {
-                            val target = AlfikBuiltinCatalog.visualTargetFor(grade, questions.size)
-                            if (questions.count { it.visual != null } < target) throw GenerationQualityException("alfik-visual-target")
+                        val visualTarget = when (contestType) {
+                            ContestType.ALFIK -> AlfikBuiltinCatalog.visualTargetFor(grade, questions.size)
+                            ContestType.OLIMPUS -> OlimpusCatalog.visualTargetFor(grade, questions.size)
+                            ContestType.KANGUR, ContestType.LEON, ContestType.PUCHACZ ->
+                                SourceVisualPolicy.scaledTarget(contestType.id, grade, profile.stageName, questions.size, profile.totalQuestions)
+                            else -> 0
                         }
+                        if (questions.count { it.visual != null } < visualTarget) throw GenerationQualityException(contestType.id + "-visual-target")
                         if (contestType == ContestType.OLIMPUS) {
-                            val target = OlimpusCatalog.visualTargetFor(grade, questions.size)
-                            if (questions.count { it.visual != null } < target) throw GenerationQualityException("olimpus-visual-target")
                             val allowedSkills = OlimpusCatalog.data.profile(grade).weights.keys
                             if (questions.any { it.skill !in allowedSkills }) throw GenerationQualityException("olimpus-skill-outside-profile")
                         }
@@ -145,7 +147,7 @@ single_choice: exactly the specified optionCount, distinct ids A.., one correct 
 multiple_choice: exactly the specified optionCount, correctAnswer sorted comma-separated letters; one or more correct.${if (allowNoCorrectChoice) " For Olimpus, correctAnswer may also be exactly NONE when none of A-D is correct." else ""}
 true_false_statements: no options; exactly three statements with ids a,b,c; correctAnswer a:T,b:N,c:T.
 numeric, short_text, open_reasoning: no options/statements; canonical result in correctAnswer, preferably number without a unit if the question specifies that unit. For open_reasoning request reasoning and provide scoringRubric.
-visual is optional null or a strict structured object: grid(rows 2..8, cols 2..8, filledCells), clock(hours,minutes), number_line(min,max,step,points), polygon(shape rectangle/triangle/square/circle,labels top/left), bar_chart(categories,values,yMax), table(headers,rows), or matchsticks(text). No SVG, HTML, URLs, binary images or unsupported fields. For Alfik, use source visualTargetFull proportionally. No secret data or character names, no unsupported visual references, no points overriding technical slots.
+visual is optional null or a strict structured object: grid(rows 2..8, cols 2..8, filledCells), clock(hours,minutes), number_line(min,max,step,points), polygon(shape rectangle/triangle/square/trapezoid/circle,labels top/left), bar_chart(categories,values,yMax), table(headers,rows), matchsticks(text), or cube_net(faceLabels up to 6). No SVG, HTML, URLs, binary images or unsupported fields. When the source context calls for visual tasks, provide the required number of complete structured visuals; the task must remain solvable if the renderer fails because all needed data also appears in text. No secret data or character names, no unsupported visual references, no points overriding technical slots.
 """.trimIndent()
 
     private fun parseObject(raw: String): JSONObject {
