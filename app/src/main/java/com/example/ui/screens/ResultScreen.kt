@@ -117,6 +117,15 @@ fun EvaluationCard(index: Int, eval: QuestionEvaluation, onPracticeSkill: (Strin
             Text(eval.skill, style = MaterialTheme.typography.labelSmall)
             MathText(text = eval.question.prompt, style = MaterialTheme.typography.bodyMedium)
             eval.question.visual?.let { VisualSpecRenderer(visual = it) }
+            if (eval.question.type == "true_false_statements") {
+                Text("Oceniane stwierdzenia:", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                eval.question.statements.forEach { statement ->
+                    Row(verticalAlignment = Alignment.Top) {
+                        Text("${statement.id})", modifier = Modifier.width(24.dp), fontWeight = FontWeight.SemiBold)
+                        MathText(text = statement.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    }
+                }
+            }
             Surface(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .4f), shape = RoundedCornerShape(10.dp)) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     // Neutral text for incomplete reasoning: do not paint a correct number as an error.
@@ -153,7 +162,23 @@ fun EvaluationCard(index: Int, eval: QuestionEvaluation, onPracticeSkill: (Strin
 }
 
 fun formatExplicitAnswer(question: Question, rawAnswer: String?): String {
-    if (rawAnswer.isNullOrBlank()) return "(brak odpowiedzi - pomini\u0119to)"
+    if (rawAnswer.isNullOrBlank()) return "(brak odpowiedzi - pominięto)"
+    if (question.type == "true_false_statements") {
+        val answers = rawAnswer.split(',', ';').mapNotNull { token ->
+            val match = Regex("""(?i)^\s*([a-z])\s*[:=]\s*([TN])\s*$""").matchEntire(token.trim())
+                ?: return@mapNotNull null
+            match.groupValues[1].lowercase() to match.groupValues[2].uppercase()
+        }.toMap()
+        val order = question.statements.map { it.id.lowercase() }.ifEmpty { listOf("a", "b", "c") }
+        val readable = order.mapNotNull { id ->
+            when (answers[id]) {
+                "T" -> "$id) Prawda"
+                "N" -> "$id) Fałsz"
+                else -> null
+            }
+        }
+        return if (readable.isNotEmpty()) readable.joinToString("; ") else rawAnswer
+    }
     if (question.type == "multiple_choice" && rawAnswer.equals("NONE", true)) return "żadna z A-D"
     if (question.options.isEmpty()) return rawAnswer
     val parts = rawAnswer.trim().split(Regex("[,;\\s]+"))
