@@ -50,6 +50,13 @@ fun ResultScreen(testResult: TestResult, viewModel: MatKonkursViewModel, modifie
         LazyColumn(modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
             contentPadding = PaddingValues(top = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             item { Text("Wynik zapisano w historii na tym urz\u0105dzeniu.") }
+            if (testResult.profileVersion.endsWith("-sourced-ai-v2")) item {
+                Text(
+                    "Ten arkusz AI powstał przed wzmocnieniem kontroli matematycznej. Starszy klucz odpowiedzi może zawierać błędy; zachowano historyczny wynik, ale nie traktuj go jako pewnej oceny ani porównania rankingowego.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
             if (reviewed) item {
                 Text("Odpowiedzi opisowe oceniono z pomoc\u0105 AI. Wynik i uzasadnienie s\u0105 oceniane osobno. To treningowa rubryka (50% + 50%), nie oficjalna ocena konkursowa ani ranking centralny. AI mo\u017ce si\u0119 pomyli\u0107.", style = MaterialTheme.typography.bodySmall)
             }
