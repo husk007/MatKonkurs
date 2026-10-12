@@ -57,8 +57,9 @@ object GenerationEnvironment {
         quotaPreferences = context.getSharedPreferences("ai-quota-cooldown-v1", Context.MODE_PRIVATE)
         val prefs = quotaPreferences
         // Migrate the previous single-model (Flash) cooldown without clearing user data.
+        val legacyFlashUntil = prefs?.getLong(LEGACY_QUOTA_KEY, 0L) ?: 0L
         quotaUntilByModel[AiModelRouting.FLASH] =
-            prefs?.getLong("until_${AiModelRouting.FLASH}", prefs.getLong(LEGACY_QUOTA_KEY, 0L)) ?: 0L
+            prefs?.getLong("until_${AiModelRouting.FLASH}", legacyFlashUntil) ?: legacyFlashUntil
         quotaUntilByModel[AiModelRouting.LITE] =
             prefs?.getLong("until_${AiModelRouting.LITE}", 0L) ?: 0L
         val preferences = context.getSharedPreferences("generation-diversity-v2", Context.MODE_PRIVATE)
