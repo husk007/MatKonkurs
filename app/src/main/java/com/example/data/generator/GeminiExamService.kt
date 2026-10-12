@@ -162,7 +162,7 @@ Repair requested: $repair
                 is com.google.firebase.ai.type.QuotaExceededException -> {
                     // A 429 applies to the model actually called; do not punish Lite
                     // sessions when only the Flash quota is exhausted.
-                    lastRequestedModel?.let(GenerationEnvironment::rememberQuotaExceeded)
+                    lastRequestedModel?.let { GenerationEnvironment.rememberQuotaExceeded(it) }
                     "quota"
                 }
                 is AiQuotaCooldownException -> "quota"
