@@ -1,5 +1,15 @@
 import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 
+// GitHub-hosted builds derive an immutable version from the exact checkout.
+// Retain the legacy 1.0 version for local builds without GitHub metadata.
+val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()?.takeIf { it > 0 }
+val ciCommit = System.getenv("GITHUB_SHA")?.takeIf { it.matches(Regex("[a-fA-F0-9]{40}")) }?.take(8)?.lowercase()
+val ciVersionCode = ciRunNumber?.let { run ->
+  require(run <= 2_000_000_000) { "GitHub run number too large" }
+  100_000 + run
+}
+
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
@@ -15,8 +25,8 @@ android {
     applicationId = "com.aistudio.matkonkurs.wvxq"
     minSdk = 24
     targetSdk = 36
-    versionCode = 1
-    versionName = "1.0"
+    versionCode = ciVersionCode ?: 1
+    versionName = if (ciRunNumber != null && ciCommit != null) "1.0.${ciRunNumber}-${ciCommit}" else "1.0-local"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
