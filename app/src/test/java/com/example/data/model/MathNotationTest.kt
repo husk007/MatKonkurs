@@ -17,7 +17,7 @@ class MathNotationTest {
         )
         assertEquals("3 × 4 × 5", MathNotation.display("""3 \times 4 \times 5"""))
         assertEquals("36°", MathNotation.display("""36\circ"""))
-        assertEquals("W trójkącie ABC", MathNotation.display("""W trójkącie $ABC$"""))
+        assertEquals("W trójkącie ABC", MathNotation.display("W trójkącie \$ABC\$"))
         assertEquals("(1)/(2)", MathNotation.display("""\frac{1}{2}"""))
         assertEquals("√(9)", MathNotation.display("""\sqrt{9}"""))
     }
