@@ -49,14 +49,14 @@ jobs:
         run: |
           set -euo pipefail
           expected="1.0.${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:8}"
-          aapt dump badging app/build/outputs/apk/debug/app-debug.apk | grep -F "versionName='${expected}'"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -F "versionName='${expected}'"
           echo "Embedded Android version: ${expected}" >> "$GITHUB_STEP_SUMMARY"
       - name: Prepare and verify release assets
         run: |
           set -euo pipefail
           mkdir -p dist
           cp app/build/outputs/apk/debug/app-debug.apk dist/MatKonkurs-github.apk
-          printf 'commit=%s\\nrun=%s\\nversion=1.0.%s-%s\\n' "$GITHUB_SHA" "$GITHUB_RUN_NUMBER" "$GITHUB_RUN_NUMBER" "${GITHUB_SHA:0:8}" > dist/BUILD_INFO.txt
+          printf 'commit=%s\nrun=%s\nversion=1.0.%s-%s\n' "$GITHUB_SHA" "$GITHUB_RUN_NUMBER" "$GITHUB_RUN_NUMBER" "${GITHUB_SHA:0:8}" > dist/BUILD_INFO.txt
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs dist/MatKonkurs-github.apk > dist/SIGNING_CERTIFICATE.txt
           cat dist/SIGNING_CERTIFICATE.txt >> "$GITHUB_STEP_SUMMARY"
           (cd dist && sha256sum MatKonkurs-github.apk > SHA256SUMS.txt)
