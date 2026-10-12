@@ -1,4 +1,20 @@
 # Troubleshooting
+## AI nie tworzy arkusza: QuotaExceededException (429)
+
+Dziennik telefonu z 2026-10-12, ok. 19:51–19:54 CEST, pokazuje wielokrotny `QuotaExceededException` na `STAGE_PLAN`. Poprawna matematycznie generacja nie może nawet się rozpocząć. Nagłówek pliku nadal wskazuje zainstalowaną wersję `1.0.129-698f3dc3` — nie należy mylić jej z nowymi wydaniami GitHub. Wcześniej tego samego dnia odnotowano udane `STAGE_READY`, co pokazuje, że AI działało, a kolejny błąd jest po stronie limitu/dostępności.
+
+`429` może oznaczać projektowy limit żądań na minutę/dzień, limit tokenów lub niedostępność modelu; na niektórych funkcjach i modelach plan Spark nie wystarcza. Nie da się ustalić konkretnej przyczyny ani chwili resetu wyłącznie z tego dziennika. Dzienny limit żądań Gemini Developer API resetuje się o północy czasu pacyficznego (o ok. 9:00 CEST w październiku, jeżeli to ten limit).
+
+**Zachowanie aplikacji po poprawce:**
+- Pokaż komunikat „Gemini 429 / limit” z możliwością jawnego treningu OFFLINE, nie sugeruj ponownego kliknięcia co kilka sekund.
+- Przy faktycznym 429 na tym urządzeniu zapamiętaj 10-minutowy cooldown. Kolejne próby w tym czasie nie generują ruchu; to zabezpieczenie przed spamem, nie sposób na zwiększenie limitu.
+- Udany arkusz AI wymaga teraz dwóch zamiast trzech żądań: wspólny plan + zadania w pierwszym, niezależne rozwiązanie bez klucza w drugim. Błędne arkusze są odrzucane, nie zastępowane po cichu przez bazę offline.
+- Bez zmian w kluczach API, App Check, Firebase Spark/Blaze i danych Room.
+
+**Weryfikacja bez włączania płatności:** w konsoli Firebase projektu otwórz AI Logic/monitorowanie żądań, a w Google AI Studio (projekty/limity) sprawdź konkretny projekt i model `gemini-3.8-flash`, liczniki oraz ewentualne komunikaty 429. Jeżeli limit minutowy — odczekaj; jeżeli limit dzienny — poczekaj na reset; jeżeli projekt/model wymaga płatności lub limit jest zerowy — samo czekanie nie musi wystarczyć. Do tego czasu używaj jawnego trybu OFFLINE.
+
+Nową poprawkę przetestuj na APK z odpowiednim commitem GitHub, a nie na starym `1.0.129`. Nie odinstalowuj aplikacji w celu wymuszenia resetu limitu: quota jest po stronie projektu Google, a odinstalowanie grozi utratą lokalnej historii.
+
 
 ## APK z GitHub nie chce się aktualizować: wersja starsza (downgrade)
 
