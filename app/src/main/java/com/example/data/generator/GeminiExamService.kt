@@ -36,6 +36,8 @@ object GeminiExamService {
     ): GeneratedTest = withContext(Dispatchers.IO) {
         GenerationEnvironment.clearFailure()
         try {
+            // Do not send another provider request immediately after a confirmed 429.
+            if (GenerationEnvironment.quotaWaitMinutes() > 0) throw AiQuotaCooldownException()
             withTimeout(240_000) {
                 val profile = ContestRegistry.getProfile(contestType, grade, submodeOrStage).applyDifficulty(difficultyLevel)
                 val count = GenerationRules.questionCount(profile, mode, quickCount)
@@ -81,14 +83,15 @@ Reviewed source features and separately imported profile data: $context
 Recently used mechanism IDs to avoid: ${JSONArray(recentMechanisms)}
 Repair requested: $repair
 """.trimIndent()
-                    val plan = parseObject(request(base + "\nReturn only JSON {\"plan\":[{\"number\":1,\"mechanism\":\"stable-short-English-slug\",\"topic\":\"broad skill\",\"representation\":\"complete textual representation\"}]}. Exactly one distinct method of reasoning per slot, not merely a different topic label. Do NOT write answers yet."))
-                    val planArray = plan.optJSONArray("plan") ?: throw GenerationQualityException("missing-plan")
-                    if (planArray.length() != count) throw GenerationQualityException("plan-size")
-                    onProgressUpdate(2, 4, "Tworz\u0119 zadania wed\u0142ug nowego planu...")
                     try {
                         val allowNoCorrectChoice = contestType == ContestType.OLIMPUS
-                        val raw = request(base + "\nPlan data: $plan\n" + generationInstructions(allowNoCorrectChoice))
+                        // Co-generate an explicit blueprint and its questions in ONE AI call.
+                        // Independent, answer-blind verification remains a separate call.
+                        val raw = request(base + "\nPlan exactly one distinct reasoning method per technical slot; output the plan and its matching questions in one JSON object. " +
+                            "Avoid repeated mechanisms; the plan must describe the actual generated questions.\n" + generationInstructions(allowNoCorrectChoice))
                         val questions = parseQuestions(raw, rules, profile.optionCount, allowNoCorrectChoice)
+                        validateCombinedPlan(parseObject(raw).optJSONArray("plan"), questions)
+                        onProgressUpdate(2, 4, "Kontroluj\u0119 plan i struktur\u0119 autorskich zada\u0144...")
                         val visualTarget = when (contestType) {
                             ContestType.ALFIK -> AlfikBuiltinCatalog.visualTargetFor(grade, questions.size)
                             ContestType.OLIMPUS -> OlimpusCatalog.visualTargetFor(grade, questions.size)
@@ -118,7 +121,7 @@ Repair requested: $repair
                 val maximum = if (mode == "full") profile.maxPoints else start + questions.sumOf { it.points }
                 onProgressUpdate(4, 4, "Gotowy arkusz AI. Informacja o u\u017cytej matrycy jest w opisie arkusza.")
                 GeneratedTest(testId = UUID.randomUUID().toString(), contestId = contestType.id, contestName = contestType.displayName,
-                    profileVersion = profile.profileVersion + "-sourced-ai-v3", grade = grade,
+                    profileVersion = profile.profileVersion + "-sourced-ai-v4", grade = grade,
                     category = profile.categoryName, stage = profile.stageName, mode = mode,
                     title = "[AI] ${contestType.shortName} - Klasa $grade - ${profile.stageName.orEmpty()} (trening)",
                     durationMinutes = if (mode == "full") profile.durationMinutes else (count * if (mode == "open_training") 8 else 3).coerceAtLeast(15),
@@ -140,6 +143,11 @@ Repair requested: $repair
                 is com.google.firebase.ai.type.APINotConfiguredException -> "configuration"
                 is com.google.firebase.ai.type.ServerException -> "server"
                 is com.google.firebase.ai.type.ResponseStoppedException -> "stopped"
+                is com.google.firebase.ai.type.QuotaExceededException -> {
+                    GenerationEnvironment.rememberQuotaExceeded()
+                    "quota"
+                }
+                is AiQuotaCooldownException -> "quota"
                 else -> if (generateSequence(error as Throwable) { it.cause }.any { it is java.net.UnknownHostException })
                     "network" else "provider"
             })
@@ -149,14 +157,32 @@ Repair requested: $repair
     private fun generationInstructions(allowNoCorrectChoice: Boolean): String = """
 Write natural grammatical Polish with correct gender, case and numeral agreement. Each question must have a complete mathematically checked solution, and must match its slot type.
 Write ALL pupil-visible mathematics as readable plain text with Unicode symbols (×, ≤, ≥, °, …, ∠), never LaTeX, dollar math delimiters or backslash commands. Give every premise in words; do not abbreviate a construction so it becomes ambiguous.
-Return ONLY JSON {"questions":[{"number":1,"type":"single_choice","mechanism":"stable-short-English-slug","prompt":"...","options":[{"id":"A","text":"..."}],"statements":[],"correctAnswer":"A","fullSolution":"...","scoringRubric":"...","skill":"...","visual":null}]}.
-Use the same stable mechanism name as the plan. Changing its label does not create a different mechanism.
+Return ONLY ONE JSON object {"plan":[{"number":1,"mechanism":"stable-short-English-slug","topic":"broad skill","representation":"complete textual representation"}],"questions":[{"number":1,"type":"single_choice","mechanism":"stable-short-English-slug","prompt":"...","options":[{"id":"A","text":"..."}],"statements":[],"correctAnswer":"A","fullSolution":"...","scoringRubric":"...","skill":"...","visual":null}]}.
+Write each plan entry BEFORE its corresponding question, with distinct reasoning mechanisms. Keep each question mechanism identical to its plan entry. Renaming a mechanism is NOT a new mechanism.
 single_choice: exactly the specified optionCount, distinct ids A.., one correct letter.
 multiple_choice: exactly the specified optionCount, correctAnswer sorted comma-separated letters; one or more correct.${if (allowNoCorrectChoice) " For Olimpus, correctAnswer may also be exactly NONE when none of A-D is correct." else ""}
 true_false_statements: no options; exactly three statements with ids a,b,c; correctAnswer a:T,b:N,c:T.
 numeric, short_text, open_reasoning: no options/statements; canonical result in correctAnswer, preferably number without a unit if the question specifies that unit. For open_reasoning request reasoning and provide scoringRubric.
 visual is optional null or a strict structured object: grid(rows 2..8, cols 2..8, filledCells), clock(hours,minutes), number_line(min,max,step,points), polygon(shape rectangle/triangle/square/trapezoid/circle,labels top/left), bar_chart(categories,values,yMax), table(headers,rows), matchsticks(text), or cube_net(faceLabels up to 6). No SVG, HTML, URLs, binary images or unsupported fields. When the source context calls for visual tasks, provide the required number of complete structured visuals; the task must remain solvable if the renderer fails because all needed data also appears in text. No secret data or character names, no unsupported visual references, no points overriding technical slots.
 """.trimIndent()
+
+    /** Validate the blueprint returned alongside questions before independent verification. */
+    internal fun validateCombinedPlan(plan: JSONArray?, questions: List<Question>) {
+        if (plan == null) throw GenerationQualityException("missing-plan")
+        if (plan.length() != questions.size) throw GenerationQualityException("plan-size")
+        val seen = mutableSetOf<String>()
+        questions.forEachIndexed { index, question ->
+            val slot = plan.optJSONObject(index) ?: throw GenerationQualityException("plan-shape")
+            if (slot.optInt("number", -1) != index + 1) throw GenerationQualityException("plan-order")
+            val mechanism = slot.optString("mechanism", "")
+            if (!mechanism.matches(Regex("[a-z][a-z0-9-]{2,99}")) || !seen.add(mechanism))
+                throw GenerationQualityException("duplicate-plan-mechanism")
+            if (slot.optString("topic", "").isBlank() || slot.optString("representation", "").isBlank())
+                throw GenerationQualityException("incomplete-plan")
+            if ("mechanism:$mechanism" !in question.subskills)
+                throw GenerationQualityException("plan-question-mismatch")
+        }
+    }
 
     private fun parseObject(raw: String): JSONObject {
         if (raw.length !in 2..180000) throw GenerationQualityException("json-size")
