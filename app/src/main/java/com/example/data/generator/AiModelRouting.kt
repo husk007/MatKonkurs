@@ -25,7 +25,7 @@ internal object AiModelRouting {
         val verification: String
     ) {
         val signature: String
-            get() = listOf(generation, verification).joinToString("-") { if (it == LITE) "lite" else "flash" }
+            get() = listOf(generation, verification).joinToString("-") { if (it == AiModelRouting.LITE) "lite" else "flash" }
     }
 
     fun tier(contest: ContestType, grade: Int, difficulty: DifficultyLevel, mode: String): Tier {
@@ -51,7 +51,7 @@ internal object AiModelRouting {
 
     fun defaults(): Map<String, Any> = Tier.entries.flatMap { tier ->
         listOf("generation", "verification").map { stage ->
-            key(tier, stage) to defaultFor(tier, stage) as Any
+            key(tier, stage) to (defaultFor(tier, stage) as Any)
         }
     }.toMap()
 
