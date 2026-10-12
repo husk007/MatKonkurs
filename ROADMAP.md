@@ -1,5 +1,20 @@
 # ROADMAP - MatKonkurs: active status and priorities
 
+## P0-ANDROID-OMJ-MATH-QUALITY-20261012
+
+Status: **PARTIAL** — kod zmieniony; nowe APK, pełny Android Gradle build, test instrumentacyjny Android 16, żywy Gemini i kontrola poprawności zestawu przez człowieka pozostają do potwierdzenia. Nie ma zmian w Room, kluczu podpisu, regułach Firebase ani w istniejących wynikach.
+
+Źródło: rzeczywisty raport z APK `1.0.129-698f3dc3` i zrzuty 12 października. OMJ klasa 6: LaTeX był pokazywany dosłownie (`$AB$`, `\le`, `\times`, `\ldots`, `\circ`), wynik T/F pokazywał wewnętrzny klucz `a:T,b:N,c:N`, a przegląd wyników pomijał same stwierdzenia a/b/c; PDF także pomijał stwierdzenia. Dla podzbioru 11 liczb ze zbioru 1..20 odpowiedź `b:N` jest **błędna**: 10 par `(i, i+10)` dowodzi, że `b:T`.
+
+Poprawa implementacyjna:
+- Wspólny bezpieczny normalizator ograniczonej składni matematycznej na Androidzie: ekrany, wyniki, podgląd wydruku, HTML/PDF i udostępnianie. Nieznane makra LaTeX są odrzucane przy tworzeniu **nowych** zadań AI zamiast trafić do ucznia; nie jest to pełny silnik TeX.
+- Po teście stwierdzenia T/F są widoczne wraz z pytaniem, a odpowiedzi formatują się jako `a) Prawda; b) Fałsz; ...` zamiast klucza technicznego. Wydruk zawiera tekst każdego stwierdzenia i pola `[P] [F]`; karta odpowiedzi nie oferuje już A–E dla T/F.
+- Weryfikator OMJ T/F ma niezależnie uzasadnić każdą z trzech odpowiedzi i podać kontrprzykład, gdy neguje zdanie ogólne. Brak uzasadnienia, brak liter a/b/c lub niezgodność z pierwszym kluczem zatrzymuje cały arkusz. To **nie** daje gwarancji poprawności matematycznej każdego zadania.
+- Nowe arkusze AI otrzymują wersję profilu `sourced-ai-v3`; dotychczasowe próby v2 pozostają bez ingerencji i są oznaczone ostrzeżeniem, gdy ogląda się wynik.
+- Wiadomości o błędach AI rozróżniają przerwanie odpowiedzi, błąd serwera i DNS (w odróżnieniu od błędu konfiguracji API).
+
+Testy dodane: `MathNotationTest`, `ResultAnswerFormatTest`, `OmjIndependentProofGateTest`. Manualne potwierdzenie wymaga pobrania APK z commitem tego pakietu, porównania odcisku podpisu, wygenerowania 5 nowych OMJ oraz sprawdzenia tekstu z działaniami, pytań a/b/c w wynikach, zapisu PDF, rzetelności uzasadnienia i braku sekretów w wydruku. Żaden dawny błędny klucz nie jest po cichu poprawiany.
+
 ## P0-ANDROID-INCIDENT-20261012 — naprawa zgłoszenia z urządzenia
 
 Status: **PARTIAL** do czasu nowego APK, testu na Androidzie 16 i rzeczywistej aktywacji Firebase AI Logic. Kod korekcyjny przygotowano na gałęzi `fix/android-ai-offline-pdf-sync-20261012`; samo wystawienie PR/merge ani test JVM nie potwierdza akceptacji urządzenia/produkcji.
