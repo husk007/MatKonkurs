@@ -16,12 +16,16 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.VisualSpec
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.ceil
+import java.util.Locale
 
 @Composable
 fun VisualSpecRenderer(
@@ -186,6 +190,12 @@ fun ClockRenderer(hours: Int, minutes: Int) {
     }
 }
 
+private fun formatAxisValue(value: Double): String {
+    val whole = value.toLong()
+    return if (whole.toDouble() == value) whole.toString()
+    else String.format(Locale.ROOT, "%.2f", value).trimEnd('0').trimEnd('.')
+}
+
 @Composable
 fun NumberLineRenderer(
     min: Double,
@@ -199,7 +209,7 @@ fun NumberLineRenderer(
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Canvas(modifier = Modifier
             .fillMaxWidth()
-            .height(80.dp)
+            .height(100.dp)
             .padding(horizontal = 24.dp)
         ) {
             val range = (max - min).coerceAtLeast(1.0)
@@ -230,11 +240,18 @@ fun NumberLineRenderer(
                 strokeWidth = 2.dp.toPx()
             )
 
-            // Ticks
-            val stepsCount = ((max - min) / step).toInt().coerceIn(1, 20)
+            // Numeric labels are essential: the old line only showed anonymous ticks.
+            val safeStep = step.takeIf { it > 0 && it.isFinite() } ?: 1.0
+            val stepsCount = ceil((max - min) / safeStep).toInt().coerceIn(1, 20)
+            val stride = ceil((stepsCount + 1) / 7.0).toInt().coerceAtLeast(1)
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = strokeColor.toArgb()
+                textSize = 12.sp.toPx()
+                textAlign = android.graphics.Paint.Align.CENTER
+            }
             for (i in 0..stepsCount) {
-                val tickVal = min + i * step
-                val fraction = (tickVal - min) / range
+                val tickVal = if (i == stepsCount) max else (min + i * safeStep).coerceAtMost(max)
+                val fraction = ((tickVal - min) / range).coerceIn(0.0, 1.0)
                 val tickX = leftX + (usableWidth * fraction).toFloat()
                 drawLine(
                     color = strokeColor,
@@ -242,6 +259,9 @@ fun NumberLineRenderer(
                     end = Offset(tickX, lineY + 8.dp.toPx()),
                     strokeWidth = 1.5f.dp.toPx()
                 )
+                if (i == 0 || i == stepsCount || i % stride == 0)
+                    drawContext.canvas.nativeCanvas.drawText(formatAxisValue(tickVal), tickX,
+                        lineY + 25.dp.toPx(), paint)
             }
 
             // Labeled points
@@ -264,7 +284,7 @@ fun NumberLineRenderer(
             ) {
                 points.forEach { (label, value) ->
                     Text(
-                        text = "$label = $value",
+                        text = "$label = ${formatAxisValue(value)}",
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
