@@ -212,7 +212,7 @@ fun NumberLineRenderer(
             .height(100.dp)
             .padding(horizontal = 24.dp)
         ) {
-            val range = (max - min).coerceAtLeast(1.0)
+            val range = (max - min).takeIf { it.isFinite() && it > 0.0 } ?: 1.0
             val lineY = size.height / 2
             val leftX = 16.dp.toPx()
             val rightX = size.width - 16.dp.toPx()
@@ -242,15 +242,18 @@ fun NumberLineRenderer(
 
             // Numeric labels are essential: the old line only showed anonymous ticks.
             val safeStep = step.takeIf { it > 0 && it.isFinite() } ?: 1.0
-            val stepsCount = ceil((max - min) / safeStep).toInt().coerceIn(1, 20)
+            val rawSteps = ceil(range / safeStep)
+            val stepsCount = rawSteps.toInt().coerceIn(1, 20)
             val stride = ceil((stepsCount + 1) / 7.0).toInt().coerceAtLeast(1)
+            val labelSize = 12.sp.toPx()
             val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                 color = strokeColor.toArgb()
-                textSize = 12.sp.toPx()
+                textSize = labelSize
                 textAlign = android.graphics.Paint.Align.CENTER
             }
             for (i in 0..stepsCount) {
-                val tickVal = if (i == stepsCount) max else (min + i * safeStep).coerceAtMost(max)
+                val tickVal = if (rawSteps > 20.0) min + range * i / stepsCount
+                    else if (i == stepsCount) max else (min + i * safeStep).coerceAtMost(max)
                 val fraction = ((tickVal - min) / range).coerceIn(0.0, 1.0)
                 val tickX = leftX + (usableWidth * fraction).toFloat()
                 drawLine(
