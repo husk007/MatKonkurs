@@ -15,9 +15,21 @@ object SourceVisualFactory {
         return when (kind) {
             "clock" -> {
                 val time = Regex("(\\d{1,2}):(\\d{2})").find(prompt)
-                val h = time?.groupValues?.getOrNull(1)?.toIntOrNull() ?: intValue("hour","start","a") ?: 9
-                val m = time?.groupValues?.getOrNull(2)?.toIntOrNull() ?: intValue("minutes") ?: 0
-                VisualSpec("clock", title, clock = ClockSpec(h.coerceIn(0,23), m.coerceIn(0,59)))
+                if (time != null) {
+                    val h = time.groupValues[1].toInt()
+                    val m = time.groupValues[2].toInt()
+                    VisualSpec("clock", "Godzina podana w zadaniu", clock = ClockSpec(h.coerceIn(0,23), m.coerceIn(0,59)))
+                } else if (family == "clock-offset" && nums.size >= 2) {
+                    VisualSpec("table", "Odchylenia obu zegarów", table = TableSpec(
+                        listOf("Zegar", "Odchylenie"), listOf(
+                            listOf("Pierwszy", "+${clean(nums[0])} min"),
+                            listOf("Drugi", "-${clean(nums[1])} min")
+                        )
+                    ))
+                } else {
+                    // No time of day was supplied: an arbitrary 09:00 would be false data.
+                    VisualSpec("polygon", "Zegar - symbol bez wskazania godziny", polygon = PolygonSpec("circle"))
+                }
             }
             "number_line" -> {
                 val raw = (values.values.map { it.toDouble() } + nums).distinct().take(6)
@@ -25,16 +37,36 @@ object SourceVisualFactory {
                 val hi0 = raw.maxOrNull() ?: 10.0
                 val lo = kotlin.math.floor(lo0 - 1.0)
                 val hi = kotlin.math.ceil(if (hi0 <= lo) lo + 10 else hi0 + 1.0)
-                val points = raw.take(4).mapIndexed { i, v -> ('A' + i).toString() to v }.toMap()
-                VisualSpec("number_line", title, numberLine = NumberLineSpec(lo, hi, 1.0, points))
+                // Never mark arbitrary prompt numbers as coordinates A/B/C. They can
+                // represent lengths, jump counts or the answer itself.
+                val start = Regex("(?iu)(?:zaczynamy w punkcie|stoi na liczbie|od liczby)\\s*(-?\\d+(?:[.,]\\d+)?)")
+                    .find(prompt)?.groupValues?.get(1)?.replace(',', '.')?.toDoubleOrNull()
+                val points = if (start != null && start in lo..hi) mapOf("start" to start) else emptyMap()
+                VisualSpec("number_line", "Oś liczbowa (wartości na podziałce)", numberLine = NumberLineSpec(lo, hi, 1.0, points))
             }
             "grid" -> {
-                val rows = bounded(intValue("r","rows","a"), nums.getOrNull(0)?.toInt()?.coerceIn(2,8) ?: 4)
-                val cols = bounded(intValue("col","cols","c2","b"), nums.getOrNull(1)?.toInt()?.coerceIn(2,8) ?: rows)
+                val rows = if (family == "growing-rectangle") 3 else
+                    bounded(intValue("r","rows","a"), nums.getOrNull(0)?.toInt()?.coerceIn(2,8) ?: 4)
+                val cols = if (family == "growing-rectangle") 4 else if (family == "triangular-rows") rows else
+                    bounded(intValue("col","cols","c2","b"), nums.getOrNull(1)?.toInt()?.coerceIn(2,8) ?: rows)
                 val filled = buildList {
-                    for (r in 0 until rows) for (c in 0 until cols) if ((r + c) % 2 == 0) add(listOf(r,c))
+                    for (r in 0 until rows) for (c in 0 until cols) {
+                        val show = when (family) {
+                            "grid-border" -> r == 0 || c == 0 || r == rows - 1 || c == cols - 1
+                            "growing-rectangle" -> true // Third 3x4 example, explicitly stated in the prompt.
+                            "triangular-rows" -> c <= r
+                            else -> false // A random checkerboard misrepresents the problem.
+                        }
+                        if (show) add(listOf(r, c))
+                    }
                 }
-                VisualSpec("grid", title, grid = GridSpec(rows, cols, filled.take(32)))
+                val caption = when (family) {
+                    "grid-border" -> "Pola na brzegu prostokątnej planszy"
+                    "growing-rectangle" -> "Trzeci przykład: 3 rzędy po 4 pola"
+                    "triangular-rows" -> "Układ trójkątny: kolejne rzędy"
+                    else -> "Siatka pomocnicza bez zaznaczonych pól"
+                }
+                VisualSpec("grid", caption, grid = GridSpec(rows, cols, filled))
             }
             "polygon" -> {
                 val f = family.lowercase()
@@ -44,15 +76,22 @@ object SourceVisualFactory {
                     else -> "rectangle"
                 }
                 val labels = linkedMapOf<String,String>()
-                nums.getOrNull(0)?.let { labels["top"] = clean(it) }
-                nums.getOrNull(1)?.let { labels["left"] = clean(it) }
+                when (family) {
+                    "rectangle-perimeter" -> {
+                        nums.firstOrNull()?.let { labels["top"] = "${clean(it)} cm" }
+                        labels["left"] = "? cm" // Perimeter is NOT the second side.
+                    }
+                    "rectangle-cut" -> if (nums.size >= 2) {
+                        labels["top"] = "${clean(nums[0])} cm"
+                        labels["left"] = "${clean(nums[1])} cm"
+                    }
+                }
                 VisualSpec("polygon", title, polygon = PolygonSpec(shape, sideLabels = labels))
             }
             "cube_net" -> {
-                val base = nums.take(3).map(::clean)
-                val labels = if (base.isEmpty()) listOf("1","2","3","4","5","6") else
-                    List(6) { i -> base.getOrElse(i % base.size) { "" } }
-                VisualSpec("cube_net", title, cubeNet = CubeNetSpec(labels))
+                // Numbers in the prompt are not necessarily values printed on cube faces.
+                // Empty labels draw only the net and never imply false face values.
+                VisualSpec("cube_net", "Pomocnicza siatka sześcianu", cubeNet = CubeNetSpec(List(6) { "" }))
             }
             "bar_chart" -> {
                 val vals = if (nums.isEmpty()) listOf(2f,4f,3f) else nums.take(6).map { kotlin.math.abs(it).toFloat() }
