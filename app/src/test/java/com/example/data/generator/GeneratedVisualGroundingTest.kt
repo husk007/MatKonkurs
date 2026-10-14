@@ -33,6 +33,16 @@ class GeneratedVisualGroundingTest {
         }
     }
 
+    @Test fun tableCannotReplaceShapeSequence() {
+        val item = q("Na sznurku układamy powtarzający się wzór: koło, kwadrat, trójkąt, koło. Co dalej?",
+            VisualSpec("table", "Niezwiązana tabela",
+                table = TableSpec(headers = listOf("Kształt", "Liczba"),
+                    rows = listOf(listOf("Koło", "2"), listOf("Trójkąt", "1")))))
+        assertThrows(GenerationQualityException::class.java) {
+            GeneratedVisualGrounding.validate(item)
+        }
+    }
+
     @Test fun anonymousNumberLineIsRejected() {
         val item = q("Żabka stoi na liczbie 3 i skacze 4 pola w prawo. Gdzie jest?",
             VisualSpec("number_line", "Oś liczbowa",
