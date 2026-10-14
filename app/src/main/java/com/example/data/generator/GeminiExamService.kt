@@ -137,7 +137,20 @@ Repair requested: $repair
                         accepted = verified
                         break
                     } catch (quality: GenerationQualityException) {
-                        repair = quality.code
+                        repair = when (quality.code) {
+                            "invalid-json", "missing-plan", "missing-questions", "plan-size", "question-count",
+                            "plan-shape", "incomplete-plan", "slot-type", "invalid-result", "invalid-json-size" ->
+                                "Return exactly the complete schema-shaped JSON root with plan and questions for EVERY slot. Keep solutions compact and complete."
+                            "unrelated-grid", "chart-not-a-sequence", "polygon-reveals-sequence" ->
+                                "An illustration contradicted the question mechanism. Replace it with a faithful diagram or omit the visual where the required visual quota permits; never substitute a generic plot."
+                            "grid-reveals-destination", "number-line-reveals-answer" ->
+                                "Do not display the unknown answer in a diagram. Show only premises and starting markers."
+                            "number-line-start-mismatch" ->
+                                "The point START on the number line must be at the exact value named in the problem. Include numbered ticks."
+                            "independent-answer-disagreement", "independent-visual-disagreement" ->
+                                "The independent solver disagreed with the answer or picture. Rebuild the arithmetic or diagram from scratch and verify the exact question text."
+                            else -> "Repair the reported failed quality rule: " + quality.code + ". Produce a complete, independently verifiable original paper."
+                        }
                         if (attempt == 1) throw quality
                     }
                 }
