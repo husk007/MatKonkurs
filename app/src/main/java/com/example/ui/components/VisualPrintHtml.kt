@@ -34,8 +34,37 @@ fun visualToPrintHtml(visual: VisualSpec?): String {
                 clock.hours.toString().padStart(2, '0') + ":" + clock.minutes.toString().padStart(2, '0') + "</div>"
         }.orEmpty()
         "number_line" -> visual.numberLine?.let { line ->
-            val points = line.labeledPoints.entries.joinToString(" &nbsp; ") { h(it.key) + "=" + h(it.value.toString()) }
-            "<div style='border-top:2px solid #333;margin:18px 20px 8px;padding-top:5px'>$points</div>"
+            val range = (line.max - line.min).takeIf { it.isFinite() && it > 0.0 } ?: 1.0
+            val interval = line.step.takeIf { it.isFinite() && it > 0.0 } ?: 1.0
+            val tickCount = kotlin.math.ceil(range / interval).toInt().coerceIn(1, 20)
+            val stride = kotlin.math.ceil((tickCount + 1) / 7.0).toInt().coerceAtLeast(1)
+            fun formatValue(value: Double): String {
+                val whole = value.toLong()
+                return if (whole.toDouble() == value) whole.toString()
+                    else String.format(java.util.Locale.ROOT, "%.2f", value).trimEnd('0').trimEnd('.')
+            }
+            buildString {
+                append("<svg viewBox='0 0 360 94' xmlns='http://www.w3.org/2000/svg' role='img' aria-label='Oś liczbowa' style='width:100%;max-width:420px'>")
+                append("<line x1='20' y1='38' x2='340' y2='38' stroke='#222' stroke-width='2'/>")
+                append("<path d='M 330 32 L 340 38 L 330 44' fill='none' stroke='#222' stroke-width='2'/>")
+                for (i in 0..tickCount) {
+                    val fraction = i.toDouble() / tickCount
+                    val x = 20 + (fraction * 316).toInt()
+                    val tickValue = line.min + fraction * range
+                    append("<line x1='" + x + "' y1='31' x2='" + x + "' y2='45' stroke='#222'/>")
+                    if (i == 0 || i == tickCount || i % stride == 0)
+                        append("<text x='" + x + "' y='66' font-size='11' text-anchor='middle' fill='#222'>" +
+                            h(formatValue(tickValue)) + "</text>")
+                }
+                for ((label, value) in line.labeledPoints) {
+                    if (!value.isFinite() || value < line.min || value > line.max) continue
+                    val x = 20 + (((value - line.min) / range) * 316).toInt()
+                    append("<circle cx='" + x + "' cy='38' r='5' fill='#222'/>")
+                    append("<text x='" + x + "' y='20' font-size='11' text-anchor='middle' fill='#222'>" +
+                        h(label.take(20)) + "</text>")
+                }
+                append("</svg>")
+            }
         }.orEmpty()
         "polygon" -> visual.polygon?.let { polygon ->
             val labels = polygon.sideLabels.entries.joinToString(" · ") { h(it.key) + ": " + h(it.value) }
