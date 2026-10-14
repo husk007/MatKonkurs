@@ -1,4 +1,19 @@
 # ROADMAP - MatKonkurs: active status and priorities
+
+## P0-ANDROID-AI-VISUAL-GROUNDING-20261014
+
+Status: **PARTIAL** - Android code and regression cases committed on branch `fix/ai-visual-grounding-and-structured-json-20261014`; device-signed APK, full Gradle/JUnit, live Gemini and manual review of complete generated papers are not yet verified. This is a user-reported P0 regression package and does not claim Firebase quota changes or WWW/backend parity.
+
+Evidence: screenshots of five Puchacz Piotr grade-1 AI questions (pencils with unrelated grid, shape sequence shown as numerical bars, anonymous number line, weighing shown as a table, board with the destination cell pre-highlighted). The device diagnostics for installed debug APK `1.0.383041751-8a00b728` show `GenerationQualityException` failures in `GeminiExamService.parseObject/parseQuestions` during 14 October, one confirmed `STAGE_READY/GENERATION_FINISHED` at 04:36 UTC, and also earlier configuration/429/network/response-stopped failures. The first errors were historically seen on 12 October; do not present them as proof of a currently disabled API. `PatternSyntaxException` has a separate prior patch and Android instrumentation gate.
+
+Scope: structured Firebase response schemas for both generation and answer-blind verification, distinct schema-bearing clients even when both BASIC calls use Lite, repair feedback on bounded quality retry, extra verifier flags for visual consistency, and deterministic rejection of unrelated or answer-leaking diagrams. The AI schema uses only reviewed eight visual shapes and optional visual fields. A repeating symbol sequence can use an original Unicode shape strip (existing `matchsticks` safe text format), not a bar chart/table. Android number-line renderer and PDF print show actual numeric ticks and only explicitly grounded points. Local visual templates no longer invent checkerboards, clock times, cube face labels or geometric measurements. AI cohorts move to `sourced-ai-v6` to isolate historical results.
+
+Regression source: `GeneratedVisualGroundingTest` and `SourceVisualFactoryGroundingTest` (JUnit, committed but unexecuted without Android Gradle environment). Standalone 6-case JVM grounding smoke test executed with Kotlin compiler and passed; it is not equivalent to full `testDebugUnitTest`.
+
+Manual acceptance: generate five BASIC 5- or 8-task grade-1 Puchacz sets with newly available Lite capacity; inspect the arithmetic and each visual against words before solving, confirm hidden unknown answers, on-screen/print/PDF parity and independent math verification. Check a full offline Puchacz paper, Alpik/Kangur diagrams, an advanced contest and OMJ if Flash capacity allows. Install an APK only after verifying **matching certificate fingerprint** with installed debug build; do not uninstall and lose Room. Separately verify project quota, App Check and API availability in Firebase Console on provider 429, DNS or configuration errors. No secrets, Room migration, Firebase Rules or source PDF publications.
+
+Next: manual Android build + device/live acceptance, then mirror the contract and safeguards in the WWW shared generator when its backend moves forward.
+
  
 ## P0-AI-TIER-ROUTING-20261012
 
