@@ -37,8 +37,9 @@ object GeneratedVisualGrounding {
             }
             "number_line" -> {
                 val line = visual.numberLine ?: throw GenerationQualityException("missing-number-line")
-                if (line.labeledPoints.isEmpty()) throw GenerationQualityException("unlabelled-number-line")
                 val statedStart = startNumber.find(prompt)?.groupValues?.get(1)?.replace(',', '.')?.toDoubleOrNull()
+                // All ticks are numbered by the UI/print renderer. A separate point
+                // marker is mandatory only when the story states a specific start.
                 if (statedStart != null && line.labeledPoints.values.none { abs(it - statedStart) < 1e-8 })
                     throw GenerationQualityException("number-line-start-mismatch")
                 val answer = question.correctAnswer.replace(',', '.').toDoubleOrNull()
