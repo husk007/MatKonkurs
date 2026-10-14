@@ -75,7 +75,7 @@ object GeminiExamService {
                     generationConfig = generationConfig {
                         responseMimeType = "application/json"
                         responseSchema = GeminiStructuredSchemas.verification
-                        maxOutputTokens = 12000
+                        maxOutputTokens = 20000
                     }
                 )
                 suspend fun request(modelName: String, prompt: String, verification: Boolean = false): String {
