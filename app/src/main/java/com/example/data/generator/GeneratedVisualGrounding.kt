@@ -49,7 +49,7 @@ object GeneratedVisualGrounding {
                     if (!stated) throw GenerationQualityException("number-line-reveals-answer")
                 }
             }
-            "bar_chart" -> if (sequenceWords.any { prompt.contains(it) })
+            "bar_chart", "table" -> if (sequenceWords.any { prompt.contains(it) })
                 throw GenerationQualityException("chart-not-a-sequence")
             "polygon" -> if (sequenceWords.any { prompt.contains(it) })
                 throw GenerationQualityException("polygon-reveals-sequence")
