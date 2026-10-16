@@ -183,7 +183,7 @@ verification remains MANUAL in this environment. No Firebase rules, secrets,
 Room schema, source matrices or scoring logic changed.
 ## NEXT
 
-WP-06: review and merge the existing generator contract branch, then proceed to WP-07. No backend or Android/WWW integration is claimed without live evidence. In
+WP-06 is merged in PR #45. Continue with WP-07 — backend generation with Firebase AI Logic / Gemini. No backend or Android/WWW integration is claimed without live evidence. In
 parallel, finish reviewed evidence per contest/grade/stage, authorized publication
 of approved abstract profiles, client version/provenance inspection and live AI /
 App Check testing. WP-07/08 must precede trusted central ranking publication.
