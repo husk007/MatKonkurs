@@ -154,6 +154,7 @@ or production source import was executed. See [docs/GENERATOR_SOURCE_RECOVERY.md
 - WP-05: aggregation implementation DONE, NOT all source observations complete or
   production referenceProfiles populated. One reviewed source per stage is labelled
   as a seed instead of lowering the existing statistical quality gate.
+- WP-06: PARTIAL (branch `feature/wp-06-generator-contract`). Versioned generator request/response schemas, fixtures, idempotency/retry and active-test answer-key guards implemented; awaiting PR/merge. Runtime backend and Android/WWW clients remain subsequent WPs.
 - WP-07: PARTIAL, sourced client practice and finite local bank improvements; no
   trusted shared generator, full visual-task parity or calibrated difficulty yet.
 - WP-08: PARTIAL, descriptive practice review from PR25 remains; official-rubric
@@ -182,7 +183,7 @@ verification remains MANUAL in this environment. No Firebase rules, secrets,
 Room schema, source matrices or scoring logic changed.
 ## NEXT
 
-WP-06 shared generator/scorer contract remains the next platform package. In
+WP-06: review and merge the existing generator contract branch, then proceed to WP-07. No backend or Android/WWW integration is claimed without live evidence. In
 parallel, finish reviewed evidence per contest/grade/stage, authorized publication
 of approved abstract profiles, client version/provenance inspection and live AI /
 App Check testing. WP-07/08 must precede trusted central ranking publication.

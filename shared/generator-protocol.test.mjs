@@ -1,0 +1,112 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import test from 'node:test';
+import {
+  GENERATOR_SCHEMA_VERSION, assertGeneratorRequest, canonicalGeneratorRequest,
+  assertGeneratorResponse, makeGeneratorSuccess, makeGeneratorError
+} from './generator-protocol.mjs';
+
+const base = path.dirname(fileURLToPath(import.meta.url));
+const read = filename => JSON.parse(readFileSync(path.join(base, 'fixtures/v1', filename), 'utf8'));
+const request = () => read('generator-request-online.json');
+const success = () => read('generator-response-success.json');
+const rejects = change => {
+  const response = success();
+  change(response);
+  assert.throws(() => assertGeneratorResponse(request(), response), TypeError);
+};
+
+test('WP-06 request and existing success/error fixtures validate', () => {
+  assert.equal(GENERATOR_SCHEMA_VERSION, '1.0');
+  assert.equal(assertGeneratorRequest(request()).contestId, 'kangur');
+  assert.equal(assertGeneratorResponse(request(), success()).status, 'ok');
+  assert.equal(assertGeneratorResponse(request(), read('generator-response-error.json')).status, 'error');
+});
+test('canonical idempotency key includes every semantic parameter except requestId', () => {
+  const x = request();
+  assert.equal(canonicalGeneratorRequest(x),
+    canonicalGeneratorRequest({ ...x, requestId: 'another_request_id_123' }));
+  assert.notEqual(canonicalGeneratorRequest(x),
+    canonicalGeneratorRequest({ ...x, difficulty: 4 }));
+});
+test('extra owner fields and invalid request modes are never accepted', () => {
+  assert.throws(() => assertGeneratorRequest({ ...request(), studentName: 'private' }), TypeError);
+  assert.throws(() => assertGeneratorRequest({ ...request(), executionMode: 'unknown' }), TypeError);
+  assert.throws(() => assertGeneratorRequest({ ...request(), profileVersion: '' }), TypeError);
+});
+test('valid online/offline origin must match request and demo flag', () => {
+  assert.equal(makeGeneratorSuccess(request(), success().publicTest).origin, 'backend');
+  const offline = { ...request(), executionMode: 'offline' };
+  const offlineTest = { ...success().publicTest, isDemoOffline: true };
+  assert.equal(makeGeneratorSuccess(offline, offlineTest, 'offline').origin, 'offline');
+  assert.throws(() => makeGeneratorSuccess(request(), offlineTest, 'offline'), TypeError);
+  assert.throws(() => makeGeneratorSuccess(offline, success().publicTest, 'backend'), TypeError);
+});
+test('errors are stable and retries only on safe codes', () => {
+  assert.deepEqual(makeGeneratorError(request(), 'RATE_LIMITED', 60).error,
+    read('generator-response-error.json').error);
+  assert.equal(makeGeneratorError(request(), 'TEMPORARILY_UNAVAILABLE').error.retryable, true);
+  assert.equal(makeGeneratorError(request(), 'GENERATION_FAILED').error.retryable, false);
+  assert.throws(() => makeGeneratorError(request(), 'INVALID_REQUEST', 20), TypeError);
+  assert.throws(() => makeGeneratorError(request(), 'UNRECOGNIZED'), TypeError);
+  assert.throws(() => makeGeneratorError(request(), 'RATE_LIMITED', 4000), TypeError);
+});
+test('response correlation and exhaustive envelope validation', () => {
+  rejects(r => { r.requestId = 'different_request_id_123'; });
+  rejects(r => { r.publicTest.ownerUserId = 'not-allowed'; });
+  rejects(r => { r.status = 'other'; });
+  rejects(r => { r.error = { code: 'INVALID_REQUEST' }; });
+});
+test('no answer keys or rubric even nested in visual assets', () => {
+  rejects(r => { r.publicTest.questions[0].correctAnswer = 'B'; });
+  rejects(r => { r.publicTest.questions[0].visual = { geometry: { rubric: 'private' } }; });
+  rejects(r => { r.publicTest.questions[0].visual = { sourceUrl: 'private.pdf' }; });
+  rejects(r => { r.publicTest.privateAnswerKey = { foo: 'bar' }; });
+});
+test('no invalid points/duration/numeric types are accepted', () => {
+  rejects(r => { r.publicTest.questions[0].points = -1; });
+  rejects(r => { r.publicTest.questions[0].points = Infinity; });
+  rejects(r => { r.publicTest.questions[0].points = '3'; });
+  rejects(r => { r.publicTest.maxPoints = '10'; });
+  rejects(r => { r.publicTest.maxPoints = -1; });
+  rejects(r => { r.publicTest.startPoints = 11; });
+  rejects(r => { r.publicTest.durationMinutes = 0; });
+  rejects(r => { r.publicTest.durationMinutes = '20'; });
+});
+test('question identity/order and mandatory semantic types are verified', () => {
+  rejects(r => { r.publicTest.questions[1].id = 'q1'; });
+  rejects(r => { r.publicTest.questions[1].number = 1; });
+  rejects(r => { r.publicTest.questions[0].prompt = 42; });
+  rejects(r => { r.publicTest.questions[0].difficulty = 7; });
+  rejects(r => { r.publicTest.questions[0].skill = null; });
+  rejects(r => { r.publicTest.questions[0].subskills = ['valid', 42]; });
+  rejects(r => { r.publicTest.questions[0].formatId = 'other'; });
+  rejects(r => { r.publicTest.questions[0].visual = ['bad']; });
+});
+test('choice structure and option IDs/text cannot be corrupt', () => {
+  rejects(r => { r.publicTest.questions[0].options = []; });
+  rejects(r => { r.publicTest.questions[0].options[1].id = 'A'; });
+  rejects(r => { r.publicTest.questions[0].options[1].text = 42; });
+  rejects(r => { r.publicTest.questions[1].options = [{ id: 'A', text: 'a' }]; });
+  rejects(r => { r.publicTest.questions[0].statements = [{ id: 'S', text: 'x' }]; });
+});
+test('generatedAt must be a valid UTC timestamp (not merely a string)', () => {
+  rejects(r => { r.publicTest.generatedAt = 'not-a-date'; });
+  rejects(r => { r.publicTest.generatedAt = '2026-02-31T12:00:00Z'; });
+  rejects(r => { r.publicTest.generatedAt = 50; });
+});
+test('status error must have canonical code, message and retry classification', () => {
+  const r = read('generator-response-error.json');
+  r.error.retryable = false;
+  assert.throws(() => assertGeneratorResponse(request(), r), TypeError);
+  r.error.retryable = true;
+  r.error.message = 'private backend details';
+  assert.throws(() => assertGeneratorResponse(request(), r), TypeError);
+});
+test('public text may contain genuine line breaks for math layout', () => {
+  const r = success();
+  r.publicTest.questions[0].prompt = 'Pierwszy wiersz\nDrugi wiersz';
+  assert.equal(assertGeneratorResponse(request(), r), r);
+});

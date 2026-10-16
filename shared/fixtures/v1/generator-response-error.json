@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "1.0",
+  "requestId": "req_Kangur_2026_AAAAA1",
+  "status": "error",
+  "error": {
+    "code": "RATE_LIMITED",
+    "message": "Too many requests.",
+    "retryable": true,
+    "retryAfterSeconds": 60
+  }
+}

@@ -9,7 +9,9 @@
     "attempt": "attempt.schema.json",
     "skillStat": "skill-stat.schema.json",
     "referenceProfile": "reference-profile.schema.json",
-    "rankingCompatibility": "ranking-compatibility.schema.json"
+    "rankingCompatibility": "ranking-compatibility.schema.json",
+    "generatorRequest": "generator-request.schema.json",
+    "generatorResponse": "generator-response.schema.json"
   },
   "forbiddenInActiveClientPayload": [
     "correctAnswer",
