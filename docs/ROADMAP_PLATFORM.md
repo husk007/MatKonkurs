@@ -208,7 +208,7 @@ Evidence scalone do `main` w PR #18. Pełna walidacja na rzeczywistym prywatnym 
 
 ## WP-06 — Wspólny kontrakt backendu generatora
 
-Status: **TODO**
+Status: **DONE**
 
 Cel: jeden interfejs generatora dla Android i WWW.
 
@@ -220,6 +220,8 @@ Kryteria akceptacji:
 - kontrakt ma testy.
 
 Zależności: WP-01, WP-05.
+
+Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i dokumentacja zostały scalone do `main` w PR #45 (merge `d436d6d23c412414214ac307af37649c1f2eda3b`). Wcześniejsza weryfikacja gałęzi: 13/13 testów regresyjnych PASS, `node --check` PASS i walidacja schematów/fixture'ów PASS. Pełna integracja Android/WWW/backend, Firebase/App Check i prywatny `Sources.zip` pozostają osobnymi niewykonanymi gate'ami i nie są deklarowane jako evidence WP-06.
 
 ---
 
@@ -545,4 +547,4 @@ Brak manualnego wdrożenia ma być oznaczony jawnie, a nie udawany jako sukces.
 
 ## NEXT
 
-Bieżący pakiet: **WP-06 — Wspólny kontrakt backendu generatora**.
+Bieżący pakiet: **WP-07 — Backend generowania z Firebase AI Logic / Gemini**.
