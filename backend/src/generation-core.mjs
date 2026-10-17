@@ -100,7 +100,7 @@ export function createGeneratorService(ports){
     }
     if(claim?.state!=='claimed') return error(request,'TEMPORARILY_UNAVAILABLE',15);
     const save=async (response,privateAnswerKey=null)=>{
-      try{await ports.jobs.finish({...job,response,privateAnswerKey});return response}
+      try{await ports.jobs.finish({...job,leaseId:claim.leaseId,request:copy(request),response,privateAnswerKey});return response}
       catch{return error(request,'TEMPORARILY_UNAVAILABLE',15)}
     };
     let found;
