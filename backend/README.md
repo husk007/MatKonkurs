@@ -12,12 +12,16 @@ Trusted ports:
 
 The service checks profile/grade/edition/category/stage, bounds the number of tasks, detects duplicate mechanisms and prompts, separates public tests from private answers, and rejects invalid generations. Its error/retry contract is in `shared/GENERATOR_PROTOCOL_WP06.md`.
 
+Firestore port candidate: `src/firestore-ports.mjs` implements `profiles.resolve` and transactional `jobs.claim/finish` using a **trusted Admin Firestore handle** provided by the caller. Job IDs are SHA-256 of the owner UID and request ID. A reissued request with changed parameters is a conflict; concurrent or expired leases are fenced by a lease token checked inside the finish transaction. Approved abstract profiles are addressed by hash of contest ID and profile version. Successful jobs write `tests/{testId}` (public owner-scoped payload) separately from `privateAnswerKeys/{testId}` (backend-only). The `generationJobs` collection is server-only under the default-deny Firestore rules. This code is not a deployed Cloud Function and does not itself verify identity or App Check.
+
+The regression suite includes a simulated transactional Firestore adapter, **not** a Firebase Emulator or live Admin SDK acceptance test. A real service must validate the authenticated UID and App Check at its network entrypoint, provide verified model adapters, and avoid exposing Admin credentials.
+
 **Deployment blockers / WP-07 remaining:** network-layer verified Firebase Auth and App Check, durable transactional owner-scoped jobs (lease and fencing), approved Firestore profile resolution, Gemini planner/writer/answer-blind verifier adapters with abuse limits, write access through Admin SDK, end-to-end Firestore Emulator/live Gemini checks, and migration of both clients (later WPs). Secrets and Sources PDF content must never be public or committed. Firebase Rules and Room have not been changed.
 
 Checks available locally with Node 22:
 ```sh
-node --check backend/src/generation-core.mjs
-node --test backend/test/generation-core.test.mjs
+npm --prefix backend run check
+npm --prefix backend test
 ```
 
 Do not mark WP-07 DONE or deploy this module before implementing and verifying the trusted ports. GitHub Actions are intentionally not required while the project quota is exhausted.
