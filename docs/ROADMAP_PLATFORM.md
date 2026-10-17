@@ -242,6 +242,8 @@ Kryteria akceptacji:
 
 Zależności: WP-06.
 
+Evidence (część techniczna w gałęzi `feature/wp-07-trusted-generator-core`, jeszcze **nie w `main`**): serwerowy `backend/src/generation-core.mjs`, adapter transakcyjny `backend/src/firestore-ports.mjs`, testy generatora i Firestore. Node.js 22.16.0 dnia 2026-10-17: `npm --prefix backend run check` PASS, `npm --prefix backend test` **11/11 PASS** (6 testów Firestore jest już zapisanych w gałęzi). Kontrola blob SHA testów i czterech plików backendu z GitHub PASS. Fake Firestore nie jest emulatorem. Brak PR/merge, deploymentu, serwerowej weryfikacji Auth/App Check, prawdziwego Firebase Admin SDK/Gemini, abuse limits, testów emulatorowych i Android/WWW. WP-07 pozostaje PARTIAL.
+
 ---
 
 ## WP-08 — Backend walidacji odpowiedzi i rozdzielenie answer key
