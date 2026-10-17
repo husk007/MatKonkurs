@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createGeneratorService } from '../src/generation-core.mjs';
+import { assertGeneratorResponse } from '../../shared/generator-protocol.mjs';
+
+const request = () => ({
+  schemaVersion: '1.0', requestId: 'req_backend_2026_AAAAA1',
+  contestId: 'kangur', editionId: '2026', grade: 3, category: 'Maluch',
+  stage: null, mode: 'practice', difficulty: 'mixed',
+  profileVersion: 'kangur-2026-v1', executionMode: 'online'
+});
+const profile = () => ({
+  approved: true, profile: {
+    schemaVersion: '1.0', profileVersion: 'kangur-2026-v1',
+    contestId: 'kangur', editionId: '2026', grades: [3],
+    category: 'Maluch', stage: null, scoringModel: 'kangur',
+    questionFormats: ['numeric'], features: {}
+  }, policy: { title: 'Test', questionCount: 1, points: [3],
+    startPoints: 0, maxPoints: 3, durationMinutes: 15, instructions: [] }
+});
+const planned = () => ({ slots: [
+  { skill: 'arytmetyka', mechanism: 'dodawanie',
+    formatId: 'numeric', difficulty: 1 }
+] });
+const generated = () => ({ questions: [
+  { prompt: 'Oblicz 2 + 3.', options: [], statements: [], subskills: [],
+    visual: null, answer: { correctAnswer: '5', solution: '2 + 3 = 5',
+      rubric: null, distractorReasons: {} } }
+] });
+const verification = () => ({qualityPassed: true, answers: [
+  {questionId: 'q1', correctAnswer: '5', mathChecked: true,
+    visualGrounded: true, reasoning: 'Confirmed independently.'}
+]});
+function setup(changes = {}) {
+  const writes = [], seen = [];
+  const ports = {
+    makeId: () => 'backend-test-001', clock: () => '2026-10-17T00:00:00Z',
+    profiles: {resolve: async () => profile()},
+    jobs: {claim: async () => ({state: 'claimed'}),
+      finish: async data => {writes.push(data);}},
+    planner: {plan: async () => planned()},
+    writer: {generate: async () => generated()},
+    verifier: {verify: async data => {
+      seen.push(data); return verification();
+    }}
+  };
+  for(const [group, updates] of Object.entries(changes))
+    Object.assign(ports[group], updates);
+  const service = createGeneratorService(ports);
+  const invoke = (r = request()) =>
+    service({ownerUid: 'parent-uid', appCheckVerified: true, request: r});
+  return {invoke, service, writes, seen};
+}
+
+test('success contains only a public test and stores the private key separately', async () => {
+  const h = setup(), r = request(), result = await h.invoke(r);
+  assert.equal(assertGeneratorResponse(r, result), result);
+  assert.equal(result.status, 'ok');
+  assert.equal(JSON.stringify(result).includes('correctAnswer'), false);
+  assert.equal(JSON.stringify(result).includes('solution'), false);
+  assert.equal(h.writes.length, 1);
+  assert.equal(h.writes[0].privateAnswerKey.answers[0].correctAnswer, '5');
+  assert.equal(JSON.stringify(h.seen[0]).includes('correctAnswer'), false);
+});
+
+test('Auth, App Check and offline reject before cloud generation', async () => {
+  const h = setup({jobs: {claim: async () => {
+    throw Error('claim should not run');
+  }}});
+  const r = request();
+  assert.equal((await h.service({ownerUid: '', appCheckVerified: true, request: r}))
+    .error.code, 'UNAUTHENTICATED');
+  assert.equal((await h.service({ownerUid: 'parent-uid', appCheckVerified: false, request: r}))
+    .error.code, 'PERMISSION_DENIED');
+  assert.equal((await h.invoke({...r, executionMode: 'offline'}))
+    .error.code, 'OFFLINE_ONLY');
+});
+
+test('failed independent verification never returns the answer key', async () => {
+  const h = setup({verifier: {verify: async () => ({
+    qualityPassed: false, answers: []
+  })}});
+  const result = await h.invoke();
+  assert.equal(result.error.code, 'GENERATION_FAILED');
+  assert.equal(h.writes[0].privateAnswerKey, null);
+});
+
+test('job conflict and completed replay do not regenerate', async () => {
+  const conflict = setup({jobs: {claim: async () => ({state: 'conflict'})}});
+  assert.equal((await conflict.invoke()).error.code, 'REQUEST_CONFLICT');
+  const saved = await setup().invoke();
+  const replay = setup({jobs: {claim: async () => ({
+    state: 'done', response: saved
+  })}, planner: {plan: async () => {
+    throw Error('replay must not recompute');
+  }}});
+  assert.deepEqual(await replay.invoke(), saved);
+});
+
+test('nested sensitive fields in visual are rejected', async () => {
+  const h = setup({writer: {generate: async () => {
+    const d = generated();
+    d.questions[0].visual = {rubric: 'not public'};
+    return d;
+  }}});
+  assert.equal((await h.invoke()).error.code, 'GENERATION_FAILED');
+  assert.equal(h.seen.length, 0);
+});
