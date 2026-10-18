@@ -242,6 +242,8 @@ Kryteria akceptacji:
 
 Zależności: WP-06.
 
+Evidence (fundament objęty PR #47): `backend/src/generation-core.mjs`, `backend/src/firestore-ports.mjs`, `backend/src/callable-boundary.mjs`, wspólny kontrakt WP-06, testy i `backend/README.md`. Node.js 22.16.0 dnia 2026-10-19: `node --test backend/test/*.test.mjs` **19/19 PASS** (5 generator, 6 transakcyjny symulator Firestore, 8 syntetyczne zdarzenia Callable); `node --check` PASS. Siedem blob SHA lokalnie testowanych plików zgodnych z gałęzią. Firebase Emulator, produkcyjne Auth/App Check, Firebase Admin SDK/Gemini, abuse limits, wdrożenie i Android/WWW nie zostały wykonane. To tylko fundament, nie zintegrowany backend; WP-07 pozostaje PARTIAL także po merge.
+
 ---
 
 ## WP-08 — Backend walidacji odpowiedzi i rozdzielenie answer key

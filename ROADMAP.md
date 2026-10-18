@@ -1,5 +1,12 @@
 # ROADMAP - MatKonkurs: active status and priorities
 
+## WP-07 — Backend checkpoint (2026-10-17)
+
+Status: **PARTIAL** — fundament backendu przygotowany w PR #47 (`feature/wp-07-trusted-generator-core`): generator, adapter Firestore (transakcje, idempotencja, lease/fencing), granica Firebase Callable i izolacja publicznego testu od prywatnego klucza odpowiedzi. **19 zapisanych testów Node** (5 generator, 6 Firestore na symulatorze, 8 Callable na syntetycznych eventach). Weryfikacja Node.js 22.16.0 dnia 2026-10-19: `node --test backend/test/*.test.mjs` 19/19 PASS, `node --check` PASS; SHA siedmiu plików zgodne z gałęzią. Nie wykonano Firebase Emulator ani produkcyjnego Auth/App Check.
+
+Brak: wdrożony backend/callable endpoint, realne Firebase Auth/App Check, Firebase Admin SDK i Gemini, limits/abuse controls, testy emulatorowe i end-to-end Android/WWW. Bez tych dowodów nie oznaczać WP-07 DONE ani nie uruchamiać produkcyjnie. Pełne zależności i akceptacja: `docs/ROADMAP_PLATFORM.md`.
+
+
 ## P0-ANDROID-AI-VISUAL-GROUNDING-20261014
 
 Status: **PARTIAL** - Android code and regression cases committed on branch `fix/ai-visual-grounding-and-structured-json-20261014`; device-signed APK, full Gradle/JUnit, live Gemini and manual review of complete generated papers are not yet verified. This is a user-reported P0 regression package and does not claim Firebase quota changes or WWW/backend parity.

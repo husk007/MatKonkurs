@@ -1,0 +1,130 @@
+import {createHash, randomUUID} from 'node:crypto';
+import {assertGeneratorRequest, assertGeneratorResponse, canonicalGeneratorRequest, makeGeneratorError, makeGeneratorSuccess} from '../../shared/generator-protocol.mjs';
+
+export const GENERATOR_VERSION = 'backend-core-v1';
+const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+const text=x=>typeof x==='string'&&x.trim().length>0;
+const copy=x=>structuredClone(x);
+const normalized=x=>x.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
+const fingerprint=r=>createHash('sha256').update(canonicalGeneratorRequest(r)).digest('hex');
+const error=(r,code,wait=null)=>makeGeneratorError(r,code,wait);
+
+function pin(result,request){
+  if(!object(result)||result.approved!==true||!object(result.profile)||!object(result.policy)) return null;
+  const p=result.profile,r=result.policy;
+  if(p.schemaVersion!=='1.0'||p.profileVersion!==request.profileVersion||
+    p.contestId!==request.contestId||p.editionId!==request.editionId||
+    p.category!==request.category||p.stage!==request.stage||
+    !Array.isArray(p.grades)||!p.grades.includes(request.grade)||
+    !Array.isArray(p.questionFormats)||!p.questionFormats.length||!object(p.features)||
+    !text(p.scoringModel)||!text(r.title)||!Number.isInteger(r.questionCount)||
+    r.questionCount<1||r.questionCount>50||!Array.isArray(r.points)||
+    r.points.length!==r.questionCount||r.points.some(x=>!Number.isFinite(x)||x<0)||
+    !Number.isFinite(r.startPoints)||!Number.isFinite(r.maxPoints)||
+    r.startPoints<0||r.maxPoints<r.startPoints) return null;
+  return {profile:p,policy:r};
+}
+
+function safeProfile(p){
+  return {schemaVersion:p.schemaVersion,profileVersion:p.profileVersion,contestId:p.contestId,
+    editionId:p.editionId,category:p.category,stage:p.stage,scoringModel:p.scoringModel,
+    questionFormats:copy(p.questionFormats),features:copy(p.features)};
+}
+
+function build(r,p,policy,plan,data,id,time){
+  if(!Array.isArray(plan?.slots)||plan.slots.length!==policy.questionCount||
+     !Array.isArray(data?.questions)||data.questions.length!==policy.questionCount) throw Error('count');
+  const mechanisms=new Set(),prompts=new Set(),questions=[],answers=[];
+  plan.slots.forEach((slot,i)=>{
+    const q=data.questions[i],a=q?.answer;
+    if(!object(slot)||!object(q)||!object(a)||!text(slot.skill)||!text(slot.mechanism)||
+       !p.questionFormats.includes(slot.formatId)||!Number.isInteger(slot.difficulty)||
+       slot.difficulty<1||slot.difficulty>5||!text(q.prompt)||!text(a.correctAnswer)||
+       !text(a.solution)||!Array.isArray(q.options)||!Array.isArray(q.statements)||
+       !Array.isArray(q.subskills)||!(q.visual===null||object(q.visual))||
+       !(a.rubric===null||text(a.rubric))||!object(a.distractorReasons)) throw Error('invalid');
+    const m=[normalized(slot.skill),normalized(slot.mechanism),slot.formatId].join('|'),
+      prompt=normalized(q.prompt);
+    if(mechanisms.has(m)||prompts.has(prompt)) throw Error('duplicate');
+    mechanisms.add(m);prompts.add(prompt);
+    const qid='q'+(i+1);
+    questions.push({id:qid,number:i+1,formatId:slot.formatId,prompt:q.prompt,
+      options:copy(q.options),statements:copy(q.statements),points:policy.points[i],
+      difficulty:slot.difficulty,skill:slot.skill,subskills:copy(q.subskills),visual:copy(q.visual)});
+    answers.push({questionId:qid,correctAnswer:a.correctAnswer,solution:a.solution,
+      rubric:a.rubric,distractorReasons:copy(a.distractorReasons)});
+  });
+  const publicTest={schemaVersion:'1.0',testId:id,contestId:r.contestId,editionId:r.editionId,
+    grade:r.grade,category:r.category,stage:r.stage,mode:r.mode,title:policy.title,
+    durationMinutes:policy.durationMinutes,scoringModel:p.scoringModel,profileVersion:r.profileVersion,
+    generatorVersion:GENERATOR_VERSION,startPoints:policy.startPoints,maxPoints:policy.maxPoints,
+    generatedAt:time,instructions:copy(policy.instructions??[]),questions,isDemoOffline:false};
+  const response=makeGeneratorSuccess(r,publicTest,'backend');
+  const privateAnswerKey={schemaVersion:'1.0',testId:id,profileVersion:r.profileVersion,
+    scoringModel:p.scoringModel,rubricVersion:policy.rubricVersion??null,answers};
+  return {response,privateAnswerKey};
+}
+
+function blindVerify(result,key){
+  if(result?.qualityPassed!==true||!Array.isArray(result.answers)||
+     result.answers.length!==key.answers.length) return false;
+  const unique=new Set();
+  return key.answers.every(a=>{
+    const v=result.answers.find(x=>x.questionId===a.questionId);
+    if(!v||unique.has(a.questionId)||v.mathChecked!==true||v.visualGrounded!==true||
+       !text(v.reasoning)||!text(v.correctAnswer)) return false;
+    unique.add(a.questionId);
+    return normalized(v.correctAnswer)===normalized(a.correctAnswer);
+  });
+}
+
+// All ports are trusted server adapters; jobs.claim/finish must be atomic and owner-scoped.
+export function createGeneratorService(ports){
+  if(!ports?.profiles?.resolve||!ports?.jobs?.claim||!ports?.jobs?.finish||
+     !ports?.planner?.plan||!ports?.writer?.generate||!ports?.verifier?.verify)
+    throw TypeError('Missing trusted port');
+  const now=ports.clock??(()=>new Date().toISOString()),id=ports.makeId??randomUUID;
+  return async ({ownerUid,appCheckVerified,request})=>{
+    assertGeneratorRequest(request);
+    if(!text(ownerUid)) return error(request,'UNAUTHENTICATED');
+    if(appCheckVerified!==true) return error(request,'PERMISSION_DENIED');
+    if(request.executionMode!=='online') return error(request,'OFFLINE_ONLY');
+    const job={ownerUid,requestId:request.requestId,fingerprint:fingerprint(request)};
+    let claim;
+    try{claim=await ports.jobs.claim(job)}catch{return error(request,'TEMPORARILY_UNAVAILABLE',15)}
+    if(claim?.state==='conflict') return error(request,'REQUEST_CONFLICT');
+    if(claim?.state==='pending') return error(request,'TEMPORARILY_UNAVAILABLE',3);
+    if(claim?.state==='done'){
+      try{return assertGeneratorResponse(request,claim.response)}
+      catch{return error(request,'TEMPORARILY_UNAVAILABLE',15)}
+    }
+    if(claim?.state!=='claimed') return error(request,'TEMPORARILY_UNAVAILABLE',15);
+    const save=async (response,privateAnswerKey=null)=>{
+      try{await ports.jobs.finish({...job,leaseId:claim.leaseId,request:copy(request),response,privateAnswerKey});return response}
+      catch{return error(request,'TEMPORARILY_UNAVAILABLE',15)}
+    };
+    let found;
+    try{found=await ports.profiles.resolve(copy(request))}
+    catch{return error(request,'TEMPORARILY_UNAVAILABLE',15)}
+    if(!found) return save(error(request,'PROFILE_NOT_FOUND'));
+    const pinned=pin(found,request);
+    if(!pinned) return save(error(request,'PROFILE_UNSUPPORTED'));
+    const {profile:p,policy}=pinned;
+    const context=safeProfile(p);
+    for(let attempt=1;attempt<=2;attempt++){
+      try{
+        const plan=await ports.planner.plan({request:copy(request),profile:copy(context),policy:copy(policy),attempt});
+        const data=await ports.writer.generate({request:copy(request),profile:copy(context),blueprint:copy(plan),attempt});
+        const paper=build(request,p,policy,plan,data,id(),now());
+        const verification=await ports.verifier.verify({request:copy(request),
+          profile:copy(context),publicTest:copy(paper.response.publicTest),attempt});
+        if(blindVerify(verification,paper.privateAnswerKey))
+          return save(paper.response,paper.privateAnswerKey);
+      }catch(e){
+        if(e?.code==='RATE_LIMITED') return save(error(request,'RATE_LIMITED',60));
+        if(e?.code==='TEMPORARILY_UNAVAILABLE') return error(request,'TEMPORARILY_UNAVAILABLE',30);
+      }
+    }
+    return save(error(request,'GENERATION_FAILED'));
+  };
+}
