@@ -1,6 +1,6 @@
 # WP-07 — Trusted generator backend (PARTIAL)
 
-`src/generation-core.mjs` is a dependency-free, server-only generator pipeline. The current branch has no deployed Firebase callable endpoint or live Gemini adapter; the Android and WWW clients do not yet consume this service.
+`src/generation-core.mjs` is a dependency-free, server-only generator pipeline. The branch contains `src/callable-boundary.mjs`, a guard for verified Firebase Functions v2 `onCall` events. It is NOT a deployed callable endpoint, does not independently authenticate arbitrary HTTP requests, and has no live Gemini adapter or Android/WWW consumer.
 
 Trusted ports:
 - `profiles.resolve(request)`: approved, version-pinned abstract profile and validated scoring policy.
@@ -14,11 +14,11 @@ The service checks profile/grade/edition/category/stage, bounds the number of ta
 
 Firestore port candidate: `src/firestore-ports.mjs` implements `profiles.resolve` and transactional `jobs.claim/finish` using a **trusted Admin Firestore handle** provided by the caller. Job IDs are SHA-256 of the owner UID and request ID. A reissued request with changed parameters is a conflict; concurrent or expired leases are fenced by a lease token checked inside the finish transaction. Approved abstract profiles are addressed by hash of contest ID and profile version. Successful jobs write `tests/{testId}` (public owner-scoped payload) separately from `privateAnswerKeys/{testId}` (backend-only). The `generationJobs` collection is server-only under the default-deny Firestore rules. This code is not a deployed Cloud Function and does not itself verify identity or App Check.
 
-The committed regression suite includes 5 generator-core tests and 6 in-memory Firestore transaction-port tests (**11 Node tests total**). All 11 passed locally on Node.js 22.16.0 on 2026-10-17 against files matching their GitHub blob SHAs. The in-memory mock is **not** a Firebase Emulator or live Admin SDK acceptance test; its transaction implementation cannot prove real Firestore concurrency behavior. A deployed service must authenticate the caller, verify App Check at its network entrypoint, configure and validate model adapters, and keep Admin credentials server-side.
+The committed regression suite includes 5 generator-core tests and 6 in-memory Firestore transaction-port tests (**11 Node tests total**). Eight additional Callable tests pass in a local overlay, but their source file has not been committed; do not count those as repository tests. All 11 passed locally on Node.js 22.16.0 on 2026-10-17 against files matching their GitHub blob SHAs. The in-memory mock is **not** a Firebase Emulator or live Admin SDK acceptance test; its transaction implementation cannot prove real Firestore concurrency behavior. A deployed service must authenticate the caller, verify App Check at its network entrypoint, configure and validate model adapters, and keep Admin credentials server-side.
 
 **Deployment blockers / WP-07 remaining:** Firebase Auth and App Check verification at the callable/HTTP entrypoint, real Firebase Admin SDK wiring of the prepared transaction/profile ports, Gemini planner/writer/answer-blind verifier adapters with abuse limits, actual emulator tests (including concurrency/lease expiration), live-model acceptance and deployment verification. Android and WWW integration belong to later WPs. Secrets and Sources PDF content must never be public or committed. Firebase Rules and Room have not been changed.
 
-Checks available locally with Node 22:
+Checks available locally with Node 22 (including the Callable boundary syntax):
 ```sh
 npm --prefix backend run check
 npm --prefix backend test
