@@ -2,7 +2,7 @@
 
 ## WP-07 — Backend checkpoint (2026-10-17)
 
-Status: **PARTIAL** — gałąź `feature/wp-07-trusted-generator-core`, jeszcze nie scalona do `main`. Generator i adapter Firestore (transakcje, idempotencja, lease/fencing, izolacja publicznego testu i prywatnego klucza odpowiedzi) mają obecnie **11 zapisanych w gałęzi testów Node**. Weryfikacja lokalna Node 22.16.0: `npm --prefix backend run check` PASS, `npm --prefix backend test` 11/11 PASS, porównane SHA plików z GitHub. Testy Firestore używają symulatora pamięciowego, a nie Firebase Emulator.
+Status: **PARTIAL** — fundament backendu przygotowany w PR #47 (`feature/wp-07-trusted-generator-core`): generator, adapter Firestore (transakcje, idempotencja, lease/fencing), granica Firebase Callable i izolacja publicznego testu od prywatnego klucza odpowiedzi. **19 zapisanych testów Node** (5 generator, 6 Firestore na symulatorze, 8 Callable na syntetycznych eventach). Weryfikacja Node.js 22.16.0 dnia 2026-10-19: `node --test backend/test/*.test.mjs` 19/19 PASS, `node --check` PASS; SHA siedmiu plików zgodne z gałęzią. Nie wykonano Firebase Emulator ani produkcyjnego Auth/App Check.
 
 Brak: wdrożony backend/callable endpoint, realne Firebase Auth/App Check, Firebase Admin SDK i Gemini, limits/abuse controls, testy emulatorowe i end-to-end Android/WWW. Bez tych dowodów nie oznaczać WP-07 DONE ani nie uruchamiać produkcyjnie. Pełne zależności i akceptacja: `docs/ROADMAP_PLATFORM.md`.
 
