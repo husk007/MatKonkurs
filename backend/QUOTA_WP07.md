@@ -1,0 +1,9 @@
+# WP-07: hourly generation quota (PARTIAL)
+
+The trusted Firestore job port enforces a per-user generation quota. The default is eight newly created generation requests per UTC hour; `maxJobsPerHour` can be set to an integer from 1 through 240. Reservation and job creation use one Firestore transaction. Replaying an existing request ID, detecting a fingerprint conflict, or recovering an expired lease does not consume an additional slot. When exhausted, the generator should return the shared v1 `RATE_LIMITED` error with bounded `retryAfterSeconds` before planning or model invocation.
+
+Quota records live at `generationQuotaHours/{SHA256(JSON.stringify([ownerUid, UTC_hour_index]))}`. Each record contains `ownerUid`, integer `hour`, `count`, `createdAt`, and `updatedAt`. The UID is that of the authenticated parent account, not the child. The counter contains no prompts, historical exercises, answer keys, private Sources files, or secrets. Existing default-deny Security Rules prohibit client access; a future Admin SDK backend is the intended writer.
+
+This is a partial backend implementation, not a deployed callable endpoint. Unit tests use in-memory Firestore transaction simulators, including a retry simulation; they do not prove real Firebase Emulator transactions or distributed concurrency. Firebase Auth, App Check enforcement, Admin SDK and Gemini adapters, abuse monitoring, quota alerts, retention/TTL, deployment and Android/WWW end-to-end tests remain outstanding. Local quota cannot guarantee enforcement of upstream Gemini provider quotas. This package does not change Room, shared public schema versions, or client payloads.
+
+Checks for the complete proposed subpackage: Node.js 22.16.0; `npm --prefix backend run check` and `npm --prefix backend test` (27 passing tests). GitHub Actions were intentionally not run due to account limits. Do not mark WP-07 DONE without final acceptance and merge.
