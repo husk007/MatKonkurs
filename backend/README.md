@@ -25,3 +25,19 @@ npm --prefix backend test
 ```
 
 The current branch is a **reviewable WP-07 foundation subpackage**, not a completed WP-07 release. The current `ROADMAP.md` status stays PARTIAL until every WP-07 acceptance criterion is satisfied and merged into `main`. Do not deploy this module as a callable endpoint or claim real Auth/App Check validation until the remaining trusted entrypoint and adapters are implemented. GitHub Actions are intentionally not required while the project quota is exhausted.
+
+
+## WP-07 hourly quota checkpoint (2026-10-20)
+
+A trusted Firestore transaction reserves a server-only counter alongside
+a new generation job, with a default cap of eight requests per owner per UTC hour.
+Idempotent replays, conflicts and expired-lease recovery do not consume an
+additional slot. Exhaustion returns `RATE_LIMITED` before any model invocation.
+See `QUOTA_WP07.md` for retention and security constraints.
+
+On the existing branch the previous 19 Node tests and one new generator quota
+regression are committed; seven additional Firestore regression cases have been
+prepared and passed in a prior local candidate (27 total) but could not be
+committed. These simulations are not Firebase Emulator evidence. Admin SDK,
+Auth/App Check, Gemini, live concurrency, TTL, monitoring, deployment and
+Android/WWW integration are outstanding. WP-07 remains PARTIAL.
