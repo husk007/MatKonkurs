@@ -106,3 +106,14 @@ test('nested sensitive fields in visual are rejected', async () => {
   assert.equal((await h.invoke()).error.code, 'GENERATION_FAILED');
   assert.equal(h.seen.length, 0);
 });
+
+test('transactional hourly quota rejection stops before model calls',async()=>{
+  const h=setup({jobs:{claim:async()=>({state:'rate_limited',retryAfterSeconds:39})},
+    planner:{plan:async()=>{throw Error('planner must not run');}}});
+  const out=await h.invoke();
+  assert.equal(out.status,'error');
+  assert.equal(out.error.code,'RATE_LIMITED');
+  assert.equal(out.error.retryAfterSeconds,39);
+  assert.equal(h.writes.length,0);
+  assert.equal(h.seen.length,0);
+});
