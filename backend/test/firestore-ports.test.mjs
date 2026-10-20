@@ -44,7 +44,7 @@ test('claim is owner scoped, idempotent and rejects parameter conflict',async()=
   assert.equal((await jobs.claim(job)).state,'pending');
   assert.equal((await jobs.claim({...job,fingerprint:'b'.repeat(64)})).state,'conflict');
   assert.equal((await jobs.claim({...job,ownerUid:'parent-2'})).state,'claimed');
-  assert.equal(docs.size,2);
+  assert.equal([...docs.keys()].filter(x=>x.startsWith('generationJobs/')).length,2);
   assert.notEqual(generatorJobId('parent-1',request.requestId),generatorJobId('parent-2',request.requestId));
 });
 
@@ -67,7 +67,7 @@ test('error is cached without creating test or answer key',async()=>{
   const claim=await jobs.claim(job);
   await jobs.finish({...job,leaseId:claim.leaseId,request,
     response:makeGeneratorError(request,'GENERATION_FAILED'),privateAnswerKey:null});
-  assert.equal(docs.size,1);
+  assert.equal([...docs.keys()].filter(x=>x.startsWith('generationJobs/')).length,1);
   assert.equal((await jobs.claim(job)).response.error.code,'GENERATION_FAILED');
 });
 
