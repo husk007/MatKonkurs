@@ -1,11 +1,12 @@
 # ROADMAP - MatKonkurs: active status and priorities
 
-## WP-07 — Backend checkpoint (2026-10-17)
+## WP-07 — Backend checkpoint (2026-10-21)
 
-Status: **PARTIAL** — fundament backendu przygotowany w PR #47 (`feature/wp-07-trusted-generator-core`): generator, adapter Firestore (transakcje, idempotencja, lease/fencing), granica Firebase Callable i izolacja publicznego testu od prywatnego klucza odpowiedzi. **19 zapisanych testów Node** (5 generator, 6 Firestore na symulatorze, 8 Callable na syntetycznych eventach). Weryfikacja Node.js 22.16.0 dnia 2026-10-19: `node --test backend/test/*.test.mjs` 19/19 PASS, `node --check` PASS; SHA siedmiu plików zgodne z gałęzią. Nie wykonano Firebase Emulator ani produkcyjnego Auth/App Check.
+Status: **PARTIAL** — fundament backendu scalono w PR #47 (`feature/wp-07-trusted-generator-core`). Istniejąca gałąź `feature/wp-07-atomic-hourly-quota-20261019` zawiera następny podpakiet: godzinowy, transakcyjny limit liczby nowych żądań na właściciela w UTC, idempotencję oraz `RATE_LIMITED` przed uruchomieniem modelu. Zmiany tej gałęzi nie są jeszcze w `main` i nie są DONE.
 
-Brak: wdrożony backend/callable endpoint, realne Firebase Auth/App Check, Firebase Admin SDK i Gemini, limits/abuse controls, testy emulatorowe i end-to-end Android/WWW. Bez tych dowodów nie oznaczać WP-07 DONE ani nie uruchamiać produkcyjnie. Pełne zależności i akceptacja: `docs/ROADMAP_PLATFORM.md`.
+Na gałęzi znajduje się **20 testów Node**: 6 generatora, 6 symulatora transakcji Firestore i 8 syntetycznych testów Callable. Siedem dodatkowych testów limitu i współbieżności przeszło w poprzednim lokalnym kandydacie (razem 27), lecz nie zostało zapisanych w GitHub. Nie traktować ich jako testów committed ani jako Firebase Emulator evidence. GitHub Actions pozostają wyłączone ze ścieżki akceptacji z powodu limitu konta.
 
+Brak: rzeczywisty Admin SDK, produkcyjne Firebase Auth/App Check, adaptery Gemini, TTL i monitoring/alerty limitów, testy Firebase Emulator (w tym współbieżności), wdrożony callable endpoint, live AI i end-to-end Android/WWW. Nie uruchamiać produkcyjnie i nie oznaczać WP-07 DONE bez dowodów i merge. Pełne zależności i kryteria: `docs/ROADMAP_PLATFORM.md`.
 
 ## P0-ANDROID-AI-VISUAL-GROUNDING-20261014
 
