@@ -2,11 +2,12 @@
 
 ## WP-07 — Backend checkpoint (2026-10-21)
 
-Status: **PARTIAL** — fundament backendu scalono w PR #47 (`feature/wp-07-trusted-generator-core`). Istniejąca gałąź `feature/wp-07-atomic-hourly-quota-20261019` zawiera następny podpakiet: godzinowy, transakcyjny limit liczby nowych żądań na właściciela w UTC, idempotencję oraz `RATE_LIMITED` przed uruchomieniem modelu. Zmiany tej gałęzi nie są jeszcze w `main` i nie są DONE.
+Status: **PARTIAL**. Fundament zaufanego generatora i granica Callable są w `main` od PR #47. Następny, spójny podpakiet na istniejącej gałęzi `feature/wp-07-atomic-hourly-quota-20261019` wprowadza transakcyjny limit nowych zleceń na właściciela w godzinie UTC (domyślnie 8), bez podwójnego naliczania retry/idempotentnych odczytów/odzyskania lease. Przekroczenie limitu zwraca `RATE_LIMITED` przed wywołaniem modelu. Ten podpakiet **nie jest jeszcze scalony z main**, więc nie jest DONE.
 
-Na gałęzi znajduje się **20 testów Node**: 6 generatora, 6 symulatora transakcji Firestore i 8 syntetycznych testów Callable. Siedem dodatkowych testów limitu i współbieżności przeszło w poprzednim lokalnym kandydacie (razem 27), lecz nie zostało zapisanych w GitHub. Nie traktować ich jako testów committed ani jako Firebase Emulator evidence. GitHub Actions pozostają wyłączone ze ścieżki akceptacji z powodu limitu konta.
+Na gałęzi zapisano **27 testów Node**: 6 generatora, 13 portu Firestore na symulatorach (w tym 7 nowych scenariuszy quota/optimistic concurrency), 8 syntetycznych testów granicy Callable. Siedem odpowiadających im przypadków quota uruchomiono ponownie lokalnie 2026-10-21: 7/7 PASS na odtworzonym module `backend/src/firestore-ports.mjs` o Git blob SHA `5f9129b24bb655fad49061e93225be95cc6fc348`. To testy z symulatorem, nie Firebase Emulator; **pełnego kompletu 27 testów na aktualnej gałęzi w tym przebiegu nie wykonano**. Wcześniejszy lokalny kandydat osiągnął 27/27 PASS, lecz nie należy mylić go z nowym pełnym uruchomieniem. GitHub Actions nie uruchamiano (limit konta).
 
-Brak: rzeczywisty Admin SDK, produkcyjne Firebase Auth/App Check, adaptery Gemini, TTL i monitoring/alerty limitów, testy Firebase Emulator (w tym współbieżności), wdrożony callable endpoint, live AI i end-to-end Android/WWW. Nie uruchamiać produkcyjnie i nie oznaczać WP-07 DONE bez dowodów i merge. Pełne zależności i kryteria: `docs/ROADMAP_PLATFORM.md`.
+Nadal potrzebne: rzeczywiste Firebase Admin SDK, Firebase Auth/App Check, adaptery Gemini, retention/TTL, abuse monitoring i alerty, testy współbieżności Firebase Emulator, wdrożony Callable, live AI i testy end-to-end Android/WWW. Nie uruchamiać produkcyjnie ani nie oznaczać WP-07 DONE. Zależności i pełne kryteria: `docs/ROADMAP_PLATFORM.md`. Szczegóły limitów: `backend/QUOTA_WP07.md`.
+
 
 ## P0-ANDROID-AI-VISUAL-GROUNDING-20261014
 
