@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createFirestorePorts, approvedProfileId, generatorJobId} from '../src/firestore-ports.mjs';
+import {createFirestorePorts, approvedProfileId, generatorJobId, generationQuotaId} from '../src/firestore-ports.mjs';
 import {makeGeneratorSuccess, makeGeneratorError} from '../../shared/generator-protocol.mjs';
 
 function memoryFirestore() {
@@ -134,4 +134,102 @@ test('service and transactional ports integrate without leaking a private key', 
   assert.equal(JSON.stringify(docs.get(`tests/${publicTest.testId}`)).includes('solution'),false);
   assert.deepEqual(await svc(context),generated);
   assert.equal(generateCount,1,'replayed request must not regenerate');
+});
+
+
+test('hourly quota stops third request atomically',async()=>{
+  const {db,docs}=memoryFirestore();
+  const {jobs}=createFirestorePorts({db,clock:()=>1_000,maxJobsPerHour:2});
+  assert.equal((await jobs.claim({...job,requestId:'first'})).state,'claimed');
+  assert.equal((await jobs.claim({...job,requestId:'second'})).state,'claimed');
+  assert.deepEqual(await jobs.claim({...job,requestId:'third'}),{state:'rate_limited',retryAfterSeconds:3599});
+  assert.equal(docs.get(`generationQuotaHours/${generationQuotaId(job.ownerUid,0)}`).count,2);
+  assert.equal([...docs.keys()].filter(x=>x.startsWith('generationJobs/')).length,2);
+});
+test('replay, conflict and lease re-claim do not spend another slot',async()=>{
+  const {db,docs}=memoryFirestore();let time=0;
+  const {jobs}=createFirestorePorts({db,clock:()=>time,leaseMs:30_000,maxJobsPerHour:1});
+  const first=await jobs.claim(job);
+  assert.equal((await jobs.claim(job)).state,'pending');
+  assert.equal((await jobs.claim({...job,fingerprint:'f'.repeat(64)})).state,'conflict');
+  time=30_001;
+  const reclaimed=await jobs.claim(job);
+  assert.equal(reclaimed.state,'claimed');
+  assert.notEqual(reclaimed.leaseId,first.leaseId);
+  assert.equal(docs.get(`generationQuotaHours/${generationQuotaId(job.ownerUid,0)}`).count,1);
+  assert.equal((await jobs.claim({...job,requestId:'another'})).state,'rate_limited');
+});
+test('UTC boundary resets hour quota',async()=>{
+  let now=12*3600_000;
+  const {db,docs}=memoryFirestore();
+  const {jobs}=createFirestorePorts({db,clock:()=>now,maxJobsPerHour:1});
+  assert.equal((await jobs.claim({...job,requestId:'a'})).state,'claimed');
+  now+=3599999;
+  assert.deepEqual(await jobs.claim({...job,requestId:'b'}),{state:'rate_limited',retryAfterSeconds:1});
+  now++;
+  assert.equal((await jobs.claim({...job,requestId:'c'})).state,'claimed');
+  for(const hour of [12,13])
+    assert.equal(docs.get(`generationQuotaHours/${generationQuotaId(job.ownerUid,hour)}`).count,1);
+});
+test('quotas are per owner and quota IDs conceal UID',async()=>{
+  const {db,docs}=memoryFirestore();
+  const {jobs}=createFirestorePorts({db,clock:()=>0,maxJobsPerHour:1});
+  assert.equal((await jobs.claim(job)).state,'claimed');
+  assert.equal((await jobs.claim({...job,requestId:'another'})).state,'rate_limited');
+  assert.equal((await jobs.claim({...job,requestId:'another',ownerUid:'different-parent'})).state,'claimed');
+  const ids=[...docs.keys()].filter(k=>k.startsWith('generationQuotaHours/'));
+  assert.equal(ids.length,2);
+  assert.equal(ids.some(k=>k.includes('parent')),false);
+});
+test('invalid caps and corrupted quota fail closed',async()=>{
+  const {db,docs}=memoryFirestore();
+  for(const cap of [0,-1,1.5,241,'8'])
+    assert.throws(()=>createFirestorePorts({db,maxJobsPerHour:cap}),/Trusted Firestore/);
+  const {jobs}=createFirestorePorts({db,clock:()=>0,maxJobsPerHour:2});
+  docs.set(`generationQuotaHours/${generationQuotaId(job.ownerUid,0)}`,{ownerUid:job.ownerUid,hour:0,count:-1});
+  await assert.rejects(()=>jobs.claim(job),/Invalid quota state/);
+  assert.equal(docs.has(`generationJobs/${generatorJobId(job.ownerUid,job.requestId)}`),false);
+});
+test('lower cap respects already-charged quota record',async()=>{
+  const {db,docs}=memoryFirestore();
+  const first=createFirestorePorts({db,clock:()=>0,maxJobsPerHour:2});
+  await first.jobs.claim({...job,requestId:'a'});
+  await first.jobs.claim({...job,requestId:'b'});
+  const lower=createFirestorePorts({db,clock:()=>0,maxJobsPerHour:1});
+  assert.equal((await lower.jobs.claim({...job,requestId:'c'})).state,'rate_limited');
+  assert.equal(docs.get(`generationQuotaHours/${generationQuotaId(job.ownerUid,0)}`).count,2);
+});
+test('optimistic transactions serialize concurrent quota claims',async()=>{
+  const docs=new Map(),versions=new Map();
+  const snapshot=r=>({exists:docs.has(r.key),data:()=>structuredClone(docs.get(r.key))});
+  const db={
+    collection(name){return {doc(id){const ref={key:`${name}/${id}`};return {...ref,get:async()=>snapshot(ref)};}};},
+    async runTransaction(handler){
+      for(let i=0;i<8;i++){
+        const reads=new Map(),writes=[];
+        const tx={
+          async get(r){reads.set(r.key,versions.get(r.key)??0);return snapshot(r);},
+          create(r,v){writes.push(['create',r,structuredClone(v)]);},
+          update(r,v){writes.push(['update',r,structuredClone(v)]);}
+        };
+        const result=await handler(tx);
+        await Promise.resolve();
+        if([...reads].some(([k,v])=>(versions.get(k)??0)!==v))continue;
+        for(const [op,r,v] of writes){
+          if(op==='create'){assert.equal(docs.has(r.key),false);docs.set(r.key,v);}
+          else{assert.equal(docs.has(r.key),true);docs.set(r.key,{...docs.get(r.key),...v});}
+          versions.set(r.key,(versions.get(r.key)??0)+1);
+        }
+        return result;
+      }
+      throw Error('Too many transaction retries');
+    }
+  };
+  for(let n=0;n<10;n++){
+    docs.clear();versions.clear();
+    const {jobs}=createFirestorePorts({db,clock:()=>0,maxJobsPerHour:1});
+    const results=await Promise.all([jobs.claim({...job,requestId:`a${n}`}),jobs.claim({...job,requestId:`b${n}`})]);
+    assert.deepEqual(results.map(r=>r.state).sort(),['claimed','rate_limited']);
+    assert.equal(docs.get(`generationQuotaHours/${generationQuotaId(job.ownerUid,0)}`).count,1);
+  }
 });
