@@ -134,6 +134,15 @@ Cloud Storage jest prywatnym magazynem materiałów referencyjnych. `storage.rul
 
 Indeksy dla historii, statystyk i rankingu są deklarowane w `firestore.indexes.json`.
 
+### Backend generator state (WP-07, PARTIAL)
+
+Zaufany port Firestore przygotowany dla backendu zapisuje operacyjne dokumenty (nie są to publiczne profile konkursowe):
+
+- `generationJobs/{SHA256(JSON.stringify([ownerUid, requestId]))}` — przypisanie do właściciela, odcisk kanonicznego żądania, status, token i termin lease oraz idempotentnie zapamiętana odpowiedź; bez prywatnego klucza w odpowiedzi klienta,
+- `generationQuotaHours/{SHA256(JSON.stringify([ownerUid, UTC_hour_index]))}` — `ownerUid`, całkowity indeks godziny UTC (`hour`), `count`, `createdAt` i `updatedAt`. Nowe zlecenie i inkrementacja licznika są zapisywane w jednej transakcji. Ponowienia tego samego żądania i odzyskanie lease nie naliczają kolejnego miejsca.
+
+Obie kolekcje są domyślnie niedostępne klientom przez `firestore.rules`; planowany zapis korzysta z zaufanego Firebase Admin SDK. Quota przypisuje się do konta nadrzędnego, nie do dziecka; nie zawiera promptów, treści zadań ani odpowiedzi. Brak wdrożonego Callable, rzeczywistego egzekwowania Auth/App Check, testu Firebase Emulator i skonfigurowanej retencji/TTL. Nie zmieniono Room v3, PublicTest ani numerów schematów przez dodanie licznika.
+
 ## Legacy Firestore reference library
 
 Kolekcja:
