@@ -35,3 +35,7 @@ Idempotent replays and lease renewal do not consume extra slots.
 A seven-case local regression run passed on 2026-10-21; Firebase Emulator,
 Admin SDK, Auth/App Check, Gemini, retention, monitoring, deployment and
 Android/WWW integration remain outstanding. This is not a deployed service.
+
+## Hourly quota TTL checkpoint (WP-07 PARTIAL)
+
+`src/quota-retention.mjs` computes a fixed expiry for quota counters: end of UTC bucket plus 72 hours. `src/firestore-ports.mjs` writes `expiresAt` on creation and increment. The value is a JavaScript `Date`, suitable for serialization to Firestore Timestamp by Admin SDK. The retention policy itself is **not** enabled by this code; an authorized operator must configure Firestore TTL for `generationQuotaHours.expiresAt`. Historic counters without the field need a reviewed administrative cleanup. No public or private test payload contract, Room schema, Firebase Rules, Secrets, or Sources content was changed. See `QUOTA_WP07.md` for test limitations and manual evidence.
