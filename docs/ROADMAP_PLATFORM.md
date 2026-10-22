@@ -244,6 +244,11 @@ Zależności: WP-06.
 
 Evidence (fundament objęty PR #47): `backend/src/generation-core.mjs`, `backend/src/firestore-ports.mjs`, `backend/src/callable-boundary.mjs`, wspólny kontrakt WP-06, testy i `backend/README.md`. Node.js 22.16.0 dnia 2026-10-19: `node --test backend/test/*.test.mjs` **19/19 PASS** (5 generator, 6 transakcyjny symulator Firestore, 8 syntetyczne zdarzenia Callable); `node --check` PASS. Siedem blob SHA lokalnie testowanych plików zgodnych z gałęzią. Firebase Emulator, produkcyjne Auth/App Check, Firebase Admin SDK/Gemini, abuse limits, wdrożenie i Android/WWW nie zostały wykonane. To tylko fundament, nie zintegrowany backend; WP-07 pozostaje PARTIAL także po merge.
 
+Dodatkowy podpakiet WP-07 (limit godzinowy, gałąź `feature/wp-07-atomic-hourly-quota-20261019`): `backend/src/firestore-ports.mjs` nalicza atomowo nowe zlecenia na identyfikator właściciela i godzinę UTC (domyślnie 8, konfigurowalny pułap 1–240). Idempotentny replay, konflikt parametrów i odzyskanie wygasłego lease nie naliczają dodatkowego zlecenia. Po przekroczeniu limitu serwis zwraca kontraktowe `RATE_LIMITED` z `retryAfterSeconds` przed wywołaniem AI; zapis w `generationQuotaHours` jest dostępny tylko backendowi dzięki domyślnej odmowie w Firestore Rules. Szczegóły: `backend/QUOTA_WP07.md`.
+
+Dowody ograniczone: na gałęzi znajdują się 27 przypadków Node (6 generator, 13 Firestore na symulatorze, 8 Callable na syntetycznych zdarzeniach); siedem dodatkowych przypadków quota uzyskało wcześniej 7/7 PASS w lokalnym teście z symulatorem z dnia 2026-10-21. W bieżącej kontroli wykonano 19/19 kontroli statycznych kodu, kontraktu i reguł; nie uruchomiono pełnych 27 testów Node na aktualnym checkout, Firebase Emulator, Admin SDK, prawdziwego Auth/App Check ani Gemini. Actions celowo pominięto z powodu limitu. Podpakiet może zostać scalony oddzielnie, lecz cały WP-07 pozostaje PARTIAL do integracji i testów live. Dalsze zależności: Admin SDK i Callable z uwierzytelnieniem/App Check, rzeczywisty adapter Gemini, retencja TTL i alertowanie, emulatorowa weryfikacja transakcji, wdrożenie, Android/WWW. Nie twierdzić, że manualne dowody zostały wykonane.
+
+
 ---
 
 ## WP-08 — Backend walidacji odpowiedzi i rozdzielenie answer key

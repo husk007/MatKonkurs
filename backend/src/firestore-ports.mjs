@@ -5,11 +5,14 @@ const digest = value => createHash('sha256').update(value).digest('hex');
 const isString = value => typeof value === 'string' && value.length > 0;
 export const generatorJobId = (ownerUid, requestId) => digest(JSON.stringify([ownerUid, requestId]));
 export const approvedProfileId = (contestId, profileVersion) => digest(JSON.stringify([contestId, profileVersion]));
+const HOUR_MS = 60 * 60 * 1000;
+export const generationQuotaId = (ownerUid, hour) => digest(JSON.stringify([ownerUid, hour]));
 
 // Accepts a trusted Firebase Admin Firestore instance. No untrusted client SDK is allowed.
-export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000}={}) {
+export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000, maxJobsPerHour=8}={}) {
   if (!db || typeof db.runTransaction !== 'function' || typeof db.collection !== 'function' ||
-      !Number.isSafeInteger(leaseMs) || leaseMs < 30_000 || leaseMs > 300_000) {
+      !Number.isSafeInteger(leaseMs) || leaseMs < 30_000 || leaseMs > 300_000 ||
+      !Number.isSafeInteger(maxJobsPerHour) || maxJobsPerHour < 1 || maxJobsPerHour > 240) {
     throw new TypeError('Trusted Firestore Admin SDK and bounded lease required');
   }
   const ref = (collection, id) => db.collection(collection).doc(id);
@@ -44,10 +47,27 @@ export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000}=
             tx.update(jobRef, {leaseId, leaseUntil:now+leaseMs, updatedAt:new Date(now).toISOString()});
             return {state:'claimed', leaseId};
           }
+          // Charge only when a NEW job is created. Both writes share one transaction.
+          // Replays and expired lease recovery do not consume another quota slot.
+          const hour = Math.floor(now / HOUR_MS);
+          const quotaRef = ref('generationQuotaHours', generationQuotaId(ownerUid, hour));
+          const quotaSnapshot = await tx.get(quotaRef);
+          const quota = quotaSnapshot.exists ? quotaSnapshot.data() : null;
+          if (quota && (quota.ownerUid !== ownerUid || quota.hour !== hour ||
+              !Number.isSafeInteger(quota.count) || quota.count < 0 ||
+              quota.count > 240)) throw Error('Invalid quota state');
+          if (quota && quota.count >= maxJobsPerHour) {
+            const retryAfterSeconds = Math.max(1, Math.min(3600,
+              Math.ceil(((hour + 1) * HOUR_MS - now) / 1000)));
+            return {state:'rate_limited', retryAfterSeconds};
+          }
           const leaseId = randomUUID();
+          const updatedAt = new Date(now).toISOString();
+          if (quota) tx.update(quotaRef, {count:quota.count + 1, updatedAt});
+          else tx.create(quotaRef, {ownerUid, hour, count:1, createdAt:updatedAt, updatedAt});
           tx.create(jobRef, {ownerUid, requestId, fingerprint, status:'working',
-            leaseId, leaseUntil:now+leaseMs, createdAt:new Date(now).toISOString(),
-            updatedAt:new Date(now).toISOString()});
+            leaseId, leaseUntil:now+leaseMs, createdAt:updatedAt,
+            updatedAt});
           return {state:'claimed', leaseId};
         });
       },

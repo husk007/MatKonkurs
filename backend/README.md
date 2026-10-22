@@ -14,7 +14,7 @@ The service checks profile/grade/edition/category/stage, bounds the number of ta
 
 Firestore port candidate: `src/firestore-ports.mjs` implements `profiles.resolve` and transactional `jobs.claim/finish` using a **trusted Admin Firestore handle** provided by the caller. Job IDs are SHA-256 of the owner UID and request ID. A reissued request with changed parameters is a conflict; concurrent or expired leases are fenced by a lease token checked inside the finish transaction. Approved abstract profiles are addressed by hash of contest ID and profile version. Successful jobs write `tests/{testId}` (public owner-scoped payload) separately from `privateAnswerKeys/{testId}` (backend-only). The `generationJobs` collection is server-only under the default-deny Firestore rules. This code is not a deployed Cloud Function and does not itself verify identity or App Check.
 
-The committed regression suite includes 5 generator-core tests, 6 in-memory Firestore transaction-port tests and 8 Firebase Callable-boundary tests (**19 Node tests total**). All 19 passed locally on Node.js 22.16.0 on 2026-10-19 against source and test files verified against the branch Git blob SHAs. Callable-boundary tests use synthetic verified-event fixtures; they do not establish live Firebase Auth or App Check enforcement. The in-memory mock is **not** a Firebase Emulator or live Admin SDK acceptance test; its transaction implementation cannot prove real Firestore concurrency behavior. A deployed service must authenticate the caller, verify App Check at its network entrypoint, configure and validate model adapters, and keep Admin credentials server-side.
+The current WP-07 branch has 27 committed Node test cases: six generator, thirteen simulated Firestore, and eight synthetic Callable tests. Seven new Firestore quota cases were verified in a separate local run against the Git-blob-identical port source (7/7 PASS on 2026-10-21). The complete 27-test branch suite was not executed again during that check. These local simulations do not establish Firebase Emulator, Auth/App Check, Admin SDK or live Gemini behavior.
 
 **Deployment blockers / WP-07 remaining:** Firebase Auth and App Check verification at the callable/HTTP entrypoint, real Firebase Admin SDK wiring of the prepared transaction/profile ports, Gemini planner/writer/answer-blind verifier adapters with abuse limits, actual emulator tests (including concurrency/lease expiration), live-model acceptance and deployment verification. Android and WWW integration belong to later WPs. Secrets and Sources PDF content must never be public or committed. Firebase Rules and Room have not been changed.
 
@@ -25,3 +25,13 @@ npm --prefix backend test
 ```
 
 The current branch is a **reviewable WP-07 foundation subpackage**, not a completed WP-07 release. The current `ROADMAP.md` status stays PARTIAL until every WP-07 acceptance criterion is satisfied and merged into `main`. Do not deploy this module as a callable endpoint or claim real Auth/App Check validation until the remaining trusted entrypoint and adapters are implemented. GitHub Actions are intentionally not required while the project quota is exhausted.
+
+
+## WP-07 hourly quota checkpoint (2026-10-21)
+
+The current branch contains transaction-based hourly quota checks, including
+seven committed quota regression tests (27 backend test cases overall).
+Idempotent replays and lease renewal do not consume extra slots.
+A seven-case local regression run passed on 2026-10-21; Firebase Emulator,
+Admin SDK, Auth/App Check, Gemini, retention, monitoring, deployment and
+Android/WWW integration remain outstanding. This is not a deployed service.

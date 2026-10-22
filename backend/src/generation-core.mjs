@@ -93,6 +93,10 @@ export function createGeneratorService(ports){
     let claim;
     try{claim=await ports.jobs.claim(job)}catch{return error(request,'TEMPORARILY_UNAVAILABLE',15)}
     if(claim?.state==='conflict') return error(request,'REQUEST_CONFLICT');
+    if(claim?.state==='rate_limited') {
+      const delay=claim.retryAfterSeconds;
+      return error(request,'RATE_LIMITED',Number.isInteger(delay)&&delay>=1&&delay<=3600?delay:3600);
+    }
     if(claim?.state==='pending') return error(request,'TEMPORARILY_UNAVAILABLE',3);
     if(claim?.state==='done'){
       try{return assertGeneratorResponse(request,claim.response)}
