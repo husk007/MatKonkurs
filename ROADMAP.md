@@ -8,7 +8,7 @@ kontraktu, migracji Room, reguł Firestore, sekretów ani Sources/PDF.
 Dodano regresje w shared i w backendzie, obejmujące zbyt długie ciągi,
 zbyt liczne elementy, nieprawidłowe liczby, głębokie drzewa i poprawne diagramy.
 
-Wykonane kontrole: **11/11** skoncentrowanych scenariuszy na kodzie kandydata
+Wykonane kontrole: **13/13** skoncentrowanych scenariuszy na kodzie kandydata
 w izolowanym JavaScript V8 PASS; sprawdzenie parsowania zmienionego modułu
 PASS. Testy nie były uruchamiane komendą node --test ani w pełnym checkout.
 Nie wykonano nowych testów Node, pełnej suity backendu, Firestore Emulator,
