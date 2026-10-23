@@ -196,10 +196,11 @@ The validator rejects these structures; it does not rewrite labels or verify
 the semantic accuracy of diagrams. This is a defensive subpackage, not a
 production-ready backend.
 
-Focused candidate evaluation: 22/22 JavaScript V8 assertions PASS, with the
-actual proposed runtime text and adapter imports substituted in the isolated
-evaluator; **not** native Node tests. New committed regression callbacks in
-shared and backend remain unexecuted in Node. Full backend/SDK/Firestore Emulator,
+Verification: 22/22 focused V8 assertions PASS plus 37/37 callback tests from
+committed shared/Gemini regression files PASS in isolated V8 on the branch
+(with adapted ESM imports, Node test/assert stand-ins and fixtures).
+These are **not** native Node tests; the committed regression files have
+not been executed with `node --test`. Full backend/SDK/Firestore Emulator,
 validated backend lockfile, Auth/App Check, Vertex approval, TTL, cloud monitoring,
 deployment and Android/WWW acceptance are still required. npm and GitHub are not
 reachable by DNS from the isolated local shell; GitHub connector writes are
