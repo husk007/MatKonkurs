@@ -42,3 +42,20 @@ There is no automatic action that blocks users, modifies Cloud Monitoring, sets 
 Node 22.16.0: focused new telemetry module tests **5/5 PASS**, syntax check of new telemetry module, its unit tests, the modified Firebase v2 adapter, and the new integration test PASS. These were run against exact local candidate files, with Git blob SHA verified against the branch. The dedicated v2 integration test and full backend suite have **not** been executed here (no networked checkout/dependencies); no lockfile or emulator, Cloud Logging, alert policy, actual Firebase Auth/App Check, deployed Callable, Vertex or Android/WWW E2E was tested. GitHub Actions skipped due to account limit.
 
 The overall WP-07 stays **PARTIAL** until the remaining criteria and manual evidence are met and reflected on `main`.
+
+## Asynchronous telemetry sinks (2026-10-23, code-only hardening)
+
+The Callable reporting helper now catches both synchronously thrown logger errors
+and **rejected Promises** returned by a custom asynchronous logger. It never
+waits for log delivery or propagates sink failure to the caller, so an async
+logging outage cannot become an unhandled rejection and disrupt request
+processing. The outcome record and allowlist stay unchanged; logging remains
+best effort, not evidence of Cloud Monitoring configuration or delivery.
+
+Focused candidate verification: Node.js 22.16.0, native
+`node --test backend/test/generation-telemetry.test.mjs`: **7/7 PASS**
+(5 existing + 2 async sink cases), `node --check` for the changed module
+and its test: PASS. The local test files were confirmed to match their Git
+blob SHAs on the review branch. No installed Firebase/GenAI SDKs, full
+backend suite, emulator, live Cloud Logging, App Check, Vertex, CI Actions or
+deploy were exercised. WP-07 remains PARTIAL.
