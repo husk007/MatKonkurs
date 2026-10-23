@@ -63,9 +63,17 @@ function validateRoutes(routes) {
     if (!own(values, ['planner', 'writer', 'verifier']) ||
         Object.values(values).some(value => !ALLOWED_MODELS.has(value))) fail();
   }
-  // Hard mathematical proofs must never silently downgrade to Lite.
-  if (Object.values(routes.olympiad).some(value => value !== FLASH)) fail();
-  return routes;
+  // Verification quality floors cannot be bypassed with custom route options.
+  if (routes.advanced.verifier !== FLASH ||
+      Object.values(routes.olympiad).some(value => value !== FLASH)) fail();
+  // Copy and freeze: changing a caller-owned routes object must not change
+  // the model that a previously registered backend service invokes.
+  return Object.freeze(Object.fromEntries(
+    ['basic', 'advanced', 'olympiad'].map(tier => [tier, Object.freeze({
+      planner: routes[tier].planner, writer: routes[tier].writer,
+      verifier: routes[tier].verifier
+    })])
+  ));
 }
 
 function parseModelResponse(response) {
@@ -190,7 +198,7 @@ function mapProviderError(error) {
 export function createGeminiModelPorts({ai, routes = DEFAULT_MODEL_ROUTES} = {}) {
   if (typeof ai?.models?.generateContent !== 'function')
     throw new TypeError('Trusted Google GenAI client required');
-  validateRoutes(routes);
+  const pinnedRoutes = validateRoutes(routes);
 
   async function invoke(kind, payload, request) {
     assertSafeInput(payload);
@@ -199,7 +207,7 @@ export function createGeminiModelPorts({ai, routes = DEFAULT_MODEL_ROUTES} = {})
     let raw;
     try {
       raw = await ai.models.generateContent({
-        model: routes[selectModelTier(request)][kind],
+        model: pinnedRoutes[selectModelTier(request)][kind],
         contents,
         config: {systemInstruction: INSTRUCTIONS[kind], responseMimeType: 'application/json',
           responseJsonSchema: SCHEMAS[kind], candidateCount: 1,
