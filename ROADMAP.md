@@ -1,3 +1,10 @@
+## WP-07 — Firebase Callable v2 / Admin SDK adapter (podpakiet, 2026-10-23)
+
+Status całego WP: **PARTIAL**. Dodano fabrykę `backend/src/firebase-v2-adapter.mjs`, wiążącą dotychczasowy trusted generator i Firestore ports z Firebase Functions v2 `onCall({enforceAppCheck:true})`; `backend/src/firebase-runtime.mjs` pobiera instancję Admin Firestore z domyślnej aplikacji Firebase Admin. Brak Auth/App Check lub niepoprawny input są odrzucane; nie przyjmujemy UID ani poświadczeń App Check od klienta jako danych wejściowych. Wyjątki są maskowane. Rejestracja wymaga kompletnych planner/writer/verifier; nie ma wdrażalnego eksportu funkcji ani obejścia prywatności klucza odpowiedzi. Dodano zależności `firebase-admin` i `firebase-functions` (wersje przypięte).
+
+Testy 2026-10-23: Node 22.16.0, osiem testów adaptera z atrapami generatora, Firestore i protokołu **8/8 PASS**; `node --check` dwóch modułów i nowego testu PASS. Nie są to testy pełnego repozytorium ani rzeczywistych Firebase SDK, Functions/Firestore Emulator, Gemini czy wdrożenia. GitHub Actions celowo nie uruchamiano. Ręczne gate'y: instalacja i kontrola zależności/lockfile, wdrożenie z prawdziwymi model ports, test Auth/App Check i Firestore z Emulator Suite i na autoryzowanym projekcie, weryfikacja uprawnień IAM, TTL dla `generationQuotaHours.expiresAt`, starszych rekordów oraz akceptacja Android/WWW. Cały WP-07 pozostaje PARTIAL. Dalszy podpakiet: bezpieczne porty modelowe Gemini i testy integracyjne.
+
+
 # ROADMAP - MatKonkurs: active status and priorities
 
 ## WP-07 — TTL liczników godzinowych (podpakiet, 2026-10-23)
