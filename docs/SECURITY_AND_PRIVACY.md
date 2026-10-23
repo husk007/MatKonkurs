@@ -195,3 +195,16 @@ walidator odpowiedzi blokuje te pola ponownie, również dla innych portów
 generatora. Grafika z bezpiecznymi etykietami i punktami pozostaje obsługiwana.
 Walidacja nie udowadnia prawidłowości matematycznej wygenerowanego rysunku;
 przed produkcją potrzebne są osobne testy Node, Emulator i przegląd treści.
+
+## WP-07 — wspólna blokada wariantów prywatnych pól (2026-10-23)
+
+Walidacja `PublicTest` i wejścia/wyjścia adaptera Gemini używa jednej
+funkcji sprawdzającej nazwy pól. NFKC, pominięcie separatorów i ignorowanie
+wielkości liter zapobiegają omijaniu istniejącej listy prywatnych pól przez
+zapisy typu `Correct_Answer`, `SOURCE-TEXT`, `owner_uid` lub znaki
+pełnoszerokie. Dotyczy to także metadanych zagnieżdżonych w grafice.
+
+Walidacja nie odgadnie sekretu zapisanego w zwykłej etykiecie pod dozwolonym
+kluczem. Nadal potrzebne są oddzielenie prywatnych danych i answer key po
+stronie backendu, niezależna weryfikacja generowanego arkusza oraz testy
+App Check i Firebase przed produkcją. Brak zmian reguł i uprawnień Firebase.
