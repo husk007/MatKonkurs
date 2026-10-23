@@ -1,3 +1,26 @@
+## WP-07 — przejściowe błędy Gemini/Vertex bez utrwalania awarii (podpakiet 2026-10-23)
+
+Status całego WP-07: **PARTIAL**. Rozszerzono ściśle dozwolone mapowanie
+błędów dostawcy modelu: 429 / RESOURCE_EXHAUSTED => RATE_LIMITED,
+408/500/502/503/504 / UNAVAILABLE / DEADLINE_EXCEEDED i wybrane błędy
+transportu => TEMPORARILY_UNAVAILABLE. Błędy 400/401/403/422/
+INVALID_ARGUMENT nadal są trwałe, nie są automatycznie klasyfikowane jako
+przejściowe. Odpowiedź dla klienta nie ujawnia komunikatów ani adresów dostawcy.
+Istniejący generator nie zapisuje tych błędów jako zakończonego zadania i
+umożliwia wznowienie po lease bez powtórnego naliczania godziny właściciela.
+
+Weryfikacja kandydata: **18/18** przypadków PASS w izolowanym V8 na
+zmodyfikowanym module i mockowanym transporcie; to NIE jest natywne
+`node --test` ani pełna suita. Do repo dodano dwa testy regresyjne.
+DNS dla registry.npmjs.org nadal niedostępny, nie wygenerowano lockfile
+ani nie zainstalowano SDK; nie uruchamiano Emulator Suite, rzeczywistego Gemini,
+Auth/App Check, Android/WWW ani Actions (limit). Bez zmian API, schematów, Room,
+reguł Firebase, Sources/PDF, sekretów lub kosztów chmury.
+
+NEXT: zweryfikowany backend lockfile, pełne natywne testy Node i Firestore
+Emulator; następnie manualne IAM/Vertex, TTL, Cloud Monitoring, Auth/App Check,
+kontrolowane wdrożenie i testy na urządzeniach.
+
 ## WP-07 — asynchroniczne awarie sinka telemetrii (podpakiet 2026-10-23)
 
 Stan WP-07: **PARTIAL**. `backend/src/generation-telemetry.mjs`

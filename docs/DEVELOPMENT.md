@@ -193,3 +193,14 @@ Komenda do uruchomienia po pobraniu repozytorium:
 Po naprawie npm uruchom także `npm --prefix backend run check`,
 `npm --prefix backend test` oraz testy emulatorowe opisane wyżej. Nie
 traktuj odizolowanych testów JavaScript V8 jako natywnych testów Node.
+
+## WP-07: classification of recoverable Gemini failures
+
+The backend GenAI adapter recognizes HTTP 408/429/500/502/503/504, selected
+gRPC status labels and safe Node transport codes as transient; permanent
+authentication and malformed-request statuses stay nonretryable. This allows
+the existing Firestore idempotency lease to recover after provider outages
+without persisting a transient error as a terminal result. The focused
+provider test is `node --test backend/test/gemini-model-ports.test.mjs`.
+Full native Node testing, installed SDK verification and the Firebase emulator
+are still required before deployment; V8 simulations do not satisfy them.

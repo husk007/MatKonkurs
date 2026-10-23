@@ -123,3 +123,25 @@ source using a stand-in for `structuredClone`. This is **not** a native Node
 `node --test` run, real GenAI SDK or provider test. The full backend suite,
 Firebase Emulator, package lockfile validation, IAM/billing, cloud Auth/App Check
 and release approvals are still outstanding. GitHub Actions intentionally skipped.
+
+## WP-07: retry-safe transient Gemini/provider failures (2026-10-23)
+
+The GenAI port maps known recoverable transport/provider errors to the existing
+sanitized protocol codes. HTTP 429 and gRPC `RESOURCE_EXHAUSTED` become
+`RATE_LIMITED`; HTTP 408/500/502/503/504, gRPC `UNAVAILABLE` /
+`DEADLINE_EXCEEDED`, and Node `ETIMEDOUT` / `ECONNRESET` / `EAI_AGAIN`
+become `TEMPORARILY_UNAVAILABLE`. Invalid/auth/permission failures (HTTP
+400/401/403/422 and `INVALID_ARGUMENT`) are *not* relabeled retryable.
+No raw provider URLs or error messages cross the server boundary. Both transient
+codes leave the job unfinished so an identical request ID may reclaim its lease
+without charging the owner quota again, as documented in `QUOTA_WP07.md`.
+
+Isolated V8 candidate execution covered 18 recoverable and permanent-status
+scenarios (18/18 PASS) with the patched production module, a mocked GenAI
+transport and no installed SDKs. This does **not** represent a native
+`node --test` run of the newly committed tests. Run
+`node --test backend/test/gemini-model-ports.test.mjs`, the complete backend
+suite and the real SDK/emulator checks in a network-enabled checkout before
+release. npm registry DNS remained unavailable in this runner. No package,
+lockfile, Room, public schema, Firestore Rules, Vertex billing or release changes.
+Overall WP-07 is PARTIAL.
