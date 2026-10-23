@@ -9,10 +9,10 @@ zapisem. Niepowodzenie odnowienia blokuje zapis klucza odpowiedzi i zwraca
 bezpieczny retry. Bez zmian limitu godzinowego, kontraktów publicznych,
 schematów, Room, reguł, Sources/PDF ani sekretów.
 
-Weryfikacja: **26/27** callbacków testów backendu PASS w izolowanym
-JavaScript V8 z adaptowanym runnerem; jeden test integrujący porty używa
-dynamicznego importu Node i nie został wykonany w tym środowisku V8.
-To nie jest natywny `node --test`. Dodano 5 regresji do testów Node i
+Weryfikacja: **27/27** callbacków testów backendu PASS w izolowanym
+JavaScript V8 z adaptowanym runnerem i atrapami crypto, zegara oraz
+Firestore; przypadek z importem Node wykonano po zastąpieniu importu
+w harnessie wstrzykniętym modułem. To NIE jest natywny `node --test`. Dodano 5 regresji do testów Node i
 1 test rzeczywistego Firestore Admin SDK, ale te nowe testy nadal
 wymagają wykonania w Node/Emulator Suite. Składnię modułów i testów
 sprawdzono w V8. Brak sieciowego dostępu DNS do npm, zweryfikowanego
