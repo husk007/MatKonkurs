@@ -33,3 +33,26 @@ node --test shared/generator-protocol.test.mjs
 The package adds schemas, four synthetic fixtures, 13 regression tests and a dependency-free Node runtime guard. Recheck actual test results on a full checkout before claiming full repository verification. The schema/guard is a shared boundary, not proof of Android/WWW integration, Firebase enforcement, App Check activation or a live end-to-end request.
 
 **Manual evidence still needed:** private Sources corpus import/regression, Android build and device smoke, real WWW ↔ backend interchange when WP-07 exists, Firebase rules/App Check deployment and real separate-user isolation. No historical source tasks or PDFs belong in this repository.
+
+## WP-07: bounded graphics at the shared PublicTest trust boundary (2026-10-23)
+
+The shared runtime validator applies **per-visual budgets to every writer port**,
+not just model output passing through the Gemini adapter. A visual may contain at
+most 512 traversed nodes, 20,000 UTF-16 characters total (including keys), 100
+items per array, 100 fields per object, 18 nesting levels, and 8,192 characters
+in any single string. Non-finite numbers, unsupported values and nested private
+fields are rejected before an active-test payload reaches a client. Ordinary
+small number lines, diagrams and labels remain valid. No schemaVersion,
+Firestore Rules, Room layout or API keys were changed.
+
+The change guards against alternative trusted writer adapters bypassing the
+Gemini-specific visual validator and against oversized/cyclic graphics causing
+unbounded client payloads. It does not semantically recognize an answer hidden
+in innocently named text; independent mathematical and visual verification is
+still required. Tests in shared/generator-protocol.test.mjs and
+backend/test/generation-core.test.mjs include new regressions.
+
+In the offline runner the proposed implementation passed focused V8 JavaScript
+checks, but the committed Node test files, complete backend suite,
+Firebase Emulator and SDK integrations were not executed. This is a WP-07
+subpackage only; deployment and other manual gates remain outstanding.
