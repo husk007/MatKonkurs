@@ -38,6 +38,40 @@ function validTimestamp(s) {
 }
 const fail = () => {throw new TypeError('Invalid generator contract payload');};
 const keys = (v,allowed,required) => rec(v) && Object.keys(v).every(k=>allowed.includes(k)) && required.every(k=>Object.hasOwn(v,k));
+// PublicTest is a client-facing contract: bound every visual regardless of
+// which trusted writer port produced it. The per-graphic limits prevent a
+// deeply nested or oversized model output from reaching Android or WWW.
+function assertBoundedVisual(root) {
+  const budget = {nodes: 512, characters: 20000};
+  function visit(value, depth) {
+    if (depth > 18 || --budget.nodes < 0) fail();
+    if (value === null || typeof value === 'boolean') return;
+    if (typeof value === 'number') {
+      if (!Number.isFinite(value)) fail();
+      return;
+    }
+    if (typeof value === 'string') {
+      budget.characters -= value.length;
+      if (value.length > 8192 || budget.characters < 0) fail();
+      return;
+    }
+    if (Array.isArray(value)) {
+      if (value.length > 100) fail();
+      for (const child of value) visit(child, depth + 1);
+      return;
+    }
+    if (!rec(value)) fail();
+    const entries = Object.entries(value);
+    if (entries.length > 100) fail();
+    for (const [key, child] of entries) {
+      if (BAD.has(key) || ['__proto__','constructor','prototype'].includes(key)) fail();
+      budget.characters -= key.length;
+      if (budget.characters < 0) fail();
+      visit(child, depth + 1);
+    }
+  }
+  visit(root, 0);
+}
 function safe(value) {
   if(Array.isArray(value)) {value.forEach(safe);return;}
   if(!rec(value)) return;
@@ -91,6 +125,7 @@ function assertPublicTest(r,t,origin) {
     if(q.formatId==='true_false_statements' && q.statements.length===0) fail();
     if(!['single_choice','multiple_choice'].includes(q.formatId) && q.options.length) fail();
     if(q.formatId!=='true_false_statements' && q.statements.length) fail();
+    if (q.visual !== null) assertBoundedVisual(q.visual);
     ids.add(q.id);
   }
   safe(t);
