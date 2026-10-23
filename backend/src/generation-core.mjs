@@ -151,6 +151,9 @@ export function createGeneratorService(ports){
     const context=safeProfile(p);
     for(let attempt=1;attempt<=2;attempt++){
       try{
+        // A lease may be lost while resolving profiles or verifying a prior attempt.
+        // Check before starting a new billable planner call.
+        if (!(await leaseHealthy())) return error(request,'TEMPORARILY_UNAVAILABLE',15);
         const plan=await ports.planner.plan({request:copy(request),profile:copy(context),policy:copy(policy),attempt});
         if (!(await leaseHealthy())) return error(request,'TEMPORARILY_UNAVAILABLE',15);
         const data=await ports.writer.generate({request:copy(request),profile:copy(context),blueprint:copy(plan),attempt});

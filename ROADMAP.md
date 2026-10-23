@@ -1,3 +1,26 @@
+## WP-07 — sprawdzanie lease przed każdą próbą planowania (2026-10-24)
+
+Cały WP-07: **PARTIAL**. Backend przerywa pracę również wtedy, gdy lease
+zostanie utracony podczas pobierania referenceProfile albo podczas
+nieudanej weryfikacji pierwszej próby. Przed kolejnym wywołaniem planera
+czeka na rozpoczęte odnowienie lease i odmawia kontynuacji po błędzie.
+Zmniejsza to zbędne koszty AI; prywatny klucz odpowiedzi nie jest zapisywany
+przez pracownika z utraconym lease. Brak zmian kontraktów, limitów,
+Room/Firestore Rules, schematów, źródeł PDF i sekretów.
+
+Weryfikacja kandydata: dwa błędne scenariusze odtworzone na poprzednim
+kodzie; po poprawce **14/14** callbacków testowych generatora PASS w
+izolowanym JavaScript V8 z prawdziwym modułem wspólnego kontraktu,
+zastępczym crypto/structuredClone i atrapami portów. To **nie** jest
+natywny `node --test`, pełna suita backendu ani Firebase Emulator.
+`npm view firebase-admin@14.5.0` nadal zakończył się DNS `EAI_AGAIN`.
+Actions nie uruchamiano (limit).
+
+NEXT: zweryfikowany lockfile i pełne testy Node + Emulator po odzyskaniu
+dostępu do npm. Manualnie nadal: TTL, IAM i billing Vertex, region/model,
+monitoring, rzeczywiste Auth/App Check, kontrolowany deploy i odbiór Android/WWW.
+Szczegóły: `backend/QUOTA_WP07.md`.
+
 ## WP-07 — przerwanie kolejnych wywołań AI po utracie lease (2026-10-24)
 
 Cały WP-07 nadal **PARTIAL**. Podpakiet backendu usuwa zbędne,

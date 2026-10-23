@@ -125,3 +125,25 @@ outstanding. The container's npm registry check failed with DNS
 `EAI_AGAIN`. GitHub Actions were not started (account quota).
 No client contract, Firestore rules, Room migration, Sources/PDF or
 production configuration changes were made.
+
+
+## Pre-flight lease check before every model attempt (2026-10-24)
+
+WP-07 remains **PARTIAL**. The generator waits for any in-flight lease
+heartbeat before starting the planner on **each** attempt, including after a
+slow reference-profile resolution and after unsuccessful independent verification.
+A failed renewal aborts with a sanitized retryable error. It must not trigger a
+billable planner, writer, or verifier call after that point or finalize a private
+answer key. This complements the existing checks after planner/writer; it does
+not change lease duration, quota charges, schemas, Room, Rules, or source privacy.
+
+Regression covers renewal loss during profile resolution (zero model calls)
+and during a failed verifier (no second planner attempt). Baseline reproduced
+one extra planner call in each case. On the modified source with the actual
+shared v1 protocol, **14/14** backend core test callbacks passed in an isolated
+V8 compatibility runner with mocked crypto/structuredClone and trusted ports.
+This is **not** native Node.js, Firebase Emulator, installed Firebase SDK or
+live Gemini evidence. The npm registry still failed DNS with `EAI_AGAIN`;
+the lockfile and full test suite remain unverified. Actions skipped by design.
+Manual gates unchanged: TTL, Vertex IAM/billing/region, monitoring,
+Auth/App Check, deployment, Android/WWW acceptance.

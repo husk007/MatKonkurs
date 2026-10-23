@@ -269,3 +269,42 @@ test('lost heartbeat lease stops the next billable model stage', async () => {
     assert.equal(JSON.stringify(result).includes('PRIVATE_LEASE_DIAGNOSTICS'), false);
   }
 });
+
+test('lost lease before a new planner stage avoids additional provider costs', async () => {
+  for (const interrupted of ['profile', 'verifier']) {
+    let tick, release, plans = 0, writes = 0, verifications = 0, saves = 0;
+    const h = setup({
+      scheduleHeartbeat: callback => {tick = callback; return () => {};},
+      jobs: {
+        leaseHeartbeatMs: 1000,
+        claim: async () => ({state: 'claimed', leaseId: 'lease-1'}),
+        renew: async () => {throw Error('PRIVATE_LEASE_DIAGNOSTICS');},
+        finish: async () => {saves++;}
+      },
+      profiles: {resolve: async () => interrupted === 'profile'
+        ? new Promise(resolve => {release = () => resolve(profile());}) : profile()},
+      planner: {plan: async () => {plans++; return planned();}},
+      writer: {generate: async () => {writes++; return generated();}},
+      verifier: {verify: async () => {
+        verifications++;
+        return interrupted === 'verifier' && verifications === 1
+          ? new Promise(resolve => {release = () => resolve({qualityPassed: false, answers: []});})
+          : verification();
+      }}
+    });
+    const running = h.invoke();
+    for (let i = 0; i < 100 && !release; i++) await Promise.resolve();
+    assert.equal(typeof release, 'function');
+    const renewal = tick();
+    await renewal;
+    release();
+    const result = await running;
+    assert.equal(result.error.code, 'TEMPORARILY_UNAVAILABLE');
+    assert.equal(result.error.retryAfterSeconds, 15);
+    assert.equal(plans, interrupted === 'profile' ? 0 : 1);
+    assert.equal(writes, interrupted === 'profile' ? 0 : 1);
+    assert.equal(verifications, interrupted === 'profile' ? 0 : 1);
+    assert.equal(saves, 0);
+    assert.equal(JSON.stringify(result).includes('PRIVATE_LEASE_DIAGNOSTICS'), false);
+  }
+});
