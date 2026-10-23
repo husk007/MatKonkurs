@@ -8,9 +8,10 @@ rozwiązania są odrzucane zarówno w publicznej grafice, jak i przed wysłaniem
 niezaufanych metadanych profilu do modelu. Bez zmian wartości etykiet,
 API/schemaVersion, migracji Room/Firestore, Rules i Sources/PDF.
 
-Kontrole kandydata: **22/22** asercji PASS w izolowanym JavaScript V8
-na zmodyfikowanym kodzie, z adaptacją importu modułu; nie jest to
-natywny `node --test`. Dodano regresje shared i backend; pełne testy Node,
+Kontrole: **22/22** skoncentrowanych asercji PASS oraz **37/37**
+callbacków istniejących i nowych testów shared/Gemini PASS w izolowanym
+JavaScript V8 na zapisanej gałęzi, z adaptowanymi importami i atrapą
+Node assert/test; to **nie** jest natywny `node --test`. Dodano regresje shared i backend; pełne testy Node,
 SDK, Firebase Emulator nie były wykonane. Lokalne GitHub/npm: DNS niedostępny
 (`EAI_AGAIN`), lockfile backendu nadal niezweryfikowany. Actions pominięte.
 Bez manualnego evidence: IAM/Vertex, TTL, alerty, Auth/App Check, deploy,
