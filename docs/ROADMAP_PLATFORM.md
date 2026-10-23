@@ -273,6 +273,11 @@ Status całego WP-07: **PARTIAL**. Dostarczono serwerowe porty planner/writer/ve
 
 Opcjonalna fabryka Vertex AI wymaga jawnego projektu/regionu, ADC, właściwego IAM, aktywowanej usługi i świadomej zgody na koszty. Nie zmieniono automatycznie obecnej konfiguracji Gemini Developer API w Androidzie/WWW. `@google/genai` 2.30.0 jest przypięte w backend, lecz instalacja i lockfile wymagają osobnej weryfikacji. Lokalne testy mockowanego transportu: 11/11 PASS; Node syntax PASS. **Brak** testu realnego SDK/Vertex, Firebase Emulator, zdalnego App Check/Auth, produkcyjnej jakości matematycznej, testów Android/WWW i wdrożenia. Monitoring nadużyć, TTL w projekcie i manualne zatwierdzenie billing/IAM pozostają otwarte. Actions pominięte z powodu limitu.
 
+
+### WP-07: Firestore Admin SDK Emulator Suite (2026-10-23)
+
+Zestaw pięciu testów w `backend/emulator-tests/firestore-admin.test.mjs` sprawdza docelowe transakcje prawdziwego `firebase-admin` na lokalnym Firestore Emulator, przy kontrolowanym `demo-matkonkurs-backend` i loopback, bez możliwości przypadkowego uruchomienia na produkcji. Zakres: współbieżność quota, idempotencja/lease fencing, Timestamp TTL, separacja właścicieli, prywatny answer key i odmowa dla uszkodzonego licznika. To wydzielony, niewdrożeniowy podpakiet testowy; nie zmienia publicznego API ani kontraktów. W tym cyklu `node --check` PASS, ale **testy emulatorowe nie zostały uruchomione** ze względu na brak zainstalowanych SDK/lockfile/emulatora. Wciąż potrzebne rzeczywiste uruchomienie, Auth/App Check, instalacja zależności, monitoring i manualne odbiory środowiska. Szczegóły `backend/EMULATOR_WP07.md`. Cały WP-07: **PARTIAL**.
+
 ## WP-08 — Backend walidacji odpowiedzi i rozdzielenie answer key
 
 Status: **PARTIAL**

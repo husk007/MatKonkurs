@@ -1,0 +1,66 @@
+# WP-07: real Firestore Admin emulator checks (NOT production evidence)
+
+This is a dedicated integration suite for the trusted backend Firestore port in
+`backend/emulator-tests/firestore-admin.test.mjs`. It uses the **real**
+`firebase-admin` Firestore client against the **local Firestore emulator**;
+it is intentionally excluded from the normal `npm --prefix backend test`
+command. Unlike the in-memory transaction simulations, the test suite exercises
+Admin SDK transaction retry and Firestore Timestamp serialization.
+
+## Scope
+
+Five test cases verify:
+
+1. Six concurrent owner-scoped requests under a cap of two create exactly two
+   jobs and one correctly counted and expiring hourly quota document.
+2. Retry, parameter conflict and lease recovery cannot double-charge quota,
+   slide the fixed `expiresAt`, or let a stale worker finish a job.
+3. Two owners sharing a request ID remain isolated in job and quota documents.
+4. A successful job stores `PublicTest` in `tests` and the private key
+   exclusively in `privateAnswerKeys`; a replay never returns solutions.
+5. Corrupt quota data fails closed, without creating a new job.
+
+Each test uses random owner identifiers, a fixed UTC clock and exact document-ID
+cleanup. This test checks **Admin SDK persistence**, not authorization by
+Firestore Security Rules. Existing `tests/firestore.rules.test.cjs` is the
+separate client-rules suite. Neither one proves live Auth/App Check, Gemini
+quality or actual Firestore TTL service deletion.
+
+## Run only against the local demo project
+
+Prerequisites: Node.js >=22, Java 21, npm, and the Firebase CLI dependencies
+from the repository root. `backend/package.json` pins
+`firebase-admin@14.5.0`, `firebase-functions@7.4.0` and
+`@google/genai@2.30.0`. At this checkpoint there is **no verified backend
+lockfile**; prepare, review and commit it separately in a trusted networked
+environment before any deployment. Never invent a lockfile offline.
+
+```sh
+# From the repository root (requires network on initial installation):
+npm ci
+npm --prefix backend install --package-lock-only --ignore-scripts
+npm --prefix backend ci
+
+# The CLI sets FIRESTORE_EMULATOR_HOST for emulators:exec.
+# Explicit GCLOUD_PROJECT ensures the test is tied to this disposable demo ID.
+GCLOUD_PROJECT=demo-matkonkurs-backend npx firebase emulators:exec \
+  --only firestore --project demo-matkonkurs-backend \
+  'npm --prefix backend run test:firestore-emulator'
+```
+
+The suite **throws immediately** if `FIRESTORE_EMULATOR_HOST` is absent,
+not loopback, or if the project ID is not exactly
+`demo-matkonkurs-backend`. Do not point it at a production Firebase project.
+`firebase.json` already configures Firestore on `127.0.0.1:8080`.
+
+## Acceptance and unresolved gates
+
+Report actual test counts only after running the command above with installed
+SDKs and a running emulator. The code being committed has only had Node syntax
+validation; **no emulator test has been run in the offline runner**. Before a
+backend release also run the complete Node suite, client Security Rules tests,
+a Functions v2 Auth/App Check integration, authorized Vertex/Gemini checks,
+TTL configuration/backfill review, monitoring/alert acceptance and an Android/WWW
+end-to-end review. GitHub Actions remain intentionally unused while the project
+quota is exhausted. No private Sources, student data or credentials belong in
+fixtures or logs.
