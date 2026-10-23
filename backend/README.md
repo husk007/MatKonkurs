@@ -145,3 +145,25 @@ suite and the real SDK/emulator checks in a network-enabled checkout before
 release. npm registry DNS remained unavailable in this runner. No package,
 lockfile, Room, public schema, Firestore Rules, Vertex billing or release changes.
 Overall WP-07 is PARTIAL.
+
+
+## WP-07 — live generation lease renewal (2026-10-23)
+
+The Firebase Callable timeout (120 seconds) exceeds the initial 90-second
+generation job lease. The trusted Admin Firestore `jobs.renew` atomically
+extends only a working, unexpired job matching owner UID, request ID,
+request fingerprint and current lease ID. Long model calls renew at one
+third of the configured lease (normally 30 seconds). The generator stops
+the timer on every return and waits for in-flight renewal before saving.
+If renewal fails, the private answer key is never committed and the client
+gets only a sanitized retryable error. A superseded worker cannot resurrect
+its claim. Renewals do not charge an extra hourly quota, change TTL, update
+client contracts or modify Firestore Security Rules.
+
+Candidate checking: 26/27 focused JavaScript V8-adapted regression callbacks
+passed, with one test using native dynamic import unsupported by that runner
+(not executed). This is not a native Node `--test` run or real Admin SDK
+emulator evidence. An additional emulator test is committed but NOT run.
+Backend lockfile, full Node tests, Firebase Emulator, Auth/App Check, Vertex
+billing/IAM and Android/WWW acceptance remain pending. GitHub Actions skipped
+due to exhausted quota.
