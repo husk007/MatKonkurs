@@ -1,5 +1,6 @@
 import {createHash, randomUUID} from 'node:crypto';
 import {assertGeneratorResponse} from '../../shared/generator-protocol.mjs';
+import {quotaExpiresAt} from './quota-retention.mjs';
 
 const digest = value => createHash('sha256').update(value).digest('hex');
 const isString = value => typeof value === 'string' && value.length > 0;
@@ -63,8 +64,11 @@ export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000, 
           }
           const leaseId = randomUUID();
           const updatedAt = new Date(now).toISOString();
-          if (quota) tx.update(quotaRef, {count:quota.count + 1, updatedAt});
-          else tx.create(quotaRef, {ownerUid, hour, count:1, createdAt:updatedAt, updatedAt});
+          // The expiry is pinned to the end of the quota UTC hour, not the write time.
+          // A legacy in-hour counter also receives its fixed expiry on increment.
+          const expiresAt = quotaExpiresAt(hour);
+          if (quota) tx.update(quotaRef, {count:quota.count + 1, updatedAt, expiresAt});
+          else tx.create(quotaRef, {ownerUid, hour, count:1, createdAt:updatedAt, updatedAt, expiresAt});
           tx.create(jobRef, {ownerUid, requestId, fingerprint, status:'working',
             leaseId, leaseUntil:now+leaseMs, createdAt:updatedAt,
             updatedAt});

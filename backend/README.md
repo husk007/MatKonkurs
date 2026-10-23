@@ -14,7 +14,7 @@ The service checks profile/grade/edition/category/stage, bounds the number of ta
 
 Firestore port candidate: `src/firestore-ports.mjs` implements `profiles.resolve` and transactional `jobs.claim/finish` using a **trusted Admin Firestore handle** provided by the caller. Job IDs are SHA-256 of the owner UID and request ID. A reissued request with changed parameters is a conflict; concurrent or expired leases are fenced by a lease token checked inside the finish transaction. Approved abstract profiles are addressed by hash of contest ID and profile version. Successful jobs write `tests/{testId}` (public owner-scoped payload) separately from `privateAnswerKeys/{testId}` (backend-only). The `generationJobs` collection is server-only under the default-deny Firestore rules. This code is not a deployed Cloud Function and does not itself verify identity or App Check.
 
-The current WP-07 branch has 27 committed Node test cases: six generator, thirteen simulated Firestore, and eight synthetic Callable tests. Seven new Firestore quota cases were verified in a separate local run against the Git-blob-identical port source (7/7 PASS on 2026-10-21). The complete 27-test branch suite was not executed again during that check. These local simulations do not establish Firebase Emulator, Auth/App Check, Admin SDK or live Gemini behavior.
+The current WP-07 branch has 35 committed Node test cases: six generator, thirteen baseline simulated Firestore, eight synthetic Callable, four isolated quota-TTL unit tests and four additional quota-TTL transaction tests. The previous seven quota cases passed separately on 2026-10-21. The eight TTL cases passed separately on 2026-10-23 against SHA-matching production modules with a stub of the unrelated shared protocol export. The complete 35-test branch suite has **not** been executed in this cycle. These local simulations do not establish Firebase Emulator, Auth/App Check, Admin SDK or live Gemini behavior.
 
 **Deployment blockers / WP-07 remaining:** Firebase Auth and App Check verification at the callable/HTTP entrypoint, real Firebase Admin SDK wiring of the prepared transaction/profile ports, Gemini planner/writer/answer-blind verifier adapters with abuse limits, actual emulator tests (including concurrency/lease expiration), live-model acceptance and deployment verification. Android and WWW integration belong to later WPs. Secrets and Sources PDF content must never be public or committed. Firebase Rules and Room have not been changed.
 
@@ -30,8 +30,12 @@ The current branch is a **reviewable WP-07 foundation subpackage**, not a comple
 ## WP-07 hourly quota checkpoint (2026-10-21)
 
 The current branch contains transaction-based hourly quota checks, including
-seven committed quota regression tests (27 backend test cases overall).
+seven original quota regression tests and eight new TTL tests (35 backend test cases overall).
 Idempotent replays and lease renewal do not consume extra slots.
 A seven-case local regression run passed on 2026-10-21; Firebase Emulator,
 Admin SDK, Auth/App Check, Gemini, retention, monitoring, deployment and
 Android/WWW integration remain outstanding. This is not a deployed service.
+
+## Hourly quota TTL checkpoint (WP-07 PARTIAL)
+
+`src/quota-retention.mjs` computes a fixed expiry for quota counters: end of UTC bucket plus 72 hours. `src/firestore-ports.mjs` writes `expiresAt` on creation and increment. The value is a JavaScript `Date`, suitable for serialization to Firestore Timestamp by Admin SDK. The retention policy itself is **not** enabled by this code; an authorized operator must configure Firestore TTL for `generationQuotaHours.expiresAt`. Historic counters without the field need a reviewed administrative cleanup. No public or private test payload contract, Room schema, Firebase Rules, Secrets, or Sources content was changed. See `QUOTA_WP07.md` for test limitations and manual evidence.
