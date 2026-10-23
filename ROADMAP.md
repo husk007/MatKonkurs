@@ -1,3 +1,28 @@
+## WP-07 — niezmienne trasy modeli Gemini (podpakiet 2026-10-23)
+
+Stan WP-07: **PARTIAL**. Konfiguracja tras Gemini jest teraz kopiowana i
+zamrażana przy rejestracji portów, po walidacji allowlisty. Zmiana obiektu
+`routes` przez wywołujący kod po utworzeniu adaptera nie może zmienić modelu
+używanego przez późniejsze wywołania. Dodatkowo Advanced zawsze wymaga
+`gemini-3.8-flash` dla niezależnego weryfikatora; OMJ/olympiad nadal wymaga
+Flash na wszystkich trzech etapach. Nie ma obniżania jakości przez override.
+Modele domyślne BASIC/ADVANCED/OMJ pozostają bez zmian.
+
+Dodano dwie regresje dla odrzuconej konfiguracji Advanced Lite oraz
+mutacji `routes` po rejestracji. W izolowanym V8 wykonano **15/15**
+scenariuszy portu Gemini na treści kandydata (13 istniejących + 2 nowe),
+ze stand-in dla `structuredClone`. To **nie** jest natywny `node --test`,
+pełny zestaw backendu, instalacja SDK ani test żywego Gemini.
+Brak zweryfikowanego lockfile i dostępu DNS do rejestru npm; nie
+uruchamiano Firebase Emulator, Auth/App Check, Vertex, Android/WWW ani
+GitHub Actions (limit). Zmiana nie dotyczy Firestore, Room, kontraktów,
+Sources/PDF, sekretów ani produkcyjnej konfiguracji dostawcy.
+
+NEXT: odtworzyć zależności i zweryfikować lockfile, uruchomić pełne
+testy Node i Firebase Emulator, a następnie spełnić manualne bramki WP-07:
+Vertex IAM/billing/model-region, Firestore TTL, alerty, Auth/App Check,
+kontrolowany deploy i odbiór Android/WWW.
+
 ## WP-07 — retry po ograniczeniu API Gemini (podpakiet 2026-10-23)
 
 Status całego WP: **PARTIAL**. Usunięto trwałe zapisywanie transientnego
