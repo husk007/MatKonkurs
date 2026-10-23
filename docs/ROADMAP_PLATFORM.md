@@ -278,6 +278,24 @@ Opcjonalna fabryka Vertex AI wymaga jawnego projektu/regionu, ADC, właściwego 
 
 Zestaw pięciu testów w `backend/emulator-tests/firestore-admin.test.mjs` sprawdza docelowe transakcje prawdziwego `firebase-admin` na lokalnym Firestore Emulator, przy kontrolowanym `demo-matkonkurs-backend` i loopback, bez możliwości przypadkowego uruchomienia na produkcji. Zakres: współbieżność quota, idempotencja/lease fencing, Timestamp TTL, separacja właścicieli, prywatny answer key i odmowa dla uszkodzonego licznika. To wydzielony, niewdrożeniowy podpakiet testowy; nie zmienia publicznego API ani kontraktów. W tym cyklu `node --check` PASS, ale **testy emulatorowe nie zostały uruchomione** ze względu na brak zainstalowanych SDK/lockfile/emulatora. Wciąż potrzebne rzeczywiste uruchomienie, Auth/App Check, instalacja zależności, monitoring i manualne odbiory środowiska. Szczegóły `backend/EMULATOR_WP07.md`. Cały WP-07: **PARTIAL**.
 
+
+### WP-07: ochrona metadanych wizualnych PublicTest (2026-10-23)
+
+Status całego WP-07: **PARTIAL**. Zagnieżdżony `visual` wygenerowany przez
+Gemini jest ponownie walidowany przed zbudowaniem publicznego testu. Wspólny
+walidator PublicTest odrzuca dodatkowo identyfikatory właściciela i ucznia,
+metadane Sources oraz poświadczenia nawet przy alternatywnym writer porcie.
+Dodano regresje dla niebezpiecznych pól, zbyt dużych struktur i poprawnego
+diagramu liczbowego. To jest wzmocnienie istniejącej granicy prywatności
+bez zmiany `schemaVersion`; nie wdraża backendu.
+
+Kontrole kandydata: **15/15 PASS** w izolowanym evaluatorze JavaScript V8
+na zmodyfikowanych treściach modułów i istniejących fixture'ach. Nie uruchomiono
+natywnie nowych plików `node --test`, pełnego backendu, instalacji SDK, emulatora,
+Vertex ani Actions (limit). DNS rejestru npm nadal niedostępny; lockfile brak.
+Manualne evidence WP-07 (IAM/billing/App Check, TTL, monitoring, E2E, deploy)
+pozostaje do wykonania.
+
 ## WP-08 — Backend walidacji odpowiedzi i rozdzielenie answer key
 
 Status: **PARTIAL**

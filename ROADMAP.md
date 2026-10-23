@@ -1,3 +1,20 @@
+## WP-07 — szczelność metadanych wizualnych PublicTest (podpakiet 2026-10-23)
+
+Status całego WP: **PARTIAL**. Poprawiono kontrolę niesprawdzonych metadanych
+`visual` w wyjściu modelu Gemini oraz wspólną ochronę publicznego kontraktu
+przed `ownerUid`, `ownerUserId`, `studentId`, `sourceText` i
+`credentials` na dowolnym poziomie zagnieżdżenia. Dodano testy regresyjne
+odmowy i bezpiecznej grafiki. Nie zmieniono Firestore/Room/schemaVersion,
+nie dodano sekretów ani materiałów Sources.
+
+Kontrola przed PR: **15/15 PASS** w izolowanym JavaScript V8 na rzeczywistym
+zmodyfikowanym kodzie i fixture'ach (bez SDK). To nie jest `node --test`;
+pełne testy backendu, nowo dodane pliki testowe i Firebase Emulator nie zostały
+uruchomione w tym przebiegu. Rejestr npm jest niedostępny (DNS), nie powstał
+lockfile. Actions celowo pominięto. Ręczne bramki WP-07 bez zmian.
+Dalszy zakres: sieciowa instalacja i zweryfikowany lockfile, pełne testy Node,
+Firebase Emulator i odbiór środowiska.
+
 ## WP-07 — bezpieczna telemetryka wywołań Callable (podpakiet 2026-10-23)
 
 Status całego WP: **PARTIAL**. Dodano anonimowe, skończone zdarzenie dla wywołań docierających do handlera Firebase Functions v2: status, kod błędu ze ścisłej allowlisty, wersja schematu i licznik. Nie logujemy UID, requestId, danych dzieci, Sources/PDF, prywatnego answer key ani tekstów błędów dostawców. Logger nie zmienia wyniku działania. Zapisano testy jednostkowe oraz syntetyczne testy integracyjne Callable i instrukcję ręcznej konfiguracji Google Cloud Logging/Monitoring. Zdarzenia odrzucone przez infrastrukturę przed handlerem nie muszą trafić do telemetrii.

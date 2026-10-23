@@ -18,7 +18,8 @@ const FORBIDDEN = new Set([
   '__proto__', 'prototype', 'constructor', 'ownerUid', 'studentName', 'studentEmail',
   'correctAnswer', 'solution', 'fullSolution', 'rubric', 'privateAnswerKey',
   'answerKey', 'distractorReasons', 'sourcePath', 'sourceUrl', 'sourcePdf',
-  'sourceContent', 'sourceText', 'apiKey', 'privateKey', 'credentials'
+  'sourceContent', 'sourceText', 'apiKey', 'privateKey', 'credentials',
+  'ownerUserId', 'studentId'
 ]);
 const FORMATS = new Set([
   'single_choice', 'multiple_choice', 'true_false_statements',
@@ -116,6 +117,9 @@ function assertQuestions(value, blueprint) {
         !object(q.answer.distractorReasons) ||
         Object.keys(q.answer.distractorReasons).length > 20 ||
         !Object.values(q.answer.distractorReasons).every(v => word(v, 2048))) fail();
+    // Model-supplied graphics also travel to active clients. Treat nested visual
+    // metadata as untrusted output, not just the incoming model prompt.
+    if (q.visual !== null) assertSafeInput(q.visual);
     const fmt = blueprint.slots[i].formatId;
     if (['single_choice', 'multiple_choice'].includes(fmt) ? q.options.length < 2 : q.options.length !== 0) fail();
     if (fmt === 'true_false_statements' ? q.statements.length === 0 : q.statements.length !== 0) fail();

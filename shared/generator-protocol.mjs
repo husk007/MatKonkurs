@@ -3,7 +3,8 @@ export const GENERATOR_SCHEMA_VERSION = '1.0';
 const RF = ['schemaVersion','requestId','contestId','editionId','grade','category','stage','mode','difficulty','profileVersion','executionMode'];
 const TF = ['schemaVersion','testId','contestId','editionId','grade','category','stage','mode','title','durationMinutes','scoringModel','profileVersion','generatorVersion','startPoints','maxPoints','generatedAt','instructions','questions','isDemoOffline'];
 const QF = ['id','number','formatId','prompt','options','statements','points','difficulty','skill','subskills','visual'];
-const BAD = new Set(['correctAnswer','solution','fullSolution','rubric','scoringRubric','distractorReasons','answerKey','privateAnswerKey','sourcePath','sourceUrl','sourcePdf','studentName','studentEmail','privateKey','apiKey','sourceContent']);
+const BAD = new Set(['correctAnswer','solution','fullSolution','rubric','scoringRubric','distractorReasons','answerKey','privateAnswerKey','sourcePath','sourceUrl','sourcePdf','studentName','studentEmail','privateKey','apiKey','sourceContent',
+  'sourceText','ownerUid','ownerUserId','studentId','credentials']);
 const MESSAGES = Object.freeze({
   INVALID_REQUEST: 'Invalid generator request.',
   UNAUTHENTICATED: 'Authentication required.',

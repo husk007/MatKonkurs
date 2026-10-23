@@ -67,3 +67,22 @@ Added a dedicated five-case real-Admin-SDK transaction suite at `emulator-tests/
 The v2 Callable adapter now emits one bounded, allowlisted generation-outcome record through `src/generation-telemetry.mjs`. It contains only `metric`, `schemaVersion`, `outcome`, `reason` and `count`; it never includes an owner UID, request ID, child data, Sources, prompts, private answers or provider error text. Invalid requests and model/Firestore failures use sanitized codes. Logging failures cannot modify the response. See [MONITORING_WP07.md](MONITORING_WP07.md) for the exact schema, blind spots and **manual** Cloud Logging/Monitoring alert setup. The handler still has no production deploy export; App Check denials before handler execution are not measured by this record.
 
 Node 22.16.0 isolated telemetry tests: 5/5 PASS; syntax checks of telemetry module, its tests, the v2 adapter and the adapter integration test PASS. The latter integration cases and the **full backend suite were not executed in this run**, nor were real SDKs, Emulator Suite or a cloud alert policy. No package dependency versions, public contracts, Room schema, Security Rules or secret configuration changed. WP-07 remains PARTIAL.
+
+## WP-07: model-generated public visuals — nested metadata guard (2026-10-23, PARTIAL)
+
+The Gemini writer validates every non-null visual recursively using the same
+bounded, private-field-denying guard already used for model prompts. Nested keys
+for correct answers, solutions, rubrics, Sources text, owner IDs, child IDs and
+credentials fail before the public test is constructed. The shared generator
+response validator additionally rejects owner/source/credential keys even if a
+different trusted writer port bypasses the Gemini adapter. Legitimate bounded
+visuals (for example a number line with ticks and labels) remain supported.
+No public schema version, Firestore rules, Room model, or source corpus changed.
+
+Candidate validation: 15/15 focused JavaScript V8 assertions passed in an
+isolated evaluator using the exact patched source text and the canonical shared
+fixtures. This was **not** a native Node.js test run or an execution of the
+committed `node --test` files. Full Node suite, installed SDKs, lockfile,
+emulator and live model/App Check evidence remain outstanding. An npm registry
+DNS lookup in this runner failed, so no dependency install or lockfile was
+created. Actions intentionally not triggered due to exhausted quota.
