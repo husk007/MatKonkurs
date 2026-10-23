@@ -296,6 +296,27 @@ Vertex ani Actions (limit). DNS rejestru npm nadal niedostępny; lockfile brak.
 Manualne evidence WP-07 (IAM/billing/App Check, TTL, monitoring, E2E, deploy)
 pozostaje do wykonania.
 
+### WP-07: wspólna granica rozmiaru metadanych wizualnych (2026-10-23)
+
+Podpakiet ogranicza wielkość oraz głębokość metadanych graficznych w
+wspólnym walidatorze PublicTest, niezależnie od konkretnego portu Gemini.
+Wymusza limity per grafika (512 węzłów, 20 000 jednostek UTF-16, głębokość 18,
+100 pól na obiekt, 100 elementów na tablicę i 8192 znaków na ciąg), skończone
+liczby i zakaz prywatnych pól. Nie zmienia kontraktowego schemaVersion 1.0,
+Room, Firestore Rules ani publicznych danych Sources. Dodano regresje warstwy
+shared i generatora backendowego dla alternatywnego portu writer.
+
+Kontrola kandydata: 11/11 skupionych prób wykonania rzeczywistego źródła
+JavaScript w izolowanym silniku V8 PASS. Nie wykonano nowo zapisanych testów
+Node, pełnej suity backendu, emulatorów ani realnych SDK; npm registry jest
+niedostępne przez DNS i nie można rzetelnie wytworzyć/zweryfikować lockfile.
+GitHub Actions celowo pominięte. Stan całego WP-07: **PARTIAL**.
+Nadal wymagane: instalacja zweryfikowanych zależności i lockfile, testy Node
+i Firebase Emulator, rzeczywiste Auth/App Check, Vertex/IAM/billing,
+Firestore TTL, monitoring, kontrolowany deploy i odbiór Android/WWW.
+
+---
+
 ## WP-08 — Backend walidacji odpowiedzi i rozdzielenie answer key
 
 Status: **PARTIAL**
