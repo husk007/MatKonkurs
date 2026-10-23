@@ -184,3 +184,14 @@ Porty Gemini przyjmują wyłącznie zaufany kontekst abstrakcyjnych profili i ja
 ## Monitoring wywołań generatora — WP-07 (PARTIAL)
 
 Serwerowa warstwa Firebase v2 Callable emituje minimalny rekord telemetryczny wyłącznie po przejściu wywołania do handlera. Przekazuje stałe pole zdarzenia, numer wersji, status, kontrolowany kod błędu i licznik. Nie loguje UID, requestId, identyfikatorów dzieci, pytań, promptów, danych źródłowych, odpowiedzi, tokenów ani treści wyjątku. Nieznane kody są mapowane na `INTERNAL`; błędy sinka nie wpływają na odpowiedź. Zdarzenia zatrzymane przez infrastrukturę Firebase przed handlerem (np. App Check) mogą nie być widoczne. Szczegóły i ręczny plan konfiguracji log-based metrics/alertów: `backend/MONITORING_WP07.md`. Wdrażanie/retencja Cloud Logging i uprawnienia do logów wymagają zatwierdzenia operatora; nie skonfigurowano automatycznie monitoringu produkcyjnego.
+
+## WP-07 — zagnieżdżone metadane grafik w publicznym teście
+
+Odpowiedź modelu może zawierać ustrukturyzowaną grafikę, lecz nie jest to
+zaufany kanał publikowania innych danych. Serwerowy adapter Gemini odrzuca
+nieograniczone i zagnieżdżone pola prywatne w `visual` (klucz odpowiedzi,
+rubryka, identyfikatory właściciela/dziecka, Sources i poświadczenia). Wspólny
+walidator odpowiedzi blokuje te pola ponownie, również dla innych portów
+generatora. Grafika z bezpiecznymi etykietami i punktami pozostaje obsługiwana.
+Walidacja nie udowadnia prawidłowości matematycznej wygenerowanego rysunku;
+przed produkcją potrzebne są osobne testy Node, Emulator i przegląd treści.

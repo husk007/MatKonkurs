@@ -110,3 +110,16 @@ test('public text may contain genuine line breaks for math layout', () => {
   r.publicTest.questions[0].prompt = 'Pierwszy wiersz\nDrugi wiersz';
   assert.equal(assertGeneratorResponse(request(), r), r);
 });
+
+test('nested visual metadata cannot smuggle owner identities or source text into PublicTest', () => {
+  for (const field of ['ownerUid', 'ownerUserId', 'studentId', 'sourceText', 'credentials']) {
+    rejects(r => {
+      r.publicTest.questions[0].visual = {drawing: {annotations: [{[field]: 'private'}]}};
+    });
+  }
+  const allowed = success();
+  allowed.publicTest.questions[0].visual = {
+    type: 'number_line', ticks: [0, 1, 2], points: [{value: 1, label: 'A'}]
+  };
+  assert.equal(assertGeneratorResponse(request(), allowed), allowed);
+});

@@ -132,3 +132,33 @@ test('invalid transport or model route cannot register',()=>{
   assert.throws(()=>createGeminiModelPorts({ai:{models:{generateContent:()=>{}}},
     routes:{...DEFAULT_MODEL_ROUTES,basic:{planner:'unreviewed-model',writer:'gemini-3.8-flash',verifier:'gemini-3.8-flash'}}}),/Invalid/);
 });
+
+test('model writer rejects secret metadata and oversized graphics before public build', async () => {
+  const forbiddenVisuals = [
+    {geometry: {lines: [{correctAnswer: '5'}]}},
+    {elements: [{ownerUid: 'secret-parent'}]},
+    {source: {sourceText: 'private PDF content'}},
+    {labels: {studentId: 'private-child'}},
+    {marks: {ownerUserId: 'private-owner'}},
+    {fields: {credentials: 'private-credential'}},
+    {cells: Array(101).fill('x')}
+  ];
+  for (const visual of forbiddenVisuals) {
+    const h = harness([{questions: [{...generated().questions[0], visual}]}]);
+    await assert.rejects(
+      h.ports.writer.generate({request: request(), profile: profile(), blueprint: plan(), attempt: 1}),
+      /Invalid model payload/
+    );
+    assert.equal(h.calls.length, 1);
+  }
+});
+
+test('model writer preserves bounded original visual data without private fields', async () => {
+  const visual = {type: 'number_line', ticks: [0, 1, 2],
+    points: [{value: 1, label: 'A'}]};
+  const h = harness([{questions: [{...generated().questions[0], visual}]}]);
+  const output = await h.ports.writer.generate({
+    request: request(), profile: profile(), blueprint: plan(), attempt: 1
+  });
+  assert.deepEqual(output.questions[0].visual, visual);
+});
