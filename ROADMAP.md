@@ -1,3 +1,11 @@
+## WP-07 — liczbowe statusy gRPC dostawcy Gemini (podpakiet 2026-10-23)
+
+Status całego WP-07: **PARTIAL**. Model-port mapuje liczbowe i numeryczne tekstowe statusy gRPC: `8` (RESOURCE_EXHAUSTED) na `RATE_LIMITED`, a `4` (DEADLINE_EXCEEDED) i `14` (UNAVAILABLE) na `TEMPORARILY_UNAVAILABLE`. Żądanie z takim błędem nie utrwala terminalnego `GENERATION_FAILED`; można je ponowić po zakończeniu lease bez powtórnego naliczenia godzinowej kwoty. Błędy uprawnień / złego żądania nie są retryable. Odpowiedź nie ujawnia komunikatu dostawcy.
+
+Kontrole: 18/18 callbacków testów portu Gemini (w tym 11 nowych przypadków: 8 transient/3 permanent) **PASS w izolowanym V8 z adaptowanym runnerem** na aktualnych blobach GitHub. To **nie** jest natywny `node --test` ani test z prawdziwym GenAI SDK. `npm view firebase-admin@14.5.0` nie zadziałał (DNS EAI_AGAIN); zweryfikowany backendowy lockfile, pełny Node, Firebase Emulator, Auth/App Check, live Vertex, konfiguracja TTL/alertów, deployment i odbiór Android/WWW nadal nie są wykonane. Actions nie uruchamiano (limit). Szczegóły: `backend/QUOTA_WP07.md`.
+
+NEXT: WP-07 — lockfile i pełny `npm --prefix backend test` oraz Firestore Emulator w zaufanym środowisku z dostępem do npm; potem IAM/billing/Vertex, TTL/alerty i rzeczywiste testy klientów.
+
 ## WP-07 — przejściowe błędy Gemini/Vertex bez utrwalania awarii (podpakiet 2026-10-23)
 
 Status całego WP-07: **PARTIAL**. Rozszerzono ściśle dozwolone mapowanie
