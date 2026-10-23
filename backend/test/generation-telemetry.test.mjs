@@ -48,6 +48,29 @@ test('logger failures cannot change generation result', () => {
   assert.doesNotThrow(() => report('error', 'RATE_LIMITED'));
 });
 
+test('async logger rejection is consumed and does not change return type', async () => {
+  const report = createGenerationTelemetry({write: async () => {
+    throw Error('async sink failure with sensitive internal detail');
+  }});
+  assert.equal(report('error', 'RATE_LIMITED'), undefined);
+  await new Promise(resolve => setImmediate(resolve));
+});
+
+test('async logger receives the same bounded immutable record', async () => {
+  const entries = [];
+  const report = createGenerationTelemetry({write: async entry => {
+    await Promise.resolve();
+    entries.push(entry);
+  }});
+  assert.equal(report('ok', 'PRIVATE_KEY'), undefined);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(entries, [{
+    metric: 'matkonkurs_generation_requests', schemaVersion: 1,
+    outcome: 'ok', reason: 'SUCCESS', count: 1
+  }]);
+  assert.equal(Object.isFrozen(entries[0]), true);
+});
+
 test('invalid writer fails before any handler registration', () => {
   assert.throws(() => createGenerationTelemetry({write: {}}), /Telemetry writer/);
 });

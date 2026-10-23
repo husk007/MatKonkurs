@@ -24,7 +24,9 @@ export function createGenerationTelemetry({write = console.info} = {}) {
       count: 1
     });
     try {
-      write(record);
+      // A best-effort sink may reject asynchronously. Do not leave a rejected
+      // Promise unhandled or make telemetry a prerequisite for a Callable result.
+      Promise.resolve(write(record)).catch(() => {});
     } catch {
       // Observability must never change a security or generation decision.
     }

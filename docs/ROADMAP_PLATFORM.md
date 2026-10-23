@@ -357,6 +357,21 @@ schematów, Room, Rules, Sources i sekretów. Dalsze kryteria WP-07 bez zmian.
 
 ---
 
+### WP-07: odporność na asynchroniczne błędy loggera (2026-10-23)
+
+Zakres podpakietu: wywołanie telemetryczne jest nieblokujące, a Promise
+odrzucone przez niestandardowy sink są jawnie konsumowane. Przed zmianą
+asynchroniczny logger mógł wywołać `unhandledRejection` pomimo istniejącego
+`try/catch` dla błędów synchronicznych. Schemat metryk, allowlista,
+brak identyfikatorów uczniów/użytkowników i prywatny answer key bez zmian.
+Dodano dwa testy regresyjne. Node.js 22.16.0: **7/7 PASS** w natywnym
+`node --test` skoncentrowanym na module, `node --check` PASS; źródła
+testowane lokalnie zgodne z Git blob SHA zapisanymi na gałęzi.
+Nie wykonano pełnej suity backendu, emulatora ani testów live SDK.
+WP-07 nadal **PARTIAL**; pozostałe bramki z ROADMAP bez zmian.
+
+---
+
 ## WP-08 — Backend walidacji odpowiedzi i rozdzielenie answer key
 
 Status: **PARTIAL**

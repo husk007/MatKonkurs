@@ -1,3 +1,25 @@
+## WP-07 — asynchroniczne awarie sinka telemetrii (podpakiet 2026-10-23)
+
+Stan WP-07: **PARTIAL**. `backend/src/generation-telemetry.mjs`
+przechwytuje teraz także odrzucone asynchronicznie Promise z sinka
+logowania. Niedostępny logger nie generuje nieobsłużonego odrzucenia,
+nie opóźnia Callable ani nie zmienia wyniku generowania. Bez zmian pól
+metryki, minimalizacji danych, kontraktów, Firestore/Room i sekretów.
+Dodano dwa testy (odrzucona asynchronicznie obietnica oraz bezpieczny,
+niezmienny rekord w asynchronicznym loggerze).
+
+Kontrola kandydata: Node.js 22.16.0, natywne `node --test` dla testów
+`generation-telemetry.test.mjs`: **7/7 PASS** (5 istniejących + 2 nowe);
+`node --check` modułu i testu PASS. Blob SHA obu plików lokalnych jest
+zgodne z GitHub. Nie wykonano całego backendu, SDK Firebase/GenAI,
+Firestore Emulator, Cloud Monitoring, Auth/App Check, Vertex, Android/WWW
+ani GitHub Actions (wyczerpany limit). Lockfile backendu nadal wymaga
+odtworzenia i weryfikacji w środowisku z dostępem do npm.
+
+NEXT: zweryfikowany lockfile i pełny `node --test` / Firebase Emulator,
+a następnie ręczne Firebase TTL, Vertex IAM/billing/model-region, alerty,
+Auth/App Check, kontrolowany deploy i odbiór Android/WWW.
+
 ## WP-07 — niezmienne trasy modeli Gemini (podpakiet 2026-10-23)
 
 Stan WP-07: **PARTIAL**. Konfiguracja tras Gemini jest teraz kopiowana i
