@@ -107,3 +107,19 @@ stand-ins; this was **not** a native `node --test` run. The backend npm registry
 is unavailable from this environment, so the missing verified lockfile, complete
 Node suite, installed SDKs, Firestore/Functions emulators and real Gemini remain
 unverified. No Actions were launched. WP-07 is still PARTIAL.
+
+## WP-07: pinned and bounded Gemini route configuration (2026-10-23)
+
+Custom `routes` are validated and captured as immutable planner/writer/verifier
+values at adapter construction. In particular, Advanced independent verification
+must remain Flash, and olympiad must remain Flash for every stage. Changing
+an external routes object after registration has no effect on future model calls.
+Default tier routing remains unchanged and no paid service is enabled.
+
+Two new `gemini-model-ports.test.mjs` cases cover an attempted Advanced Lite
+downgrade and mutable route configuration after registration. **15/15**
+Gemini scenarios passed in an isolated JavaScript V8 evaluator on candidate
+source using a stand-in for `structuredClone`. This is **not** a native Node
+`node --test` run, real GenAI SDK or provider test. The full backend suite,
+Firebase Emulator, package lockfile validation, IAM/billing, cloud Auth/App Check
+and release approvals are still outstanding. GitHub Actions intentionally skipped.

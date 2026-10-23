@@ -335,6 +335,26 @@ rzeczywistych SDK ani Actions**. Lockfile zależności nadal niezweryfikowany
 secret, release or deployment changes. Manualne gate'y WP-07 bez zmian:
 Firebase TTL, Vertex IAM/koszty, App Check/Auth, alerty i testy E2E.
 
+### WP-07: niemodyfikowalne trasy Gemini i minimalny model weryfikatora (2026-10-23)
+
+Status całego WP-07: **PARTIAL**. Zatwierdzona konfiguracja
+`planner/writer/verifier` jest snapshotowana i zamrażana przy utworzeniu
+portów, więc późniejsze modyfikacje obiektu przekazanego jako `routes`
+nie zmienią wysyłanego modelu. Dla klasy Advanced nie wolno podmienić
+weryfikatora Flash na Lite; dla OMJ/olympiad Flash obowiązuje we wszystkich
+trzech krokach. Domyślna polityka doboru modeli pozostaje identyczna.
+Dwa nowe testy regresyjne opisują obie granice.
+
+Kontrola 2026-10-23: **15/15** skoncentrowanych scenariuszy Gemini przeszło
+w izolowanym JavaScript V8 na treści zmodyfikowanego modułu oraz testów
+(13 istniejących + 2 nowe; podstawiony `structuredClone`). Nie jest to
+natywny `node --test` ani pełna suita. Nie zainstalowano SDK i
+nie zweryfikowano lockfile: rejestr npm pozostaje niedostępny przez DNS.
+Nie było uruchomienia Firestore Emulator, Vertex/Gemini live, Auth/App Check,
+Android/WWW ani CI Actions (wyczerpany limit). Bez zmian publicznych
+schematów, Room, Rules, Sources i sekretów. Dalsze kryteria WP-07 bez zmian.
+
+
 ---
 
 ## WP-08 — Backend walidacji odpowiedzi i rozdzielenie answer key
