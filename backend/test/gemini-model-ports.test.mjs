@@ -193,3 +193,44 @@ test('mutating caller-owned routes after registration cannot redirect model call
   assert.deepEqual(models, ['gemini-3.5-flash-lite',
     'gemini-3.8-flash', 'gemini-3.8-flash']);
 });
+
+test('transient provider HTTP, gRPC and transport errors stay retryable and sanitized', async () => {
+  const scenarios = [
+    [{status: 408}, 'TEMPORARILY_UNAVAILABLE'],
+    [{status: 500}, 'TEMPORARILY_UNAVAILABLE'],
+    [{status: 502}, 'TEMPORARILY_UNAVAILABLE'],
+    [{status: 504}, 'TEMPORARILY_UNAVAILABLE'],
+    [{status: 'RESOURCE_EXHAUSTED'}, 'RATE_LIMITED'],
+    [{code: 'RESOURCE_EXHAUSTED'}, 'RATE_LIMITED'],
+    [{status: 'UNAVAILABLE'}, 'TEMPORARILY_UNAVAILABLE'],
+    [{code: 'DEADLINE_EXCEEDED'}, 'TEMPORARILY_UNAVAILABLE'],
+    [{code: 'ETIMEDOUT'}, 'TEMPORARILY_UNAVAILABLE'],
+    [{code: 'ECONNRESET'}, 'TEMPORARILY_UNAVAILABLE'],
+    [{code: 'EAI_AGAIN'}, 'TEMPORARILY_UNAVAILABLE']
+  ];
+  for (const [details, expected] of scenarios) {
+    const providerError = Object.assign(Error('PRIVATE_PROVIDER_URL SECRET_KEY'), details);
+    const h = harness([providerError]);
+    await assert.rejects(
+      h.ports.planner.plan({request: request(), profile: profile(), policy: policy(), attempt: 1}),
+      error => error.code === expected &&
+        error.message === 'Model provider temporarily unavailable' &&
+        !error.message.includes('PRIVATE_PROVIDER_URL')
+    );
+    assert.equal(h.calls.length, 1);
+  }
+});
+
+test('permanent provider authorization and input failures remain sanitized, not retryable', async () => {
+  for (const details of [{status: 400}, {status: 401}, {status: 403},
+    {status: 422}, {code: 'INVALID_ARGUMENT'}]) {
+    const providerError = Object.assign(Error('PRIVATE_PROVIDER_URL SECRET_KEY'), details);
+    const h = harness([providerError]);
+    await assert.rejects(
+      h.ports.planner.plan({request: request(), profile: profile(), policy: policy(), attempt: 1}),
+      error => error instanceof TypeError && error.code === undefined &&
+        error.message === 'Model request failed'
+    );
+    assert.equal(h.calls.length, 1);
+  }
+});

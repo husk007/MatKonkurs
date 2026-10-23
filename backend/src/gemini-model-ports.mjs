@@ -185,10 +185,17 @@ const INSTRUCTIONS = Object.freeze({
 });
 
 function mapProviderError(error) {
-  const status = Number(error?.status ?? error?.statusCode ?? error?.code);
-  if (status === 429 || status === 503) {
+  // Recognize only known transient HTTP, gRPC and transport failures.
+  // Never expose raw provider diagnostics, URLs or credentials to clients.
+  const code = error?.status ?? error?.statusCode ?? error?.code;
+  const status = Number(code);
+  const label = typeof code === 'string' ? code.trim().toUpperCase() : '';
+  const throttled = status === 429 || label === 'RESOURCE_EXHAUSTED';
+  const unavailable = [408, 500, 502, 503, 504].includes(status) ||
+    ['UNAVAILABLE', 'DEADLINE_EXCEEDED', 'ETIMEDOUT', 'ECONNRESET', 'EAI_AGAIN'].includes(label);
+  if (throttled || unavailable) {
     const sanitized = new Error('Model provider temporarily unavailable');
-    sanitized.code = status === 429 ? 'RATE_LIMITED' : 'TEMPORARILY_UNAVAILABLE';
+    sanitized.code = throttled ? 'RATE_LIMITED' : 'TEMPORARILY_UNAVAILABLE';
     return sanitized;
   }
   return new TypeError('Model request failed');

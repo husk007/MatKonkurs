@@ -28,3 +28,14 @@ another `generationQuotaHours` charge. An early replay can return
 `TEMPORARILY_UNAVAILABLE` until that lease expires. The original hourly
 quota rejection still creates no new job and returns the remaining UTC-hour
 delay. No new counter fields, collections, TTL policies or client permissions.
+
+## Transient provider errors and idempotency (WP-07, 2026-10-23)
+
+The Gemini transport normalizes an explicit allowlist of transient HTTP
+(408/429/500/502/503/504), gRPC (RESOURCE_EXHAUSTED, UNAVAILABLE,
+DEADLINE_EXCEEDED), and connection errors (ETIMEDOUT, ECONNRESET, EAI_AGAIN)
+to the existing retryable contract codes. The generator must leave a job
+unfinished on either retryable code; a later recovery after lease expiry
+must not consume a second hourly slot. This classification does not claim
+that upstream quota or network availability recovers in 30/90 seconds.
+Nonretryable 400/401/403/422/INVALID_ARGUMENT remains terminal and sanitized.
