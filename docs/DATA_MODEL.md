@@ -222,3 +222,12 @@ Docelowo Firestore jest wspólnym źródłem prawdy dla zsynchronizowanych kont,
 Do czasu realizacji WP-09/WP-10 obecny Android nadal przechowuje historię prób i skill stats lokalnie; sam WP-02 ustanawia model, reguły i indeksy, ale nie udaje wykonanej synchronizacji klienta.
 
 Dla wspólnej wiedzy o arkuszach po udanej synchronizacji źródłem prawdy pozostaje Firestore, a Room pełni rolę cache. W przypadku konfliktu tego samego SHA-256 urządzenie powinno przyjąć kanoniczny rekord istniejący w Firestore.
+
+
+### WP-07 — odnowienie dzierżawy zlecenia
+
+Dokument `generationJobs` zachowuje istniejący schemat. W stanie `working`
+backend może w transakcji przedłużyć `leaseUntil` i `updatedAt` wyłącznie
+dla bieżącego `leaseId`, właściciela i odcisku żądania przed jego
+wygaśnięciem. Nie ma nowej kolekcji, migracji ani dodatkowego naliczenia
+`generationQuotaHours`.

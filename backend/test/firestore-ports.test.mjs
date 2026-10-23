@@ -233,3 +233,32 @@ test('optimistic transactions serialize concurrent quota claims',async()=>{
     assert.equal(docs.get(`generationQuotaHours/${generationQuotaId(job.ownerUid,0)}`).count,1);
   }
 });
+
+test('renewing a live lease extends it without charging owner quota',async()=>{
+  const {db,docs}=memoryFirestore();let time=0;
+  const {jobs}=createFirestorePorts({db,clock:()=>time,leaseMs:30_000,maxJobsPerHour:1});
+  const first=await jobs.claim(job);
+  assert.equal(jobs.leaseHeartbeatMs,10_000);
+  time=20_000;
+  await jobs.renew({...job,leaseId:first.leaseId});
+  time=35_000;
+  assert.equal((await jobs.claim(job)).state,'pending');
+  await jobs.finish({...job,leaseId:first.leaseId,request,
+    response:makeGeneratorError(request,'GENERATION_FAILED')});
+  assert.equal((await jobs.claim(job)).state,'done');
+  await assert.rejects(jobs.renew({...job,leaseId:first.leaseId}),/Stale job lease/);
+  assert.equal(docs.get(`generationQuotaHours/${generationQuotaId(job.ownerUid,0)}`).count,1);
+});
+test('expired, superseded and wrong-owner leases cannot be renewed',async()=>{
+  const {db,docs}=memoryFirestore();let time=0;
+  const {jobs}=createFirestorePorts({db,clock:()=>time,leaseMs:30_000,maxJobsPerHour:1});
+  const first=await jobs.claim(job);
+  await assert.rejects(jobs.renew({...job,leaseId:'wrong-worker'}),/Stale job lease/);
+  await assert.rejects(jobs.renew({...job,ownerUid:'other',leaseId:first.leaseId}),/Stale job lease/);
+  time=30_001;
+  await assert.rejects(jobs.renew({...job,leaseId:first.leaseId}),/Stale job lease/);
+  const second=await jobs.claim(job);
+  assert.notEqual(second.leaseId,first.leaseId);
+  await assert.rejects(jobs.renew({...job,leaseId:first.leaseId}),/Stale job lease/);
+  assert.equal(docs.get(`generationQuotaHours/${generationQuotaId(job.ownerUid,0)}`).count,1);
+});

@@ -29,6 +29,26 @@ export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000, 
       }
     },
     jobs: {
+      // Renew while a model call is pending, well ahead of lease expiry.
+      leaseHeartbeatMs: Math.floor(leaseMs / 3),
+      async renew({ownerUid, requestId, fingerprint, leaseId}) {
+        if (![ownerUid, requestId, fingerprint, leaseId].every(isString))
+          throw TypeError('Invalid job identity');
+        const jobRef = ref('generationJobs', generatorJobId(ownerUid, requestId));
+        return db.runTransaction(async tx => {
+          const snapshot = await tx.get(jobRef);
+          const state = snapshot.exists ? snapshot.data() : null;
+          const now = clock();
+          if (!Number.isSafeInteger(now) || now < 0) throw TypeError('Invalid clock');
+          if (!state || state.ownerUid !== ownerUid ||
+              state.requestId !== requestId || state.fingerprint !== fingerprint ||
+              state.status !== 'working' || state.leaseId !== leaseId ||
+              !Number.isSafeInteger(state.leaseUntil) || state.leaseUntil <= now) {
+            throw Error('Stale job lease');
+          }
+          tx.update(jobRef, {leaseUntil: now + leaseMs, updatedAt: new Date(now).toISOString()});
+        });
+      },
       async claim({ownerUid, requestId, fingerprint}) {
         if (![ownerUid, requestId, fingerprint].every(isString)) throw TypeError('Invalid job identity');
         const jobRef = ref('generationJobs', generatorJobId(ownerUid, requestId));

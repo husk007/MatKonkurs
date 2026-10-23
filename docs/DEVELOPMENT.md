@@ -204,3 +204,24 @@ without persisting a transient error as a terminal result. The focused
 provider test is `node --test backend/test/gemini-model-ports.test.mjs`.
 Full native Node testing, installed SDK verification and the Firebase emulator
 are still required before deployment; V8 simulations do not satisfy them.
+
+
+## WP-07 — odnowienie Firestore lease podczas generowania Gemini
+
+Serwerowy `jobs.renew` działa transakcyjnie wyłącznie dla bieżącego,
+niewygasłego lease należącego do tego samego użytkownika i żądania.
+Wywołania modelu odnawiają lease co 1/3 okresu. Utrata lub awaria odnowienia
+zatrzymuje zapis wyniku, bez ujawnienia prywatnych danych. Bez migracji
+Room/Firestore i bez dodatkowego naliczenia godzinowego limitu.
+
+Po uzyskaniu dostępu do zależności wykonaj:
+```bash
+node --test backend/test/generation-core.test.mjs backend/test/firestore-ports.test.mjs
+npm --prefix backend run check
+npm --prefix backend test
+```
+Osobno w bezpiecznym, izolowanym projekcie demonstracyjnym wykonaj test
+Firestore Admin SDK z `backend/emulator-tests/firestore-admin.test.mjs`
+według `backend/EMULATOR_WP07.md`. Test emulatorowy został dodany,
+ale nie wykonany. Testy Auth/App Check, rzeczywisty Gemini i ręczna
+konfiguracja produkcyjna nadal są wymagane.

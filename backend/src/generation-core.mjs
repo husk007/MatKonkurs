@@ -103,10 +103,38 @@ export function createGeneratorService(ports){
       catch{return error(request,'TEMPORARILY_UNAVAILABLE',15)}
     }
     if(claim?.state!=='claimed') return error(request,'TEMPORARILY_UNAVAILABLE',15);
+    // Slow Gemini stages can outlive a 90-second claim. All renewal failures
+    // fail closed: a stale worker may not persist its generated answer key.
+    let renewInFlight = null, renewFailed = false, stopRenewals = () => {};
+    if (typeof ports.jobs.renew === 'function') {
+      const period = ports.jobs.leaseHeartbeatMs ?? 30_000;
+      if (!Number.isSafeInteger(period) || period < 1000 || period > 100000)
+        return error(request,'TEMPORARILY_UNAVAILABLE',15);
+      const schedule = ports.scheduleHeartbeat ?? ((tick, delay) => {
+        const timer = setInterval(tick, delay);
+        timer.unref?.();
+        return () => clearInterval(timer);
+      });
+      try {
+        const stop = schedule(() => {
+          if (renewFailed || renewInFlight) return renewInFlight;
+          renewInFlight = Promise.resolve()
+            .then(() => ports.jobs.renew({...job, leaseId:claim.leaseId}))
+            .catch(() => {renewFailed = true;})
+            .finally(() => {renewInFlight = null;});
+          return renewInFlight;
+        }, period);
+        if (typeof stop !== 'function') return error(request,'TEMPORARILY_UNAVAILABLE',15);
+        stopRenewals = stop;
+      } catch {return error(request,'TEMPORARILY_UNAVAILABLE',15)}
+    }
     const save=async (response,privateAnswerKey=null)=>{
-      try{await ports.jobs.finish({...job,leaseId:claim.leaseId,request:copy(request),response,privateAnswerKey});return response}
+      try{stopRenewals();if(renewInFlight)await renewInFlight;
+        if(renewFailed)return error(request,'TEMPORARILY_UNAVAILABLE',15);
+        await ports.jobs.finish({...job,leaseId:claim.leaseId,request:copy(request),response,privateAnswerKey});return response}
       catch{return error(request,'TEMPORARILY_UNAVAILABLE',15)}
     };
+    try {
     let found;
     try{found=await ports.profiles.resolve(copy(request))}
     catch{return error(request,'TEMPORARILY_UNAVAILABLE',15)}
@@ -131,6 +159,10 @@ export function createGeneratorService(ports){
         if(e?.code==='TEMPORARILY_UNAVAILABLE') return error(request,'TEMPORARILY_UNAVAILABLE',30);
       }
     }
-    return save(error(request,'GENERATION_FAILED'));
+    return await save(error(request,'GENERATION_FAILED'));
+    } finally {
+      stopRenewals();
+      if(renewInFlight)await renewInFlight;
+    }
   };
 }

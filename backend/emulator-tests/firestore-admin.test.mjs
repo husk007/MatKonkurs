@@ -167,3 +167,22 @@ test('invalid existing quota record fails without creating a generation job', as
   await assert.rejects(jobs.claim(job(uid, id)), /Invalid quota state/);
   assert.equal((await db.collection('generationJobs').doc(generatorJobId(uid, id)).get()).exists, false);
 });
+
+test('Admin SDK lease renewal fences a previous worker without double quota',async t=>{
+  const uid=`wp07-${randomUUID()}`,id='req_renew_AAAAAAA1';
+  await withOwnedDocuments(t,[uid],[id]);
+  let now=baseTime;
+  const {jobs}=createFirestorePorts({db,clock:()=>now,leaseMs:30_000,maxJobsPerHour:1});
+  const first=await jobs.claim(job(uid,id));
+  now+=15_000;
+  await jobs.renew({...job(uid,id),leaseId:first.leaseId});
+  now+=20_000;
+  assert.equal((await jobs.claim(job(uid,id))).state,'pending');
+  now+=11_000;
+  const second=await jobs.claim(job(uid,id));
+  assert.equal(second.state,'claimed');
+  await assert.rejects(jobs.renew({...job(uid,id),leaseId:first.leaseId}),/Stale job lease/);
+  const quota=(await db.collection('generationQuotaHours')
+    .doc(generationQuotaId(uid,Math.floor(baseTime/hourMs))).get()).data();
+  assert.equal(quota.count,1);
+});

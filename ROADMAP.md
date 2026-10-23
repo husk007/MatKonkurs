@@ -1,3 +1,30 @@
+## WP-07 — odnawianie lease podczas powolnych wywołań modeli (2026-10-23)
+
+Status WP-07: **PARTIAL**. Timeout Callable 120 s może przekroczyć początkowe
+90 s dzierżawy Firestore. Dodano `jobs.renew` w transakcji Admin SDK,
+dostępne tylko dla aktywnego, niewygasłego lease przy zgodnym ownerUid,
+requestId, fingerprint i leaseId. Core odnawia co 1/3 okresu (zwykle co 30 s),
+zamyka timer przy zakończeniu oraz czeka na trwające odnowienie przed
+zapisem. Niepowodzenie odnowienia blokuje zapis klucza odpowiedzi i zwraca
+bezpieczny retry. Bez zmian limitu godzinowego, kontraktów publicznych,
+schematów, Room, reguł, Sources/PDF ani sekretów.
+
+Weryfikacja: **27/27** callbacków testów backendu PASS w izolowanym
+JavaScript V8 z adaptowanym runnerem i atrapami crypto, zegara oraz
+Firestore; przypadek z importem Node wykonano po zastąpieniu importu
+w harnessie wstrzykniętym modułem. To NIE jest natywny `node --test`. Dodano 5 regresji do testów Node i
+1 test rzeczywistego Firestore Admin SDK, ale te nowe testy nadal
+wymagają wykonania w Node/Emulator Suite. Składnię modułów i testów
+sprawdzono w V8. Brak sieciowego dostępu DNS do npm, zweryfikowanego
+backend lockfile, pełnej suity native Node i emulatora. Nie uruchamiano
+prawdziwego Gemini, Auth/App Check, Vertex, wdrożenia, Android/WWW
+ani GitHub Actions (limit). Szczegóły: `backend/QUOTA_WP07.md`.
+
+NEXT: zweryfikowany lockfile, pełny `npm --prefix backend test` i
+Firestore Emulator, potem Vertex IAM/billing i model/region,
+Firestore TTL, alerty Cloud Monitoring, rzeczywiste Auth/App Check,
+kontrolowane wdrożenie i odbiór Android/WWW.
+
 ## WP-07 — liczbowe statusy gRPC dostawcy Gemini (podpakiet 2026-10-23)
 
 Status całego WP-07: **PARTIAL**. Model-port mapuje liczbowe i numeryczne tekstowe statusy gRPC: `8` (RESOURCE_EXHAUSTED) na `RATE_LIMITED`, a `4` (DEADLINE_EXCEEDED) i `14` (UNAVAILABLE) na `TEMPORARILY_UNAVAILABLE`. Żądanie z takim błędem nie utrwala terminalnego `GENERATION_FAILED`; można je ponowić po zakończeniu lease bez powtórnego naliczenia godzinowej kwoty. Błędy uprawnień / złego żądania nie są retryable. Odpowiedź nie ujawnia komunikatu dostawcy.
