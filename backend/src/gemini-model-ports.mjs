@@ -190,8 +190,10 @@ function mapProviderError(error) {
   const code = error?.status ?? error?.statusCode ?? error?.code;
   const status = Number(code);
   const label = typeof code === 'string' ? code.trim().toUpperCase() : '';
-  const throttled = status === 429 || label === 'RESOURCE_EXHAUSTED';
-  const unavailable = [408, 500, 502, 503, 504].includes(status) ||
+  // gRPC numeric status codes: 8 RESOURCE_EXHAUSTED, 4 DEADLINE_EXCEEDED,
+  // 14 UNAVAILABLE. They cannot be valid HTTP status codes.
+  const throttled = status === 429 || status === 8 || label === 'RESOURCE_EXHAUSTED';
+  const unavailable = [4, 14, 408, 500, 502, 503, 504].includes(status) ||
     ['UNAVAILABLE', 'DEADLINE_EXCEEDED', 'ETIMEDOUT', 'ECONNRESET', 'EAI_AGAIN'].includes(label);
   if (throttled || unavailable) {
     const sanitized = new Error('Model provider temporarily unavailable');

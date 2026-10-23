@@ -39,3 +39,29 @@ unfinished on either retryable code; a later recovery after lease expiry
 must not consume a second hourly slot. This classification does not claim
 that upstream quota or network availability recovers in 30/90 seconds.
 Nonretryable 400/401/403/422/INVALID_ARGUMENT remains terminal and sanitized.
+
+
+## Numeric gRPC provider failures (WP-07, 2026-10-23)
+
+The server-side Gemini transport recognizes gRPC numeric codes in addition to
+HTTP and named errors: `8` (RESOURCE_EXHAUSTED) maps to the retryable
+`RATE_LIMITED` result, while `4` (DEADLINE_EXCEEDED) and `14`
+(UNAVAILABLE) map to `TEMPORARILY_UNAVAILABLE`. These values are not valid
+HTTP response status codes. Numeric or numeric-string values provided as
+`status`, `statusCode` or `code` are covered. gRPC `3` (INVALID_ARGUMENT),
+`7` (PERMISSION_DENIED) and `16` (UNAUTHENTICATED) remain sanitized,
+non-retryable failures. No provider URL, credential or stack reaches the client.
+
+This corrects a case where a transient numeric gRPC code could otherwise be
+treated as an invalid model response, consume two attempts, and be saved
+as a terminal GENERATION_FAILED job. A mapped transient error leaves the
+current job claim open for expiry/recovery without a second owner-hour quota
+charge. It does not bypass provider quotas or promise a particular recovery time.
+
+Verification in this subpackage: all 18 `gemini-model-ports.test.mjs` test
+callbacks passed under an isolated V8 compatibility runner on the exact GitHub
+source/test blobs, including the new numeric gRPC regression test (8 transient
+and 3 permanent cases). This is NOT native `node --test`, a real GenAI SDK
+run or Firebase Emulator evidence. `npm view` still failed with DNS
+`EAI_AGAIN` in this environment, so backend lockfile and native full-suite
+validation remain blocked here. GitHub Actions were not run.

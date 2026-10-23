@@ -221,6 +221,39 @@ test('transient provider HTTP, gRPC and transport errors stay retryable and sani
   }
 });
 
+test('numeric gRPC status codes are retryable without leaking provider details', async () => {
+  const cases = [
+    [{code: 8}, 'RATE_LIMITED'], // RESOURCE_EXHAUSTED
+    [{status: 8}, 'RATE_LIMITED'],
+    [{statusCode: 8}, 'RATE_LIMITED'],
+    [{code: '8'}, 'RATE_LIMITED'],
+    [{code: 4}, 'TEMPORARILY_UNAVAILABLE'], // DEADLINE_EXCEEDED
+    [{status: 4}, 'TEMPORARILY_UNAVAILABLE'],
+    [{code: 14}, 'TEMPORARILY_UNAVAILABLE'], // UNAVAILABLE
+    [{statusCode: '14'}, 'TEMPORARILY_UNAVAILABLE']
+  ];
+  for (const [details, expected] of cases) {
+    const providerError = Object.assign(Error('PRIVATE_PROVIDER_URL SECRET_KEY'), details);
+    const h = harness([providerError]);
+    await assert.rejects(
+      h.ports.planner.plan({request: request(), profile: profile(), policy: policy(), attempt: 1}),
+      error => error.code === expected &&
+        error.message === 'Model provider temporarily unavailable' &&
+        !error.message.includes('PRIVATE_PROVIDER_URL')
+    );
+    assert.equal(h.calls.length, 1);
+  }
+  for (const grpcCode of [3, 7, 16]) { // INVALID_ARGUMENT, PERMISSION_DENIED, UNAUTHENTICATED
+    const h = harness([Object.assign(Error('PRIVATE_PROVIDER_URL'), {code: grpcCode})]);
+    await assert.rejects(
+      h.ports.planner.plan({request: request(), profile: profile(), policy: policy(), attempt: 1}),
+      error => error instanceof TypeError && error.code === undefined &&
+        error.message === 'Model request failed'
+    );
+    assert.equal(h.calls.length, 1);
+  }
+});
+
 test('permanent provider authorization and input failures remain sanitized, not retryable', async () => {
   for (const details of [{status: 400}, {status: 401}, {status: 403},
     {status: 422}, {code: 'INVALID_ARGUMENT'}]) {
