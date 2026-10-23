@@ -1,3 +1,4 @@
+import {isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
 // Server-only, injected Google GenAI transport. No Firebase client keys or Sources PDFs.
 const LITE = 'gemini-3.5-flash-lite';
 const FLASH = 'gemini-3.8-flash';
@@ -14,13 +15,6 @@ const own = (value, allowed, required = allowed) => object(value) &&
   required.every(key => Object.hasOwn(value, key));
 const word = (value, limit = 4096) => typeof value === 'string' &&
   value.trim().length > 0 && value.length <= limit && !/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(value);
-const FORBIDDEN = new Set([
-  '__proto__', 'prototype', 'constructor', 'ownerUid', 'studentName', 'studentEmail',
-  'correctAnswer', 'solution', 'fullSolution', 'rubric', 'privateAnswerKey',
-  'answerKey', 'distractorReasons', 'sourcePath', 'sourceUrl', 'sourcePdf',
-  'sourceContent', 'sourceText', 'apiKey', 'privateKey', 'credentials',
-  'ownerUserId', 'studentId'
-]);
 const FORMATS = new Set([
   'single_choice', 'multiple_choice', 'true_false_statements',
   'numeric', 'short_text', 'open_reasoning'
@@ -36,7 +30,7 @@ function assertSafeInput(value, depth = 0) {
   } else if (object(value)) {
     if (Object.keys(value).length > 100) fail();
     for (const [key, child] of Object.entries(value)) {
-      if (FORBIDDEN.has(key)) fail();
+      if (isForbiddenGeneratorField(key)) fail();
       assertSafeInput(child, depth + 1);
     }
   } else if (typeof value === 'number' && !Number.isFinite(value)) fail();
