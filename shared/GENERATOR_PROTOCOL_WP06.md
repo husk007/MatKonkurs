@@ -68,8 +68,9 @@ labels and the v1 wire contract are unchanged. Nested aliases such as
 `ＦｕｌｌＳｏｌｕｔｉｏｎ` now fail closed. This does not detect disguised answers
 inside innocently named free text and is not mathematical/visual-content review.
 
-Candidate validation: 22/22 focused checks in isolated JavaScript V8 using
-the exact proposed runtime source (with module imports adapted to the evaluator).
-New Node regression tests have been committed but have **not** run natively;
+Candidate validation: 22/22 focused V8 checks and 37/37 V8-adapted
+shared/Gemini test callbacks on the committed branch (with ESM import and
+Node test/assert substitutes). New Node regression tests are committed,
+but they have **not** run natively;
 full Node/SDK/Firebase Emulator/live Auth/App Check remain pending.
 No Firestore/Room migration, version change, secret or historical PDF is involved.
