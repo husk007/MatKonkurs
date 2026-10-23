@@ -1,3 +1,26 @@
+## WP-07 — retry po ograniczeniu API Gemini (podpakiet 2026-10-23)
+
+Status całego WP: **PARTIAL**. Usunięto trwałe zapisywanie transientnego
+`RATE_LIMITED` dostawcy Gemini jako zakończonego zlecenia. Zapobiega to
+nieskończonemu odtwarzaniu tego samego błędu przy idempotentnym `requestId`.
+Po 90-sekundowym lease możliwe jest ponowne przejęcie tego samego zlecenia
+bez ponownego naliczenia limitu godzinowego; wczesne retry daje
+`TEMPORARILY_UNAVAILABLE`. Oddzielny limit godzinowy konta bez zmian.
+Dodano dwa testy obejmujące 429 na każdym etapie AI, brak trwałego zapisu,
+odtwarzanie lease i izolację prywatnego answer key.
+
+Kontrola przed PR: **9/9** testów jednostkowych JS PASS w izolowanym V8
+(7 istniejących i 2 nowe; mockowane crypto/structuredClone).
+Nie jest to uruchomienie `node --test`; nie wykonano całego backendu,
+Firebase Emulator, prawdziwego SDK, Auth/App Check, Vertex ani Actions.
+Backend lockfile nadal niezweryfikowany przez niedostępne DNS npm.
+Nie zmieniono klientowych kontraktów, Rules, Room, Sources, sekretów.
+Po scaleniu tego podpakietu WP-07 pozostaje PARTIAL.
+
+NEXT: zweryfikować lockfile i wykonać natywny `node --test`, pełny zestaw
+backendu oraz Firebase Emulator, następnie manualne IAM/koszty, TTL, alerty
+i odbiór Auth/App Check + Android/WWW przed wdrożeniem.
+
 ## WP-07 — ograniczenie rozmiaru grafik w PublicTest (podpakiet 2026-10-23)
 
 Stan całego WP: **PARTIAL**. Wspólny walidator odpowiedzi generatora wymusza

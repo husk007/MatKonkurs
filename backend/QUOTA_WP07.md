@@ -15,3 +15,16 @@ Previous local checks for the complete proposed subpackage: Node.js 22.16.0; `np
 **Manual configuration:** enable Firestore TTL on collection group `generationQuotaHours` and field `expiresAt` in the authorized Firebase project after project/billing review. TTL deletion is asynchronous and does not imply an exact deletion instant. Older records without the field require a separately reviewed Admin-only cleanup/backfill. Do not sweep production data automatically. Neither the policy nor a production migration has been executed.
 
 Scoped isolated verification 2026-10-23: `node --check` on both quota modules and 8/8 focused Node tests PASS using byte-for-byte GitHub-matching production files (Firestore port blob `3ebd7753...`, retention module blob `c57b9bdc...`) with a stub of the unrelated shared protocol function. Both TTL test files, four cases each, are committed to this branch. The simulator is not Firebase Emulator. Full 35-test backend suite, real Admin SDK, Auth/App Check, live Gemini, TTL policy, deployment, and Android/WWW acceptance remain unverified. Actions intentionally not run.
+
+## Provider throttling vs. owner hourly quota (2026-10-23)
+
+An upstream Gemini 429 **after** a new job reservation is not the same as an
+owner's hourly quota being exhausted **before** reservation. The former returns
+a bounded `RATE_LIMITED` response with a default 90-second retry hint but
+**must not** be written as `generationJobs.status=done`: otherwise the same
+idempotency request ID would replay a permanent retryable error. The job lease
+expires and a subsequent request ID replay is reclaimed and fenced without
+another `generationQuotaHours` charge. An early replay can return
+`TEMPORARILY_UNAVAILABLE` until that lease expires. The original hourly
+quota rejection still creates no new job and returns the remaining UTC-hour
+delay. No new counter fields, collections, TTL policies or client permissions.

@@ -125,7 +125,9 @@ export function createGeneratorService(ports){
         if(blindVerify(verification,paper.privateAnswerKey))
           return save(paper.response,paper.privateAnswerKey);
       }catch(e){
-        if(e?.code==='RATE_LIMITED') return save(error(request,'RATE_LIMITED',60));
+        // Provider throttling is transient: do not persist a terminal job result.
+        // The same requestId can reclaim the expired lease without a second quota charge.
+        if(e?.code==='RATE_LIMITED') return error(request,'RATE_LIMITED',90);
         if(e?.code==='TEMPORARILY_UNAVAILABLE') return error(request,'TEMPORARILY_UNAVAILABLE',30);
       }
     }

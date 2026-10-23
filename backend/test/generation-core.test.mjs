@@ -132,3 +132,50 @@ test('alternate writer cannot bypass bounded PublicTest visual guard', async () 
   assert.equal(h.writes.length, 1);
   assert.equal(h.writes[0].privateAnswerKey, null);
 });
+
+test('provider throttling never stores a terminal idempotency result', async () => {
+  for (const stage of ['planner', 'writer', 'verifier']) {
+    const throttle = async () => {
+      const problem = new Error('PRIVATE_PROVIDER_URL');
+      problem.code = 'RATE_LIMITED';
+      throw problem;
+    };
+    const changed = {
+      [stage]: {[{planner:'plan',writer:'generate',verifier:'verify'}[stage]]: throttle}
+    };
+    const h = setup(changed), result = await h.invoke();
+    assert.equal(result.error.code, 'RATE_LIMITED');
+    assert.equal(result.error.retryAfterSeconds, 90);
+    assert.equal(h.writes.length, 0);
+    assert.equal(JSON.stringify(result).includes('PRIVATE_PROVIDER_URL'), false);
+  }
+});
+
+test('an expired lease can retry after provider throttling with the same request ID', async () => {
+  let claims = 0, plans = 0;
+  const h = setup({
+    jobs: {claim: async () => {
+      claims++;
+      if (claims === 2) return {state: 'pending'};
+      return {state: 'claimed', leaseId: claims === 1 ? 'old-lease' : 'new-lease'};
+    }},
+    planner: {plan: async () => {
+      if (++plans === 1) {
+        const error = new Error('provider 429');
+        error.code = 'RATE_LIMITED';
+        throw error;
+      }
+      return planned();
+    }}
+  });
+  assert.equal((await h.invoke()).error.code, 'RATE_LIMITED');
+  assert.equal(h.writes.length, 0);
+  assert.equal((await h.invoke()).error.code, 'TEMPORARILY_UNAVAILABLE');
+  assert.equal(h.writes.length, 0);
+  const recovered = await h.invoke();
+  assert.equal(recovered.status, 'ok');
+  assert.equal(h.writes.length, 1);
+  assert.equal(h.writes[0].leaseId, 'new-lease');
+  assert.equal(h.writes[0].privateAnswerKey.answers[0].correctAnswer, '5');
+  assert.equal(plans, 2);
+});

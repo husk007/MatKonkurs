@@ -180,3 +180,16 @@ The isolated `backend/emulator-tests/firestore-admin.test.mjs` suite is NOT part
 ## WP-07 — telemetryka generatora bez identyfikatorów użytkowników
 
 Nowy pakiet `backend/src/generation-telemetry.mjs` ma test bez zależności zewnętrznych: `node --test backend/test/generation-telemetry.test.mjs`. Dodatkowy `backend/test/firebase-v2-telemetry.test.mjs` weryfikuje granicę Callable na syntetycznych zdarzeniach; należy uruchomić go wraz z pełnym `npm --prefix backend test` po odtworzeniu repozytorium. `npm --prefix backend run check` obejmuje składnię adaptera i modułu telemetrycznego. Pełne instrukcje wyłącznie manualnego ustawienia alertów i ograniczenia widoczności logów: `backend/MONITORING_WP07.md`. Żaden test nie zastępuje instalacji zależności, testów Emulator Suite/SDK ani zatwierdzenia kosztów i wdrożenia.
+
+## WP-07 — testy ponowienia po limicie dostawcy Gemini
+
+Po błędzie dostawcy AI 429 istniejący `requestId` powinien nadawać się do
+odzyskania po wygaśnięciu 90-sekundowego lease; nie utrwalamy zwrotnego
+`RATE_LIMITED` jako statusu `done`. Nowe regresje obejmują planowanie,
+generowanie, weryfikację i ponowne przejęcie lease, bez drugiego naliczania
+limitu godzinowego (atomowość nadal wymaga osobnego Firebase Emulator).
+Komenda do uruchomienia po pobraniu repozytorium:
+`node --test backend/test/generation-core.test.mjs`.
+Po naprawie npm uruchom także `npm --prefix backend run check`,
+`npm --prefix backend test` oraz testy emulatorowe opisane wyżej. Nie
+traktuj odizolowanych testów JavaScript V8 jako natywnych testów Node.
