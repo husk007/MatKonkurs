@@ -266,6 +266,13 @@ W `backend/src/firebase-v2-adapter.mjs` przygotowano połączenie dotychczasowyc
 Testy adaptera: 8/8 PASS na Node 22.16.0 przy użyciu atrap zależności; kontrola składni nowych modułów PASS. Wciąż nie przeprowadzono testów z zainstalowanymi Firebase SDK, całego backendu, Emulator Suite, rzeczywistego Auth/App Check ani AI. Brak gotowych adapterów Gemini, testów live, deployu, monitoringu i zatwierdzonych bramek ręcznych. Nie oznaczać WP-07 DONE. Actions pominięte zgodnie z limitem konta.
 
 
+
+### WP-07: Gemini model ports / optional Vertex ADC runtime (2026-10-23)
+
+Status całego WP-07: **PARTIAL**. Dostarczono serwerowe porty planner/writer/verifier na `@google/genai` z kontrolą JSON, dopasowaniem liczby zadań i identyfikatorów, blokadą prywatnych pól w promptach, budżetem wejścia i niezależną, pozbawioną answer key weryfikacją. Bezpieczny dobór modeli: BASIC Lite/Lite/Lite, ADVANCED Lite/Lite/Flash, OMJ Flash/Flash/Flash. Każdy arkusz używa 3 wywołań modelu przed ewentualnym retry; to nie jest stary 2-call Android. Funkcja serwerowa jest nadal niewyeksportowana i niewdrożona.
+
+Opcjonalna fabryka Vertex AI wymaga jawnego projektu/regionu, ADC, właściwego IAM, aktywowanej usługi i świadomej zgody na koszty. Nie zmieniono automatycznie obecnej konfiguracji Gemini Developer API w Androidzie/WWW. `@google/genai` 2.30.0 jest przypięte w backend, lecz instalacja i lockfile wymagają osobnej weryfikacji. Lokalne testy mockowanego transportu: 11/11 PASS; Node syntax PASS. **Brak** testu realnego SDK/Vertex, Firebase Emulator, zdalnego App Check/Auth, produkcyjnej jakości matematycznej, testów Android/WWW i wdrożenia. Monitoring nadużyć, TTL w projekcie i manualne zatwierdzenie billing/IAM pozostają otwarte. Actions pominięte z powodu limitu.
+
 ## WP-08 — Backend walidacji odpowiedzi i rozdzielenie answer key
 
 Status: **PARTIAL**
