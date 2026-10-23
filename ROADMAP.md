@@ -1,3 +1,29 @@
+## WP-07 — przerwanie kolejnych wywołań AI po utracie lease (2026-10-24)
+
+Cały WP-07 nadal **PARTIAL**. Podpakiet backendu usuwa zbędne,
+kosztowne wywołania Gemini po nieudanym odnowieniu dzierżawy Firestore:
+po etapie planowania i generowania oczekuje na ewentualne odnowienie
+`jobs.renew` i w przypadku utraty lease nie uruchamia następnego
+etapu writer/verifier. Końcowy zapis nadal bezpiecznie odmawia
+utrwalenia odpowiedzi i prywatnego klucza dla wygasłego lease.
+Bez zmian kontraktów publicznych, Firestore/Room, Rules, źródeł
+PDF, wersji profili i sekretów.
+
+Rzeczywista weryfikacja w bieżącym cyklu: **13/13** callbacków testu
+`generation-core.test.mjs` (12 istniejących i 1 nowy z dwiema
+podpróbami) PASS w izolowanym JS V8 z atrapami Node/crypto/structuredClone.
+Przed poprawką wykazano dwie zbędne kontynuacje AI po utracie lease;
+po poprawce dalsze wywołania były pomijane. Nie są to natywne
+`node --test`, pełny backend ani Firebase Emulator. Npm nadal
+zwraca DNS `EAI_AGAIN`; lockfile backendu i realne SDK pozostają
+niezweryfikowane, Actions celowo nie uruchamiano.
+
+NEXT: zweryfikowany lockfile i pełna natywna suita Node + Emulator
+w środowisku z działającym npm. Osobno manualnie: zatwierdzenie
+Vertex IAM/billing/model-region, TTL i starsze liczniki Firestore,
+alerty, Auth/App Check na realnym projekcie, deployment oraz odbiór
+Android/WWW. Szczegóły: `backend/QUOTA_WP07.md`.
+
 ## WP-07 — kanoniczna blokada prywatnych pól w grafice i promptach (2026-10-23)
 
 WP-07 nadal **PARTIAL**. Wspólny kontrakt PublicTest i adapter Gemini
