@@ -262,3 +262,55 @@ test('expired, superseded and wrong-owner leases cannot be renewed',async()=>{
   await assert.rejects(jobs.renew({...job,leaseId:first.leaseId}),/Stale job lease/);
   assert.equal(docs.get(`generationQuotaHours/${generationQuotaId(job.ownerUid,0)}`).count,1);
 });
+
+test('retryable provider errors cannot be finalized as idempotent results', async()=>{
+  const {db,docs}=memoryFirestore();
+  const {jobs}=createFirestorePorts({db,clock:()=>1000,maxJobsPerHour:1});
+  const first=await jobs.claim(job);
+  for (const [code,wait] of [['RATE_LIMITED',90],['TEMPORARILY_UNAVAILABLE',15]]) {
+    await assert.rejects(jobs.finish({...job,leaseId:first.leaseId,request,
+      response:makeGeneratorError(request,code,wait)}),/Retryable failure/);
+  }
+  const doc=docs.get(`generationJobs/${generatorJobId(job.ownerUid,job.requestId)}`);
+  assert.equal(doc.status,'working');
+  assert.equal(doc.response,undefined);
+  assert.equal(docs.get(`generationQuotaHours/${generationQuotaId(job.ownerUid,0)}`).count,1);
+});
+
+test('legacy terminal transient error is reclaimed after cooldown without extra charge',async()=>{
+  for (const [code,wait] of [['RATE_LIMITED',90],['TEMPORARILY_UNAVAILABLE',15]]) {
+    const {db,docs}=memoryFirestore();let now=1000;
+    const {jobs}=createFirestorePorts({db,clock:()=>now,leaseMs:30_000,maxJobsPerHour:1});
+    const first=await jobs.claim(job);
+    const path=`generationJobs/${generatorJobId(job.ownerUid,job.requestId)}`;
+    const saved=docs.get(path);
+    Object.assign(saved,{status:'done',leaseId:null,leaseUntil:null,
+      updatedAt:new Date(now).toISOString(),
+      response:makeGeneratorError(request,code,wait)});
+    now=29_999;
+    assert.equal((await jobs.claim(job)).state,'pending');
+    now=31_000;
+    const recovered=await jobs.claim(job);
+    assert.equal(recovered.state,'claimed');
+    assert.notEqual(recovered.leaseId,first.leaseId);
+    assert.equal(docs.get(path).response,null);
+    assert.equal(docs.get(`generationQuotaHours/${generationQuotaId(job.ownerUid,0)}`).count,1);
+    await assert.rejects(jobs.finish({...job,leaseId:first.leaseId,request,response,
+      privateAnswerKey:key}),/Stale job lease/);
+    await jobs.finish({...job,leaseId:recovered.leaseId,request,response,privateAnswerKey:key});
+    assert.equal((await jobs.claim(job)).state,'done');
+    assert.equal(docs.get(`generationQuotaHours/${generationQuotaId(job.ownerUid,0)}`).count,1);
+  }
+});
+
+test('legacy recovery fails closed on malformed and future completion timestamps',async()=>{
+  const {db,docs}=memoryFirestore();let now=1000;
+  const {jobs}=createFirestorePorts({db,clock:()=>now,leaseMs:30_000});
+  await jobs.claim(job);
+  const saved=docs.get(`generationJobs/${generatorJobId(job.ownerUid,job.requestId)}`);
+  Object.assign(saved,{status:'done',response:makeGeneratorError(request,'RATE_LIMITED',90)});
+  saved.updatedAt='invalid';
+  await assert.rejects(jobs.claim(job),/Invalid legacy retry timestamp/);
+  saved.updatedAt=new Date(40_000).toISOString();
+  await assert.rejects(jobs.claim(job),/Invalid legacy retry timestamp/);
+});

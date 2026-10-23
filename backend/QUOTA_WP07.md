@@ -88,3 +88,19 @@ emulator evidence. An additional emulator test is committed but NOT run.
 Backend lockfile, full Node tests, Firebase Emulator, Auth/App Check, Vertex
 billing/IAM and Android/WWW acceptance remain pending. GitHub Actions skipped
 due to exhausted quota.
+
+## Historical terminal retryable job recovery (WP-07, 2026-10-23)
+
+An earlier backend could persist an upstream provider 429/503 as
+`generationJobs.status=done`, permanently replaying the error for
+the same `requestId`. The claim transaction now recognizes only a
+saved v1 `RATE_LIMITED` or `TEMPORARILY_UNAVAILABLE` response with
+`retryable=true` and matching requestId, after the existing
+owner/fingerprint comparison. It waits a full `leaseMs` from
+`updatedAt` and atomically restores `working`, clears the old
+response and issues a fresh fenced lease. Corrupt/future timestamps
+fail closed; completed papers and permanent failures replay unchanged.
+No hourly quota increment or reset, no automatic data cleanup.
+The finish transaction independently rejects terminal writes of
+retryable responses. Firestore Emulator and deployed SDK validation
+are still pending; new unit regressions were not run natively.

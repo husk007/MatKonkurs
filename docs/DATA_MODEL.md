@@ -231,3 +231,15 @@ backend może w transakcji przedłużyć `leaseUntil` i `updatedAt` wyłącznie
 dla bieżącego `leaseId`, właściciela i odcisku żądania przed jego
 wygaśnięciem. Nie ma nowej kolekcji, migracji ani dodatkowego naliczenia
 `generationQuotaHours`.
+
+### WP-07 — wsteczna obsługa zleceń z błędem dostawcy (2026-10-23)
+
+Starsze `generationJobs.status=done` zawierające poprawną
+odpowiedź `RATE_LIMITED` / `TEMPORARILY_UNAVAILABLE` z polem
+`retryable=true` mogą zostać atomowo przywrócone do `working`
+po upływie pełnego czasu lease od `updatedAt`. Odcisk żądania,
+konto i requestId są sprawdzane przed odzyskaniem. Zmieniany jest
+token lease, a starego komunikatu nie odtwarzamy; licznik godzinowy
+pozostaje bez zmian. Błędne lub przyszłe daty są odrzucane.
+`jobs.finish` nie przyjmuje już nietrwałych błędów. Nie dodano
+pól Firestore, nowych wersji schematu ani migracji Room.
