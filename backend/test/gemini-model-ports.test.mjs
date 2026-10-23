@@ -162,3 +162,34 @@ test('model writer preserves bounded original visual data without private fields
   });
   assert.deepEqual(output.questions[0].visual, visual);
 });
+
+test('custom Advanced Lite verifier override is refused before any model call', () => {
+  const ai = {models: {generateContent: async () => ({})}};
+  assert.throws(() => createGeminiModelPorts({ai, routes: {
+    ...DEFAULT_MODEL_ROUTES,
+    advanced: {...DEFAULT_MODEL_ROUTES.advanced, verifier: 'gemini-3.5-flash-lite'}
+  }}), /Invalid model payload/);
+});
+
+test('mutating caller-owned routes after registration cannot redirect model calls', async () => {
+  const models = [];
+  const routes = structuredClone(DEFAULT_MODEL_ROUTES);
+  const ai = {models: {generateContent: async args => {
+    models.push(args.model);
+    return {candidates: [{finishReason: 'STOP'}], text: JSON.stringify(
+      args.contents.includes('"task":"verifier"') ? verification() : plan()
+    )};
+  }}};
+  const ports = createGeminiModelPorts({ai, routes});
+  routes.basic.planner = 'unreviewed-model';
+  routes.advanced.verifier = 'gemini-3.5-flash-lite';
+  routes.olympiad.planner = 'gemini-3.5-flash-lite';
+
+  await ports.planner.plan({request: request(), profile: profile(), policy: policy(), attempt: 1});
+  await ports.verifier.verify({request: request({grade: 6}),
+    profile: profile(), publicTest: publicTest(), attempt: 1});
+  await ports.planner.plan({request: request({contestId: 'omj', grade: 7}),
+    profile: profile(), policy: policy(), attempt: 1});
+  assert.deepEqual(models, ['gemini-3.5-flash-lite',
+    'gemini-3.8-flash', 'gemini-3.8-flash']);
+});
