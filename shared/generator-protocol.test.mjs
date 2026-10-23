@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import test from 'node:test';
 import {
-  GENERATOR_SCHEMA_VERSION, assertGeneratorRequest, canonicalGeneratorRequest,
+  GENERATOR_SCHEMA_VERSION, isForbiddenGeneratorField, assertGeneratorRequest, canonicalGeneratorRequest,
   assertGeneratorResponse, makeGeneratorSuccess, makeGeneratorError
 } from './generator-protocol.mjs';
 
@@ -151,4 +151,20 @@ test('bounded nested visual remains valid for all trusted writer ports', () => {
     legend: {title: 'Odległość', visible: true}
   };
   assert.equal(assertGeneratorResponse(request(), r), r);
+});
+
+test('canonical private-field denylist blocks obfuscated nested visual metadata', () => {
+  for (const field of ['Correct_Answer', 'SOURCE-TEXT', 'owner_uid',
+    'ＦｕｌｌＳｏｌｕｔｉｏｎ', 'student-id', 'private.answer.key',
+    'API KEY', 'scoring_rubric', 'source.pdf']) {
+    assert.equal(isForbiddenGeneratorField(field), true);
+    rejects(r => {
+      r.publicTest.questions[0].visual = {labels: [{[field]: 'private'}]};
+    });
+  }
+  assert.equal(isForbiddenGeneratorField('number_line'), false);
+  const valid = success();
+  valid.publicTest.questions[0].visual = {type: 'number_line', ticks: [0, 1, 2],
+    points: [{label: 'A', value: 1}]};
+  assert.equal(assertGeneratorResponse(request(), valid), valid);
 });
