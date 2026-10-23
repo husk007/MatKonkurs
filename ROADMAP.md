@@ -1,3 +1,27 @@
+## WP-07 — ograniczenie rozmiaru grafik w PublicTest (podpakiet 2026-10-23)
+
+Stan całego WP: **PARTIAL**. Wspólny walidator odpowiedzi generatora wymusza
+limity wielkości, struktury i głębokości każdego visual, także przy zastosowaniu
+alternatywnego, zaufanego portu writer omijającego adapter Gemini. Nadal
+odrzuca pola prywatne i nieprawidłowe typy; nie zmieniono publicznej wersji
+kontraktu, migracji Room, reguł Firestore, sekretów ani Sources/PDF.
+Dodano regresje w shared i w backendzie, obejmujące zbyt długie ciągi,
+zbyt liczne elementy, nieprawidłowe liczby, głębokie drzewa i poprawne diagramy.
+
+Wykonane kontrole: **11/11** skoncentrowanych scenariuszy na kodzie kandydata
+w izolowanym JavaScript V8 PASS; sprawdzenie parsowania zmienionego modułu
+PASS. Testy nie były uruchamiane komendą node --test ani w pełnym checkout.
+Nie wykonano nowych testów Node, pełnej suity backendu, Firestore Emulator,
+SDK Firebase/GenAI, Auth/App Check, testów urządzeń i wdrożenia. DNS dla
+registry.npmjs.org nie działa (EAI_AGAIN), dlatego nadal **brak zweryfikowanego
+lockfile backendu**. GitHub Actions świadomie pominięto ze względu na limit.
+
+Pozostałe manualne wymagania WP-07: zależności i lockfile, Emulator Suite,
+IAM i koszty Vertex, Firestore TTL i starsze rekordy, monitoring i alerty,
+rzeczywiste Auth/App Check, zaakceptowany deploy oraz odbiór Android/WWW.
+NEXT: lockfile i pełne testy Node/emulatora w środowisku z działającym npm;
+gdy nadal niedostępne — kolejny bezpieczny podpakiet WP-07 zgodnie z zależnościami.
+
 ## WP-07 — szczelność metadanych wizualnych PublicTest (podpakiet 2026-10-23)
 
 Status całego WP: **PARTIAL**. Poprawiono kontrolę niesprawdzonych metadanych
