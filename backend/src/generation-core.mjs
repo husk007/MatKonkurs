@@ -128,6 +128,12 @@ export function createGeneratorService(ports){
         stopRenewals = stop;
       } catch {return error(request,'TEMPORARILY_UNAVAILABLE',15)}
     }
+    // Await any in-flight heartbeat before starting another paid model call.
+    // A failed renewal means this worker may no longer own the lease.
+    const leaseHealthy = async () => {
+      if (renewInFlight) await renewInFlight;
+      return !renewFailed;
+    };
     const save=async (response,privateAnswerKey=null)=>{
       try{stopRenewals();if(renewInFlight)await renewInFlight;
         if(renewFailed)return error(request,'TEMPORARILY_UNAVAILABLE',15);
@@ -146,8 +152,11 @@ export function createGeneratorService(ports){
     for(let attempt=1;attempt<=2;attempt++){
       try{
         const plan=await ports.planner.plan({request:copy(request),profile:copy(context),policy:copy(policy),attempt});
+        if (!(await leaseHealthy())) return error(request,'TEMPORARILY_UNAVAILABLE',15);
         const data=await ports.writer.generate({request:copy(request),profile:copy(context),blueprint:copy(plan),attempt});
+        if (!(await leaseHealthy())) return error(request,'TEMPORARILY_UNAVAILABLE',15);
         const paper=build(request,p,policy,plan,data,id(),now());
+        if (!(await leaseHealthy())) return error(request,'TEMPORARILY_UNAVAILABLE',15);
         const verification=await ports.verifier.verify({request:copy(request),
           profile:copy(context),publicTest:copy(paper.response.publicTest),attempt});
         if(blindVerify(verification,paper.privateAnswerKey))
