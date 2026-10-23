@@ -168,3 +168,19 @@ emulator evidence. An additional emulator test is committed but NOT run.
 Backend lockfile, full Node tests, Firebase Emulator, Auth/App Check, Vertex
 billing/IAM and Android/WWW acceptance remain pending. GitHub Actions skipped
 due to exhausted quota.
+
+## WP-07: preventing terminal transient-result replays (2026-10-23)
+
+Firestore `jobs.finish` now refuses to persist retryable errors. For
+historical `generationJobs.status=done` with a valid retryable provider
+failure, `jobs.claim` performs an owner/fingerprint-matched recovery only
+after one lease interval from `updatedAt`, rotates the lease token and
+clears the stale error without recharging the hourly quota. Completed
+tests and permanent errors remain immutable. Invalid historical times
+fail closed. This does not configure or deploy Firebase.
+
+Three native Node regression callbacks are added to
+`test/firestore-ports.test.mjs` but remain unexecuted. The scoped V8
+candidate exercised 18 assertions with mocked hash/UUID and
+transactions; no Firebase SDK or real emulator. npm DNS still fails
+(`EAI_AGAIN`), backend lockfile remains unverified.

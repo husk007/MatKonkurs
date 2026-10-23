@@ -1,3 +1,27 @@
+## WP-07 — naprawa starszych terminalnych błędów dostawcy (2026-10-23)
+
+Cały WP-07 pozostaje **PARTIAL**. `jobs.finish` odmawia utrwalenia
+`RATE_LIMITED` / `TEMPORARILY_UNAVAILABLE` jako terminalnego wyniku.
+Firestore `jobs.claim` potrafi odzyskać historycznie zapisane `done`
+z prawidłowym błędem retryable i zgodnym ownerUid, fingerprint oraz
+requestId po okresie `leaseMs`. Atomowo tworzy nowy `leaseId`,
+usuwa stary wynik błędu i nie pobiera drugi raz miejsca w limicie
+godzinowym. Nieprawidłowy lub przyszły `updatedAt` oznacza bezpieczną
+odmowę, zaś sukcesy i błędy nietymczasowe dalej odtwarzają się bez zmian.
+
+Weryfikacja przed PR: **18/18** izolowanych asercji PASS w JavaScript V8
+(zastępczy hash/UUID i symulowane transakcje, bez Firebase SDK).
+Dodano 3 testy regresyjne Node, lecz ich natywnie **nie uruchomiono**.
+`npm view` nadal zgłasza DNS `EAI_AGAIN`, brak zweryfikowanego
+backend lockfile i pełnej suity Node/Firebase Emulator. Ręcznie nadal:
+IAM/billing/model-region Vertex, Firestore TTL i starsze liczniki,
+Cloud Monitoring, Auth/App Check, deploy i odbiór Android/WWW.
+GitHub Actions pominięte (limit). Bez zmian w schemacie, Room,
+Rules, publicznych kontraktach i Sources/PDF.
+
+NEXT: lockfile i pełna suita Node oraz Firebase Emulator w środowisku
+z npm; potem rzeczywista weryfikacja Firebase i odbiory.
+
 ## WP-07 — odnawianie lease podczas powolnych wywołań modeli (2026-10-23)
 
 Status WP-07: **PARTIAL**. Timeout Callable 120 s może przekroczyć początkowe

@@ -60,7 +60,25 @@ export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000, 
             const state = snapshot.data();
             if (state.ownerUid !== ownerUid || state.requestId !== requestId ||
                 state.fingerprint !== fingerprint) return {state:'conflict'};
-            if (state.status === 'done') return {state:'done', response:state.response};
+            if (state.status === 'done') {
+              // Historical provider failures could be mistakenly finalized.
+              // Recover only owner/fingerprint-matched retryable results after
+              // a lease-length cooldown, keeping the original hourly charge.
+              const saved = state.response;
+              if (saved?.schemaVersion !== '1.0' || saved.requestId !== requestId ||
+                  saved.status !== 'error' || saved.error?.retryable !== true ||
+                  !['RATE_LIMITED', 'TEMPORARILY_UNAVAILABLE'].includes(saved.error?.code)) {
+                return {state:'done', response:state.response};
+              }
+              const completedAt = Date.parse(state.updatedAt);
+              if (!Number.isSafeInteger(completedAt) || completedAt < 0 || completedAt > now)
+                throw Error('Invalid legacy retry timestamp');
+              if (now - completedAt < leaseMs) return {state:'pending'};
+              const leaseId = randomUUID();
+              tx.update(jobRef, {status:'working', response:null, leaseId,
+                leaseUntil:now+leaseMs, updatedAt:new Date(now).toISOString()});
+              return {state:'claimed', leaseId};
+            }
             if (state.status !== 'working') throw Error('Invalid existing job state');
             if (!Number.isSafeInteger(state.leaseUntil)) throw Error('Invalid lease');
             if (state.leaseUntil > now) return {state:'pending'};
@@ -99,6 +117,9 @@ export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000, 
         if (![ownerUid, requestId, fingerprint, leaseId].every(isString)) throw TypeError('Invalid job identity');
         assertGeneratorResponse(request, response);
         if (request.requestId !== requestId) throw TypeError('Request ID mismatch');
+        // Transient errors must never become permanently replayed jobs.
+        if (response.status === 'error' && response.error.retryable === true)
+          throw TypeError('Retryable failure cannot finalize a generation job');
         if (response.status === 'ok') {
           if (privateAnswerKey?.testId !== response.publicTest.testId ||
               privateAnswerKey.schemaVersion !== '1.0' ||
