@@ -139,9 +139,15 @@ Indeksy dla historii, statystyk i rankingu są deklarowane w `firestore.indexes.
 Zaufany port Firestore przygotowany dla backendu zapisuje operacyjne dokumenty (nie są to publiczne profile konkursowe):
 
 - `generationJobs/{SHA256(JSON.stringify([ownerUid, requestId]))}` — przypisanie do właściciela, odcisk kanonicznego żądania, status, token i termin lease oraz idempotentnie zapamiętana odpowiedź; bez prywatnego klucza w odpowiedzi klienta,
-- `generationQuotaHours/{SHA256(JSON.stringify([ownerUid, UTC_hour_index]))}` — `ownerUid`, całkowity indeks godziny UTC (`hour`), `count`, `createdAt` i `updatedAt`. Nowe zlecenie i inkrementacja licznika są zapisywane w jednej transakcji. Ponowienia tego samego żądania i odzyskanie lease nie naliczają kolejnego miejsca.
+- `generationQuotaHours/{SHA256(JSON.stringify([ownerUid, UTC_hour_index]))}` — `ownerUid`, całkowity indeks godziny UTC (`hour`), `count`, `createdAt`, `updatedAt` i `expiresAt` (Firestore Timestamp: 72 godziny po końcu godziny UTC). Nowe zlecenie i inkrementacja licznika są zapisywane w jednej transakcji. Ponowienia tego samego żądania i odzyskanie lease nie naliczają kolejnego miejsca.
 
 Obie kolekcje są domyślnie niedostępne klientom przez `firestore.rules`; planowany zapis korzysta z zaufanego Firebase Admin SDK. Quota przypisuje się do konta nadrzędnego, nie do dziecka; nie zawiera promptów, treści zadań ani odpowiedzi. Brak wdrożonego Callable, rzeczywistego egzekwowania Auth/App Check, testu Firebase Emulator i skonfigurowanej retencji/TTL. Nie zmieniono Room v3, PublicTest ani numerów schematów przez dodanie licznika.
+
+### Retencja liczników godzinowych (WP-07, PARTIAL)
+
+Backend zapisuje `generationQuotaHours.expiresAt` jako natywny znacznik czasu Firestore przy utworzeniu licznika oraz przy inkrementacji istniejącego licznika z bieżącej godziny. Termin jest stały — 72 godziny po zakończeniu danej godziny UTC. Retry, odzyskanie lease i odrzucenie po przekroczeniu limitu nie przesuwają tego terminu. Liczniki starszego formatu bez `expiresAt` dostają go wyłącznie podczas kolejnej inkrementacji w aktywnej godzinie.
+
+Sam zapis pola **nie włącza polityki TTL**. Uprawniony administrator musi oddzielnie skonfigurować Firestore TTL dla grupy kolekcji `generationQuotaHours` i pola `expiresAt`, zweryfikować konfigurację i zatwierdzić ewentualny backfill lub usuwanie starszych dokumentów bez pola. Usuwanie TTL jest asynchroniczne. Żaden proces administracyjny nie został tutaj uruchomiony. Klienci nadal nie mają dostępu do liczników; Room v3, publiczne schematy i dane dzieci nie ulegają zmianie.
 
 ## Legacy Firestore reference library
 
