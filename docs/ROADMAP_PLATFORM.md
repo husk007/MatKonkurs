@@ -251,6 +251,14 @@ Dowody ograniczone: na gałęzi znajdują się 27 przypadków Node (6 generator,
 
 ---
 
+### WP-07: retencja godzinowych liczników generowania (samodzielny podpakiet)
+
+Zaufany port Firestore zapisuje pole `expiresAt` w `generationQuotaHours` jako natywną datę przekazywaną do Firestore Admin SDK (Timestamp). Termin jest niezmienny: koniec godziny UTC plus 72 godziny. Przyrost licznika uzupełnia to pole także w starszym dokumencie z aktywnej godziny. Retry, odzyskanie wygasłego lease i rate-limit nie przedłużają retencji. Nowe testy obejmują deterministyczny czas wygaśnięcia oraz scenariusze transakcyjne na symulatorze Firestore; nie stanowią dowodu działania Firebase Emulator ani środowiska produkcyjnego.
+
+Wdrożenie wymaga osobnej, ręcznej konfiguracji polityki Firestore TTL dla `generationQuotaHours.expiresAt`, weryfikacji starszych rekordów i zatwierdzonej procedury ich ewentualnego sprzątania. Usunięcie po TTL jest asynchroniczne. Podpakiet nie modyfikuje publicznych kontraktów, Room, Security Rules, materiałów Sources ani danych uczniów. Cały WP-07 pozostaje **PARTIAL**: nadal potrzebne są adaptery Firebase Admin SDK / Callable Auth i App Check / Gemini, monitoring nadużyć, testy emulatorowe i end-to-end, wdrożenie oraz potwierdzenia manualne. GitHub Actions są pomijane do odwołania ze względu na limit.
+
+---
+
 ## WP-08 — Backend walidacji odpowiedzi i rozdzielenie answer key
 
 Status: **PARTIAL**
