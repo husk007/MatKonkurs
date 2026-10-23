@@ -175,3 +175,8 @@ Node 22, `npm --prefix backend run check` i `npm --prefix backend test` obejmuj�
 ## WP-07: Admin SDK integration tests on a local demo Firestore emulator
 
 The isolated `backend/emulator-tests/firestore-admin.test.mjs` suite is NOT part of the default backend `npm test`. It runs against the real Firebase Admin SDK and the Firestore emulator, with a hard guard for loopback `FIRESTORE_EMULATOR_HOST` and project ID `demo-matkonkurs-backend`. See [backend/EMULATOR_WP07.md](../backend/EMULATOR_WP07.md) for prerequisites, commands and cleanup. This is not a Firebase Auth/App Check, Functions emulator or client-rules test. At the 2026-10-23 checkpoint, only `node --check` of the new test has been performed; SDK installation, lockfile, real emulator execution and project evidence remain outstanding. Keep GitHub Actions disabled while the quota is exhausted.
+
+
+## WP-07 — telemetryka generatora bez identyfikatorów użytkowników
+
+Nowy pakiet `backend/src/generation-telemetry.mjs` ma test bez zależności zewnętrznych: `node --test backend/test/generation-telemetry.test.mjs`. Dodatkowy `backend/test/firebase-v2-telemetry.test.mjs` weryfikuje granicę Callable na syntetycznych zdarzeniach; należy uruchomić go wraz z pełnym `npm --prefix backend test` po odtworzeniu repozytorium. `npm --prefix backend run check` obejmuje składnię adaptera i modułu telemetrycznego. Pełne instrukcje wyłącznie manualnego ustawienia alertów i ograniczenia widoczności logów: `backend/MONITORING_WP07.md`. Żaden test nie zastępuje instalacji zależności, testów Emulator Suite/SDK ani zatwierdzenia kosztów i wdrożenia.

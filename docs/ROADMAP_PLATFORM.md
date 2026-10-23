@@ -582,3 +582,8 @@ Brak manualnego wdrożenia ma być oznaczony jawnie, a nie udawany jako sukces.
 ## NEXT
 
 Bieżący pakiet: **WP-07 — Backend generowania z Firebase AI Logic / Gemini**.
+
+
+### WP-07: prywatnościowy monitoring wyników wywołań Callable (podpakiet 2026-10-23)
+
+Status WP-07: **PARTIAL**. Backend dodaje jednokrotne, skończone zdarzenie o wyniku wywołania w `firebase-v2-adapter` przez `generation-telemetry.mjs`. Zdarzenie zawiera tylko wynik i kontrolowany kod; bez identyfikatorów, promptów, danych ucznia, Sources i prywatnego klucza odpowiedzi. Obsługa wyjątków loggera jest bezpieczna. Utworzono testy sanitizacji i integracji granicy Callable oraz procedurę ręcznego uruchomienia metryk logowych i alertów. Node 22.16.0: 5/5 nowych czystych testów telemetrycznych PASS, kontrola składni nowego modułu, testów i zmodyfikowanego adaptera PASS; test integracyjny Callable i pełna suita nieuruchomione. Nie przeprowadzono SDK/emulator/live AI, testów IAM/App Check, nie utworzono log-based metric ani alertu w Cloud Monitoring. Zależności nadal nieinstalowane i brak zweryfikowanego lockfile. Projekt nie wdraża funkcji automatycznie. GitHub Actions pominięte (limit). Szczegóły: `backend/MONITORING_WP07.md`. Dalsze WP-07: lockfile i rzeczywiste testy backend/Firestore/Functions, manualna konfiguracja TTL i alertów, świadome wdrożenie, odbiór Android/WWW. Nie oznaczać DONE.

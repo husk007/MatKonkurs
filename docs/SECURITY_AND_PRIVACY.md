@@ -179,3 +179,8 @@ Przed szeroką publiczną dystrybucją należy rozważyć:
 ## Serwerowy port Gemini — WP-07 (PARTIAL)
 
 Porty Gemini przyjmują wyłącznie zaufany kontekst abstrakcyjnych profili i jawnie odrzucają pola identyfikujące ucznia, dane Sources i klucz odpowiedzi w promptach. Niezależny weryfikator otrzymuje tylko publiczny test; właściwy klucz pozostaje osobno w backendzie. Zakres wejścia i wyniku jest ograniczony, a błędy dostawcy są maskowane. Zewnętrzny model nadal przetwarza treść **nowo wygenerowanych** zadań, co wymaga oceny warunków usługi oraz akceptacji prywatności przed produkcją. Integracja Vertex używa ADC i nie umieszcza sekretów w repo; nie oznacza to wykonanej weryfikacji IAM, Firebase App Check ani bezpieczeństwa w środowisku live.
+
+
+## Monitoring wywołań generatora — WP-07 (PARTIAL)
+
+Serwerowa warstwa Firebase v2 Callable emituje minimalny rekord telemetryczny wyłącznie po przejściu wywołania do handlera. Przekazuje stałe pole zdarzenia, numer wersji, status, kontrolowany kod błędu i licznik. Nie loguje UID, requestId, identyfikatorów dzieci, pytań, promptów, danych źródłowych, odpowiedzi, tokenów ani treści wyjątku. Nieznane kody są mapowane na `INTERNAL`; błędy sinka nie wpływają na odpowiedź. Zdarzenia zatrzymane przez infrastrukturę Firebase przed handlerem (np. App Check) mogą nie być widoczne. Szczegóły i ręczny plan konfiguracji log-based metrics/alertów: `backend/MONITORING_WP07.md`. Wdrażanie/retencja Cloud Logging i uprawnienia do logów wymagają zatwierdzenia operatora; nie skonfigurowano automatycznie monitoringu produkcyjnego.
