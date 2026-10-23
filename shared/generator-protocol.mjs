@@ -5,6 +5,14 @@ const TF = ['schemaVersion','testId','contestId','editionId','grade','category',
 const QF = ['id','number','formatId','prompt','options','statements','points','difficulty','skill','subskills','visual'];
 const BAD = new Set(['correctAnswer','solution','fullSolution','rubric','scoringRubric','distractorReasons','answerKey','privateAnswerKey','sourcePath','sourceUrl','sourcePdf','studentName','studentEmail','privateKey','apiKey','sourceContent',
   'sourceText','ownerUid','ownerUserId','studentId','credentials']);
+// Shared privacy boundary for PublicTest and server-side model payloads.
+// Canonicalize field names (case, separators and Unicode width), not values.
+const fieldSignature = key => key.normalize('NFKC').replace(/[^a-z0-9]/gi, '').toLowerCase();
+const PRIVATE_FIELD_SIGNATURES = new Set(
+  [...BAD, '__proto__', 'constructor', 'prototype'].map(fieldSignature)
+);
+export const isForbiddenGeneratorField = key => typeof key === 'string' &&
+  PRIVATE_FIELD_SIGNATURES.has(fieldSignature(key));
 const MESSAGES = Object.freeze({
   INVALID_REQUEST: 'Invalid generator request.',
   UNAUTHENTICATED: 'Authentication required.',
@@ -64,7 +72,7 @@ function assertBoundedVisual(root) {
     const entries = Object.entries(value);
     if (entries.length > 100) fail();
     for (const [key, child] of entries) {
-      if (BAD.has(key) || ['__proto__','constructor','prototype'].includes(key)) fail();
+      if (isForbiddenGeneratorField(key)) fail();
       budget.characters -= key.length;
       if (budget.characters < 0) fail();
       visit(child, depth + 1);
@@ -76,7 +84,7 @@ function safe(value) {
   if(Array.isArray(value)) {value.forEach(safe);return;}
   if(!rec(value)) return;
   for(const [key,child] of Object.entries(value)) {
-    if(BAD.has(key) || ['__proto__','constructor','prototype'].includes(key)) fail();
+    if(isForbiddenGeneratorField(key)) fail();
     safe(child);
   }
 }
