@@ -160,9 +160,10 @@ gets only a sanitized retryable error. A superseded worker cannot resurrect
 its claim. Renewals do not charge an extra hourly quota, change TTL, update
 client contracts or modify Firestore Security Rules.
 
-Candidate checking: 26/27 focused JavaScript V8-adapted regression callbacks
-passed, with one test using native dynamic import unsupported by that runner
-(not executed). This is not a native Node `--test` run or real Admin SDK
+Candidate checking: 27/27 JavaScript V8-adapted regression callbacks
+passed on the committed branch. The V8 harness substitutes a mock for
+Node's dynamic import in one case and mocks crypto, timers and Firestore.
+This is not native Node test evidence. This is not a native Node `--test` run or real Admin SDK
 emulator evidence. An additional emulator test is committed but NOT run.
 Backend lockfile, full Node tests, Firebase Emulator, Auth/App Check, Vertex
 billing/IAM and Android/WWW acceptance remain pending. GitHub Actions skipped
