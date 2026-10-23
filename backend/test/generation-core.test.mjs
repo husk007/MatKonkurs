@@ -44,8 +44,10 @@ function setup(changes = {}) {
       seen.push(data); return verification();
     }}
   };
-  for(const [group, updates] of Object.entries(changes))
-    Object.assign(ports[group], updates);
+  for(const [group, updates] of Object.entries(changes)) {
+    if(group === 'scheduleHeartbeat') ports.scheduleHeartbeat = updates;
+    else Object.assign(ports[group], updates);
+  }
   const service = createGeneratorService(ports);
   const invoke = (r = request()) =>
     service({ownerUid: 'parent-uid', appCheckVerified: true, request: r});
@@ -178,4 +180,56 @@ test('an expired lease can retry after provider throttling with the same request
   assert.equal(h.writes[0].leaseId, 'new-lease');
   assert.equal(h.writes[0].privateAnswerKey.answers[0].correctAnswer, '5');
   assert.equal(plans, 2);
+});
+
+test('slow generation renews active lease and stops heartbeat on completion',async()=>{
+  let tick,resume,renewals=0,saves=0,stops=0;
+  const h=setup({
+    scheduleHeartbeat:(callback,interval)=>{assert.equal(interval,1000);tick=callback;return()=>{stops++;}},
+    jobs:{leaseHeartbeatMs:1000,claim:async()=>({state:'claimed',leaseId:'active-lease'}),
+      renew:async ctx=>{assert.equal(ctx.leaseId,'active-lease');renewals++;},
+      finish:async()=>{saves++;}},
+    planner:{plan:async()=>new Promise(resolve=>{resume=resolve;})}
+  });
+  const pending=h.invoke();
+  for(let i=0;i<20&&!resume;i++)await Promise.resolve();
+  assert.equal(typeof tick,'function');
+  await tick();
+  assert.equal(renewals,1);
+  resume(planned());
+  assert.equal((await pending).status,'ok');
+  assert.equal(saves,1);
+  assert.ok(stops>=1);
+});
+test('failed renewal prevents private key persistence and sanitizes failures',async()=>{
+  let tick,resume,saves=0,stops=0;
+  const h=setup({
+    scheduleHeartbeat:callback=>{tick=callback;return()=>{stops++;}},
+    jobs:{leaseHeartbeatMs:1000,claim:async()=>({state:'claimed',leaseId:'active-lease'}),
+      renew:async()=>{throw Error('PRIVATE_FIRESTORE_LEASE_DETAIL');},
+      finish:async()=>{saves++;}},
+    planner:{plan:async()=>new Promise(resolve=>{resume=resolve;})}
+  });
+  const pending=h.invoke();
+  for(let i=0;i<20&&!resume;i++)await Promise.resolve();
+  assert.equal(typeof tick,'function');
+  await tick();
+  resume(planned());
+  const result=await pending;
+  assert.equal(result.error.code,'TEMPORARILY_UNAVAILABLE');
+  assert.equal(result.error.retryAfterSeconds,15);
+  assert.equal(saves,0);
+  assert.equal(JSON.stringify(result).includes('PRIVATE_FIRESTORE_LEASE_DETAIL'),false);
+  assert.ok(stops>=1);
+});
+test('transient provider failure clears heartbeat without writing terminal state',async()=>{
+  let stops=0;
+  const h=setup({
+    scheduleHeartbeat:()=>()=>{stops++;},
+    jobs:{leaseHeartbeatMs:1000,renew:async()=>{}},
+    planner:{plan:async()=>{const e=Error('private');e.code='RATE_LIMITED';throw e;}}
+  });
+  assert.equal((await h.invoke()).error.code,'RATE_LIMITED');
+  assert.equal(h.writes.length,0);
+  assert.ok(stops>=1);
 });
