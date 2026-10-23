@@ -267,3 +267,27 @@ test('permanent provider authorization and input failures remain sanitized, not 
     assert.equal(h.calls.length, 1);
   }
 });
+
+test('model input rejects case/separator variants of private profile keys before paid calls', async () => {
+  for (const field of ['SOURCE-TEXT', 'student_name', 'Correct Answer',
+    'scoring_rubric', 'owner.uid']) {
+    const h = harness([plan()]);
+    await assert.rejects(h.ports.planner.plan({
+      request: request(), profile: {...profile(), features: {metadata: {[field]: 'private'}}},
+      policy: policy(), attempt: 1
+    }), /Invalid model payload/);
+    assert.equal(h.calls.length, 0);
+  }
+});
+
+test('model graphics cannot smuggle disguised private field names', async () => {
+  for (const field of ['Correct_Answer', 'SOURCE-TEXT', 'owner_uid',
+    'ＦｕｌｌＳｏｌｕｔｉｏｎ', 'private.answer.key', 'student-id']) {
+    const h = harness([{questions: [{...generated().questions[0],
+      visual: {labels: [{[field]: 'private'}]}}]}]);
+    await assert.rejects(h.ports.writer.generate({
+      request: request(), profile: profile(), blueprint: plan(), attempt: 1
+    }), /Invalid model payload/);
+    assert.equal(h.calls.length, 1);
+  }
+});
