@@ -117,3 +117,18 @@ test('transactional hourly quota rejection stops before model calls',async()=>{
   assert.equal(h.writes.length,0);
   assert.equal(h.seen.length,0);
 });
+
+test('alternate writer cannot bypass bounded PublicTest visual guard', async () => {
+  const h = setup({writer: {generate: async () => {
+    const d = generated();
+    d.questions[0].visual = {labels: [
+      'a'.repeat(7000), 'b'.repeat(7000), 'c'.repeat(7000)
+    ]};
+    return d;
+  }}});
+  const result = await h.invoke();
+  assert.equal(result.error.code, 'GENERATION_FAILED');
+  assert.equal(h.seen.length, 0, 'independent verifier must not receive unsafe public test');
+  assert.equal(h.writes.length, 1);
+  assert.equal(h.writes[0].privateAnswerKey, null);
+});

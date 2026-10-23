@@ -123,3 +123,32 @@ test('nested visual metadata cannot smuggle owner identities or source text into
   };
   assert.equal(assertGeneratorResponse(request(), allowed), allowed);
 });
+
+test('oversized or malformed visual metadata is rejected before client delivery', () => {
+  let deeplyNested = {leaf: 1};
+  for (let depth = 0; depth < 20; depth++) deeplyNested = {next: deeplyNested};
+  const badGraphics = [
+    {text: 'a'.repeat(8193)},
+    {labels: ['a'.repeat(7000), 'b'.repeat(7000), 'c'.repeat(7000)]},
+    {ticks: Array(101).fill(0)},
+    Object.fromEntries(Array.from({length: 101}, (_, i) => ['key' + i, i])),
+    {groups: Array.from({length: 10}, () => Array(60).fill(0))},
+    {position: Infinity},
+    {position: undefined},
+    deeplyNested
+  ];
+  for (const visual of badGraphics) {
+    rejects(r => { r.publicTest.questions[0].visual = visual; });
+  }
+});
+
+test('bounded nested visual remains valid for all trusted writer ports', () => {
+  const r = success();
+  r.publicTest.questions[0].visual = {
+    type: 'number_line',
+    ticks: Array.from({length: 100}, (_, i) => i),
+    points: [{value: 3, label: 'A'}],
+    legend: {title: 'Odległość', visible: true}
+  };
+  assert.equal(assertGeneratorResponse(request(), r), r);
+});
