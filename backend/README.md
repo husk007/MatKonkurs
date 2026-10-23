@@ -184,3 +184,24 @@ Three native Node regression callbacks are added to
 candidate exercised 18 assertions with mocked hash/UUID and
 transactions; no Firebase SDK or real emulator. npm DNS still fails
 (`EAI_AGAIN`), backend lockfile remains unverified.
+
+## WP-07: shared normalized private-field boundary (2026-10-23, PARTIAL)
+
+The Gemini adapter imports `isForbiddenGeneratorField` from the shared
+generator protocol instead of maintaining a divergent list. The same normalized
+denylist now protects server model prompts and nested graphic metadata in
+active PublicTest responses, including mixed-case, punctuation and Unicode-width
+spelling variants of private answer, rubric, child/owner ID and Sources keys.
+The validator rejects these structures; it does not rewrite labels or verify
+the semantic accuracy of diagrams. This is a defensive subpackage, not a
+production-ready backend.
+
+Verification: 22/22 focused V8 assertions PASS plus 37/37 callback tests from
+committed shared/Gemini regression files PASS in isolated V8 on the branch
+(with adapted ESM imports, Node test/assert stand-ins and fixtures).
+These are **not** native Node tests; the committed regression files have
+not been executed with `node --test`. Full backend/SDK/Firestore Emulator,
+validated backend lockfile, Auth/App Check, Vertex approval, TTL, cloud monitoring,
+deployment and Android/WWW acceptance are still required. npm and GitHub are not
+reachable by DNS from the isolated local shell; GitHub connector writes are
+separate. GitHub Actions intentionally skipped due to the limit.
