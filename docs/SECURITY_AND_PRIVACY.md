@@ -174,3 +174,8 @@ Przed szeroką publiczną dystrybucją należy rozważyć:
 - monitoring błędów bez przechowywania prywatnych treści,
 - okresowy przegląd zależności i reguł sieciowych,
 - jawna polityka Android Auto Backup / device transfer dla bazy Room i preferencji użytkownika.
+
+
+## Serwerowy port Gemini — WP-07 (PARTIAL)
+
+Porty Gemini przyjmują wyłącznie zaufany kontekst abstrakcyjnych profili i jawnie odrzucają pola identyfikujące ucznia, dane Sources i klucz odpowiedzi w promptach. Niezależny weryfikator otrzymuje tylko publiczny test; właściwy klucz pozostaje osobno w backendzie. Zakres wejścia i wyniku jest ograniczony, a błędy dostawcy są maskowane. Zewnętrzny model nadal przetwarza treść **nowo wygenerowanych** zadań, co wymaga oceny warunków usługi oraz akceptacji prywatności przed produkcją. Integracja Vertex używa ADC i nie umieszcza sekretów w repo; nie oznacza to wykonanej weryfikacji IAM, Firebase App Check ani bezpieczeństwa w środowisku live.

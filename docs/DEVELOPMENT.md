@@ -164,3 +164,10 @@ Sekrety nie mogą trafiać do repozytorium.
 - brak pełnych historycznych arkuszy w commitach,
 - dokumentacja odpowiada zmianom architektury,
 - migracje baz danych są zachowane.
+
+
+## Backend Gemini (WP-07, częściowo)
+
+Node 22, `npm --prefix backend run check` i `npm --prefix backend test` obejmują również nowy port Gemini. Modelowy test mockowanego transportu można uruchomić bez instalowania zewnętrznych SDK: `node --test backend/test/gemini-model-ports.test.mjs`. Testy te nie potwierdzają poprawności matematycznej rzeczywistych arkuszy ani SDK.
+
+`backend/package.json` przypina `@google/genai@2.30.0` dla opcjonalnego serwerowego Vertex AI używającego Application Default Credentials. Nie commituj tokenu, konta serwisowego ani pliku z kluczem. Przed deployem: zaakceptuj osobno koszty i IAM Vertex, sprawdź obsługę nazw modeli i regionu, zainstaluj zależności oraz wygeneruj/zweryfikuj lockfile w zaufanym środowisku sieciowym, uruchom pełne testy, Emulator Suite i ręczne testy Auth/App Check/AI. Brak samoczynnego przełączenia z Firebase AI Logic Gemini Developer API na płatny Vertex. Nadal brak eksportu funkcji do wdrożenia.
