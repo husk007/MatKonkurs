@@ -104,3 +104,24 @@ No hourly quota increment or reset, no automatic data cleanup.
 The finish transaction independently rejects terminal writes of
 retryable responses. Firestore Emulator and deployed SDK validation
 are still pending; new unit regressions were not run natively.
+
+## Stop downstream AI calls after a lost lease heartbeat (2026-10-24)
+
+A heartbeat can fail while a planner or writer request is in progress. The
+generator now waits for any in-flight renewal at each boundary between
+model stages. If that renewal failed, it returns a sanitized
+`TEMPORARILY_UNAVAILABLE` instead of starting the next billable writer or
+verifier call. This avoids wasted provider usage by a worker no longer
+owning its Firestore lease. As before, the final save waits for the
+heartbeat, fails closed, and never writes a stale private answer key.
+
+One new Node regression contains two interruption cases (planner and
+writer). In this cycle, **13/13 generation-core test callbacks passed in
+an isolated JavaScript V8 harness** using adapted Node assert/test, mocked
+crypto/structuredClone and in-memory trusted ports; this is **not** a native
+`node --test` or Firebase Emulator run. A full installed-dependency backend
+suite, verified lockfile and live SDK/Firebase/Vertex checks remain
+outstanding. The container's npm registry check failed with DNS
+`EAI_AGAIN`. GitHub Actions were not started (account quota).
+No client contract, Firestore rules, Room migration, Sources/PDF or
+production configuration changes were made.

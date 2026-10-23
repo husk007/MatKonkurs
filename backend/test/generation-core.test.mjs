@@ -233,3 +233,39 @@ test('transient provider failure clears heartbeat without writing terminal state
   assert.equal(h.writes.length,0);
   assert.ok(stops>=1);
 });
+
+test('lost heartbeat lease stops the next billable model stage', async () => {
+  for (const interrupted of ['planner', 'writer']) {
+    let tick, release, writerCalls = 0, verifierCalls = 0, saves = 0;
+    const h = setup({
+      scheduleHeartbeat: callback => {tick = callback; return () => {};},
+      jobs: {
+        leaseHeartbeatMs: 1000,
+        claim: async () => ({state: 'claimed', leaseId: 'lease-1'}),
+        renew: async () => {throw Error('PRIVATE_LEASE_DIAGNOSTICS');},
+        finish: async () => {saves++;}
+      },
+      planner: {plan: async () => interrupted === 'planner'
+        ? new Promise(resolve => {release = () => resolve(planned());}) : planned()},
+      writer: {generate: async () => {
+        writerCalls++;
+        return interrupted === 'writer'
+          ? new Promise(resolve => {release = () => resolve(generated());}) : generated();
+      }},
+      verifier: {verify: async () => {verifierCalls++; return verification();}}
+    });
+    const running = h.invoke();
+    for (let i = 0; i < 100 && !release; i++) await Promise.resolve();
+    assert.equal(typeof release, 'function');
+    const renewal = tick();
+    release();
+    await renewal;
+    const result = await running;
+    assert.equal(result.error.code, 'TEMPORARILY_UNAVAILABLE');
+    assert.equal(result.error.retryAfterSeconds, 15);
+    assert.equal(writerCalls, interrupted === 'planner' ? 0 : 1);
+    assert.equal(verifierCalls, 0);
+    assert.equal(saves, 0);
+    assert.equal(JSON.stringify(result).includes('PRIVATE_LEASE_DIAGNOSTICS'), false);
+  }
+});
