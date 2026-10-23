@@ -317,6 +317,26 @@ Firestore TTL, monitoring, kontrolowany deploy i odbiór Android/WWW.
 
 ---
 
+### WP-07: idempotentne ponowienie po 429 dostawcy AI (2026-10-23)
+
+Stan całego WP-07: **PARTIAL**. Zmiana `backend/src/generation-core.mjs`
+nie utrwala błędu `RATE_LIMITED` zgłoszonego przez model w stanie
+`generationJobs.status=done`. Po wygaśnięciu istniejącego lease to samo
+`requestId` może wznowić próbę bez nowej opłaty w limicie godzinowym;
+wczesny retry nadal otrzymuje `TEMPORARILY_UNAVAILABLE`.
+Odrębny, przedrezerwacyjny limit godzinowy Firestore zachowuje swoje zasady.
+
+Sprawdzenie na rzeczywistych treściach JS ze zmodyfikowanym modułem:
+**9/9** przypadków w izolowanym V8 PASS (siedem istniejących i dwa nowe),
+z atrapą kryptograficznego fingerprintu i `structuredClone`.
+**Nie uruchomiono natywnego Node, pełnej suity backend, Emulator Suite,
+rzeczywistych SDK ani Actions**. Lockfile zależności nadal niezweryfikowany
+(brak DNS npm). No client contract, schema, Firestore Rules, Room, Sources/PDF,
+secret, release or deployment changes. Manualne gate'y WP-07 bez zmian:
+Firebase TTL, Vertex IAM/koszty, App Check/Auth, alerty i testy E2E.
+
+---
+
 ## WP-08 — Backend walidacji odpowiedzi i rozdzielenie answer key
 
 Status: **PARTIAL**

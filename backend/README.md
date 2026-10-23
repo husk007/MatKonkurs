@@ -86,3 +86,24 @@ committed `node --test` files. Full Node suite, installed SDKs, lockfile,
 emulator and live model/App Check evidence remain outstanding. An npm registry
 DNS lookup in this runner failed, so no dependency install or lockfile was
 created. Actions intentionally not triggered due to exhausted quota.
+
+## WP-07: transient provider throttling and idempotent retry (2026-10-23)
+
+If the trusted planner, writer or independent verifier reports upstream `RATE_LIMITED`
+(e.g. a sanitized Gemini HTTP 429), the generator now returns a bounded retryable
+error **without** finishing the `generationJobs` record. The existing 90-second
+lease expires normally; a later retry with the same request ID can reacquire it,
+with lease fencing and **without** incrementing the hourly owner quota again.
+Requests retried before lease expiration receive `TEMPORARILY_UNAVAILABLE`.
+By contrast, an hourly quota rejection occurs *before* job creation and retains
+its own retry-until-next-UTC-hour behavior. Provider error text is never returned
+to the client. No forced lease deletion or untrusted client write is performed.
+
+Regressions in `test/generation-core.test.mjs` cover all three model stages,
+no terminal error persistence, pending state, lease re-claim and private key
+isolation. The patched core plus the nine scoped test functions passed in a
+sandboxed JavaScript V8 evaluator with injected crypto and structuredClone
+stand-ins; this was **not** a native `node --test` run. The backend npm registry
+is unavailable from this environment, so the missing verified lockfile, complete
+Node suite, installed SDKs, Firestore/Functions emulators and real Gemini remain
+unverified. No Actions were launched. WP-07 is still PARTIAL.
