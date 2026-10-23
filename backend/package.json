@@ -8,7 +8,8 @@
   },
   "scripts": {
     "check": "node --check src/generation-core.mjs && node --check src/firestore-ports.mjs && node --check src/quota-retention.mjs && node --check src/callable-boundary.mjs && node --check src/firebase-v2-adapter.mjs && node --check src/firebase-runtime.mjs && node --check src/gemini-model-ports.mjs && node --check src/gemini-vertex-runtime.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "test:firestore-emulator": "node --test emulator-tests/*.test.mjs"
   },
   "dependencies": {
     "@google/genai": "2.30.0",
