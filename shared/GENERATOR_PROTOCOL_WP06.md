@@ -56,3 +56,20 @@ In the offline runner the proposed implementation passed focused V8 JavaScript
 checks, but the committed Node test files, complete backend suite,
 Firebase Emulator and SDK integrations were not executed. This is a WP-07
 subpackage only; deployment and other manual gates remain outstanding.
+
+## WP-07: canonical private metadata keys (2026-10-23, PARTIAL)
+
+The shared PublicTest guard now exports `isForbiddenGeneratorField` so the
+server Gemini adapter and the PublicTest validator apply the **same** private
+field denylist. Field names are normalized with NFKC, ASCII alphanumeric
+folding and case folding before comparison; JSON values, legitimate diagram
+labels and the v1 wire contract are unchanged. Nested aliases such as
+`Correct_Answer`, `SOURCE-TEXT`, `owner_uid` and full-width
+`ＦｕｌｌＳｏｌｕｔｉｏｎ` now fail closed. This does not detect disguised answers
+inside innocently named free text and is not mathematical/visual-content review.
+
+Candidate validation: 22/22 focused checks in isolated JavaScript V8 using
+the exact proposed runtime source (with module imports adapted to the evaluator).
+New Node regression tests have been committed but have **not** run natively;
+full Node/SDK/Firebase Emulator/live Auth/App Check remain pending.
+No Firestore/Room migration, version change, secret or historical PDF is involved.
