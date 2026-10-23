@@ -1,3 +1,22 @@
+## WP-07 — kanoniczna blokada prywatnych pól w grafice i promptach (2026-10-23)
+
+WP-07 nadal **PARTIAL**. Wspólny kontrakt PublicTest i adapter Gemini
+korzystają z jednej funkcji `isForbiddenGeneratorField` po normalizacji
+nazw pól (Unicode NFKC, separatory, wielkość liter). Zagnieżdżone warianty
+`Correct_Answer`, `SOURCE-TEXT`, `owner_uid` i zapis pełnoszeroki
+rozwiązania są odrzucane zarówno w publicznej grafice, jak i przed wysłaniem
+niezaufanych metadanych profilu do modelu. Bez zmian wartości etykiet,
+API/schemaVersion, migracji Room/Firestore, Rules i Sources/PDF.
+
+Kontrole kandydata: **22/22** asercji PASS w izolowanym JavaScript V8
+na zmodyfikowanym kodzie, z adaptacją importu modułu; nie jest to
+natywny `node --test`. Dodano regresje shared i backend; pełne testy Node,
+SDK, Firebase Emulator nie były wykonane. Lokalne GitHub/npm: DNS niedostępny
+(`EAI_AGAIN`), lockfile backendu nadal niezweryfikowany. Actions pominięte.
+Bez manualnego evidence: IAM/Vertex, TTL, alerty, Auth/App Check, deploy,
+odbiór Android/WWW. NEXT: po uzyskaniu zależności natywne testy Node,
+zweryfikowany lockfile i Firebase Emulator; następnie bramki manualne.
+
 ## WP-07 — naprawa starszych terminalnych błędów dostawcy (2026-10-23)
 
 Cały WP-07 pozostaje **PARTIAL**. `jobs.finish` odmawia utrwalenia
