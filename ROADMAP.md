@@ -1,5 +1,14 @@
 # ROADMAP - MatKonkurs: active status and priorities
 
+## WP-07 — TTL liczników godzinowych (podpakiet, 2026-10-23)
+
+Status całego WP: **PARTIAL**. W podpakiecie dodano `backend/src/quota-retention.mjs`, a transakcje w `backend/src/firestore-ports.mjs` zapisują `generationQuotaHours.expiresAt` jako datę Firestore (koniec właściwej godziny UTC + 72 godziny). Retry, odzyskanie lease i rate-limit nie przedłużają retencji. Istniejące liczniki z aktywnej godziny bez tego pola otrzymują je przy inkrementacji. Testy jednostkowe i transakcyjne obejmują cztery scenariusze w każdym pliku.
+
+Kontrola 2026-10-23: Node.js 22.16.0, `node --test` skoncentrowany na TTL **8/8 PASS** i `node --check` dwóch modułów produkcyjnych PASS. Kod modułów został odtworzony z GitHub i zweryfikowany względem blob SHA; w testach transakcyjnych użyto symulatora Firestore i atrapy nieużywanego tu fragmentu protokołu. To **nie** jest pełny zestaw backendu, Firebase Emulator ani dowód działania Firebase Admin SDK. GitHub Actions celowo pominięto ze względu na wyczerpany limit.
+
+Ręczne bramki: włączenie polityki Firestore TTL dla `generationQuotaHours.expiresAt`, ocena i zatwierdzenie sprzątania starszych dokumentów bez pola, test w autoryzowanym projekcie Firebase. Usuwanie TTL jest asynchroniczne. Cały WP-07 pozostaje PARTIAL również po scaleniu podpakietu: brakuje rzeczywistych adapterów Admin SDK, Callable Auth/App Check, Gemini, emulatorowych testów transakcji, monitoringu i alertów, deploymentu i testów end-to-end Android/WWW. Nie oznaczać DONE bez spełnienia wszystkich kryteriów i zmian na `main`. Zależności i kryteria: `docs/ROADMAP_PLATFORM.md`; ograniczenia: `backend/QUOTA_WP07.md`.
+
+
 ## WP-07 — Backend checkpoint (2026-10-21)
 
 Status: **PARTIAL**. Fundament zaufanego generatora i granica Callable są w `main` od PR #47. Podpakiet scalony w PR #48 z gałęzi `feature/wp-07-atomic-hourly-quota-20261019` wprowadza transakcyjny limit nowych zleceń na właściciela w godzinie UTC (domyślnie 8), bez podwójnego naliczania retry/idempotentnych odczytów/odzyskania lease. Przekroczenie limitu zwraca `RATE_LIMITED` przed wywołaniem modelu. Ten podpakiet jest w `main` od PR #48. **WP-07 pozostaje PARTIAL**, ponieważ pozostałe kryteria i integracje nie są jeszcze spełnione.
