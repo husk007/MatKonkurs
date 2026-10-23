@@ -1,0 +1,134 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createGeminiModelPorts, selectModelTier, DEFAULT_MODEL_ROUTES}
+  from '../src/gemini-model-ports.mjs';
+
+const request = (overrides = {}) => ({schemaVersion: '1.0', requestId: 'req_backend_2026_AAAAA1',
+  contestId: 'kangur', editionId: '2026', grade: 3, category: 'Maluch',
+  stage: null, mode: 'practice', difficulty: 'mixed', profileVersion: 'kangur-v1',
+  executionMode: 'online', ...overrides});
+const profile = () => ({schemaVersion: '1.0', contestId: 'kangur', editionId: '2026',
+  grade: 3, profileVersion: 'kangur-v1', questionFormats: ['numeric'], features: {}});
+const policy = () => ({title: 'Zestaw', questionCount: 1, points: [1],
+  maxPoints: 1, startPoints: 0});
+const plan = () => ({slots: [{skill: 'arytmetyka', mechanism: 'suma',
+  formatId: 'numeric', difficulty: 2}]});
+const generated = () => ({questions: [{prompt: 'Ile wynosi 2 + 3?',
+  options: [], statements: [], subskills: [], visual: null,
+  answer: {correctAnswer: '5', solution: '2 + 3 = 5', rubric: null,
+    distractorReasons: {}}}]});
+const publicTest = () => ({schemaVersion: '1.0', testId: 'paper-1',
+  questions: [{id: 'q1', prompt: 'Ile wynosi 2 + 3?', visual: null}]});
+const verification = () => ({qualityPassed: true, answers: [{questionId: 'q1',
+  correctAnswer: '5', mathChecked: true, visualGrounded: true,
+  reasoning: 'Dodajemy dwa i trzy.'}]});
+function harness(responses) {
+  const calls = [];
+  const ai = {models: {generateContent: async query => {
+    calls.push(structuredClone(query));
+    const next = responses.shift();
+    if (next instanceof Error) throw next;
+    return {candidates: [{finishReason: 'STOP'}], text: JSON.stringify(next)};
+  }}};
+  return {ports: createGeminiModelPorts({ai}), calls};
+}
+
+test('tiers retain Basic/Advanced/OMJ Flash quality floor', () => {
+  assert.equal(selectModelTier(request()), 'basic');
+  assert.equal(selectModelTier(request({contestId:'kangur',grade:5})), 'advanced');
+  assert.equal(selectModelTier(request({mode:'open_training'})), 'advanced');
+  assert.equal(selectModelTier(request({contestId:'omj',grade:7})), 'olympiad');
+  assert.equal(DEFAULT_MODEL_ROUTES.olympiad.verifier, 'gemini-3.8-flash');
+});
+
+test('three model calls use pinned routes, JSON schemas and no automatic continuation', async () => {
+  const h = harness([plan(), generated(), verification()]);
+  const p = await h.ports.planner.plan({request:request(),profile:profile(),policy:policy(),attempt:1});
+  const g = await h.ports.writer.generate({request:request(),profile:profile(),blueprint:p,attempt:1});
+  const v = await h.ports.verifier.verify({request:request(),profile:profile(),publicTest:publicTest(),attempt:1});
+  assert.equal(g.questions[0].answer.correctAnswer, '5');
+  assert.equal(v.answers[0].correctAnswer, '5');
+  assert.deepEqual(h.calls.map(c=>c.model), ['gemini-3.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.5-flash-lite']);
+  for(const c of h.calls){
+    assert.equal(c.config.responseMimeType,'application/json');
+    assert.ok(c.config.responseJsonSchema);
+    assert.equal(c.config.automaticContinuation,false);
+  }
+  assert.equal(h.calls[2].contents.includes('correctAnswer'),false);
+  assert.equal(h.calls[2].contents.includes('solution'),false);
+  assert.equal(h.calls[2].contents.includes('rubric'),false);
+});
+
+test('advanced and OMJ verifier cannot silently use a Lite model', async () => {
+  const h=harness([verification(), verification()]);
+  await h.ports.verifier.verify({request:request({grade:6}), profile:profile(),publicTest:publicTest(),attempt:1});
+  await h.ports.verifier.verify({request:request({contestId:'omj',grade:7}),profile:profile(),publicTest:publicTest(),attempt:1});
+  assert.deepEqual(h.calls.map(c=>c.model),['gemini-3.8-flash','gemini-3.8-flash']);
+  const ai={models:{generateContent:async()=>({})}};
+  assert.throws(()=>createGeminiModelPorts({ai,routes:{...DEFAULT_MODEL_ROUTES,
+    olympiad:{planner:'gemini-3.5-flash-lite', writer:'gemini-3.8-flash',verifier:'gemini-3.8-flash'}}}),/Invalid/);
+});
+
+test('planner rejects additional slots, duplicate mechanisms and formats beyond profile', async () => {
+  for(const invalid of [{slots:[...plan().slots, ...plan().slots]},
+    {slots:[{...plan().slots[0],formatId:'open_reasoning'}]},
+    {slots:[{...plan().slots[0],privateAnswerKey:'secret'}]}]) {
+    const h=harness([invalid]);
+    await assert.rejects(h.ports.planner.plan({request:request(),profile:profile(),policy:policy(),attempt:1}),/Invalid/);
+  }
+});
+
+test('writer rejects wrong counts, unexpected fields and inconsistent choice rendering', async () => {
+  for(const invalid of [{questions:[]},
+    {questions:[{...generated().questions[0],sourcePdf:'secret'}]},
+    {questions:[{...generated().questions[0],options:[{id:'A',text:'yes'}]}]}]) {
+    const h=harness([invalid]);
+    await assert.rejects(h.ports.writer.generate({request:request(),profile:profile(),blueprint:plan(),attempt:1}),/Invalid/);
+  }
+});
+
+test('independent verifier rejects repeated IDs and missing answers', async () => {
+  for(const invalid of [{qualityPassed:true,answers:[]},
+    {qualityPassed:true,answers:[{...verification().answers[0],questionId:'q2'}]},
+    {qualityPassed:true,answers:[{...verification().answers[0],fullSolution:'private'}]}]) {
+    const h=harness([invalid]);
+    await assert.rejects(h.ports.verifier.verify({request:request(),profile:profile(),publicTest:publicTest(),attempt:1}),/Invalid/);
+  }
+});
+
+test('private values and sources never enter model prompt', async () => {
+  for(const extra of [{sourcePath:'/Sources/file.pdf'}, {correctAnswer:'5'},
+    {sourceContent:'historical problem'}, {ownerUid:'child'}]) {
+    const h=harness([plan()]);
+    await assert.rejects(h.ports.planner.plan({request:request(),profile:{...profile(),features:extra},policy:policy(),attempt:1}),/Invalid/);
+    assert.equal(h.calls.length,0);
+  }
+});
+
+test('oversized prompt rejected before any paid call', async () => {
+  const h=harness([plan()]);
+  await assert.rejects(h.ports.planner.plan({request:request(),profile:{...profile(),features:{note:'x'.repeat(8200)}},policy:policy(),attempt:1}),/Invalid/);
+  assert.equal(h.calls.length,0);
+});
+
+test('provider 429 and 503 preserve only safe codes', async () => {
+  for(const [status, expected] of [[429,'RATE_LIMITED'],[503,'TEMPORARILY_UNAVAILABLE']]) {
+    const e=Object.assign(Error('SECRET_PROVIDER_URL'),{status});
+    const h=harness([e]);
+    await assert.rejects(h.ports.planner.plan({request:request(),profile:profile(),policy:policy(),attempt:1}),
+      error=>error.code===expected&&!error.message.includes('SECRET'));
+  }
+});
+
+test('non-STOP responses, malformed JSON and overly verbose output fail closed', async () => {
+  const ai={models:{generateContent:async()=>({candidates:[{finishReason:'MAX_TOKENS'}],text:JSON.stringify(plan())})}};
+  await assert.rejects(createGeminiModelPorts({ai}).planner.plan({request:request(),profile:profile(),policy:policy(),attempt:1}),/Invalid/);
+  const malformed={models:{generateContent:async()=>({text:'not json'})}};
+  await assert.rejects(createGeminiModelPorts({ai:malformed}).planner.plan({request:request(),profile:profile(),policy:policy(),attempt:1}),/Invalid/);
+});
+
+test('invalid transport or model route cannot register',()=>{
+  assert.throws(()=>createGeminiModelPorts(),/Trusted/);
+  assert.throws(()=>createGeminiModelPorts({ai:{models:{generateContent:()=>{}}},
+    routes:{...DEFAULT_MODEL_ROUTES,basic:{planner:'unreviewed-model',writer:'gemini-3.8-flash',verifier:'gemini-3.8-flash'}}}),/Invalid/);
+});
