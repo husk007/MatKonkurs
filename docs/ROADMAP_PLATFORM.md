@@ -259,6 +259,13 @@ Wdrożenie wymaga osobnej, ręcznej konfiguracji polityki Firestore TTL dla `gen
 
 ---
 
+### WP-07: Firebase Functions v2 Callable / Admin SDK adapter (samodzielny podpakiet)
+
+W `backend/src/firebase-v2-adapter.mjs` przygotowano połączenie dotychczasowych zaufanych portów Firestore i generatora z transportem `firebase-functions/v2/https.onCall`, wymuszając `enforceAppCheck: true`. Weryfikowana przez Firebase tożsamość konta i App Check pochodzą wyłącznie z kontekstu Callable; błędne lub podrobione pola wejściowe są odrzucane, a wyjątki nie ujawniają danych wewnętrznych. `backend/src/firebase-runtime.mjs` udostępnia fabrykę opartą na prawdziwych importach Admin SDK i Functions v2, wymagającą dostarczenia zaufanych adapterów planowania, pisania i niezależnej weryfikacji. Pakiet nie eksportuje jeszcze wdrażalnej funkcji, nie dodaje sekretów i nie zmienia reguł ani schematów.
+
+Testy adaptera: 8/8 PASS na Node 22.16.0 przy użyciu atrap zależności; kontrola składni nowych modułów PASS. Wciąż nie przeprowadzono testów z zainstalowanymi Firebase SDK, całego backendu, Emulator Suite, rzeczywistego Auth/App Check ani AI. Brak gotowych adapterów Gemini, testów live, deployu, monitoringu i zatwierdzonych bramek ręcznych. Nie oznaczać WP-07 DONE. Actions pominięte zgodnie z limitem konta.
+
+
 ## WP-08 — Backend walidacji odpowiedzi i rozdzielenie answer key
 
 Status: **PARTIAL**
