@@ -306,7 +306,7 @@ liczby i zakaz prywatnych pól. Nie zmienia kontraktowego schemaVersion 1.0,
 Room, Firestore Rules ani publicznych danych Sources. Dodano regresje warstwy
 shared i generatora backendowego dla alternatywnego portu writer.
 
-Kontrola kandydata: 11/11 skupionych prób wykonania rzeczywistego źródła
+Kontrola kandydata: 13/13 skupionych prób wykonania rzeczywistego źródła
 JavaScript w izolowanym silniku V8 PASS. Nie wykonano nowo zapisanych testów
 Node, pełnej suity backendu, emulatorów ani realnych SDK; npm registry jest
 niedostępne przez DNS i nie można rzetelnie wytworzyć/zweryfikować lockfile.
