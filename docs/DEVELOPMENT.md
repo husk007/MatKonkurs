@@ -261,3 +261,26 @@ z identycznymi SHA jak GitHub oraz wykonano dwa `node --check`.
 Pełne `npm --prefix backend test`, zweryfikowany lockfile i Firestore
 Emulator nadal wymagają zaufanego środowiska z dostępnym npm.
 GitHub Actions pozostaje pominięte z powodu wyczerpanego limitu.
+
+
+## WP-07 — niedrukowalne znaki sterujące w opcjach (2026-10-25)
+
+Regresja walidatora `backend/src/visible-choice-guard.mjs` obejmuje
+niedrukowalne C0/C1/DEL i znaki sterujące kierunkiem pisma w pojedynczej
+opcji odpowiedzi, niezależnie od deduplikacji. Na dwóch plikach odtworzonych
+bajtowo z GitHub (`src/visible-choice-guard.mjs` i jego teście) natywny
+Node.js 22.16.0 wykonał **10/10 PASS** i `node --check` obu plików PASS.
+Pełny checkout należy nadal zweryfikować komendami:
+
+```bash
+npm --prefix shared test
+npm --prefix backend run check
+npm --prefix backend test
+```
+
+Najpierw wygeneruj i przejrzyj `backend/package-lock.json` z zaufanego
+rejestru npm; następnie `npm ci` w środowisku z działającą siecią.
+Osobno wykonaj test Firebase Admin SDK/Firestore Emulator zgodnie z
+`backend/EMULATOR_WP07.md`. Rzeczywiste Auth/App Check, Vertex,
+Firestore TTL, monitoring, IAM i wdrożenie nadal wymagają odbioru.
+GitHub Actions nie były uruchamiane z powodu limitu.
