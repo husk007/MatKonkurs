@@ -227,6 +227,20 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 ## WP-07 — Backend generowania z Firebase AI Logic / Gemini
 
+Checkpoint 2026-10-24 (invisible ReferenceProfile labels): approved
+abstract feature lists and optional distribution keys reject Unicode
+`Default_Ignorable_Code_Point` marks. An invisible U+200B suffix or bidi
+override U+202E could previously bypass canonical uniqueness and reach
+paid AI stages under a falsely distinct feature label. Legitimate accented
+or non-Latin labels are still permitted. Targeted native Node 22.16.0
+4/4 smoke tests PASS against a Git-blob-identical patched module (including
+56 negative variations), and 7/7 committed test callbacks PASS in isolated
+V8 only. The complete committed Node suite, dependency lockfile, Firebase
+Emulator, live SDKs and manual cloud gates were not executed. No schema
+version, Firestore Rules, Room, dependency or Sources change; existing
+invalid approved profiles require review/reapproval. WP-07 remains PARTIAL.
+
+
 Status: **PARTIAL**
 
 Checkpoint 2026-10-24 (canonical feature label uniqueness): approved WP-05

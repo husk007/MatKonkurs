@@ -124,6 +124,17 @@ nie przechodzą do Gemini. Jest to walidacja kontraktu v1, bez migracji
 schematu Firestore czy Room; istniejące niezgodne profile wymagają
 poprawienia i ponownego zatwierdzenia, nie cichej konwersji.
 
+### WP-07 — niewidoczne znaczniki w zatwierdzonych etykietach
+
+Serwerowa walidacja `ReferenceProfile v1` odrzuca teraz znaki Unicode
+z właściwością `Default_Ignorable_Code_Point` w listach cech oraz w kluczach
+ich opcjonalnych map wag. Dotyczy m.in. ukrytych separatorów, znaków bidi,
+soft hyphen i selektorów wariantów. Normalne polskie znaki i inne alfabety
+pozostają poprawne. To zaostrzenie warunków akceptacji istniejącego
+kontraktu bez zmiany `schemaVersion`, migracji Firestore/Room czy
+samoczynnego poprawiania zapisanych profili. Historyczne niezgodne
+zatwierdzone dokumenty wymagają przeglądu i ponownej akceptacji.
+
 ### WP-07 — spójność rozkładów zatwierdzonego profilu
 
 Zatwierdzony agregat z WP-05 musi posiadać dokładnie trzy udziały

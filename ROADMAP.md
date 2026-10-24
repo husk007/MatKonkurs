@@ -1,3 +1,13 @@
+## WP-07 — niewidoczne znaczniki Unicode w etykietach ReferenceProfile (2026-10-24)
+
+Status całego **WP-07: PARTIAL**. Serwerowy preflight zatwierdzonego profilu odrzuca teraz znaki Unicode o własności `Default_Ignorable_Code_Point` w etykietach czterech rodzin cech i odpowiadających im kluczach rozkładów wag. Wcześniej np. `arithmetic` oraz `arithmetic<U+200B>` (niewidoczna spacja) przechodziły jako różne etykiety; ukryte znaczniki kierunku U+202E również były akceptowane. Zabezpieczenie blokuje znaki zerowej szerokości, soft hyphen, znaczniki bidi i selektory wariantów, ale nie odrzuca zwykłych polskich akcentów ani naturalnych etykiet w innych alfabetach. To walidacja zatwierdzonego wejścia **przed płatnym Gemini**, nie semantyczna analiza źródeł.
+
+Kontrole wykonane: reprodukcja akceptacji niebezpiecznych etykiet na poprzednim module; Node.js 22.16.0 `node --check` zmodyfikowanego modułu i **4/4 natywnych testów celowanych PASS** na lokalnym pliku o Git blob SHA identycznym z gałęzią (`a56791b7e65e2c22e6b7f5005942f734ce1dbedf`), w tym 56 wariantów rodzin/znaków/obecności wag. Ponadto **7/7 callbacków testów z pliku committed `backend/test/reference-features.test.mjs` PASS** w izolowanym V8 bez `node:test` (to nie jest natywne wykonanie tego pliku). Nie uruchomiono pełnej suity Node, npm ci, Firebase Emulator, Auth/App Check, Vertex, Android/WWW ani produkcyjnego wdrożenia. Kontener nadal nie rozwiązuje DNS npm/GitHub; brak zweryfikowanego `backend/package-lock.json`. GitHub Actions celowo pominięto.
+
+Nie zmieniono kontraktu JSON v1, schematu Firestore/Room, reguł, zależności, sekretów ani prywatnych Sources/PDF. Już zatwierdzone profile z takimi znacznikami wymagają ręcznej korekty i ponownej akceptacji; brak automatycznej migracji. NEXT: zweryfikowane zależności/lockfile i pełne testy Node/Firebase Emulator w środowisku z npm, następnie manualne IAM/billing/Vertex, TTL, monitoring, kontrolowany deploy i odbiór klientów. WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — kanoniczne duplikaty etykiet w ReferenceProfile (2026-10-24)
 
 Status całego WP-07: **PARTIAL**. Dotychczasowe sprawdzenie unikalności
