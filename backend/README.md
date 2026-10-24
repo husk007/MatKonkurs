@@ -1,3 +1,24 @@
+## WP-07 — coherence of approved reference feature distributions (PARTIAL, 2026-10-24)
+
+The model boundary now requires the approved difficulty distribution to
+contain exactly `easy`, `medium`, `hard` and total 1 (tolerance 0.000002
+for six-decimal WP-05 aggregates). Each optional weighted feature map must
+use **exactly** the labels declared in its corresponding feature list, and
+duplicate list labels are rejected even without weighted maps. This prevents
+an approved profile with extra zero-weight, missing or mismatched metadata
+from reaching the planner; it does not inspect the meaning of labels.
+
+The public v1 JSON Schema and persisted Firestore/Room versions are unchanged.
+These are stronger acceptance rules for **approved WP-05 aggregates**, not
+a new wire format. Existing inconsistent approved documents require human
+review, correction and reapproval; never silently rewrite source evidence.
+`node --check` on the changed module/test and native
+`node --test backend/test/reference-features.test.mjs`: **5/5 PASS**
+on Node.js 22.16.0, tested files verified by matching Git blob SHAs.
+No full backend suite, npm install/lockfile verification, Firebase Emulator,
+live Auth/App Check/Gemini, cloud deployment or device E2E was performed.
+GitHub Actions intentionally skipped (quota). WP-07 stays PARTIAL.
+
 ## WP-07 — strict ReferenceProfile v1 feature preflight (PARTIAL, 2026-10-24)
 
 The backend generator now validates approved abstract `features` against the
