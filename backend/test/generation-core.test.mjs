@@ -765,3 +765,35 @@ test('fractional starting and question points keep a valid maximum', async () =>
   assert.equal(response.publicTest.questions[0].points, 0.2);
   assert.equal(h.writes.length, 1);
 });
+
+test('alternate writer cannot publish duplicate visible answer choices', async () => {
+  const approved = profile();
+  approved.profile.questionFormats = ['single_choice'];
+  const choicePlan = {slots: [{...planned().slots[0], formatId: 'single_choice'}]};
+  const ambiguous = generated();
+  ambiguous.questions[0].options = [{id: 'A', text: '5'}, {id: 'B', text: ' ５ '}];
+  let verifierCalls = 0;
+  const h = setup({
+    profiles: {resolve: async () => approved},
+    planner: {plan: async () => choicePlan},
+    writer: {generate: async () => structuredClone(ambiguous)},
+    verifier: {verify: async () => {verifierCalls++; return verification();}}
+  });
+  const result = await h.invoke();
+  assert.equal(result.status, 'error');
+  assert.equal(result.error.code, 'GENERATION_FAILED');
+  assert.equal(verifierCalls, 0, 'no paid verifier for an ambiguous paper');
+  assert.equal(h.writes.length, 1);
+  assert.equal(h.writes[0].privateAnswerKey, null);
+
+  const distinct = generated();
+  distinct.questions[0].options = [{id: 'A', text: '5'}, {id: 'B', text: '6'}];
+  const valid = setup({
+    profiles: {resolve: async () => approved},
+    planner: {plan: async () => choicePlan},
+    writer: {generate: async () => structuredClone(distinct)}
+  });
+  const ok = await valid.invoke();
+  assert.equal(ok.status, 'ok');
+  assert.equal(valid.writes.length, 1);
+});
