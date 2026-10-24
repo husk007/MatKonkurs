@@ -725,3 +725,24 @@ dependency installation and Emulator Suite were **not run**.
 Verified backend lockfile, Firebase/GenAI SDK integration, TTL, Vertex
 IAM/billing/region, monitoring, Auth/App Check, controlled deployment and
 Android/WWW acceptance are still outstanding. Actions skipped (account quota).
+
+
+### WP-07: explicit allowlist for approved scoring-policy metadata (2026-10-24)
+
+Status: **PARTIAL**. The trusted generation core validates approved
+`referenceProfile.policy` against the PublicTest v1 scoring-policy field
+allowlist before invoking *any* planner port. Previously an unexpected key
+containing private source data or identifiers could be forwarded to an
+injected planner, even though the Gemini adapter performs a separate check.
+Unknown policy extensions now fail closed with sanitized `PROFILE_UNSUPPORTED`;
+they are not silently accepted or forwarded. Known optional `rubricVersion`
+continues to work. This does not change the schema version, public output,
+quota accounting, Firestore Rules, Room or Sources handling.
+
+A differential V8 check reproduced the leak on the previous module.
+20/20 generator-core test callbacks then passed on the patched source and
+actual shared protocol, using mock Node primitives. Two native Node regression
+tests were committed but not executed as `node --test`. Full installed
+dependency tests, Firebase Emulator/SDK, Vertex, App Check, TTL, monitoring
+and Android/WWW acceptance remain outstanding. GitHub Actions were skipped.
+
