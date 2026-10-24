@@ -710,3 +710,18 @@ Three native tests were added but not run; isolated V8 mock checks
 passed 18/18. No schema, Rules, Room, private Sources, deployment or
 external configuration changes. npm/lockfile, emulator and Auth/App Check
 remain outstanding.
+
+### WP-07: preflight of untrusted abstract features (2026-10-24)
+
+Status: **PARTIAL**. The trusted core now bounds and checks nested
+`referenceProfile.profile.features` before planner invocation for *all* port
+implementations. Canonically private keys, huge/deep/cyclic data and nonfinite
+numbers are rejected without billed AI calls. Existing public/private
+contracts, Firestore/Room schemas, Rules, quota and Sources remain unchanged.
+Two committed Node regressions cover invalid metadata and valid nested
+features; 10/10 focused probes and 18/18 adapted `generation-core.test.mjs`
+callbacks passed in isolated JavaScript V8 with Node substitutes. Native Node,
+dependency installation and Emulator Suite were **not run**.
+Verified backend lockfile, Firebase/GenAI SDK integration, TTL, Vertex
+IAM/billing/region, monitoring, Auth/App Check, controlled deployment and
+Android/WWW acceptance are still outstanding. Actions skipped (account quota).

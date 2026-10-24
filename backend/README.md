@@ -224,3 +224,21 @@ or an installed SDK/Emulator run. For the real gate run
 `npm --prefix backend run check` and `npm --prefix backend test`,
 then the separate emulator suite, after verifying dependencies and lockfile.
 No deployment or cloud configuration was performed.
+
+## WP-07 — approved abstract feature preflight (2026-10-24)
+
+The core validates the approved `referenceProfile.profile.features` tree **before**
+calling a planner, including an injected alternative trusted model port. Nested
+keys that canonicalize to private generator fields (for example `source_text`,
+`owner_uid` or Unicode variants of `correctAnswer`) are refused. In addition to model-port checks, the core limits features to
+18 nesting levels, 512 nodes,
+100 entries per array/object, 8192 characters per string and a 20000-character
+total including object keys. Nonfinite numbers, unsupported types and cycles
+also fail closed with the existing `PROFILE_UNSUPPORTED` response.
+
+Two Node regression tests cover eight invalid configurations and a valid nested
+profile. In isolated V8, 10/10 focused preflight probes and 18/18 adapted
+`generation-core.test.mjs` callbacks passed on the branch source with Node
+crypto/structuredClone substitutes; this is **not** native Node.js,
+Firebase Emulator or live Gemini evidence. No schema version, Firestore Rules, Room data, request quota or
+Sources files change. All other WP-07 manual gates remain open.

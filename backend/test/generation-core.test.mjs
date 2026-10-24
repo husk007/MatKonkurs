@@ -113,6 +113,54 @@ test('malformed approved profile/policy is rejected before any model call', asyn
   }
 });
 
+test('approved abstract features cannot leak private or excessive metadata to a model port', async () => {
+  const cases = [
+    ['nested source text', x => {x.profile.features = {stats: {source_text: 'private PDF'}};}],
+    ['unicode answer key', x => {x.profile.features = {'ｃｏｒｒｅｃｔ＿ａｎｓｗｅｒ': '42'};}],
+    ['oversized value', x => {x.profile.features = {note: 'x'.repeat(8193)};}],
+    ['excessive aggregate text', x => {x.profile.features = {list: Array(4).fill('x'.repeat(6000))};}],
+    ['nonfinite number', x => {x.profile.features = {weight: Infinity};}],
+    ['cycle', x => {x.profile.features.self = x.profile.features;}],
+    ['too many nodes', x => {x.profile.features = {groups: Array.from({length: 6}, () => Array(100).fill(1))};}],
+    ['excessive depth', x => {
+      let nested = {};
+      for (let i = 0; i < 20; i++) nested = {child: nested};
+      x.profile.features = nested;
+    }]
+  ];
+  for (const [name, corrupt] of cases) {
+    const record = profile();
+    corrupt(record);
+    let modelCalls = 0;
+    const h = setup({
+      profiles: {resolve: async () => record},
+      planner: {plan: async () => {modelCalls++; return planned();}},
+      writer: {generate: async () => {modelCalls++; return generated();}},
+      verifier: {verify: async () => {modelCalls++; return verification();}}
+    });
+    const response = await h.invoke();
+    assert.equal(response.error.code, 'PROFILE_UNSUPPORTED', name);
+    assert.equal(response.error.retryable, false, name);
+    assert.equal(modelCalls, 0, name);
+    assert.equal(h.writes.length, 1, name);
+    assert.equal(h.writes[0].privateAnswerKey, null, name);
+  }
+});
+
+test('bounded nested abstract features remain supported', async () => {
+  const h = setup({profiles: {resolve: async () => {
+    const record = profile();
+    record.profile.features = {
+      distribution: {levels: [1, 2, null], formats: ['numeric'], hasDiagrams: false}
+    };
+    return record;
+  }}});
+  const response = await h.invoke();
+  assert.equal(response.status, 'ok');
+  assert.equal(h.writes.length, 1);
+  assert.equal(JSON.stringify(response).includes('correctAnswer'), false);
+});
+
 test('valid nullable duration and omitted instructions remain supported', async () => {
   const h = setup({profiles: {resolve: async () => {
     const record = profile();
