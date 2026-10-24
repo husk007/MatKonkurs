@@ -479,3 +479,15 @@ test('Gemini adapter and core agree on tuple signatures with literal separators'
   }), /Invalid model payload/);
   assert.equal(rejectedWriter.calls.length, 0, 'reject duplicate before another model call');
 });
+
+test('writer rejects answer alternatives identical after Unicode normalization', async () => {
+  const choiceBlueprint = {slots: [{...plan().slots[0], formatId: 'single_choice'}]};
+  const choiceProfile = {...profile(), questionFormats: ['single_choice']};
+  const question = {...generated().questions[0],
+    options: [{id: 'A', text: '5'}, {id: 'B', text: ' ５ '}]};
+  const h = harness([{questions: [question]}]);
+  await assert.rejects(h.ports.writer.generate({
+    request: request(), profile: choiceProfile, blueprint: choiceBlueprint, attempt: 1
+  }), /Invalid model payload/);
+  assert.equal(h.calls.length, 1);
+});
