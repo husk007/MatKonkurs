@@ -229,6 +229,12 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 Status: **PARTIAL**
 
+Checkpoint 2026-10-24 (identifier typing): the shared request guard now
+rejects non-string requestId/contestId before regex matching. Numeric request
+IDs could previously pass JavaScript coercion despite violating the v1 JSON
+Schema. Affected Callable requests fail before generator invocation. Native
+Node/SDK/Emulator acceptance and the backend lockfile remain outstanding.
+
 Checkpoint 2026-10-24: PublicTest v1 ma sumaryczny limit 600 000 bajtów
 UTF-8 przed weryfikatorem i zapisem Firestore. Per-pytanie limity
 wcześniej pozwalały na dokumenty przekraczające 1 MiB, co mogło

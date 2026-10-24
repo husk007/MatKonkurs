@@ -25,6 +25,20 @@ test('invalid callable payload fails closed without invoking generation', async 
   assert.equal(called, false);
 });
 
+test('coercible non-string identifiers fail at Callable before generation', async () => {
+  let called = 0;
+  const handler = createCallableBoundary({generate: async () => {called++;}});
+  for (const payload of [
+    {...request(), requestId: 123456789012},
+    {...request(), requestId: {toString: () => request().requestId}},
+    {...request(), contestId: {toString: () => request().contestId}}
+  ]) {
+    await assert.rejects(handler(verified(payload)), error =>
+      error.code === 'invalid-argument' && error.message === 'Invalid generator request');
+  }
+  assert.equal(called, 0);
+});
+
 test('missing authenticated identity is rejected before generation', async () => {
   let called = false;
   const handler = createCallableBoundary({generate: async () => {called = true;}});

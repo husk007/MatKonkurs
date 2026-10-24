@@ -74,3 +74,23 @@ Node test/assert substitutes). New Node regression tests are committed,
 but they have **not** run natively;
 full Node/SDK/Firebase Emulator/live Auth/App Check remain pending.
 No Firestore/Room migration, version change, secret or historical PDF is involved.
+
+## WP-07: strict runtime identifier types (2026-10-24)
+
+The v1 JSON Schema already required `requestId` and `contestId` to be strings.
+The JavaScript runtime guard now enforces those types **before** matching the
+identifier patterns. JavaScript `RegExp.test` otherwise coerced a 12-digit
+numeric `requestId` (or an object with a custom `toString`) into accepted
+text, allowing malformed input past the shared guard. The Firebase Callable
+boundary now rejects these as `invalid-argument` without invoking generation.
+Valid string IDs, retry/error semantics and the wire schema are unchanged.
+
+A focused differential V8 check reproduced three acceptances on `main` and
+confirmed three rejections on the candidate; four valid cases still passed.
+The Callable boundary was exercised with a synthetic verified event for the
+three invalid cases and one valid case (no model or Firebase SDK). The full candidate shared (22 callbacks) and Callable (9 callbacks)
+regression files also passed **31/31** under an isolated V8 compatibility
+harness with Node stand-ins. Two native Node regression tests were added
+but **not executed natively**. Full Node,
+lockfile/installed dependencies, Firebase Emulator, live Auth/App Check,
+Vertex billing/IAM, TTL and deployment acceptance remain open. Actions omitted.

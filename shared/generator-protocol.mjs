@@ -89,9 +89,12 @@ function safe(value) {
   }
 }
 export function assertGeneratorRequest(r) {
+  // RegExp.test coerces numbers/objects; wire identifiers must be strings.
   if(!keys(r,RF,RF) || r.schemaVersion!=='1.0' ||
-     !/^[A-Za-z0-9_-]{12,128}$/.test(r.requestId??'') ||
-     !/^[a-z][a-z0-9_-]{1,63}$/.test(r.contestId??'') ||
+     typeof r.requestId !== 'string' ||
+     !/^[A-Za-z0-9_-]{12,128}$/.test(r.requestId) ||
+     typeof r.contestId !== 'string' ||
+     !/^[a-z][a-z0-9_-]{1,63}$/.test(r.contestId) ||
      !nullable(r.editionId) || !nullable(r.category) || !nullable(r.stage) ||
      !Number.isInteger(r.grade) || r.grade<1 || r.grade>12 ||
      !str(r.mode,64) || !str(r.profileVersion,128) ||

@@ -36,6 +36,22 @@ test('extra owner fields and invalid request modes are never accepted', () => {
   assert.throws(() => assertGeneratorRequest({ ...request(), executionMode: 'unknown' }), TypeError);
   assert.throws(() => assertGeneratorRequest({ ...request(), profileVersion: '' }), TypeError);
 });
+test('requestId and contestId must be strings, not RegExp-coerced values', () => {
+  const valid = request();
+  const invalid = [
+    {...valid, requestId: 123456789012},
+    {...valid, requestId: {toString: () => valid.requestId}},
+    {...valid, contestId: {toString: () => valid.contestId}}
+  ];
+  for (const payload of invalid) {
+    assert.throws(() => assertGeneratorRequest(payload), TypeError);
+    assert.throws(() => canonicalGeneratorRequest(payload), TypeError);
+    assert.throws(() => makeGeneratorError(payload, 'UNAUTHENTICATED'), TypeError);
+  }
+  assert.equal(assertGeneratorRequest({...valid, requestId: '123456789012'}).requestId,
+    '123456789012');
+});
+
 test('valid online/offline origin must match request and demo flag', () => {
   assert.equal(makeGeneratorSuccess(request(), success().publicTest).origin, 'backend');
   const offline = { ...request(), executionMode: 'offline' };
