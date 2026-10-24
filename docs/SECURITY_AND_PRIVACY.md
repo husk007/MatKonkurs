@@ -1,5 +1,17 @@
 # Bezpieczeństwo i prywatność
 
+## WP-07 — niewidoczne znaczniki Unicode w profilu (2026-10-24)
+
+Zatwierdzona etykieta umiejętności/mechanizmu/formatu/grafiki lub klucz
+jej rozkładu wag nie może zawierać znaku Unicode `Default_Ignorable_Code_Point`.
+Bez tej bramki niewidoczny U+200B lub znacznik kierunku U+202E powodował
+akceptację fałszywie rozróżnionych etykiet przed wysłaniem danych do modelu.
+Kontrola nie zakazuje polskich akcentów ani innych naturalnych alfabetów;
+nie wykrywa semantycznych synonimów, treści zadań ani wszystkich możliwych
+znaków podobnych wizualnie. Nie zastępuje ręcznej weryfikacji zatwierdzonych
+profili, testów live Auth/App Check lub odbioru jakości Gemini. Brak zmian
+w dostępie klientów, Sources/PDF i prywatnym answer key.
+
 ## WP-07 — równoważne etykiety referencyjne (2026-10-24)
 
 Zatwierdzone cechy profili WP-05 nie mogą zawierać w jednej rodzinie
