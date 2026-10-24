@@ -1,3 +1,44 @@
+## WP-07 — weryfikacja długich arkuszy w kontrolowanych partiach (2026-10-24)
+
+Status całego WP-07: **PARTIAL**. Adapter Gemini wcześniej przekazywał
+cały PublicTest do jednego wywołania verifier z limitem 40 000 znaków
+wejścia. Poprawny dłuższy arkusz przekraczał ten limit i blokował
+generowanie, mimo dopuszczenia do 600 000 bajtów UTF-8 w kontrakcie.
+Adapter dzieli teraz arkusz po pełnych pytaniach, zachowuje ich identyfikatory
+i scala odpowiedzi niezależnego weryfikatora. Sprawdza prywatne pola we
+WSZYSTKICH partiach przed pierwszym wywołaniem. Nie udostępnia odpowiedzi
+generatora niezależnemu weryfikatorowi. Odrzucona partia przerywa
+dalsze płatne wywołania weryfikatora.
+
+Limit wynosi osiem partii i 40 000 znaków wejścia na wywołanie.
+Zbyt duże pojedyncze pytanie lub przekroczony łączny budżet zostają
+odrzucone przed kolejnymi wywołaniami weryfikatora. Nie oznacza to,
+że każdy dopuszczalny PublicTest do 600 kB da się zweryfikować przez
+Gemini. Krótkie arkusze nadal wymagają jednego wywołania; dłuższe
+mogą wymagać do ośmiu na próbę (dwie próby generatora), dlatego
+należy zatwierdzić koszty przed produkcyjnym uruchomieniem.
+
+Potwierdzone odtworzenie błędu: na poprzednim `main` arkusz 24 pytań
+po 2500 znaków był odrzucany przed wywołaniem Gemini; nowy adapter
+zweryfikował go w dwóch partiach (symulowany transport).
+W izolowanym JavaScript V8 na rzeczywistym kodzie i wszystkich
+24 callbackach testowych `backend/test/gemini-model-ports.test.mjs`:
+**24/24 PASS** (z atrapą `node:test`, `node:assert/strict`,
+`structuredClone` i transportu modelu); sześć ukierunkowanych
+kontroli nowego mechanizmu również przeszło. **Nie uruchomiono natywnego
+test runnera Node.js**, rzeczywistego SDK, Firebase Emulator ani modeli.
+Brak zweryfikowanego lockfile backendu: kontener nie rozwiązuje
+`registry.npmjs.org`. GitHub Actions celowo pominięto. Bez zmian
+Android/Room, Firestore Rules, kontraktów, Sources/PDF i sekretów.
+
+NEXT: zweryfikowany lockfile z zaufanej instalacji npm, pełne
+`npm --prefix backend test`, `npm --prefix shared test`,
+`npm --prefix backend run check`, Firestore Emulator, zatwierdzenie
+kosztów weryfikatora, Auth/App Check, Vertex, TTL/monitoring,
+kontrolowany deploy i odbiór Android/WWW.
+
+---
+
 ## WP-07 — walidacja blueprint w rdzeniu przed wywołaniem writer (2026-10-24)
 
 Status całego WP-07: **PARTIAL**. Po otrzymaniu planu od niezależnego

@@ -69,6 +69,18 @@ bajtów UTF-8. Weryfikuje klucz przed dalszym kosztem AI i ponownie
 przed transakcją Firestore, zachowując oddzielenie go od PublicTest.
 Nie zastępuje to Security Rules, prawdziwego App Check ani wdrożenia.
 
+### WP-07 — weryfikacja arkuszy w partiach
+
+Gemini verifier otrzymuje wyłącznie publiczne pytania z aktywnego arkusza.
+Przy zbyt dużym wejściu pytania są dzielone na całe partie, bez przekazania
+PrivateAnswerKey. Przed pierwszym wywołaniem kontrolowane są również pola
+wszystkich późniejszych partii, aby nie doszło do częściowo płatnego wysłania
+zanim wykryte zostaną prywatne dane. Niepoprawny lub ponadlimitowy payload
+jest odrzucany; nie publikuje się częściowo zweryfikowanego testu. Limit
+8 wywołań chroni przed niekontrolowanym kosztem, ale wymaga manualnej
+akceptacji kosztów w przypadku większych arkuszy. Testy rzeczywistych SDK
+oraz Auth/App Check pozostają niewykonane.
+
 ## Import PDF
 
 `ReferenceArchiveService` stosuje kilka warstw ochrony:
