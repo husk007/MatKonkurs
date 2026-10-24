@@ -1,3 +1,42 @@
+## WP-07 — repair backend integration fixtures for approved ReferenceProfile (PARTIAL, 2026-10-24)
+
+The stricter approved-profile validator requires all difficulty buckets
+`easy`, `medium`, `hard` (including zero-weight buckets), totaling 1.
+Three positive test fixtures still used obsolete shapes:
+`generation-core.test.mjs` provided only `easy`, its nested-feature
+scenario omitted `hard`, and `firestore-ports.test.mjs` supplied empty
+`features`. These caused successful paths to return
+`PROFILE_UNSUPPORTED`, masking the independent generation/persistence
+behaviour those tests were designed to cover. Synthetic fixtures are now
+compatible with the current schema. A positive preflight assertion and two
+negative distribution cases were added to prevent recurrence. An unrelated
+scoring limit regression expecting 1,000,000 to be over an inclusive
+1,000,000 ceiling now tests 1,000,001 instead.
+
+Verification: the *unchanged* `backend/src/reference-features.mjs` was
+recreated byte-for-byte (Git blob SHA matched) and tested with native Node.js
+22.16.0: **5/5 temporary focused assertions PASS**. In addition, **54/54**
+callbacks from the two actual amended test files passed in isolated
+JavaScript V8 with the current backend/shared module sources and substitute
+Node/Firestore primitives (32 generation-core + 22 Firestore-port cases).
+The original core success fixture had returned `PROFILE_UNSUPPORTED`
+before repair; with valid features it returned an answer-free public test.
+The 54 V8 callbacks are *not* native `node --test` and their substitutes
+are not the Firebase Admin SDK or a real Firestore transaction emulator.
+
+No verified backend lockfile or installed npm dependencies, complete native
+backend/shared suite, Firestore Emulator, live Auth/App Check/Gemini/Vertex,
+cloud IAM/TTL/monitoring, Android/WWW checks, deployments or GitHub Actions
+were exercised. npm remains unreachable from this container (DNS). Runtime
+generator logic, schema versions, Firestore/Room data, rules, secrets, source
+PDFs and dependency versions were not changed. WP-07 stays PARTIAL.
+
+NEXT: prepare a reviewed backend lockfile with working npm registry access;
+run native `npm --prefix shared test`, `npm --prefix backend run check`,
+`npm --prefix backend test`, and isolated Firestore Emulator integration.
+Then complete the separate IAM/billing, TTL, monitoring, App Check, controlled
+deployment and client acceptance gates.
+
 ## WP-07 — coherence of approved reference feature distributions (PARTIAL, 2026-10-24)
 
 The model boundary now requires the approved difficulty distribution to
