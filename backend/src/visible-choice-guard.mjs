@@ -4,6 +4,12 @@
 // Default-ignorable Unicode characters can hide duplicate choices (e.g. 5 vs
 // 5 followed by a zero-width space). Ignore them only for comparison; never
 // mutate the published answer text or a historical persisted PublicTest.
+// Non-rendering C0/C1/DEL controls and explicit bidi direction controls are
+// not meaningful mathematical answer text. Unlike ordinary whitespace, they
+// may make a choice appear different in JSON while rendering identically or
+// misleadingly to a student. Keep TAB/LF/CR for legitimate multiline choices
+// and keep the ZWJ/variation selectors needed by ordinary emoji sequences.
+const forbiddenControls = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u;
 const canonical = text => text.normalize('NFKC')
   .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
   .trim().toLowerCase().replace(/\s+/gu, ' ');
@@ -12,7 +18,8 @@ export function hasDistinctChoiceTexts(options) {
   if (!Array.isArray(options)) return false;
   const seen = new Set();
   for (const option of options) {
-    if (typeof option?.text !== 'string' || !option.text.trim()) return false;
+    if (typeof option?.text !== 'string' || !option.text.trim() ||
+        forbiddenControls.test(option.text)) return false;
     const signature = canonical(option.text);
     if (!signature || seen.has(signature)) return false;
     seen.add(signature);
