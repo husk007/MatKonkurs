@@ -227,6 +227,17 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 ## WP-07 — Backend generowania z Firebase AI Logic / Gemini
 
+Checkpoint 2026-10-25 (non-rendering answer controls): generation-time
+choice/statement guard now rejects C0/C1/DEL non-printing controls and
+explicit bidirectional text controls even if all choice signatures differ.
+Old main admitted `5<U+0000>` and `5<U+202E>`. It preserves TAB/LF/CR,
+Polish text and emoji ZWJ sequences. Native Node 22.16.0 focused helper
+suite **10/10 PASS** and syntax checks passed against Git-blob-matched
+copies. Full backend with dependencies, npm lockfile, Firestore Emulator,
+live Auth/App Check/Vertex, Android/WWW and deployment remain unverified.
+WP-07 stays PARTIAL; GitHub Actions skipped (exhausted quota).
+
+
 Checkpoint 2026-10-24 (invisible answer-option aliases): the shared
 Gemini/core generation-time guard now compares choices after removing
 Unicode Default_Ignorable_Code_Point marks; it also rejects options whose

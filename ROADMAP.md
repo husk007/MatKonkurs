@@ -1,3 +1,31 @@
+## WP-07 — niedrukowalne znaki sterujące w opcjach (2026-10-25)
+
+**WP-07: PARTIAL.** Niezależnie od wcześniejszej deduplikacji Unicode,
+nowy arkusz nadal mógł otrzymać opcję `5<U+0000>`, `5<U+007F>` albo
+`5<U+202E>`. Te niewidoczne znaki sterujące C0/C1/DEL i jawne znaczniki
+kierunku pisma nie są treścią odpowiedzi i mogą wprowadzać ucznia w błąd.
+Wspólna funkcja `backend/src/visible-choice-guard.mjs` odrzuca je teraz
+w każdej nowej opcji/stwierdzeniu, również gdy brak innego duplikatu.
+TAB/LF/CR, polskie znaki oraz sekwencje emoji ZWJ pozostają obsługiwane.
+Nie zmieniono historycznych testów, schematów v1, Room/Rules, zależności,
+sekretów ani prywatnych Sources/PDF.
+
+Na poprzednim `main` (blob `42e766f7a7e51487be47b0acea81668679432daa`)
+potwierdzono akceptację siedmiu niedrukowalnych wariantów jako odrębnych
+odpowiedzi. Node.js 22.16.0: `node --test test/visible-choice-guard.test.mjs`
+na zrekonstruowanych plikach ze zgodnymi Git blob SHA: **10/10 PASS**
+(8 istniejących, 2 nowe; 24 sprawdzenia niedozwolonych znaków),
+`node --check` obu plików PASS. Pełne testy zależnego backendu,
+`npm ci`, zweryfikowany `backend/package-lock.json`, Firebase Emulator,
+Auth/App Check, Vertex/Gemini, Android/WWW i produkcyjny deploy nie zostały
+wykonane. GitHub Actions celowo pominięte (wyczerpany limit).
+
+NEXT: zweryfikowane zależności/lockfile, pełna natywna suita backend/shared
+i transakcje Firebase Emulator; następnie manualne IAM/Vertex/billing,
+Firestore TTL, monitoring, Auth/App Check i odbiór klientów.
+
+---
+
 ## WP-07 — niewidoczne znaki Unicode w opcjach odpowiedzi (2026-10-24)
 
 **WP-07: PARTIAL.** Po wcześniejszej deduplikacji opcji według NFKC nadal
