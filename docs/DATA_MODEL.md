@@ -243,3 +243,16 @@ token lease, a starego komunikatu nie odtwarzamy; licznik godzinowy
 pozostaje bez zmian. Błędne lub przyszłe daty są odrzucane.
 `jobs.finish` nie przyjmuje już nietrwałych błędów. Nie dodano
 pól Firestore, nowych wersji schematu ani migracji Room.
+
+
+## WP-07: PrivateAnswerKey v1 persistence invariant (PARTIAL, 2026-10-24)
+
+Before a trusted Firestore transaction stores a generated test, the backend
+validates the private key against `shared/contracts/v1/private-answer-key.schema.json`
+and the corresponding `PublicTest`: exact permitted fields, required answer
+types, matching `testId`, `profileVersion`, `scoringModel`, ordered
+`questionId` values, and exactly one answer per public question. Unknown
+keys are rejected. Failed validation does not persist a test or key and does
+not permanently finalize the generation job. This is stricter enforcement of
+the existing schema, not a change in version or data layout; existing
+`privateAnswerKeys` documents have **not** been scanned or migrated.

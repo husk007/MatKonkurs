@@ -138,6 +138,37 @@ function assertPublicTest(r,t,origin) {
   }
   safe(t);
 }
+
+const PRIVATE_KEY_FIELDS = ['schemaVersion', 'testId', 'profileVersion',
+  'scoringModel', 'rubricVersion', 'answers'];
+const PRIVATE_ANSWER_FIELDS = ['questionId', 'correctAnswer', 'solution',
+  'rubric', 'distractorReasons'];
+
+/** Validate the backend-only v1 key AND bind it to its public paper. */
+export function assertPrivateAnswerKey(publicTest, answerKey) {
+  if (!rec(publicTest) || publicTest.schemaVersion !== '1.0' ||
+      !Array.isArray(publicTest.questions) ||
+      !keys(answerKey, PRIVATE_KEY_FIELDS, PRIVATE_KEY_FIELDS) ||
+      answerKey.schemaVersion !== '1.0' ||
+      answerKey.testId !== publicTest.testId ||
+      answerKey.profileVersion !== publicTest.profileVersion ||
+      answerKey.scoringModel !== publicTest.scoringModel ||
+      !(answerKey.rubricVersion === null ||
+        (typeof answerKey.rubricVersion === 'string' && answerKey.rubricVersion.length > 0)) ||
+      !Array.isArray(answerKey.answers) ||
+      answerKey.answers.length !== publicTest.questions.length) fail();
+  for (const [index, answer] of answerKey.answers.entries()) {
+    if (!keys(answer, PRIVATE_ANSWER_FIELDS, PRIVATE_ANSWER_FIELDS) ||
+        answer.questionId !== publicTest.questions[index]?.id ||
+        typeof answer.correctAnswer !== 'string' ||
+        typeof answer.solution !== 'string' ||
+        !(answer.rubric === null || typeof answer.rubric === 'string') ||
+        !rec(answer.distractorReasons) ||
+        Object.values(answer.distractorReasons).some(value => typeof value !== 'string')) fail();
+  }
+  return answerKey;
+}
+
 export function makeGeneratorSuccess(r,publicTest,origin='backend') {
   assertGeneratorRequest(r);
   if(!['backend','offline'].includes(origin) ||

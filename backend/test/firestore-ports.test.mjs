@@ -314,3 +314,32 @@ test('legacy recovery fails closed on malformed and future completion timestamps
   saved.updatedAt=new Date(40_000).toISOString();
   await assert.rejects(jobs.claim(job),/Invalid legacy retry timestamp/);
 });
+
+test('bad private keys fail before any test/answer write and remain retryable', async () => {
+  const corruptions = [
+    k => { k.profileVersion = 'different-version'; },
+    k => { k.scoringModel = 'different-model'; },
+    k => { k.source_text = 'PRIVATE PDF'; },
+    k => { delete k.answers[0].solution; },
+    k => { k.answers[0].correctAnswer = null; },
+    k => { k.answers[0].distractorReasons = { A: 5 }; }
+  ];
+  for (const corrupt of corruptions) {
+    const {db, docs} = memoryFirestore();
+    const {jobs} = createFirestorePorts({db, clock: () => 100});
+    const lease = await jobs.claim(job);
+    const invalid = structuredClone(key);
+    corrupt(invalid);
+    await assert.rejects(
+      jobs.finish({...job, leaseId: lease.leaseId, request,
+        response, privateAnswerKey: invalid}),
+      /Invalid generator contract payload/
+    );
+    assert.equal(docs.has(`tests/${publicTest.testId}`), false);
+    assert.equal(docs.has(`privateAnswerKeys/${publicTest.testId}`), false);
+    assert.equal(docs.get(`generationJobs/${generatorJobId(job.ownerUid, job.requestId)}`).status, 'working');
+    await jobs.finish({...job, leaseId: lease.leaseId, request,
+      response, privateAnswerKey: key});
+    assert.equal((await jobs.claim(job)).state, 'done');
+  }
+});

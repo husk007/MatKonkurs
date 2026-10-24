@@ -1,3 +1,25 @@
+## WP-07 — walidacja PrivateAnswerKey przed zapisem Firestore (2026-10-24)
+
+Status całego WP-07: **PARTIAL**. Przed transakcją `jobs.finish`
+backend sprawdza pełny kontrakt PrivateAnswerKey v1 oraz zgodność
+`testId`, `profileVersion`, `scoringModel` i kolejności odpowiedzi
+z PublicTest. Brakujące pola, błędne typy i niezatwierdzone metadane
+nie trafiają do bazy; odrzucenie nie zamyka trwale zadania ani nie zapisuje
+publicznego testu. Nie zmieniono schematów, reguł Firebase, Room, limitów,
+materiałów Sources ani sekretów.
+
+Przed poprawką trzy uszkodzone klucze były zapisywane przez symulowany port
+Firestore. Po poprawce **15/15 asercji PASS w izolowanym JavaScript V8**
+na aktualnym walidatorze; kod dwóch zmienionych modułów przechodzi parsowanie
+w V8. Dodano natywne testy Node dla kontraktu i transakcji, ale **nie
+uruchomiono** ich, podobnie jak Firebase Emulator, zainstalowanych SDK,
+prawdziwego Gemini/Vertex i Auth/App Check. Brak zweryfikowanego lockfile
+backendu (npm niedostępny z kontenera); Actions celowo pominięto.
+Pozostają bramki TTL, IAM/billing/Vertex, Cloud Monitoring, deploy i odbiór
+Android/WWW. NEXT: lockfile, pełne natywne testy shared/backend/Emulator
+w środowisku z zależnościami. Szczegóły: `backend/README.md`,
+`docs/DATA_MODEL.md` i `docs/ROADMAP_PLATFORM.md`.
+
 ## WP-07 — zamknięta lista pól zatwierdzonej polityki punktacji (2026-10-24)
 
 Status całego WP-07: **PARTIAL**. Przed uruchomieniem generatora backend
