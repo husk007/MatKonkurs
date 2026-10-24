@@ -574,3 +574,63 @@ test('canonical duplicate blueprint mechanisms are rejected before writer', asyn
   assert.equal(writerCalls, 0);
   assert.equal(h.writes.length, 1);
 });
+
+test('Firestore lease probe rejects expired claim before any paid model call', async () => {
+  let probes = 0, planners = 0, writers = 0, verifiers = 0;
+  const h = setup({
+    jobs: {
+      claim: async () => ({state: 'claimed', leaseId: 'expired-lease'}),
+      isActive: async ({leaseId}) => {assert.equal(leaseId, 'expired-lease');probes++;return false;},
+      finish: async () => {throw Error('MUST_NOT_SAVE');}
+    },
+    planner: {plan: async () => {planners++;return planned();}},
+    writer: {generate: async () => {writers++;return generated();}},
+    verifier: {verify: async () => {verifiers++;return verification();}}
+  });
+  const output = await h.invoke();
+  assert.equal(output.error.code, 'TEMPORARILY_UNAVAILABLE');
+  assert.equal(probes, 1);
+  assert.deepEqual([planners, writers, verifiers], [0, 0, 0]);
+  assert.equal(h.writes.length, 0);
+});
+
+test('stolen lease after planning prevents next paid model without heartbeat tick', async () => {
+  let probes = 0, planners = 0, writers = 0, verifiers = 0;
+  const h = setup({
+    jobs: {
+      claim: async () => ({state: 'claimed', leaseId: 'reclaimed-lease'}),
+      isActive: async () => ++probes === 1,
+      finish: async () => {throw Error('MUST_NOT_SAVE');}
+    },
+    planner: {plan: async () => {planners++;return planned();}},
+    writer: {generate: async () => {writers++;return generated();}},
+    verifier: {verify: async () => {verifiers++;return verification();}}
+  });
+  const output = await h.invoke();
+  assert.equal(output.error.code, 'TEMPORARILY_UNAVAILABLE');
+  assert.equal(probes, 2);
+  assert.deepEqual([planners, writers, verifiers], [1, 0, 0]);
+  assert.equal(h.writes.length, 0);
+});
+
+test('lease probe read failure is sanitized and does not start another model', async () => {
+  let probes = 0, planners = 0, writers = 0;
+  const h = setup({
+    jobs: {
+      claim: async () => ({state: 'claimed', leaseId: 'uncertain-lease'}),
+      isActive: async () => {
+        if (++probes === 2) throw Error('PRIVATE_FIRESTORE_PATH_AND_TOKEN');
+        return true;
+      },
+      finish: async () => {throw Error('MUST_NOT_SAVE');}
+    },
+    planner: {plan: async () => {planners++;return planned();}},
+    writer: {generate: async () => {writers++;return generated();}}
+  });
+  const output = await h.invoke();
+  assert.equal(output.error.code, 'TEMPORARILY_UNAVAILABLE');
+  assert.equal(probes, 2);
+  assert.deepEqual([planners, writers], [1, 0]);
+  assert.equal(JSON.stringify(output).includes('PRIVATE_FIRESTORE_PATH_AND_TOKEN'), false);
+  assert.equal(h.writes.length, 0);
+});
