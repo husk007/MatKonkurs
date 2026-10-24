@@ -320,3 +320,26 @@ accepted a 1,159,280-byte public paper. Native Node test cases have been
 added but not yet executed. SDK installation/lockfile, Emulator Suite,
 Auth/App Check, Vertex/IAM/TTL, monitoring, deployment and E2E sign-off
 remain open; GitHub Actions intentionally omitted.
+
+
+## WP-07: strict blueprint boundary before writer (2026-10-24, PARTIAL)
+
+The core generator now validates a planner's output **before** handing it to the
+writer model. The blueprint must contain exactly `slots`; each slot contains
+only `skill`, `mechanism`, `formatId`, and `difficulty`. Counts, allowlisted
+profile formats, 1-5 difficulty, bounded non-control labels, and canonical
+skill/mechanism duplicates are checked. Unknown keys (including source and
+owner metadata) are rejected, not forwarded. A validated blueprint is rebuilt
+from these four fields. Malformed blueprints may cause at most the existing
+two planner attempts; they cannot trigger writer/verifier calls, store an answer
+key, or silently downgrade to local client generation.
+
+Regression tests: `node --test backend/test/generation-core.test.mjs` (native
+execution still required). Candidate verification in an isolated V8 evaluator:
+24/24 generator-core callbacks passed (including two new tests covering ten
+malformed plans), with substituted Node crypto/assert/test/clone. The previous
+main was demonstrated to pass an extra `source_text` planner field to the
+writer port and accept the paper. This is **not** Firebase Emulator, native
+Node, real GenAI SDK, or live Auth/App Check evidence. Backend lockfile,
+installed dependencies, TTL, IAM/billing, monitoring, deployment and Android/WWW
+acceptance remain outstanding. GitHub Actions intentionally not run.

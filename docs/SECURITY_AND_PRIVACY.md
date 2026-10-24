@@ -49,6 +49,18 @@ zanim zostanie uruchomiony również alternatywny port modelu. Każde nowe
 pole wymaga osobnego przeglądu i aktualizacji kontraktu. Nie jest to
 potwierdzenie wdrożenia ani realnej konfiguracji Firebase Auth/App Check.
 
+### WP-07 — granica planu generowania (blueprint)
+
+Nawet zaufany adapter planera może otrzymać błędny wynik modelu. Rdzeń
+backendu przed wywołaniem piszącego modelu sprawdza jawny kształt planu
+(tylko `slots` i cztery pola slotu), liczbę pozycji, dopuszczone formaty,
+trudność, ograniczone etykiety i duplikaty po normalizacji. Dodatkowe
+metadane, w tym potencjalne informacje o Sources, właścicielu i dziecku,
+nie mogą zostać przeniesione przez plan do kolejnego adaptera. Błędny
+plan nie powoduje kolejnego płatnego wywołania writer/verifier, a odpowiedzi
+pozostają osobno na serwerze. To utwardzenie kodu nie zastępuje
+sprawdzenia rzeczywistych SDK i Firebase App Check.
+
 ### WP-07 — limit i integralność prywatnych kluczy odpowiedzi
 
 Backend ogranicza długość pól `correctAnswer`, `solution`, `rubric`
