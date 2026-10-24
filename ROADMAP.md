@@ -12,7 +12,7 @@ Source/PDF i sekretów.
 Weryfikacja: wcześniejszy kod przepuszczał prywatne zagnieżdżone klucze
 i nadmiarowe ciągi. Kod kandydata: **10/10** skoncentrowanych kontroli
 `pin()` PASS w izolowanym V8, rzeczywisty moduł ze sprawdzonymi zależnymi
-funkcjami shared; nowe dwa testy Node dodano, lecz **nie uruchomiono natywnie**.
+funkcjami shared; dodatkowo **18/18** callbacków `generation-core.test.mjs` PASS w adaptowanym V8 na kodzie gałęzi (z atrapami Node crypto/structuredClone). Dwa nowe testy są częścią tej suity, ale **nie uruchomiono ich natywnie w Node.js**.
 Npm/GitHub z lokalnego kontenera: błąd DNS `EAI_AGAIN`. Nie uruchamiano
 pełnej suity Node, SDK, Firebase Emulator, Vertex ani Actions (wyczerpany
 limit). Manualnie nadal: lockfile, SDK i testy integracyjne, Firestore TTL,
