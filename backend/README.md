@@ -1,3 +1,26 @@
+## WP-07 — visual answer-alias privacy guard (PARTIAL, 2026-10-24)
+
+Untrusted generated graphics could previously embed a plain `answer` or
+`correctChoice` field even though `correctAnswer` was forbidden. The active
+PublicTest validator accepted that nested data and the Gemini verifier could
+receive it, defeating independent answer-blind verification. The shared
+normalized private-field denylist now also rejects common answer/choice/index
+and correctness-hint aliases, including casing, separators and fullwidth
+Unicode. The writer rejects such graphic output before public publication;
+the verifier rejects it before incurring a model call. Benign visual geometry
+and labels remain valid. This is defense in depth: the rule cannot determine
+whether a generic text label semantically reveals the answer.
+
+Before the fix, focused checks reproduced acceptance of a public visual with
+`answer: '5'` and one Gemini verifier call containing that value. After
+the fix, 16/16 alias checks and the three new test callbacks passed in an
+isolated JavaScript V8 evaluator on the actual branch module contents.
+**The new Node test files were not executed natively**, nor were the complete
+backend/shared suites, Firebase Emulator, GenAI SDK, Auth/App Check or real
+Vertex. The backend npm lockfile remains unverified and Actions remain
+intentionally unused. No Room, Firestore Rules, deployed resource, secret,
+private Sources or dependency versions changed. WP-07 remains PARTIAL.
+
 ## WP-07 — approved maximum scoring integrity (PARTIAL, 2026-10-24)
 
 The trusted backend now verifies that an approved scoring policy's
