@@ -299,3 +299,22 @@ lub przyznawania części punktów. Chroni to procenty, porównywalność
 wyników i ranking przed niespójną polityką w Firestore; nie zastępuje
 audytu rzeczywistej punktacji konkursu. Bez zmian prywatnych danych,
 uprawnień, schematu PublicTest v1 i źródłowych arkuszy.
+
+### WP-07 — wskazówki o odpowiedzi ukryte w metadanych grafiki (2026-10-24)
+
+Model AI potrafi umieścić rozwiązanie pod inną nazwą pola niż
+`correctAnswer`: np. `visual.answer`, `correct_choice`, `isCorrect`
+lub `answerText`. Poprzedni walidator akceptował taki publiczny JSON,
+a niezależny Gemini verifier mógł otrzymać podpowiedź mimo oddzielnego
+PrivateAnswerKey. Wspólna, normalizowana (NFKC, wielkość liter,
+separatory) lista zastrzeżonych nazw odrzuca teraz także jednoznaczne
+aliasy odpowiedzi, oznaczeń właściwego wariantu i rozwiązania w
+publicznym `visual`. Sprawdzenie obowiązuje również przy użyciu
+alternatywnego portu writer. Adapter Gemini nie przesyła już takich
+wejściowych grafik do niezależnego weryfikatora.
+
+Nie wolno traktować tego jako semantycznego dowodu szczelności: wynik
+może zostać wpisany przez model jako zwykły `label` albo element treści.
+Potrzebne są nadal kontrola jakości zadań, przegląd przykładów, rzeczywisty
+Firebase/Vertex/App Check i ręczny odbiór. Nie dodano uprawnień klienta,
+sekretów, zadań Sources ani wdrożenia.
