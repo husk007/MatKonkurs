@@ -1,3 +1,20 @@
+## WP-07: visually distinct generated choices (PARTIAL, 2026-10-24)
+
+Separate option IDs are not enough: the Gemini writer previously accepted two
+different IDs with the same displayed answer, such as `5` and ` ５ `.
+A dependency-free quality guard now rejects canonically duplicate alternative
+texts (NFKC/case/whitespace), including repeated true/false statements, both
+in the Gemini adapter and the trusted core for alternate writers. Distinct
+alternatives remain valid. This is generation-time validation only; historical
+PublicTest v1 documents and stored answer keys are not rewritten.
+
+Reproduced the previous acceptance; 5/5 native Node.js 22.16.0 tests on the
+standalone helper and syntax checks passed. Targeted V8 function checks passed;
+new adapter/core regression tests have been committed but not run natively.
+The complete backend suite, package-lock/npm install, Firebase Emulator, live
+SDK/Vertex/App Check, deployment and device acceptance remain outstanding.
+Actions intentionally skipped (quota). WP-07 remains PARTIAL.
+
 ## WP-07 — shared blueprint tuple identity in Gemini and core (PARTIAL, 2026-10-24)
 
 The Gemini planner/writer adapter still joined `skill|mechanism|formatId` with
