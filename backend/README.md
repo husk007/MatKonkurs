@@ -230,8 +230,8 @@ No deployment or cloud configuration was performed.
 The core validates the approved `referenceProfile.profile.features` tree **before**
 calling a planner, including an injected alternative trusted model port. Nested
 keys that canonicalize to private generator fields (for example `source_text`,
-`owner_uid` or Unicode variants of `correctAnswer`) are refused. Structural
-limits match the model-input boundary: maximum 18 nesting levels, 512 nodes,
+`owner_uid` or Unicode variants of `correctAnswer`) are refused. In addition to model-port checks, the core limits features to
+18 nesting levels, 512 nodes,
 100 entries per array/object, 8192 characters per string and a 20000-character
 total including object keys. Nonfinite numbers, unsupported types and cycles
 also fail closed with the existing `PROFILE_UNSUPPORTED` response.
