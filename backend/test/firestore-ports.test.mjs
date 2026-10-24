@@ -322,7 +322,11 @@ test('bad private keys fail before any test/answer write and remain retryable', 
     k => { k.source_text = 'PRIVATE PDF'; },
     k => { delete k.answers[0].solution; },
     k => { k.answers[0].correctAnswer = null; },
-    k => { k.answers[0].distractorReasons = { A: 5 }; }
+    k => { k.answers[0].distractorReasons = { A: 5 }; },
+    k => { k.answers[0].correctAnswer = ''; },
+    k => { k.answers[0].solution = 'x'.repeat(8193); },
+    k => { k.answers[0].distractorReasons = Object.fromEntries(
+      Array.from({length: 21}, (_, i) => ['d' + i, 'reason'])); }
   ];
   for (const corrupt of corruptions) {
     const {db, docs} = memoryFirestore();

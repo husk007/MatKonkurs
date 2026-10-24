@@ -27,6 +27,21 @@ npm --prefix backend test
 The current branch is a **reviewable WP-07 foundation subpackage**, not a completed WP-07 release. The current `ROADMAP.md` status stays PARTIAL until every WP-07 acceptance criterion is satisfied and merged into `main`. Do not deploy this module as a callable endpoint or claim real Auth/App Check validation until the remaining trusted entrypoint and adapters are implemented. GitHub Actions are intentionally not required while the project quota is exhausted.
 
 
+## Bounded private-key validation (WP-07 PARTIAL, 2026-10-24)
+
+Shared PrivateAnswerKey v1 now rejects empty or oversized answer/solution/
+rubric strings and unbounded distractor reasons. An aggregate 600,000-byte
+UTF-8 JSON ceiling leaves room under Firestore's 1 MiB document limit.
+The generator validates private material before the independent paid verifier;
+the Firestore port checks it again before creating test/answer documents.
+Field limits are also reflected in JSON Schema; aggregate size is a runtime
+check. This does not grant client access to answer keys.
+
+14/14 focused V8 validator checks PASS on the candidate (13 invalid cases
+accepted by the predecessor). Native Node regression tests were added but
+not run here; SDK, npm lockfile, Firebase Emulator and Auth/App Check/
+Vertex deployment evidence remain missing. No cloud changes were made.
+
 ## WP-07 hourly quota checkpoint (2026-10-21)
 
 The current branch contains transaction-based hourly quota checks, including

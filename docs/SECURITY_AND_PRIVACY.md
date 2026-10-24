@@ -49,6 +49,14 @@ zanim zostanie uruchomiony również alternatywny port modelu. Każde nowe
 pole wymaga osobnego przeglądu i aktualizacji kontraktu. Nie jest to
 potwierdzenie wdrożenia ani realnej konfiguracji Firebase Auth/App Check.
 
+### WP-07 — limit i integralność prywatnych kluczy odpowiedzi
+
+Backend ogranicza długość pól `correctAnswer`, `solution`, `rubric`
+i uzasadnień, ich liczbę oraz pełny rozmiar JSON klucza do 600 000
+bajtów UTF-8. Weryfikuje klucz przed dalszym kosztem AI i ponownie
+przed transakcją Firestore, zachowując oddzielenie go od PublicTest.
+Nie zastępuje to Security Rules, prawdziwego App Check ani wdrożenia.
+
 ## Import PDF
 
 `ReferenceArchiveService` stosuje kilka warstw ochrony:

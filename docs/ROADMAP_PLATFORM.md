@@ -388,6 +388,17 @@ Bez zmian architektury, schematów, prywatności i wdrożeń.
 
 ---
 
+### WP-07: limit PrivateAnswerKey przed zapisem (2026-10-24)
+
+Status **PARTIAL**. Runtime i JSON Schema v1 ograniczają poprawność, rozmiar
+i liczbę prywatnych odpowiedzi/rubryk/uzasadnień; dodatkowo runtime
+wymaga maksymalnie 600 000 bajtów UTF-8 całego klucza. Backend sprawdza
+go przed kolejnym wywołaniem AI oraz przed transakcją Firestore.
+14/14 skoncentrowanych kontroli V8 PASS (13 błędnych przypadków
+przepuszczanych wcześniej). Natywne Node, SDK i Firebase Emulator
+nieuruchomione; backend lockfile niezweryfikowany. Brak konfiguracji
+produkcji, migracji, zmiany Rules, Room lub Sources. Actions pominięte.
+
 ## WP-08 — Backend walidacji odpowiedzi i rozdzielenie answer key
 
 Status: **PARTIAL**

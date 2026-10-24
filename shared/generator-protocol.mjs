@@ -143,6 +143,10 @@ const PRIVATE_KEY_FIELDS = ['schemaVersion', 'testId', 'profileVersion',
   'scoringModel', 'rubricVersion', 'answers'];
 const PRIVATE_ANSWER_FIELDS = ['questionId', 'correctAnswer', 'solution',
   'rubric', 'distractorReasons'];
+// Headroom under Firestore's 1 MiB single-document limit.
+const PRIVATE_KEY_MAX_UTF8_BYTES = 600_000;
+const boundedReasons = v => rec(v) && Object.keys(v).length <= 20 &&
+  Object.entries(v).every(([k, reason]) => str(k, 64) && prose(reason, 2048));
 
 /** Validate the backend-only v1 key AND bind it to its public paper. */
 export function assertPrivateAnswerKey(publicTest, answerKey) {
@@ -153,19 +157,20 @@ export function assertPrivateAnswerKey(publicTest, answerKey) {
       answerKey.testId !== publicTest.testId ||
       answerKey.profileVersion !== publicTest.profileVersion ||
       answerKey.scoringModel !== publicTest.scoringModel ||
-      !(answerKey.rubricVersion === null ||
-        (typeof answerKey.rubricVersion === 'string' && answerKey.rubricVersion.length > 0)) ||
+      !(answerKey.rubricVersion === null || str(answerKey.rubricVersion, 128)) ||
       !Array.isArray(answerKey.answers) ||
       answerKey.answers.length !== publicTest.questions.length) fail();
   for (const [index, answer] of answerKey.answers.entries()) {
     if (!keys(answer, PRIVATE_ANSWER_FIELDS, PRIVATE_ANSWER_FIELDS) ||
         answer.questionId !== publicTest.questions[index]?.id ||
-        typeof answer.correctAnswer !== 'string' ||
-        typeof answer.solution !== 'string' ||
-        !(answer.rubric === null || typeof answer.rubric === 'string') ||
-        !rec(answer.distractorReasons) ||
-        Object.values(answer.distractorReasons).some(value => typeof value !== 'string')) fail();
+        !prose(answer.correctAnswer, 2048) ||
+        !prose(answer.solution, 8192) ||
+        !(answer.rubric === null || prose(answer.rubric, 4096)) ||
+        !boundedReasons(answer.distractorReasons)) fail();
   }
+  // UTF-8 byte length, not JavaScript code-unit count (emoji are multibyte).
+  if (new TextEncoder().encode(JSON.stringify(answerKey)).length >
+      PRIVATE_KEY_MAX_UTF8_BYTES) fail();
   return answerKey;
 }
 

@@ -1,3 +1,30 @@
+## WP-07 — ograniczenie prywatnych odpowiedzi przed Firestore (2026-10-24)
+
+Status WP-07: **PARTIAL**. Runtime PrivateAnswerKey v1 odrzuca puste, zbyt
+długie i niepoprawne teksty: correctAnswer (2048 znaków), solution (8192),
+rubric (4096), rubricVersion (128), maks. 20 uzasadnień dystraktorów
+(nazwa do 64, uzasadnienie do 2048). Cały prywatny klucz w postaci JSON
+nie może przekroczyć 600 000 bajtów UTF-8. Zostawiamy zapas względem
+limitu pojedynczego dokumentu Firestore 1 MiB. Sprawdzanie następuje
+przed płatnym niezależnym weryfikatorem oraz ponownie przed transakcją
+Firestore. Schemat v1 uściślono bez zmiany identyfikatora wersji,
+migracji istniejących danych, uprawnień klientów ani Sources/PDF.
+
+Weryfikacja kandydata: **14/14** ukierunkowanych kontroli PASS w
+izolowanym JavaScript V8 na treści modułu z zastępczym TextEncoder;
+wcześniejszy kod akceptował 13 wadliwych wariantów. Dodano natywne
+testy regresyjne shared, generatora i Firestore-port, ale **nie
+uruchomiono** pełnej suity Node, rzeczywistych SDK ani Firebase
+Emulator; nadal niezweryfikowany backend lockfile (brak DNS npm).
+GitHub Actions pominięto. WP-07 wciąż wymaga ręcznych bramek TTL,
+Vertex billing/IAM/region, Cloud Monitoring, Auth/App Check, deploy
+i odbioru Android/WWW.
+
+NEXT: zweryfikować zależności i lockfile w środowisku z npm, wykonać
+pełne testy Node i Emulator; dopiero potem manualne bramki wdrożenia.
+
+---
+
 ## WP-07 — walidacja PrivateAnswerKey przed zapisem Firestore (2026-10-24)
 
 Status całego WP-07: **PARTIAL**. Przed transakcją `jobs.finish`
