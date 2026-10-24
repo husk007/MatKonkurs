@@ -1,5 +1,18 @@
 # Bezpieczeństwo i prywatność
 
+## WP-07 — sterujące znaki Unicode w nowych opcjach (2026-10-25)
+
+Sama deduplikacja nie chroniła pojedynczej odpowiedzi przed niedrukowalnymi
+znakami C0/C1/DEL lub nadpisaniem kierunku pisma (bidi). Generowane
+odpowiedzi i stwierdzenia są obecnie odrzucane, jeżeli zawierają takie
+sterowanie, nawet gdy nie kolidują tekstowo z innym wariantem. Kontrola
+działa zarówno dla adaptera Gemini, jak i alternatywnego writera używającego
+zaufanego generatora; nie modyfikuje historycznych danych ucznia.
+Zwykłe wielowierszowe zadania oraz sekwencje emoji ZWJ są zachowane.
+To kontrola jakości, nie zastępstwo prawdziwego Auth/App Check, prywatnej
+izolacji answer key, audytu treści zadań lub Firebase Emulator.
+
+
 ## WP-07 — niewidoczne aliasy odpowiedzi w generowanych testach (2026-10-24)
 
 Deduplikacja widocznych opcji/stwierdzeń przed Gemini verifier i zapisem
