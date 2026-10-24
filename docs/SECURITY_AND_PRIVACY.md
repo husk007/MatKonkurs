@@ -1,5 +1,16 @@
 # Bezpieczeństwo i prywatność
 
+## WP-07 — równoważne etykiety referencyjne (2026-10-24)
+
+Zatwierdzone cechy profili WP-05 nie mogą zawierać w jednej rodzinie
+duplikatów ukrytych przez wielkość liter, odstępy ani reprezentację
+Unicode (normalizacja NFKC). Kontrola następuje przed pierwszym płatnym
+wywołaniem Gemini, zachowując wymaganie dokładnej zgodności listy
+etykiet i kluczy rozkładów wag. Nie jest to semantyczne rozpoznawanie
+synonimów ani audyt źródłowych materiałów. Starsze zatwierdzone
+profile wymagają korekty i ponownej akceptacji, jeśli naruszają warunek.
+Nadal brak potwierdzenia wdrożenia Firebase oraz kontroli Auth/App Check.
+
 ## WP-07 — spójność wag zatwierdzonych profili (2026-10-24)
 
 Kontrola przed Gemini odrzuca dodatkowe, pominięte lub podmienione

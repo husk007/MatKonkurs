@@ -8,11 +8,15 @@ const object = value => value !== null && typeof value === 'object' &&
   !Array.isArray(value);
 const label = value => typeof value === 'string' && value.trim().length > 0 &&
   value.length <= 128 && !/[\x00-\x1f]/.test(value);
+// Treat case, spacing and Unicode compatibility aliases as a single label.
+// Exact label-to-weight matching still applies to preserve stored profiles.
+const canonicalLabel = value => value.normalize('NFKC').trim().toLowerCase().replace(/\s+/gu, ' ');
+const uniqueLabels = list => new Set(list.map(canonicalLabel)).size === list.length;
 const ratioMap = value => object(value) && Object.entries(value).every(([key, weight]) =>
   label(key) && typeof weight === 'number' && Number.isFinite(weight) &&
   weight >= 0 && weight <= 1);
 const hasMatchingLabels = (list, distribution) =>
-  new Set(list).size === list.length &&
+  uniqueLabels(list) &&
   Object.keys(distribution).length === list.length &&
   list.every(key => Object.hasOwn(distribution, key));
 
@@ -26,7 +30,7 @@ export function hasValidReferenceFeatures(features) {
         sum + features.difficultyDistribution[key], 0) - 1) > 0.000002) return false;
   for (const field of distributionFields) {
     if (!Array.isArray(features[field]) || !features[field].every(label) ||
-        new Set(features[field]).size !== features[field].length) return false;
+        !uniqueLabels(features[field])) return false;
   }
   if (Object.hasOwn(features, 'featureDistributions')) {
     const distributions = features.featureDistributions;

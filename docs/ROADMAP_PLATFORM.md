@@ -229,6 +229,20 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 Status: **PARTIAL**
 
+Checkpoint 2026-10-24 (canonical feature label uniqueness): approved WP-05
+feature lists cannot contain equivalent labels disguised with casing,
+whitespace, or Unicode compatibility forms. NFKC + trim + lowercase +
+whitespace folding prevents double-counting in each family; exact
+list-to-weight-key matching remains required. Previously a profile
+with `arithmetic` and `ARITHMETIC` passed preflight. Native Node
+22.16.0 focused tests **6/6 PASS** and source/test syntax checks PASS
+on byte-identical GitHub blobs. SchemaVersion v1, Room, Rules, Sources,
+dependencies and secrets unchanged. Existing invalid profiles must
+be reviewed and reapproved. The complete backend suite, verified
+backend lockfile, Firebase Emulator, Auth/App Check, real Gemini and
+production acceptance are still pending; Actions intentionally skipped.
+WP-07 remains PARTIAL.
+
 Checkpoint 2026-10-24 (reference distribution coherence): approved
 WP-05 `features` must use exactly easy/medium/hard frequencies summing
 to 1 within six-decimal rounding tolerance; optional weighted maps must

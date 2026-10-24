@@ -1,3 +1,36 @@
+## WP-07 — kanoniczne duplikaty etykiet w ReferenceProfile (2026-10-24)
+
+Status całego WP-07: **PARTIAL**. Dotychczasowe sprawdzenie unikalności
+abstrakcyjnych etykiet traktowało `arithmetic` i `ARITHMETIC` jako
+różne pozycje; analogicznie przechodziły duplikaty ukryte przez odstępy,
+kompatybilne znaki Unicode i różne reprezentacje znaków złożonych.
+Powodowało to niejednoznaczne wagi i mogło zaburzać kalibrację profilu
+przekazywanego do Gemini. Zatwierdzony profil jest teraz odrzucany przed
+płatnym wywołaniem modelu, jeśli w tej samej rodzinie występują etykiety
+równoważne po NFKC, trim, lowercase i zwinięciu odstępów. Dokładna
+zgodność zapisanych kluczy wag z listą jest nadal wymagana. Nie zmieniono
+wersji ReferenceProfile v1, Firestore/Room/Rules, sekretów ani Sources/PDF;
+istniejące zatwierdzone profile z takimi duplikatami wymagają korekty
+i ponownej akceptacji, nie cichej migracji.
+
+Odtworzono błąd na identycznym z GitHub module poprzedniego `main`:
+profil z `['arithmetic', 'ARITHMETIC']` był akceptowany; po zmianie jest
+odrzucany. Natywny Node.js 22.16.0: `node --check` modułu i testu PASS,
+`node --test backend/test/reference-features.test.mjs` — **6/6 PASS**
+(5 dotychczasowych i 1 nowa regresja z 10 niepoprawnymi wariantami
+i przykładem poprawnym). Git blob SHA obu testowanych plików
+jest identyczny z zawartością gałęzi. Brak pełnej suity backend/shared,
+zweryfikowanego backend/package-lock.json, npm ci, Firebase Emulator,
+Auth/App Check, rzeczywistego Vertex/Gemini, Android/WWW i wdrożenia.
+GitHub Actions celowo nie uruchamiano (wyczerpany limit).
+
+NEXT: zweryfikować zależności/lockfile w środowisku sieciowym, uruchomić
+pełne natywne testy backend/shared i Firestore Emulator, potem manualne
+IAM/billing/TTL/monitoring oraz bezpieczny deploy i odbiór klientów.
+WP-07 NIE jest DONE.
+
+---
+
 ## WP-07 — testowe profile zgodne z walidacją ReferenceProfile (2026-10-24)
 
 Status **WP-07 PARTIAL**. Po zaostrzeniu walidacji zatwierdzonych profili
