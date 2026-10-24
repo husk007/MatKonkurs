@@ -1,3 +1,29 @@
+## WP-07 — bezpieczny preflight abstrakcyjnych cech profilu (2026-10-24)
+
+Cały WP-07: **PARTIAL**. Backend odrzuca teraz zagnieżdżone prywatne klucze
+(np. `source_text`, `owner_uid`, warianty Unicode `correctAnswer`) oraz
+nadmiernie duże, głębokie, cykliczne lub niefinitywne wartości
+`referenceProfile.profile.features` **przed** wywołaniem planera, także przy
+alternatywnym zaufanym porcie modelu. Błąd `PROFILE_UNSUPPORTED` jest
+sanityzowany; nie powstaje answer key ani koszt wywołania AI.
+Bez zmian schematów, kontraktów klientów, Room/Firestore Rules, limitów,
+Source/PDF i sekretów.
+
+Weryfikacja: wcześniejszy kod przepuszczał prywatne zagnieżdżone klucze
+i nadmiarowe ciągi. Kod kandydata: **10/10** skoncentrowanych kontroli
+`pin()` PASS w izolowanym V8, rzeczywisty moduł ze sprawdzonymi zależnymi
+funkcjami shared; nowe dwa testy Node dodano, lecz **nie uruchomiono natywnie**.
+Npm/GitHub z lokalnego kontenera: błąd DNS `EAI_AGAIN`. Nie uruchamiano
+pełnej suity Node, SDK, Firebase Emulator, Vertex ani Actions (wyczerpany
+limit). Manualnie nadal: lockfile, SDK i testy integracyjne, Firestore TTL,
+Vertex IAM/billing/model-region, alerty, Auth/App Check, kontrolowany deploy
+i odbiór Android/WWW.
+
+NEXT: zweryfikować backendowy lockfile oraz wykonać pełny `npm --prefix
+backend test` i emulator w środowisku z działającymi zależnościami.
+
+---
+
 ## WP-07 — preflight zatwierdzonego profilu i punktacji (2026-10-24)
 
 Cały WP-07 pozostaje **PARTIAL**. Przed płatnymi wywołaniami planera,
