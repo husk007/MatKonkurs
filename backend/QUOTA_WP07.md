@@ -172,3 +172,24 @@ a Firestore Emulator test, real Firebase/GenAI SDK verification or live
 mathematical acceptance. Existing manual Vertex, TTL, Cloud Monitoring,
 Auth/App Check, deployment and Android/WWW gates remain open. GitHub
 Actions intentionally skipped due to the account limit.
+
+## Verify the current owner lease before every billed AI stage (2026-10-24)
+
+The heartbeat's last successful tick is insufficient when a worker's event loop
+is stalled, its lease expires, and another invocation reclaims that job.
+`jobs.isActive` performs a read-only Admin SDK lookup of
+`generationJobs/{SHA256([ownerUid,requestId])}` and checks the original
+owner, canonical request fingerprint, current lease token, working status and
+strict unexpired deadline. `generation-core` calls this probe before every
+paid planner/writer/verifier stage and the existing multi-batch verifier uses
+the same callback before each model request. Unknown, malformed or unreachable
+job state fails closed. Transient lease-check failures never finalize the job,
+and `jobs.finish` independently fences the transaction.
+
+This change makes **additional Firestore document reads** but no additional
+hourly quota charges, quota TTL mutations, client-visible fields or migrations.
+Reads are not atomic with model invocations; terminal persistence remains
+protected by the Firestore transaction. Read volume, latency and price must
+be assessed before deployment. Isolated V8 mock checks passed; native Node
+and real Admin SDK/Firestore Emulator tests have **not** run in this
+subpackage. WP-07 remains PARTIAL.
