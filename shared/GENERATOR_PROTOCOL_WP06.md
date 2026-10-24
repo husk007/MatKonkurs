@@ -88,7 +88,9 @@ Valid string IDs, retry/error semantics and the wire schema are unchanged.
 A focused differential V8 check reproduced three acceptances on `main` and
 confirmed three rejections on the candidate; four valid cases still passed.
 The Callable boundary was exercised with a synthetic verified event for the
-three invalid cases and one valid case (no model or Firebase SDK). Two native
-Node regression tests were added but **not executed natively**. Full Node,
+three invalid cases and one valid case (no model or Firebase SDK). The full candidate shared (22 callbacks) and Callable (9 callbacks)
+regression files also passed **31/31** under an isolated V8 compatibility
+harness with Node stand-ins. Two native Node regression tests were added
+but **not executed natively**. Full Node,
 lockfile/installed dependencies, Firebase Emulator, live Auth/App Check,
 Vertex billing/IAM, TTL and deployment acceptance remain open. Actions omitted.
