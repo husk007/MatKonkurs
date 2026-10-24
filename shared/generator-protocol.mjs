@@ -4,8 +4,13 @@ const RF = ['schemaVersion','requestId','contestId','editionId','grade','categor
 const TF = ['schemaVersion','testId','contestId','editionId','grade','category','stage','mode','title','durationMinutes','scoringModel','profileVersion','generatorVersion','startPoints','maxPoints','generatedAt','instructions','questions','isDemoOffline'];
 const QF = ['id','number','formatId','prompt','options','statements','points','difficulty','skill','subskills','visual'];
 const BAD = new Set(['correctAnswer','solution','fullSolution','rubric','scoringRubric','distractorReasons','answerKey','privateAnswerKey','sourcePath','sourceUrl','sourcePdf','studentName','studentEmail','privateKey','apiKey','sourceContent',
-  'sourceText','ownerUid','ownerUserId','studentId','credentials']);
+  'sourceText','answer','answerText','answerValue','answerLetter',
+  'expectedAnswer','correctOption','correctOptionId','correctChoice',
+  'correctChoiceId','correctIndex','correctOptionIndex','isCorrect',
+  'isAnswer','correctValue','solutionText','answerExplanation','ownerUid','ownerUserId','studentId','credentials']);
 // Shared privacy boundary for PublicTest and server-side model payloads.
+// Treat answer/correct-choice hints nested in client-visible visual metadata
+// as private too, even if the model avoids the literal correctAnswer key.
 // Canonicalize field names (case, separators and Unicode width), not values.
 const fieldSignature = key => key.normalize('NFKC').replace(/[^a-z0-9]/gi, '').toLowerCase();
 const PRIVATE_FIELD_SIGNATURES = new Set(
