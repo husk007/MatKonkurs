@@ -1,3 +1,31 @@
+## WP-07 — zatrzymanie płatnej weryfikacji po utracie lease (2026-10-24)
+
+Status całego WP-07: **PARTIAL**. Dłuższy arkusz może wymagać do ośmiu
+osobnych wywołań Gemini verifier. Dotychczas rdzeń sprawdzał dzierżawę
+tylko przed uruchomieniem całego weryfikatora. Utrata lease podczas pierwszej
+partii nie zatrzymywała płatnych wywołań kolejnych partii.
+
+Rdzeń przekazuje teraz zaufaną asynchroniczną kontrolę leaseHealthy.
+Adapter sprawdza ją przed KAŻDĄ partią. Utrata dzierżawy lub wyjątek
+sprawdzania powodują przejściowy TEMPORARILY_UNAVAILABLE bez następnych
+wywołań modelu i bez zapisu answer key. Callback nie trafia do promptu.
+
+Przed poprawką odtworzono 2 wywołania modelu mimo utraty dzierżawy po
+pierwszej partii. Po poprawce ukierunkowana kontrola rzeczywistego modułu
+w izolowanym JavaScript V8: 1 wywołanie modelu, 2 kontrole lease,
+błąd TEMPORARILY_UNAVAILABLE. Rzucający lub niepoprawny guard blokuje
+wszystkie wywołania. Dodano trzy regresje Node, ale nie uruchomiono ich
+natywnie, tak jak pełnej suity, prawdziwego SDK i Firebase Emulator.
+Brak zweryfikowanego backendowego lockfile (kontener bez DNS npm).
+GitHub Actions celowo pominięto. Bez zmiany schematów, Rules, Room,
+kontraktów klientów, Sources/PDF, sekretów i konfiguracji produkcyjnej.
+
+NEXT: zweryfikowany lockfile i natywne testy shared/backend, Firebase Admin
+Firestore Emulator, Auth/App Check; ręczna akceptacja kosztów multi-batch,
+Vertex IAM/billing/region, TTL/monitoring, kontrolowany deploy i odbiór Android/WWW.
+
+---
+
 ## WP-07 — weryfikacja długich arkuszy w kontrolowanych partiach (2026-10-24)
 
 Status całego WP-07: **PARTIAL**. Adapter Gemini wcześniej przekazywał
