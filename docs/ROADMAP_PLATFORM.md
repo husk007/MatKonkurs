@@ -229,6 +229,17 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 Status: **PARTIAL**
 
+Checkpoint (2026-10-24): Gemini verifier dzieli dluzsze PublicTest po calych
+pytaniach na maksymalnie osiem wywolan do 40 000 znakow kazde. Weryfikuje
+caly publiczny payload pod katem prywatnych pol przed pierwszym wywolaniem;
+negatywna partia przerywa dalsza weryfikacje. Krótkie arkusze pozostaja
+jednowywolaniowe. Jest to podpakiet WP-07 PARTIAL, a nie dowod dzialania
+prawdziwego Gemini: 6/6 sprawdzen w izolowanym V8, brak natywnego Node,
+SDK, Firebase Emulator, lockfile i bramek manualnych. Potencjalny wzrost
+liczby platnych wywolan wymaga odrebnego zaakceptowania kosztow. Nie zmieniono
+PublicTest/PrivateAnswerKey ani praw dostepu.
+
+
 Checkpoint 2026-10-24 (identifier typing): the shared request guard now
 rejects non-string requestId/contestId before regex matching. Numeric request
 IDs could previously pass JavaScript coercion despite violating the v1 JSON

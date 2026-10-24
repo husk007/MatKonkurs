@@ -236,9 +236,41 @@ export function createGeminiModelPorts({ai, routes = DEFAULT_MODEL_ROUTES} = {})
         slots);
     }}),
     verifier: Object.freeze({verify: async ({request, profile, publicTest, attempt}) => {
-      if (!Array.isArray(publicTest?.questions) || ![1, 2].includes(attempt)) fail();
-      return assertVerification(await invoke('verifier', {request, profile, publicTest, attempt}, request),
-        publicTest);
+      if (!Array.isArray(publicTest?.questions) || publicTest.questions.length < 1 ||
+          publicTest.questions.length > 50 || ![1, 2].includes(attempt)) fail();
+      // Validate ALL client-facing input before the first paid model call,
+      // including later batches. Never forward private answer/source fields.
+      assertSafeInput({request, profile, publicTest, attempt});
+      // PublicTest may be far larger than the 40k-char model input budget.
+      // Partition by whole questions while preserving their original IDs.
+      const maxChars = 40000, maxBatches = 8;
+      const size = questions => JSON.stringify({task: 'verifier',
+        input: {request, profile, publicTest: {...publicTest, questions}, attempt}}).length;
+      const batches = [];
+      let current = [];
+      for (const question of publicTest.questions) {
+        if (size([question]) > maxChars) fail();
+        if (current.length && size([...current, question]) > maxChars) {
+          batches.push(current);
+          current = [];
+        }
+        current.push(question);
+      }
+      if (current.length) batches.push(current);
+      // The cap limits the number of potentially billable verification calls.
+      // Fail before ANY charge when one question or the total exceeds budget.
+      if (batches.length > maxBatches) fail();
+      const answers = [];
+      for (const questions of batches) {
+        const part = {...publicTest, questions};
+        const checked = assertVerification(await invoke('verifier',
+          {request, profile, publicTest: part, attempt}, request), part);
+        // A failed batch invalidates the whole paper. The trusted generator
+        // discards this result and never publishes a partial answer key.
+        if (!checked.qualityPassed) return {qualityPassed: false, answers: []};
+        answers.push(...checked.answers);
+      }
+      return assertVerification({qualityPassed: true, answers}, publicTest);
     }})
   });
 }

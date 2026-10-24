@@ -225,3 +225,15 @@ Firestore Admin SDK z `backend/emulator-tests/firestore-admin.test.mjs`
 według `backend/EMULATOR_WP07.md`. Test emulatorowy został dodany,
 ale nie wykonany. Testy Auth/App Check, rzeczywisty Gemini i ręczna
 konfiguracja produkcyjna nadal są wymagane.
+
+## WP-07 — wielopartiowa niezależna weryfikacja Gemini
+
+`node --test backend/test/gemini-model-ports.test.mjs` zawiera regresje dla
+arkuszy przekraczających pojedynczy limit wejścia 40 000 znaków. Sprawdzają
+porządek identyfikatorów, brak klucza odpowiedzi w wejściu, preflight
+późniejszych partii oraz przerwanie po negatywnej weryfikacji. Ten test
+wymaga rzeczywistego uruchomienia na pełnym checkout; w kontroli 2026-10-24
+przeprowadzono tylko 6/6 izolowanych asercji V8 z atrapą GenAI.
+Model może wykonać do ośmiu niezależnych weryfikacji na próbę, więc przed
+wdrożeniem należy zaakceptować wyższy koszt i sprawdzić limity Vertex.
+Brak lockfile i testów Firebase Emulator; Actions nadal pomijamy.

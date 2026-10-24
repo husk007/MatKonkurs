@@ -1,3 +1,37 @@
+## WP-07 — bezpieczna porcjowana weryfikacja arkusza (2026-10-24)
+
+Status całego WP-07: **PARTIAL**. Dotychczasowy adapter Gemini przekazywal
+calego PublicTest do jednego wywolania verifier z limitem 40 000 znakow
+wejscia. Poprawny dlugi arkusz przekraczal ten limit i powodowal nieudane
+generowanie, mimo dopuszczenia do 600 000 bajtow UTF-8 w kontrakcie.
+Adapter teraz dzieli arkusz po pelnych pytaniach, zachowuje ich identyfikatory
+i scala odpowiedzi niezaleznego weryfikatora. Sprawdza prywatne pola we
+WSZYSTKICH partiach przed pierwszym wywolaniem. Nie udostepnia odpowiedzi
+generatora niezaleznemu verifierowi. Pierwsza odrzucona partia przerywa
+dalsze platne wywolania. Limit 8 partii i 40 000 znakow na wywolanie:
+zbyt duze pojedyncze zadanie lub przekroczony laczny budzet zostaja
+odrzucone przed wywolaniem modelu, nie obiecujemy akceptacji kazdego
+PublicTest o rozmiarze do 600 kB. Dla krotkich arkuszy nadal jedno
+wywolanie verifier; dla dlugich moze byc ich do osmiu, co wymaga kontroli
+kosztow i akceptacji przed produkcyjnym wdrozeniem.
+
+Kontrole wykonane w izolowanym JavaScript V8 na zmodyfikowanym module,
+z atrapa transportu GenAI: **6/6 PASS** (krotki/dlugi arkusz, porzadek
+odpowiedzi, natychmiastowe odrzucenie blednej partii, prywatne metadane
+w dalszej partii, zbyt duze pojedyncze zadanie i limit liczby partii).
+Nowe testy Node sa zapisane, lecz **nie uruchomiono natywnego Node test**,
+Firebase Emulator, realnego SDK ani modeli. Brak zweryfikowanego lockfile
+backendu: kontener nie rozwiazuje registry.npmjs.org. GitHub Actions
+celowo pominieto. Bez zmian Android/Room, Firestore Rules, kontraktow,
+Sources/PDF i sekretow.
+
+NEXT: lockfile z zaufanej instalacji npm, pelny `npm --prefix backend test`,
+`npm --prefix shared test`, `npm --prefix backend run check`,
+Firestore Emulator, zatwierdzenie kosztow ewentualnych kilku wywolan
+verifier, Auth/App Check i Vertex, TTL/monitoring, deploy i E2E Android/WWW.
+
+---
+
 ## WP-07 — walidacja blueprint w rdzeniu przed wywołaniem writer (2026-10-24)
 
 Status całego WP-07: **PARTIAL**. Po otrzymaniu planu od niezależnego

@@ -1,5 +1,23 @@
 # WP-07 — Trusted generator backend (PARTIAL)
 
+## Batched answer-blind Gemini verification (WP-07 PARTIAL, 2026-10-24)
+
+The 40,000-character GenAI input budget previously prevented independent
+verification of otherwise valid longer PublicTest papers. The verifier port
+now preflights the entire PUBLIC test for forbidden fields, partitions complete
+questions into at most eight budgeted requests, validates IDs within each
+response, and assembles the independent answers for the trusted core. One
+failed batch stops further paid model calls; single oversized questions or
+papers needing more than eight batches fail before billing. This does not
+increase the 600,000-byte storage allowance or transmit PrivateAnswerKey.
+Small papers still use one verifier call; larger ones may incur up to eight
+verification calls per generation attempt (and up to two attempts). Approve
+billing and verify actual provider limits before enabling a deployment.
+
+Candidate V8 checks: 6/6 PASS with mocked GenAI and the actual patched module;
+native Node tests were added but NOT executed, nor were SDK, emulator,
+App Check or live Vertex. The backend npm lockfile remains unverified.
+
 `src/generation-core.mjs` is a dependency-free, server-only generator pipeline. The branch contains `src/callable-boundary.mjs`, a guard for verified Firebase Functions v2 `onCall` events. It is NOT a deployed callable endpoint, does not independently authenticate arbitrary HTTP requests, and has no deployed Gemini endpoint or Android/WWW consumer.
 
 Trusted ports:

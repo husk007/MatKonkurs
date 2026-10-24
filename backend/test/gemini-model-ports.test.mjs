@@ -291,3 +291,86 @@ test('model graphics cannot smuggle disguised private field names', async () => 
     assert.equal(h.calls.length, 1);
   }
 });
+
+test('large public paper is independently verified in ordered budgeted batches', async () => {
+  const paper = {...publicTest(), questions: Array.from({length: 24}, (_, i) => ({
+    id: 'q' + (i + 1), prompt: 'Oblicz ' + 'x'.repeat(2500), visual: null
+  }))};
+  const calls = [];
+  const ai = {models: {generateContent: async args => {
+    calls.push(args);
+    const part = JSON.parse(args.contents).input.publicTest;
+    return {candidates: [{finishReason: 'STOP'}], text: JSON.stringify({
+      qualityPassed: true, answers: part.questions.map(q => ({
+        questionId: q.id, correctAnswer: '5', mathChecked: true,
+        visualGrounded: true, reasoning: 'Zweryfikowano niezaleznie.'
+      }))
+    })};
+  }}};
+  const response = await createGeminiModelPorts({ai}).verifier.verify({
+    request: request(), profile: profile(), publicTest: paper, attempt: 1
+  });
+  assert.ok(calls.length > 1);
+  assert.ok(calls.length <= 8);
+  assert.ok(calls.every(call => call.contents.length <= 40000));
+  assert.ok(calls.every(call => !call.contents.includes('correctAnswer') &&
+    !call.contents.includes('solution') && !call.contents.includes('rubric')));
+  assert.equal(response.qualityPassed, true);
+  assert.deepEqual(response.answers.map(a => a.questionId), paper.questions.map(q => q.id));
+});
+
+test('failed verifier batch stops before spending on later batches', async () => {
+  const paper = {...publicTest(), questions: Array.from({length: 24}, (_, i) => ({
+    id: 'q' + (i + 1), prompt: 'Tresc ' + 'x'.repeat(2500), visual: null
+  }))};
+  let calls = 0;
+  const ai = {models: {generateContent: async args => {
+    calls++;
+    const part = JSON.parse(args.contents).input.publicTest;
+    return {candidates: [{finishReason: 'STOP'}], text: JSON.stringify({
+      qualityPassed: false, answers: part.questions.map(q => ({
+        questionId: q.id, correctAnswer: '0', mathChecked: false,
+        visualGrounded: true, reasoning: 'Niepoprawne zadanie.'
+      }))
+    })};
+  }}};
+  const response = await createGeminiModelPorts({ai}).verifier.verify({
+    request: request(), profile: profile(), publicTest: paper, attempt: 1
+  });
+  assert.equal(calls, 1);
+  assert.equal(response.qualityPassed, false);
+  assert.deepEqual(response.answers, []);
+});
+
+test('private field in a later verifier batch is rejected before any model call', async () => {
+  const paper = {...publicTest(), questions: Array.from({length: 24}, (_, i) => ({
+    id: 'q' + (i + 1), prompt: 'Tresc ' + 'x'.repeat(2500), visual: null
+  }))};
+  paper.questions[23].visual = {source_text: 'PRIVATE PDF'};
+  let calls = 0;
+  const ai = {models: {generateContent: async () => {calls++; return {};}}};
+  await assert.rejects(createGeminiModelPorts({ai}).verifier.verify({
+    request: request(), profile: profile(), publicTest: paper, attempt: 1
+  }), /Invalid model payload/);
+  assert.equal(calls, 0);
+});
+
+test('oversized verifier question or more than eight batches fail before billing', async () => {
+  let calls = 0;
+  const ai = {models: {generateContent: async () => {calls++; return {};}}};
+  const verifier = createGeminiModelPorts({ai}).verifier;
+  const huge = {...publicTest(), questions: [{
+    id: 'q1', prompt: 'x'.repeat(4000), visual: {
+      labels: Array(5).fill('w'.repeat(8192))
+    }
+  }]};
+  await assert.rejects(verifier.verify({request: request(),
+    profile: profile(), publicTest: huge, attempt: 1}), /Invalid model payload/);
+  const many = {...publicTest(), questions: Array.from({length: 50}, (_, i) => ({
+    id: 'q' + (i + 1), prompt: 'x'.repeat(4000),
+    visual: {labels: ['a'.repeat(8192), 'b'.repeat(8192)]}
+  }))};
+  await assert.rejects(verifier.verify({request: request(),
+    profile: profile(), publicTest: many, attempt: 1}), /Invalid model payload/);
+  assert.equal(calls, 0);
+});
