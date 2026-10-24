@@ -193,11 +193,38 @@ test('PrivateAnswerKey v1 is exact, typed and pinned to its PublicTest', () => {
     x => {x.answers[0].correctAnswer = null;},
     x => {x.answers[0].rubric = 7;},
     x => {x.answers[0].answerHint = 'private';},
-    x => {x.answers[0].distractorReasons = {A: 5};}
+    x => {x.answers[0].distractorReasons = {A: 5};},
+    x => {x.answers[0].correctAnswer = '';},
+    x => {x.answers[0].solution = '   ';},
+    x => {x.answers[0].rubric = '';},
+    x => {x.answers[0].correctAnswer = 'a'.repeat(2049);},
+    x => {x.answers[0].solution = 'a'.repeat(8193);},
+    x => {x.answers[0].rubric = 'a'.repeat(4097);},
+    x => {x.rubricVersion = 'r'.repeat(129);},
+    x => {x.answers[0].distractorReasons = Object.fromEntries(
+      Array.from({length: 21}, (_, i) => ['d' + i, 'reason']));},
+    x => {x.answers[0].distractorReasons = {['x'.repeat(65)]: 'reason'};},
+    x => {x.answers[0].distractorReasons = {A: ''};},
+    x => {x.answers[0].distractorReasons = {A: 'a'.repeat(2049)};}
   ];
   for (const corrupt of corruptions) {
     const invalid = structuredClone(key);
     corrupt(invalid);
     assert.throws(() => assertPrivateAnswerKey(paper, invalid), TypeError);
   }
+});
+
+
+test('PrivateAnswerKey limits total UTF-8 payload before Firestore storage', () => {
+  const paper = success().publicTest;
+  paper.questions = Array.from({length: 80}, (_, i) => ({id: 'q' + (i + 1)}));
+  const key = {
+    schemaVersion: '1.0', testId: paper.testId, profileVersion: paper.profileVersion,
+    scoringModel: paper.scoringModel, rubricVersion: null,
+    answers: paper.questions.map(q => ({questionId: q.id, correctAnswer: '5',
+      solution: 'Reasoning.', rubric: null, distractorReasons: {}}))
+  };
+  assert.equal(assertPrivateAnswerKey(paper, key), key);
+  key.answers.forEach(answer => {answer.solution = '😀'.repeat(2000);});
+  assert.throws(() => assertPrivateAnswerKey(paper, key), TypeError);
 });

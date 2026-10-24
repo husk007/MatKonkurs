@@ -445,3 +445,24 @@ test('lost lease before a new planner stage avoids additional provider costs', a
     assert.equal(JSON.stringify(result).includes('PRIVATE_LEASE_DIAGNOSTICS'), false);
   }
 });
+
+
+test('alternate writer cannot persist oversized private key or call verifier', async () => {
+  let writerCalls = 0, verifierCalls = 0;
+  const h = setup({
+    writer: {generate: async () => {
+      writerCalls++;
+      const paper = generated();
+      paper.questions[0].answer.solution = 'x'.repeat(8193);
+      return paper;
+    }},
+    verifier: {verify: async () => {verifierCalls++; return verification();}}
+  });
+  const result = await h.invoke();
+  assert.equal(result.status, 'error');
+  assert.equal(result.error.code, 'GENERATION_FAILED');
+  assert.equal(writerCalls, 2);
+  assert.equal(verifierCalls, 0);
+  assert.equal(h.writes.length, 1);
+  assert.equal(h.writes[0].privateAnswerKey, null);
+});

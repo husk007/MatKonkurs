@@ -11,7 +11,7 @@
     "testId": {"type": "string", "minLength": 1},
     "profileVersion": {"type": "string", "minLength": 1},
     "scoringModel": {"type": "string", "minLength": 1},
-    "rubricVersion": {"type": ["string", "null"]},
+    "rubricVersion": {"type": ["string", "null"], "minLength": 1, "maxLength": 128},
     "answers": {
       "type": "array",
       "items": {
@@ -20,10 +20,10 @@
         "required": ["questionId", "correctAnswer", "solution", "rubric", "distractorReasons"],
         "properties": {
           "questionId": {"type": "string", "minLength": 1},
-          "correctAnswer": {"type": "string"},
-          "solution": {"type": "string"},
-          "rubric": {"type": ["string", "null"]},
-          "distractorReasons": {"type": "object", "additionalProperties": {"type": "string"}}
+          "correctAnswer": {"type": "string", "minLength": 1, "maxLength": 2048},
+          "solution": {"type": "string", "minLength": 1, "maxLength": 8192},
+          "rubric": {"type": ["string", "null"], "minLength": 1, "maxLength": 4096},
+          "distractorReasons": {"type": "object", "maxProperties": 20, "propertyNames": {"type": "string", "minLength": 1, "maxLength": 64}, "additionalProperties": {"type": "string", "minLength": 1, "maxLength": 2048}}
         }
       }
     }
