@@ -1,3 +1,34 @@
+## WP-07 — niewidoczne znaki Unicode w opcjach odpowiedzi (2026-10-24)
+
+**WP-07: PARTIAL.** Po wcześniejszej deduplikacji opcji według NFKC nadal
+mogły przechodzić alternatywy identyczne dla ucznia, np. `5` i
+`5<U+200B>` (zero-width space); sam znak U+200B mógł także stanowić
+pozornie niepustą odpowiedź. Wspólny serwerowy
+`backend/src/visible-choice-guard.mjs` usuwa znaki klasy Unicode
+`Default_Ignorable_Code_Point` **wyłącznie na potrzeby porównania** i
+odrzuca kanonicznie puste lub powtórzone opcje/stwierdzenia.
+Adapter Gemini i rdzeń generatora już korzystają z tej samej funkcji.
+Wynik nie modyfikuje treści pytania ani zapisanych wcześniej testów.
+
+Odtworzono błąd na oryginalnym module z `main` (blob SHA
+`b223d36a373b22999ebac21321566f778751ec58`). Natywnie w Node.js
+22.16.0 uruchomiono `node --test test/visible-choice-guard.test.mjs`
+w katalogu wyizolowanych plików z repo: **8/8 PASS** (5 wcześniejszych,
+3 nowe), `node --check` obu plików PASS. SHA sprawdzonych plików:
+`42e766f7a7e51487be47b0acea81668679432daa` i
+`714827676e0f175c80d67ef7813a84b63f90bf4a`.
+Nie uruchomiono pełnej suity Node, rzeczywistego Firebase Admin SDK,
+Firestore Emulator, Auth/App Check, płatnego Gemini/Vertex, Android/WWW
+ani Actions (limit). Nadal brakuje zweryfikowanego `backend/package-lock.json`,
+bo środowisko nie rozwiązuje DNS npm. Bez zmiany wersji kontraktów,
+Firestore/Room/Rules, zależności, sekretów lub Sources/PDF.
+
+NEXT: zweryfikowany lockfile i pełna natywna suita backend/shared oraz
+Firebase Emulator; następnie manualne IAM/Vertex/billing, Firestore TTL,
+monitoring, Auth/App Check, kontrolowany deploy i odbiór klientów.
+
+---
+
 ## WP-07 — unikalne widoczne treści odpowiedzi (2026-10-24)
 
 **WP-07: PARTIAL.** Dwa odrębne identyfikatory odpowiedzi nie gwarantowały
