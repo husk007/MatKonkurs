@@ -634,3 +634,43 @@ test('lease probe read failure is sanitized and does not start another model', a
   assert.equal(JSON.stringify(output).includes('PRIVATE_FIRESTORE_PATH_AND_TOKEN'), false);
   assert.equal(h.writes.length, 0);
 });
+
+
+test('approved scoring totals must be consistent before any paid model stage', async () => {
+  const corruptions = [
+    ['inflated maximum', x => {x.policy.maxPoints = 10;}],
+    ['understated maximum', x => {x.policy.startPoints = 1; x.policy.maxPoints = 3;}],
+    ['all-zero paper', x => {x.policy.points = [0]; x.policy.maxPoints = 0;}],
+    ['unbounded scores', x => {x.policy.points = [1_000_000]; x.policy.maxPoints = 1_000_000;}]
+  ];
+  for (const [name, corrupt] of corruptions) {
+    const candidate = profile();
+    corrupt(candidate);
+    let modelCalls = 0;
+    const h = setup({
+      profiles: {resolve: async () => candidate},
+      planner: {plan: async () => {modelCalls++; return planned();}},
+      writer: {generate: async () => {modelCalls++; return generated();}},
+      verifier: {verify: async () => {modelCalls++; return verification();}}
+    });
+    const response = await h.invoke();
+    assert.equal(response.error.code, 'PROFILE_UNSUPPORTED', name);
+    assert.equal(modelCalls, 0, name);
+    assert.equal(h.writes.length, 1, name);
+    assert.equal(h.writes[0].privateAnswerKey, null, name);
+  }
+});
+
+test('fractional starting and question points keep a valid maximum', async () => {
+  const candidate = profile();
+  candidate.policy.startPoints = 0.1;
+  candidate.policy.points = [0.2];
+  candidate.policy.maxPoints = 0.3;
+  const h = setup({profiles: {resolve: async () => candidate}});
+  const response = await h.invoke();
+  assert.equal(response.status, 'ok');
+  assert.equal(response.publicTest.startPoints, 0.1);
+  assert.equal(response.publicTest.maxPoints, 0.3);
+  assert.equal(response.publicTest.questions[0].points, 0.2);
+  assert.equal(h.writes.length, 1);
+});
