@@ -1,3 +1,37 @@
+## WP-07 — integralność maksimum punktowego profilu (2026-10-24)
+
+Status całego WP-07: **PARTIAL**. Zatwierdzona polityka punktacji Firestore
+musi mieć dodatni maksymalny wynik równy punktom początkowym plus sumie
+maksymalnych punktów poszczególnych zadań; wymagamy też co najmniej
+jednego punktowanego zadania, liczb skończonych, limitu sumy 1 000 000
+i tolerancji zaokrągleń 1e-7 dla punktacji ułamkowej. Nie narzuca to
+zasad kar za błędne odpowiedzi ani rubryk częściowego zaliczenia.
+Niespójny profil jest odrzucany jako PROFILE_UNSUPPORTED **przed
+pierwszym płatnym wywołaniem AI**, zamiast publikować niemożliwy do
+rzetelnego porównania wynik/ranking. Brak zmian kontraktów publicznych,
+Room, Firestore Rules, Sources/PDF, sekretów i zależności npm.
+
+Na poprzednim main odtworzono akceptację zawyżonego/zerowego maksimum.
+Nowy bez-zależnościowy moduł i jego 6 testów zostały uruchomione
+natywnie pod Node.js 22.16.0: **6/6 PASS**, a jego składnia przeszła
+node --check. Sprawdzenie odrzucanych i akceptowanych profili na
+rzeczywistym fragmencie generator-core: **6/6 PASS** w izolowanym
+JavaScript V8 (bez natywnego uruchomienia całej suity).
+Dwa testy integracyjne generatora dodano do repo, ale NIE uruchomiono
+ich w natywnym Node; brak checkoutu private repo w kontenerze z
+odciętym DNS. Backend package.json rozszerza check o nowy moduł;
+zależności pozostały przypięte i bez zmian. Nie utworzono lockfile
+bez rejestru npm. Nie uruchomiono Firebase Emulator, rzeczywistych
+SDK, Vertex/Gemini, Auth/App Check ani GitHub Actions (limit).
+
+NEXT: odtworzenie i audyt backend/package-lock.json w sieciowym
+środowisku, pełne npm --prefix backend run check/test i
+npm --prefix shared test, następnie Firestore Admin Emulator i
+ręczne bramki IAM/Vertex, kosztów, TTL, monitoringu, kontrolowanego
+wdrożenia oraz odbioru Android/WWW.
+
+---
+
 ## WP-07 — autorytatywne sprawdzenie Firestore lease przed płatnymi etapami AI (2026-10-24)
 
 Status całego WP-07: **PARTIAL**. Asynchroniczny heartbeat może nie uruchomić się na czas
