@@ -113,6 +113,45 @@ test('malformed approved profile/policy is rejected before any model call', asyn
   }
 });
 
+
+test('unrecognized approved policy keys cannot reach any model port', async () => {
+  const cases = [
+    ['private source text', 'source_text', 'PRIVATE PDF CONTENT'],
+    ['secret answer key', 'privateAnswerKey', { correctAnswer: '42' }],
+    ['parent identifier', 'owner_uid', 'parent-private-uid'],
+    ['unreviewed extension', 'metadata', { sourceUrl: 'https://private.example/' }],
+    ['unicode disguised field', 'ｓｏｕｒｃｅ＿ｔｅｘｔ', 'PRIVATE PDF CONTENT']
+  ];
+  for (const [label, field, value] of cases) {
+    const record = profile();
+    record.policy[field] = value;
+    let modelCalls = 0;
+    const h = setup({
+      profiles: { resolve: async () => record },
+      planner: { plan: async () => { modelCalls++; return planned(); } },
+      writer: { generate: async () => { modelCalls++; return generated(); } },
+      verifier: { verify: async () => { modelCalls++; return verification(); } }
+    });
+    const response = await h.invoke();
+    assert.equal(response.error.code, 'PROFILE_UNSUPPORTED', label);
+    assert.equal(modelCalls, 0, label);
+    assert.equal(h.writes.length, 1, label);
+    assert.equal(h.writes[0].privateAnswerKey, null, label);
+  }
+});
+
+test('valid optional rubric version is retained in the private key', async () => {
+  const h = setup({ profiles: { resolve: async () => {
+    const record = profile();
+    record.policy.rubricVersion = 'rubric-v1';
+    return record;
+  }}});
+  const response = await h.invoke();
+  assert.equal(response.status, 'ok');
+  assert.equal(h.writes.length, 1);
+  assert.equal(h.writes[0].privateAnswerKey.rubricVersion, 'rubric-v1');
+});
+
 test('approved abstract features cannot leak private or excessive metadata to a model port', async () => {
   const cases = [
     ['nested source text', x => {x.profile.features = {stats: {source_text: 'private PDF'}};}],
