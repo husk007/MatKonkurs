@@ -248,3 +248,16 @@ i `backend/test/gemini-model-ports.test.mjs`. Po odzyskaniu dostępu do
 pakietów uruchom pełne `npm --prefix backend run check` oraz
 `npm --prefix backend test`; nie utożsamiaj krótkiego testu helpera
 z weryfikacją Firestore Emulator lub prawdziwego modelu.
+
+## WP-07 — niewidoczne znaki w opcjach generatora (2026-10-24)
+
+Wspólny walidator `backend/src/visible-choice-guard.mjs` odrzuca
+duplikaty widocznego tekstu odpowiedzi po odfiltrowaniu znaków Unicode
+`Default_Ignorable_Code_Point`; nie zmienia istniejących PublicTest.
+Dedykowany test bez zewnętrznych SDK:
+`node --test backend/test/visible-choice-guard.test.mjs`.
+W tym podpakiecie wykonano go natywnie (8/8 PASS) na dwóch plikach
+z identycznymi SHA jak GitHub oraz wykonano dwa `node --check`.
+Pełne `npm --prefix backend test`, zweryfikowany lockfile i Firestore
+Emulator nadal wymagają zaufanego środowiska z dostępnym npm.
+GitHub Actions pozostaje pominięte z powodu wyczerpanego limitu.
