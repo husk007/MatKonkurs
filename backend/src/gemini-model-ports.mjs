@@ -235,7 +235,8 @@ export function createGeminiModelPorts({ai, routes = DEFAULT_MODEL_ROUTES} = {})
       return assertQuestions(await invoke('writer', {request, profile, blueprint: slots, attempt}, request),
         slots);
     }}),
-    verifier: Object.freeze({verify: async ({request, profile, publicTest, attempt}) => {
+    verifier: Object.freeze({verify: async ({request, profile, publicTest, attempt, leaseHealthy}) => {
+      if (leaseHealthy !== undefined && typeof leaseHealthy !== 'function') fail();
       if (!Array.isArray(publicTest?.questions) || publicTest.questions.length < 1 ||
           publicTest.questions.length > 50 || ![1, 2].includes(attempt)) fail();
       // Validate ALL client-facing input before the first paid model call,
@@ -262,6 +263,18 @@ export function createGeminiModelPorts({ai, routes = DEFAULT_MODEL_ROUTES} = {})
       if (batches.length > maxBatches) fail();
       const answers = [];
       for (const questions of batches) {
+        // A long paper can require several billed calls. The trusted generator
+        // supplies an async lease probe; recheck it before EACH verifier batch.
+        // Missing probes remain supported for direct adapter diagnostics.
+        if (leaseHealthy) {
+          let active = false;
+          try { active = await leaseHealthy() === true; } catch { /* fail closed */ }
+          if (!active) {
+            const interrupted = new Error('Verifier lease no longer active');
+            interrupted.code = 'TEMPORARILY_UNAVAILABLE';
+            throw interrupted;
+          }
+        }
         const part = {...publicTest, questions};
         const checked = assertVerification(await invoke('verifier',
           {request, profile, publicTest: part, attempt}, request), part);
