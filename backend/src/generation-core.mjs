@@ -8,6 +8,10 @@ const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const text=x=>typeof x==='string'&&x.trim().length>0;
 const copy=x=>structuredClone(x);
 const normalized=x=>x.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
+// JSON tuple encoding avoids collisions when approved labels contain "|" themselves.
+const slotSignature = slot => JSON.stringify([
+  normalized(slot.skill), normalized(slot.mechanism), slot.formatId
+]);
 const fingerprint=r=>createHash('sha256').update(canonicalGeneratorRequest(r)).digest('hex');
 const PUBLIC_FORMATS = new Set(['single_choice','multiple_choice','true_false_statements',
   'numeric','short_text','open_reasoning']);
@@ -101,8 +105,7 @@ function pinBlueprint(plan, profile, policy) {
         !profile.questionFormats.includes(slot.formatId) ||
         !Number.isInteger(slot.difficulty) || slot.difficulty < 1 ||
         slot.difficulty > 5) throw Error('invalid blueprint slot');
-    const signature = [normalized(slot.skill), normalized(slot.mechanism),
-      slot.formatId].join('|');
+    const signature = slotSignature(slot);
     if (seen.has(signature)) throw Error('duplicate blueprint slot');
     seen.add(signature);
     return {skill: slot.skill, mechanism: slot.mechanism, formatId: slot.formatId,
@@ -128,7 +131,7 @@ function build(r,p,policy,plan,data,id,time){
        !text(a.solution)||!Array.isArray(q.options)||!Array.isArray(q.statements)||
        !Array.isArray(q.subskills)||!(q.visual===null||object(q.visual))||
        !(a.rubric===null||text(a.rubric))||!object(a.distractorReasons)) throw Error('invalid');
-    const m=[normalized(slot.skill),normalized(slot.mechanism),slot.formatId].join('|'),
+    const m=slotSignature(slot),
       prompt=normalized(q.prompt);
     if(mechanisms.has(m)||prompts.has(prompt)) throw Error('duplicate');
     mechanisms.add(m);prompts.add(prompt);
