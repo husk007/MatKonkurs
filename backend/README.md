@@ -1,3 +1,23 @@
+## WP-07 — unambiguous blueprint slot signatures (PARTIAL, 2026-10-24)
+
+Previously the core concatenated normalized `skill|mechanism|formatId`. Distinct
+approved slot labels containing a literal pipe could produce the same signature
+(e.g. `['alpha|beta', 'gamma', 'numeric']` vs.
+`['alpha', 'beta|gamma', 'numeric']`), incorrectly rejecting a valid paper
+before writer or during construction. Both deduplication sites now serialize
+the normalized **tuple** as JSON, preserving component boundaries and all
+existing normalization-based duplicate checks.
+
+Reproduced failure on the prior main generator core in isolated JS V8, using
+its actual source and stubbed Node/Firestore/GenAI ports: two planning attempts,
+zero writer calls, terminal `GENERATION_FAILED`. Patched core: one plan, one
+writer, one verifier, two private answers, an answer-free public response,
+and `ok`. An integrated Node regression was added but **not run natively**.
+No full Node suite, verified backend lockfile, npm ci, Firebase Emulator,
+real SDK/Auth/App Check/Vertex, Android/WWW, deploy or Actions were run.
+There are no dependency, schema, Firestore/Room, security-rule, secret or
+Sources/PDF changes. WP-07 remains PARTIAL.
+
 ## WP-07 — repair backend integration fixtures for approved ReferenceProfile (PARTIAL, 2026-10-24)
 
 The stricter approved-profile validator requires all difficulty buckets
