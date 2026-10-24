@@ -1,5 +1,5 @@
 import {createHash, randomUUID} from 'node:crypto';
-import {assertGeneratorResponse} from '../../shared/generator-protocol.mjs';
+import {assertGeneratorResponse, assertPrivateAnswerKey} from '../../shared/generator-protocol.mjs';
 import {quotaExpiresAt} from './quota-retention.mjs';
 
 const digest = value => createHash('sha256').update(value).digest('hex');
@@ -120,17 +120,9 @@ export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000, 
         // Transient errors must never become permanently replayed jobs.
         if (response.status === 'error' && response.error.retryable === true)
           throw TypeError('Retryable failure cannot finalize a generation job');
-        if (response.status === 'ok') {
-          if (privateAnswerKey?.testId !== response.publicTest.testId ||
-              privateAnswerKey.schemaVersion !== '1.0' ||
-              !Array.isArray(privateAnswerKey.answers) ||
-              privateAnswerKey.answers.length !== response.publicTest.questions.length) {
-            throw TypeError('Incomplete private answer key');
-          }
-          if (privateAnswerKey.answers.some((a,i)=>a.questionId !== response.publicTest.questions[i].id)) {
-            throw TypeError('Answer key question mismatch');
-          }
-        } else if (privateAnswerKey !== null) throw TypeError('Private key without test');
+        if (response.status === 'ok')
+          assertPrivateAnswerKey(response.publicTest, privateAnswerKey);
+        else if (privateAnswerKey !== null) throw TypeError('Private key without test');
         const jobRef = ref('generationJobs', generatorJobId(ownerUid,requestId));
         return db.runTransaction(async tx=>{
           const snapshot = await tx.get(jobRef);
