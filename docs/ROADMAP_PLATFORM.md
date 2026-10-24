@@ -746,3 +746,23 @@ tests were committed but not executed as `node --test`. Full installed
 dependency tests, Firebase Emulator/SDK, Vertex, App Check, TTL, monitoring
 and Android/WWW acceptance remain outstanding. GitHub Actions were skipped.
 
+
+
+### WP-07: integrity of private answer-key commits (2026-10-24)
+
+Status WP-07: **PARTIAL**. The shared runtime `assertPrivateAnswerKey` checks
+PrivateAnswerKey v1's complete field/type allowlist and binds test ID,
+profileVersion, scoringModel and ordered answer IDs to the matching PublicTest.
+`backend/src/firestore-ports.mjs` refuses corrupt or extended keys before
+the Admin transaction persists either public or private data. No automatic
+migration, schema version bump, Room/Rules change, source publication or
+secret material. Existing stored documents are not rewritten.
+
+Differential V8 simulation showed three malformed keys were formerly stored.
+The candidate passed 15/15 focused V8 assertions and syntactic parsing of
+the two production modules; committed Node regressions still require a native
+run. No npm lockfile, Firebase Emulator, real SDK/Auth/App Check, Vertex,
+TTL configuration, monitoring, deploy or Android/WWW acceptance in this
+cycle. Actions skipped due to exhausted quota. NEXT: dependency/lockfile
+verification and full native shared/backend/Firestore Emulator suites, then
+manual cloud gates. Do not mark WP-07 DONE.
