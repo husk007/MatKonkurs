@@ -366,3 +366,38 @@ test('oversized PublicTest rejects before Firestore success transaction', async 
   assert.equal(docs.has('privateAnswerKeys/' + publicTest.testId), false);
   assert.equal(docs.get('generationJobs/' + generatorJobId(job.ownerUid, job.requestId)).status, 'working');
 });
+
+test('read-only lease probe fences missing, expired, reclaimed and completed jobs', async () => {
+  const {db} = memoryFirestore();
+  let now = 100;
+  const {jobs} = createFirestorePorts({db, clock: () => now, leaseMs: 30_000});
+  const first = await jobs.claim(job);
+  const identity = {...job, leaseId: first.leaseId};
+  assert.equal(await jobs.isActive(identity), true);
+  assert.equal(await jobs.isActive({...identity, ownerUid: 'another-owner'}), false);
+  assert.equal(await jobs.isActive({...identity, fingerprint: 'other-fingerprint'}), false);
+  assert.equal(await jobs.isActive({...identity, leaseId: 'stolen-lease'}), false);
+  await assert.rejects(jobs.isActive({...identity, leaseId: ''}), TypeError);
+  now += 30_000;
+  assert.equal(await jobs.isActive(identity), false, 'expiration is strict at leaseUntil');
+  const reclaimed = await jobs.claim(job);
+  assert.equal(reclaimed.state, 'claimed');
+  assert.equal(await jobs.isActive(identity), false, 'old owner token is fenced');
+  const newer = {...job, leaseId: reclaimed.leaseId};
+  assert.equal(await jobs.isActive(newer), true);
+  await jobs.finish({...newer, request, response, privateAnswerKey: key});
+  assert.equal(await jobs.isActive(newer), false, 'completed jobs are never active');
+});
+
+test('Firestore lease probe fails closed when the clock or document is corrupt', async () => {
+  const {db, docs} = memoryFirestore();
+  let now = 0;
+  const {jobs} = createFirestorePorts({db, clock: () => now});
+  const claim = await jobs.claim(job);
+  const identity = {...job, leaseId: claim.leaseId};
+  const ref = `generationJobs/${generatorJobId(job.ownerUid, job.requestId)}`;
+  docs.set(ref, {...docs.get(ref), leaseUntil: 'invalid'});
+  assert.equal(await jobs.isActive(identity), false);
+  now = NaN;
+  await assert.rejects(jobs.isActive(identity), TypeError);
+});

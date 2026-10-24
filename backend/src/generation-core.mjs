@@ -208,11 +208,19 @@ export function createGeneratorService(ports){
         stopRenewals = stop;
       } catch {return error(request,'TEMPORARILY_UNAVAILABLE',15)}
     }
-    // Await any in-flight heartbeat before starting another paid model call.
-    // A failed renewal means this worker may no longer own the lease.
+    // Heartbeat failure is only one signal. If the event loop stalls long
+    // enough for lease expiry, no heartbeat rejection may have been observed.
+    // Re-read the authoritative Firestore lease before EVERY paid model call
+    // (including each verifier batch), failing closed on lookup errors.
     const leaseHealthy = async () => {
       if (renewInFlight) await renewInFlight;
-      return !renewFailed;
+      if (renewFailed) return false;
+      if (typeof ports.jobs.isActive !== 'function') return true;
+      try {
+        return await ports.jobs.isActive({...job, leaseId: claim.leaseId}) === true;
+      } catch {
+        return false;
+      }
     };
     const save=async (response,privateAnswerKey=null)=>{
       try{stopRenewals();if(renewInFlight)await renewInFlight;

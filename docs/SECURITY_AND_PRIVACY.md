@@ -274,3 +274,16 @@ ani klienta. Prywatne odpowiedzi pozostają serwerowe, a transakcja
 Firestore nadal wymaga zgodnego tokenu dzierżawy. Jest to dodatkowe
 zabezpieczenie przy awarii, nie dowód przeprowadzenia produkcyjnych testów
 Vertex, Firebase Auth/App Check lub Firestore Emulator.
+
+### WP-07 — aktualny Firestore lease przed kosztownym wywołaniem AI (2026-10-24)
+
+Sam brak błędu odnowienia heartbeat nie dowodzi, że worker nadal posiada
+ważną dzierżawę. Port backendowy odczytuje bieżący dokument `generationJobs`
+i sprawdza identyfikator właściciela, odcisk żądania, token dzierżawy,
+status i czas wygaśnięcia. Nieudany odczyt albo cudzy/wygasły lease
+zatrzymują kolejne płatne etapy bez ujawniania metadanych Firestore,
+answer key, danych dziecka czy Sources. Metoda jest tylko do odczytu
+i nie osłabia finalnego warunku transakcyjnego zapisu odpowiedzi.
+Nie zastępuje to Firebase Auth/App Check, konfiguracji uprawnień IAM,
+testów prawdziwego Admin SDK i Emulator Suite ani akceptacji kosztów
+dodatkowych odczytów. WP-07 pozostaje PARTIAL.
