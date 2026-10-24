@@ -262,3 +262,15 @@ features, nonfinite numbers and cycles, before passing a `features` object to
 any planner port. This is defense in depth alongside the Gemini adapter and
 does not authorize client access to private Sources or answer keys. Rejected
 profiles return the existing sanitized `PROFILE_UNSUPPORTED` response.
+
+
+### WP-07 — kontrola lease między partiami niezależnego weryfikatora
+
+Długi PublicTest może wymagać kilku osobno rozliczanych wywołań Gemini.
+Zaufany backend przekazuje kontrolę bieżącej dzierżawy, sprawdzaną przez
+adapter przed każdą kolejną partią. Błąd lub utrata lease zatrzymuje
+kolejne wywołania i zapis wyniku. Callback nie jest przesyłany do modelu
+ani klienta. Prywatne odpowiedzi pozostają serwerowe, a transakcja
+Firestore nadal wymaga zgodnego tokenu dzierżawy. Jest to dodatkowe
+zabezpieczenie przy awarii, nie dowód przeprowadzenia produkcyjnych testów
+Vertex, Firebase Auth/App Check lub Firestore Emulator.

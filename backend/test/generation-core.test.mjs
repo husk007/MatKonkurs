@@ -447,6 +447,34 @@ test('lost lease before a new planner stage avoids additional provider costs', a
 });
 
 
+
+test('trusted generator passes live lease probe into multi-call verifier', async () => {
+  let tick, verifierCalls = 0;
+  const h = setup({
+    scheduleHeartbeat: callback => {tick = callback; return () => {};},
+    jobs: {
+      leaseHeartbeatMs: 1000,
+      claim: async () => ({state: 'claimed', leaseId: 'lease-verified'}),
+      renew: async () => {throw Error('PRIVATE_LEASE_DIAGNOSTICS');}
+    },
+    verifier: {verify: async ({leaseHealthy}) => {
+      verifierCalls++;
+      assert.equal(typeof leaseHealthy, 'function');
+      assert.equal(await leaseHealthy(), true);
+      await tick();
+      assert.equal(await leaseHealthy(), false);
+      const error = new Error('Verifier lease no longer active');
+      error.code = 'TEMPORARILY_UNAVAILABLE';
+      throw error;
+    }}
+  });
+  const result = await h.invoke();
+  assert.equal(result.error.code, 'TEMPORARILY_UNAVAILABLE');
+  assert.equal(verifierCalls, 1);
+  assert.equal(h.writes.length, 0);
+  assert.equal(JSON.stringify(result).includes('PRIVATE_LEASE_DIAGNOSTICS'), false);
+});
+
 test('alternate writer cannot persist oversized private key or call verifier', async () => {
   let writerCalls = 0, verifierCalls = 0;
   const h = setup({

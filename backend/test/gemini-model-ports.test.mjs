@@ -342,6 +342,47 @@ test('failed verifier batch stops before spending on later batches', async () =>
   assert.deepEqual(response.answers, []);
 });
 
+
+test('lost lease between verifier batches stops further paid model calls', async () => {
+  const paper = {...publicTest(), questions: Array.from({length: 24}, (_, i) => ({
+    id: 'q' + (i + 1), prompt: 'Oblicz ' + 'x'.repeat(2500), visual: null
+  }))};
+  let modelCalls = 0, leaseChecks = 0, leaseActive = true;
+  const ai = {models: {generateContent: async args => {
+    modelCalls++;
+    const questions = JSON.parse(args.contents).input.publicTest.questions;
+    leaseActive = false; // Renewal failed while the first model call was pending.
+    return {candidates: [{finishReason: 'STOP'}], text: JSON.stringify({
+      qualityPassed: true, answers: questions.map(q => ({
+        questionId: q.id, correctAnswer: '5', mathChecked: true,
+        visualGrounded: true, reasoning: 'Niezaleznie rozwiazane.'
+      }))
+    })};
+  }}};
+  await assert.rejects(createGeminiModelPorts({ai}).verifier.verify({
+    request: request(), profile: profile(), publicTest: paper, attempt: 1,
+    leaseHealthy: async () => {leaseChecks++; return leaseActive;}
+  }), error => error?.code === 'TEMPORARILY_UNAVAILABLE');
+  assert.equal(modelCalls, 1);
+  assert.equal(leaseChecks, 2);
+});
+
+test('failed or invalid lease probe blocks verification before any model charge', async () => {
+  let modelCalls = 0;
+  const ai = {models: {generateContent: async () => {modelCalls++; return {};}}};
+  const verifier = createGeminiModelPorts({ai}).verifier;
+  await assert.rejects(verifier.verify({
+    request: request(), profile: profile(), publicTest: publicTest(), attempt: 1,
+    leaseHealthy: async () => {throw Error('PRIVATE_RENEWAL_DIAGNOSTICS');}
+  }), error => error?.code === 'TEMPORARILY_UNAVAILABLE' &&
+    !error.message.includes('PRIVATE_RENEWAL_DIAGNOSTICS'));
+  await assert.rejects(verifier.verify({
+    request: request(), profile: profile(), publicTest: publicTest(), attempt: 1,
+    leaseHealthy: false
+  }), /Invalid model payload/);
+  assert.equal(modelCalls, 0);
+});
+
 test('private field in a later verifier batch is rejected before any model call', async () => {
   const paper = {...publicTest(), questions: Array.from({length: 24}, (_, i) => ({
     id: 'q' + (i + 1), prompt: 'Tresc ' + 'x'.repeat(2500), visual: null

@@ -243,7 +243,8 @@ export function createGeneratorService(ports){
         assertPrivateAnswerKey(paper.response.publicTest, paper.privateAnswerKey);
         if (!(await leaseHealthy())) return error(request,'TEMPORARILY_UNAVAILABLE',15);
         const verification=await ports.verifier.verify({request:copy(request),
-          profile:copy(context),publicTest:copy(paper.response.publicTest),attempt});
+          profile:copy(context),publicTest:copy(paper.response.publicTest),attempt,
+          leaseHealthy});
         if(blindVerify(verification,paper.privateAnswerKey))
           return save(paper.response,paper.privateAnswerKey);
       }catch(e){

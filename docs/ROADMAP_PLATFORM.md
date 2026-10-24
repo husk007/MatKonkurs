@@ -802,3 +802,21 @@ TTL configuration, monitoring, deploy or Android/WWW acceptance in this
 cycle. Actions skipped due to exhausted quota. NEXT: dependency/lockfile
 verification and full native shared/backend/Firestore Emulator suites, then
 manual cloud gates. Do not mark WP-07 DONE.
+
+
+### WP-07: lease-aware multi-batch independent verification (2026-10-24)
+
+Status: **PARTIAL**. The trusted core now supplies an async lease probe
+to the Gemini verifier adapter. After a failed heartbeat renewal, the next
+verification batch is cancelled before an additional billable model call.
+The callback never crosses the server/model boundary; the existing Firestore
+lease-fenced completion transaction remains the final persistence gate.
+No contract/schema, Firebase Rules, Room, Android/WWW, Sources or secrets change.
+
+Baseline: two model invocations despite lease loss after the first batch.
+Isolated V8 check on the revised module: one model call, two health checks,
+sanitized transient failure; a throwing/invalid guard generates no calls.
+Three native Node regressions added but not run. Full Node suite, verified npm
+lockfile, Firebase Emulator, real SDK, Auth/App Check, Vertex cost and IAM,
+TTL/monitoring, deployment and Android/WWW acceptance remain outstanding.
+Actions intentionally skipped due to quota.
