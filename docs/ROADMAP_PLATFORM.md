@@ -719,8 +719,9 @@ implementations. Canonically private keys, huge/deep/cyclic data and nonfinite
 numbers are rejected without billed AI calls. Existing public/private
 contracts, Firestore/Room schemas, Rules, quota and Sources remain unchanged.
 Two committed Node regressions cover invalid metadata and valid nested
-features; a ten-case candidate probe passed in isolated JavaScript V8,
-but native Node, dependency installation and Emulator Suite were **not run**.
+features; 10/10 focused probes and 18/18 adapted `generation-core.test.mjs`
+callbacks passed in isolated JavaScript V8 with Node substitutes. Native Node,
+dependency installation and Emulator Suite were **not run**.
 Verified backend lockfile, Firebase/GenAI SDK integration, TTL, Vertex
 IAM/billing/region, monitoring, Auth/App Check, controlled deployment and
 Android/WWW acceptance are still outstanding. Actions skipped (account quota).
