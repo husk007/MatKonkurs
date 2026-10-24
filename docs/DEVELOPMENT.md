@@ -237,3 +237,14 @@ wykonano 24/24 callbacków testowych w izolowanym V8 z atrapami Node/GenAI.
 Model może wykonać do ośmiu niezależnych weryfikacji na próbę, więc przed
 wdrożeniem należy zaakceptować wyższy koszt i sprawdzić limity Vertex.
 Brak lockfile i testów Firebase Emulator; Actions nadal pomijamy.
+
+## WP-07 — widoczne duplikaty w opcjach
+
+`backend/src/visible-choice-guard.mjs` zapewnia spójną kontrolę nowych
+arkuszy w rdzeniu i adapterze Gemini. Dedykowany test bez zewnętrznych SDK:
+`node --test backend/test/visible-choice-guard.test.mjs`.
+Regresje integracyjne są w `backend/test/generation-core.test.mjs`
+i `backend/test/gemini-model-ports.test.mjs`. Po odzyskaniu dostępu do
+pakietów uruchom pełne `npm --prefix backend run check` oraz
+`npm --prefix backend test`; nie utożsamiaj krótkiego testu helpera
+z weryfikacją Firestore Emulator lub prawdziwego modelu.

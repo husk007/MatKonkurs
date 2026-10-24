@@ -227,6 +227,21 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 ## WP-07 — Backend generowania z Firebase AI Logic / Gemini
 
+Checkpoint 2026-10-24 (distinct visible answer choices): generation-time
+quality guard now rejects duplicate displayed option or statement texts
+after Unicode NFKC, lowercasing and whitespace folding. It is checked by
+both trusted core and Gemini writer adapter, preventing ambiguous generated
+papers (e.g. A=5, B= ５) even when IDs differ. The persisted PublicTest v1
+contract remains backward compatible; no migration of existing tests.
+Old adapter accepted the duplicate. Standalone helper: 5/5 native Node
+22.16.0 PASS plus syntax checks. Focused V8 checks passed on candidate
+core/adapter; integration regressions added but not executed natively.
+Full backend suite, verified lockfile, Firebase Emulator, live Vertex,
+Auth/App Check and deployment gates remain outstanding. Actions skipped.
+WP-07 stays PARTIAL.
+
+
+
 Checkpoint 2026-10-24 (Gemini/core tuple parity): PR #85 fixed
 delimiter collisions in generator-core, but the Gemini adapter's planner/writer
 still joined skill/mechanism/format with a literal pipe. A single imported

@@ -1,3 +1,33 @@
+## WP-07 — unikalne widoczne treści odpowiedzi (2026-10-24)
+
+**WP-07: PARTIAL.** Dwa odrębne identyfikatory odpowiedzi nie gwarantowały
+dwóch różnych alternatyw: writer mógł zwrócić `A=5` i `B= ５ `, a rdzeń
+przyjmował je jako odrębne odpowiedzi. Nowa wspólna kontrola jakości
+`backend/src/visible-choice-guard.mjs` odrzuca powtórzone teksty opcji
+oraz stwierdzeń po NFKC, normalizacji wielkości liter i odstępów. Adapter
+Gemini odrzuca niepoprawny wynik modelu, a rdzeń powtarza kontrolę także
+dla alternatywnego portu writer. Brak kolejnego wywołania płatnego
+weryfikatora dla takiego arkusza, brak publikacji lub zapisu prywatnego
+klucza odpowiedzi. Poprawne różne alternatywy pozostają dozwolone.
+
+Na starym `main` potwierdzono, że adapter akceptował `5` oraz ` ５ `.
+Natywne testy nowego, niezależnego modułu Node.js 22.16.0: **5/5 PASS**,
+`node --check` dwóch plików PASS. Kontrole funkcji adaptera i rdzenia
+w izolowanym JS V8 na kandydacie: zduplikowane odpowiedzi odrzucone,
+różne odpowiedzi dopuszczone. Nowe testy integracyjne obu warstw zapisano,
+ale **nie uruchomiono natywnie**. Brak pełnej suity Node, zależności
+npm/backend lockfile, SDK/Firestore Emulator, live Auth/App Check/Vertex,
+Android/WWW i wdrożenia; GitHub Actions celowo pominięto (limit).
+
+Jest to bramka jakości nowych arkuszy, a nie niekompatybilna zmiana
+PublicTest v1 ani migracja zapisanej historii. Starszych payloadów nie
+przepisujemy. Nie zmieniono Firestore Rules, Room, schematów, zależności,
+sekretów ani prywatnych Sources/PDF. NEXT: zweryfikowany lockfile,
+pełne natywne testy backend/shared i Firestore Emulator; następnie
+manualne IAM/billing/TTL/monitoring, deploy i odbiór Android/WWW.
+
+---
+
 ## WP-07 — spójna deduplikacja slotów w adapterze Gemini i rdzeniu (2026-10-24)
 
 Status całego **WP-07: PARTIAL**. PR #85 naprawił kolizję podpisu `skill|mechanism|formatId` w rdzeniu, ale serwerowy adapter `gemini-model-ports.mjs` nadal sklejał pola tym samym separatorem. W efekcie poprawne krotki `['alpha|beta','gamma','numeric']` i `['alpha','beta|gamma','numeric']` były odrzucane przez adapter jeszcze przed dotarciem do naprawionego rdzenia. Obie ścieżki korzystają teraz z jednego modułu `blueprint-slot-signature.mjs`: serializacja tablicy po NFKC, trim, lowercase i scaleniu odstępów. Rzeczywiste kanoniczne duplikaty pozostają odrzucane; dodatkowe pola i formaty nadal są walidowane.

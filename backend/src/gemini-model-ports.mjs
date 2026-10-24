@@ -1,5 +1,6 @@
 import {isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
 import {blueprintSlotSignature as slotSignature} from './blueprint-slot-signature.mjs';
+import {hasDistinctChoiceTexts} from './visible-choice-guard.mjs';
 // Server-only, injected Google GenAI transport. No Firebase client keys or Sources PDFs.
 const LITE = 'gemini-3.5-flash-lite';
 const FLASH = 'gemini-3.8-flash';
@@ -103,7 +104,8 @@ function assertSlots(value, count, profile) {
 function optionsValid(values) {
   return Array.isArray(values) && values.length <= 20 &&
     values.every(v => own(v, ['id', 'text']) && word(v.id, 64) && word(v.text, 2048)) &&
-    new Set(values.map(v => v.id)).size === values.length;
+    new Set(values.map(v => v.id)).size === values.length &&
+    hasDistinctChoiceTexts(values);
 }
 function assertQuestions(value, blueprint) {
   if (!own(value, ['questions']) || !Array.isArray(value.questions) ||
