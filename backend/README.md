@@ -1,3 +1,24 @@
+## WP-07 — approved maximum scoring integrity (PARTIAL, 2026-10-24)
+
+The trusted backend now verifies that an approved scoring policy's
+`maxPoints` equals `startPoints + sum(points)` (1e-7 tolerance for
+floating-point scores) with a positive scorable paper and bounded values.
+This is a preflight invariant for maximum attainable scores, **not** a
+replacement for contest-specific penalties or partial-credit rules.
+A mismatched/zero/unsafe policy fails with `PROFILE_UNSUPPORTED`
+before the planner, writer or verifier can incur charges. PublicTest v1,
+Room, Rules, private Sources and npm dependency versions are unchanged.
+
+Dependency-free `src/scoring-policy.mjs` has six native Node 22.16.0
+unit tests (6/6 PASS on the exact new source and test bytes);
+`node --check` PASS. Two generator-core integration regressions
+were added but are NOT claimed as native Node test evidence; isolated V8
+preflight checks passed on the candidate code. The package `check`
+script includes the new module. The complete backend, Firebase Emulator,
+real SDK/Vertex, Auth/App Check and Android/WWW remain untested. The
+backend lockfile is still unavailable without an npm-registry network.
+GitHub Actions intentionally skipped (exhausted quota).
+
 ## WP-07 — authoritative Firestore lease read before model stages (PARTIAL, 2026-10-24)
 
 An asynchronous heartbeat is not sufficient evidence of a currently valid
