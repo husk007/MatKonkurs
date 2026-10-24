@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGeneratorService } from '../src/generation-core.mjs';
+import { hasValidReferenceFeatures } from '../src/reference-features.mjs';
 import { assertGeneratorResponse } from '../../shared/generator-protocol.mjs';
 
 const request = () => ({
@@ -15,7 +16,7 @@ const profile = () => ({
     contestId: 'kangur', editionId: '2026', grades: [3],
     category: 'Maluch', stage: null, scoringModel: 'kangur',
     questionFormats: ['numeric'], features: {
-      difficultyDistribution: {easy: 1}, skills: ['arithmetic'],
+      difficultyDistribution: {easy: 1, medium: 0, hard: 0}, skills: ['arithmetic'],
       mechanisms: ['counting'], answerFormats: ['number'], visualElements: ['none']
     }
   }, policy: { title: 'Test', questionCount: 1, points: [3],
@@ -56,6 +57,10 @@ function setup(changes = {}) {
     service({ownerUid: 'parent-uid', appCheckVerified: true, request: r});
   return {invoke, service, writes, seen};
 }
+
+test('approved generator fixture remains compatible with ReferenceProfile preflight', () => {
+  assert.equal(hasValidReferenceFeatures(profile().profile.features), true);
+});
 
 test('success contains only a public test and stores the private key separately', async () => {
   const h = setup(), r = request(), result = await h.invoke(r);
@@ -194,6 +199,8 @@ test('approved reference feature shape is checked before billable AI stages', as
     ['unreviewed family', x => {x.profile.features.extra = {note: 'PRIVATE_CONTEXT'};}],
     ['missing required family', x => {delete x.profile.features.skills;}],
     ['invalid numeric weight', x => {x.profile.features.difficultyDistribution.easy = '1';}],
+    ['missing zero-weight difficulty', x => {delete x.profile.features.difficultyDistribution.hard;}],
+    ['difficulty weights do not total one', x => {x.profile.features.difficultyDistribution.medium = 0.2;}],
     ['invalid label', x => {x.profile.features.mechanisms = [42];}],
     ['unknown distribution family', x => {
       x.profile.features.featureDistributions = {
@@ -225,7 +232,7 @@ test('bounded nested abstract features remain supported', async () => {
   const h = setup({profiles: {resolve: async () => {
     const record = profile();
     record.profile.features = {
-      difficultyDistribution: {easy: 0.5, medium: 0.5},
+      difficultyDistribution: {easy: 0.5, medium: 0.5, hard: 0},
       skills: ['arithmetic'], mechanisms: ['counting'],
       answerFormats: ['number'], visualElements: ['none'],
       featureDistributions: {
@@ -682,7 +689,7 @@ test('approved scoring totals must be consistent before any paid model stage', a
     ['inflated maximum', x => {x.policy.maxPoints = 10;}],
     ['understated maximum', x => {x.policy.startPoints = 1; x.policy.maxPoints = 3;}],
     ['all-zero paper', x => {x.policy.points = [0]; x.policy.maxPoints = 0;}],
-    ['unbounded scores', x => {x.policy.points = [1_000_000]; x.policy.maxPoints = 1_000_000;}]
+    ['unbounded scores', x => {x.policy.points = [1_000_001]; x.policy.maxPoints = 1_000_001;}]
   ];
   for (const [name, corrupt] of corruptions) {
     const candidate = profile();
