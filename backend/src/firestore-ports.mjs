@@ -29,6 +29,22 @@ export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000, 
       }
     },
     jobs: {
+      // Re-read the authoritative job before every paid model stage. A delayed
+      // event-loop heartbeat must not be mistaken for an active Firestore lease.
+      // This is read-only; renew() remains the sole heartbeat writer.
+      async isActive({ownerUid, requestId, fingerprint, leaseId}) {
+        if (![ownerUid, requestId, fingerprint, leaseId].every(isString))
+          throw TypeError('Invalid job identity');
+        const snapshot = await ref('generationJobs', generatorJobId(ownerUid, requestId)).get();
+        const now = clock();
+        if (!Number.isSafeInteger(now) || now < 0) throw TypeError('Invalid clock');
+        if (!snapshot.exists) return false;
+        const state = snapshot.data();
+        return state?.ownerUid === ownerUid && state.requestId === requestId &&
+          state.fingerprint === fingerprint && state.leaseId === leaseId &&
+          state.status === 'working' && Number.isSafeInteger(state.leaseUntil) &&
+          state.leaseUntil > now;
+      },
       // Renew while a model call is pending, well ahead of lease expiry.
       leaseHeartbeatMs: Math.floor(leaseMs / 3),
       async renew({ownerUid, requestId, fingerprint, leaseId}) {
