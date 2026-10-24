@@ -1,3 +1,13 @@
+## WP-07 — bezkolizyjne podpisy slotów blueprint (2026-10-24)
+
+Status całego **WP-07: PARTIAL**. Identyfikator pary umiejętność/mechanizm/format był budowany przez złączenie etykiet znakiem `|`. Różne legalne krotki, np. `['alpha|beta', 'gamma', 'numeric']` i `['alpha', 'beta|gamma', 'numeric']`, dawały taki sam podpis, więc preflight odrzucał prawidłowy blueprint, pomimo różnej semantyki slotów. Obie ścieżki deduplikacji (przed writer i podczas budowy arkusza) korzystają teraz z jednoznacznej serializacji tablicy z zachowaniem NFKC/małych liter/odstępów; rzeczywiste zduplikowane krotki nadal są blokowane.
+
+Odtworzono błędne `GENERATION_FAILED` na rzeczywistym module `main` z atrapami Node/portów; na zmodyfikowanym kodzie w izolowanym JS V8 ten sam dwuslotowy arkusz uzyskał `ok`, pojedynczą operację planera/writera/weryfikatora, dwa prywatne wpisy klucza i zero `correctAnswer` w odpowiedzi publicznej. Dodano natywny test regresyjny Node, **ale nie uruchomiono go natywnie** z pełnego checkoutu. Nie wykonano pełnej suity Node, `npm ci`, Firestore Emulator, rzeczywistych Auth/App Check/Vertex, Android/WWW, wdrożenia ani Actions (limit). Nie zmieniano kontraktów, schematów, zależności, reguł, sekretów lub Sources/PDF. Brakuje zweryfikowanego `backend/package-lock.json`.
+
+NEXT: zweryfikować zależności/lockfile w środowisku z npm, wykonać pełne natywne testy backend/shared i Firestore Emulator; następnie manualne IAM/billing/TTL/monitoring, kontrolowane wdrożenie i odbiór klientów. Cały WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — niewidoczne znaczniki Unicode w etykietach ReferenceProfile (2026-10-24)
 
 Status całego **WP-07: PARTIAL**. Serwerowy preflight zatwierdzonego profilu odrzuca teraz znaki Unicode o własności `Default_Ignorable_Code_Point` w etykietach czterech rodzin cech i odpowiadających im kluczach rozkładów wag. Wcześniej np. `arithmetic` oraz `arithmetic<U+200B>` (niewidoczna spacja) przechodziły jako różne etykiety; ukryte znaczniki kierunku U+202E również były akceptowane. Zabezpieczenie blokuje znaki zerowej szerokości, soft hyphen, znaczniki bidi i selektory wariantów, ale nie odrzuca zwykłych polskich akcentów ani naturalnych etykiet w innych alfabetach. To walidacja zatwierdzonego wejścia **przed płatnym Gemini**, nie semantyczna analiza źródeł.
