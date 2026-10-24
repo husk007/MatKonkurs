@@ -270,3 +270,26 @@ test('public paper aggregate budget counts UTF-8 bytes, not JS string length', (
   assert.ok(Buffer.byteLength(JSON.stringify(r.publicTest), 'utf8') > 600_000);
   assert.throws(() => assertGeneratorResponse(request(), r), TypeError);
 });
+
+test('client-visible visual metadata cannot contain answer/correct-choice aliases', () => {
+  const aliases = [
+    'answer', 'Answer-Text', 'answer_value', 'ＡｎｓｗｅｒＬｅｔｔｅｒ',
+    'expectedAnswer', 'correct_option', 'correct_option_id', 'correctChoice',
+    'CorrectChoiceId', 'correctIndex', 'correct_option_index',
+    'is_correct', 'isAnswer', 'correctValue', 'solutionText',
+    'answerExplanation'
+  ];
+  for (const field of aliases) {
+    assert.equal(isForbiddenGeneratorField(field), true, field);
+    rejects(response => {
+      response.publicTest.questions[0].visual = {
+        type: 'diagram', labels: [{value: 2, privateMetadata: {[field]: '5'}}]
+      };
+    });
+  }
+  const safePaper = success();
+  safePaper.publicTest.questions[0].visual = {
+    type: 'number_line', ticks: [0, 1, 2], points: [{value: 1, label: 'A'}]
+  };
+  assert.equal(assertGeneratorResponse(request(), safePaper), safePaper);
+});
