@@ -1,5 +1,5 @@
 import {createHash, randomUUID} from 'node:crypto';
-import {assertGeneratorRequest, assertGeneratorResponse, canonicalGeneratorRequest, makeGeneratorError, makeGeneratorSuccess} from '../../shared/generator-protocol.mjs';
+import {assertGeneratorRequest, assertGeneratorResponse, canonicalGeneratorRequest, makeGeneratorError, makeGeneratorSuccess, isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
 
 export const GENERATOR_VERSION = 'backend-core-v1';
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
@@ -15,6 +15,37 @@ const boundedProse = (v,max) => typeof v === 'string' && v.trim().length > 0 &&
   v.length <= max && !/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(v);
 const error=(r,code,wait=null)=>makeGeneratorError(r,code,wait);
 
+// Approved abstract metadata is untrusted until checked at the core boundary.
+// Do not pass private fields or unbounded structures to any injected model port.
+function safeAbstractFeatures(root) {
+  let nodes = 0, characters = 0;
+  const seen = new WeakSet();
+  function visit(value, depth) {
+    if (depth > 18 || ++nodes > 512) return false;
+    if (value === null || typeof value === 'boolean') return true;
+    if (typeof value === 'number') return Number.isFinite(value);
+    if (typeof value === 'string') {
+      characters += value.length;
+      return value.length <= 8192 && characters <= 20000;
+    }
+    if (Array.isArray(value)) {
+      if (value.length > 100 || seen.has(value)) return false;
+      seen.add(value);
+      return value.every(item => visit(item, depth + 1));
+    }
+    if (!object(value) || Object.keys(value).length > 100 || seen.has(value))
+      return false;
+    seen.add(value);
+    for (const [key, child] of Object.entries(value)) {
+      characters += key.length;
+      if (isForbiddenGeneratorField(key) || characters > 20000 ||
+          !visit(child, depth + 1)) return false;
+    }
+    return true;
+  }
+  return visit(root, 0);
+}
+
 function pin(result,request){
   if(!object(result)||result.approved!==true||!object(result.profile)||!object(result.policy)) return null;
   const p=result.profile,r=result.policy;
@@ -25,7 +56,7 @@ function pin(result,request){
     !Array.isArray(p.questionFormats)||!p.questionFormats.length||
     p.questionFormats.length>PUBLIC_FORMATS.size||
     p.questionFormats.some(format=>!PUBLIC_FORMATS.has(format))||
-    new Set(p.questionFormats).size!==p.questionFormats.length||!object(p.features)||
+    new Set(p.questionFormats).size!==p.questionFormats.length||!object(p.features)||!safeAbstractFeatures(p.features)||
     !boundedLabel(p.scoringModel,128)||!boundedProse(r.title,256)||
     !Number.isInteger(r.questionCount)||r.questionCount<1||r.questionCount>50||
     !Array.isArray(r.points)||r.points.length!==r.questionCount||
