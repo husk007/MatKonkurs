@@ -797,3 +797,42 @@ test('alternate writer cannot publish duplicate visible answer choices', async (
   assert.equal(ok.status, 'ok');
   assert.equal(valid.writes.length, 1);
 });
+
+test('approved student-visible title and instructions reject spoofed controls before billing', async () => {
+  for (const [label, update] of [
+    ['title', value => {value.policy.title = 'Test' + String.fromCodePoint(0x202e);}],
+    ['instruction', value => {value.policy.instructions = ['Oblicz' + String.fromCodePoint(0x7f) + ' sumę'];}]
+  ]) {
+    const record = profile(); update(record);
+    let modelCalls = 0;
+    const h = setup({
+      profiles: {resolve: async () => record},
+      planner: {plan: async () => {modelCalls++; return planned();}},
+      writer: {generate: async () => {modelCalls++; return generated();}},
+      verifier: {verify: async () => {modelCalls++; return verification();}}
+    });
+    const response = await h.invoke();
+    assert.equal(response.error?.code, 'PROFILE_UNSUPPORTED', label);
+    assert.equal(modelCalls, 0, label);
+    assert.equal(h.writes.length, 1);
+    assert.equal(h.writes[0].privateAnswerKey, null);
+  }
+});
+
+test('alternate writer cannot publish bidirectional prompts or control-marked subskills', async () => {
+  for (const [label, mutate] of [
+    ['prompt bidi override', question => {question.prompt = 'Oblicz 2 + 3 ' + String.fromCodePoint(0x202e);}],
+    ['subskill control', question => {question.subskills = ['suma' + String.fromCodePoint(0x85)];}]
+  ]) {
+    const candidate = generated(); mutate(candidate.questions[0]);
+    let verifiers = 0;
+    const h = setup({
+      writer: {generate: async () => structuredClone(candidate)},
+      verifier: {verify: async () => {verifiers++; return verification();}}
+    });
+    const response = await h.invoke();
+    assert.equal(response.error?.code, 'GENERATION_FAILED', label);
+    assert.equal(verifiers, 0, label);
+    assert.equal(h.writes[0].privateAnswerKey, null, label);
+  }
+});

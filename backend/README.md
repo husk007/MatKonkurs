@@ -627,3 +627,18 @@ writer port and accept the paper. This is **not** Firebase Emulator, native
 Node, real GenAI SDK, or live Auth/App Check evidence. Backend lockfile,
 installed dependencies, TTL, IAM/billing, monitoring, deployment and Android/WWW
 acceptance remain outstanding. GitHub Actions intentionally not run.
+
+## Student-visible control-character preflight (WP-07 PARTIAL, 2026-10-25)
+
+The shared generation-time C0/C1/DEL/bidi guard now covers approved policy
+titles/instructions, blueprint skill/mechanism labels, prompts and subskills.
+Both Gemini and the trusted core validate the fields so an alternate
+writer cannot bypass the rule. Verification rejects malformed public
+prompts before model billing. TAB/LF/CR, Polish text and emoji remain valid.
+No stored PublicTest v1 migration or dependency change was made.
+
+Node.js 22.16.0 focused helper: 12/12 PASS, syntax checks PASS. Integrated
+regression tests were added but full native backend/SDK and Firestore
+Emulator were not run; the verified backend lockfile, live Auth/App Check,
+Vertex IAM/billing, TTL, deployment and Android/WWW evidence remain open.
+Actions intentionally skipped (quota).

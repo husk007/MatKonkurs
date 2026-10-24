@@ -14,12 +14,18 @@ const canonical = text => text.normalize('NFKC')
   .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
   .trim().toLowerCase().replace(/\s+/gu, ' ');
 
+// Protect generated prompts, headings and instructions using the same
+// non-rendering control policy already applied to answer choices.
+export function hasSafeStudentVisibleText(text) {
+  return typeof text === 'string' && text.trim().length > 0 &&
+    !forbiddenControls.test(text);
+}
+
 export function hasDistinctChoiceTexts(options) {
   if (!Array.isArray(options)) return false;
   const seen = new Set();
   for (const option of options) {
-    if (typeof option?.text !== 'string' || !option.text.trim() ||
-        forbiddenControls.test(option.text)) return false;
+    if (!hasSafeStudentVisibleText(option?.text)) return false;
     const signature = canonical(option.text);
     if (!signature || seen.has(signature)) return false;
     seen.add(signature);

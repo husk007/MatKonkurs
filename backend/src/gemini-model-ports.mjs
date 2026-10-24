@@ -1,6 +1,6 @@
 import {isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
 import {blueprintSlotSignature as slotSignature} from './blueprint-slot-signature.mjs';
-import {hasDistinctChoiceTexts} from './visible-choice-guard.mjs';
+import {hasDistinctChoiceTexts, hasSafeStudentVisibleText} from './visible-choice-guard.mjs';
 // Server-only, injected Google GenAI transport. No Firebase client keys or Sources PDFs.
 const LITE = 'gemini-3.5-flash-lite';
 const FLASH = 'gemini-3.8-flash';
@@ -92,6 +92,7 @@ function assertSlots(value, count, profile) {
   for (const slot of value.slots) {
     if (!own(slot, ['skill', 'mechanism', 'formatId', 'difficulty']) ||
         !word(slot.skill, 128) || !word(slot.mechanism, 128) ||
+        !hasSafeStudentVisibleText(slot.skill) || !hasSafeStudentVisibleText(slot.mechanism) ||
         !FORMATS.has(slot.formatId) || !profile.questionFormats.includes(slot.formatId) ||
         !Number.isInteger(slot.difficulty) || slot.difficulty < 1 || slot.difficulty > 5) fail();
     const unique = slotSignature(slot);
@@ -112,9 +113,10 @@ function assertQuestions(value, blueprint) {
       value.questions.length !== blueprint.slots.length) fail();
   for (const [i, q] of value.questions.entries()) {
     if (!own(q, ['prompt', 'options', 'statements', 'subskills', 'visual', 'answer']) ||
-        !word(q.prompt) || !optionsValid(q.options) || !optionsValid(q.statements) ||
+        !word(q.prompt) || !hasSafeStudentVisibleText(q.prompt) ||
+        !optionsValid(q.options) || !optionsValid(q.statements) ||
         !Array.isArray(q.subskills) || q.subskills.length > 30 ||
-        !q.subskills.every(v => word(v, 128)) ||
+        !q.subskills.every(v => word(v, 128) && hasSafeStudentVisibleText(v)) ||
         !(q.visual === null || object(q.visual)) ||
         !own(q.answer, ['correctAnswer', 'solution', 'rubric', 'distractorReasons']) ||
         !word(q.answer.correctAnswer, 2048) || !word(q.answer.solution, 8192) ||
@@ -245,6 +247,7 @@ export function createGeminiModelPorts({ai, routes = DEFAULT_MODEL_ROUTES} = {})
       // Validate ALL client-facing input before the first paid model call,
       // including later batches. Never forward private answer/source fields.
       assertSafeInput({request, profile, publicTest, attempt});
+      if (publicTest.questions.some(question => !hasSafeStudentVisibleText(question?.prompt))) fail();
       // PublicTest may be far larger than the 40k-char model input budget.
       // Partition by whole questions while preserving their original IDs.
       const maxChars = 40000, maxBatches = 8;

@@ -1,3 +1,28 @@
+## WP-07 — kontrola tekstu widocznego dla ucznia (2026-10-25)
+
+**WP-07: PARTIAL.** Dotąd kontrola niedrukowalnych znaków C0/C1/DEL
+oraz sterowania kierunkiem tekstu (bidi) dotyczyła opcji odpowiedzi, lecz nie
+tytułu i instrukcji zatwierdzonej polityki, etykiet slotów, pytań i
+podumiejętności. Te same znaki w nowym pytaniu mogły wprowadzać ucznia w
+błąd. Serwerowy walidator obejmuje teraz wszystkie te pola; adapter Gemini
+i rdzeń generatora odrzucają niedozwolony tekst, a verifier sprawdza
+wszystkie publiczne prompty przed pierwszym płatnym wywołaniem.
+Nie przepisujemy historycznych arkuszy, nie zmieniamy schematu PublicTest v1,
+Firestore, Room, reguł, zależności ani prywatnych materiałów Sources/PDF.
+
+Natywne testy helpera Node.js 22.16.0 (lokalna kopia): **12/12 PASS**;
+`node --check` obu plików PASS. Testy integracyjne adaptera i rdzenia
+dodano do repo; pełnego natywnego backendu, `npm ci`, zweryfikowanego
+`backend/package-lock.json`, Firestore Emulator ani produkcyjnego
+Auth/App Check/Vertex nie wykonano. Brak manualnych IAM/billing, TTL,
+monitoringu, kontrolowanego deployu i odbioru Android/WWW.
+Actions pominięte (wyczerpany limit).
+
+NEXT: zweryfikowany lockfile i natywne testy backend/shared i emulatora;
+następnie wymagane bramki manualne.
+
+---
+
 ## WP-07 — niedrukowalne znaki sterujące w opcjach (2026-10-25)
 
 **WP-07: PARTIAL.** Niezależnie od wcześniejszej deduplikacji Unicode,
