@@ -1,3 +1,33 @@
+## WP-07 — zamknięta lista pól zatwierdzonej polityki punktacji (2026-10-24)
+
+Status całego WP-07: **PARTIAL**. Przed uruchomieniem generatora backend
+odrzuca zatwierdzone profile Firestore, których `policy` zawiera pola spoza
+jawnej listy kontraktu: `title`, `questionCount`, `points`,
+`startPoints`, `maxPoints`, `durationMinutes`, `instructions`,
+`rubricVersion`. Wcześniej dodatkowe pola (np. `source_text`,
+`privateAnswerKey` lub identyfikatory właściciela) mogły dotrzeć do
+alternatywnego zaufanego portu modelu; adapter Gemini mógł je odrzucić,
+ale granica core nie była szczelna. Teraz `PROFILE_UNSUPPORTED` pojawia
+się przed płatnym wywołaniem modelu; nie powstaje prywatny answer key.
+Poprawna opcjonalna `rubricVersion` działa bez zmiany kontraktu.
+
+Weryfikacja: lukę odtworzono na poprzednim kodzie w izolowanym V8.
+Po zmianie **20/20** callbacków `generation-core.test.mjs` PASS
+w izolowanym V8 na treści modułu i prawdziwym shared protocol, z atrapami
+Node crypto, `structuredClone` i test/assert. Dwa nowe testy zostały
+dodane, ale **nie wykonano ich natywnie w Node.js**. Kontener ma Node 22.16.0,
+lecz GitHub i npm są niedostępne przez DNS; brak zweryfikowanego lockfile,
+pełnej suity, rzeczywistego Firebase Emulator i SDK. Actions pominięte
+(limit). Bez zmian schematów, Firestore Rules, Room, Sources/PDF, limitów,
+klientów i wdrożenia.
+
+NEXT: przywrócić zależności, zweryfikować backendowy lockfile,
+wykonać natywne testy Node/Firestore Emulator. Manualnie nadal wymagane:
+TTL, Vertex IAM/billing/region, alerty, Auth/App Check, kontrolowany deploy
+oraz odbiór Android/WWW.
+
+---
+
 ## WP-07 — bezpieczny preflight abstrakcyjnych cech profilu (2026-10-24)
 
 Cały WP-07: **PARTIAL**. Backend odrzuca teraz zagnieżdżone prywatne klucze

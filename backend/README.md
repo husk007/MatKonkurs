@@ -242,3 +242,24 @@ profile. In isolated V8, 10/10 focused preflight probes and 18/18 adapted
 crypto/structuredClone substitutes; this is **not** native Node.js,
 Firebase Emulator or live Gemini evidence. No schema version, Firestore Rules, Room data, request quota or
 Sources files change. All other WP-07 manual gates remain open.
+
+
+## WP-07 — allowlist of approved scoring-policy fields (2026-10-24)
+
+Only `title`, `questionCount`, `points`, `startPoints`,
+`maxPoints`, `durationMinutes`, `instructions` and optional
+`rubricVersion` may appear in a Firestore-approved `policy`.
+The core checks the complete key set before invoking planner/writer/verifier,
+including alternative injected trusted model ports. Additional keys,
+including disguised source data and private identifiers, cause
+`PROFILE_UNSUPPORTED` without an AI call or saved answer key.
+Changes to the policy format require a reviewed contract/version migration,
+not arbitrary extra fields.
+
+Two regression tests cover rejected unknown keys and valid optional
+`rubricVersion`. Before the change the sensitive field reached an injected
+model port; on the proposed code, 20/20 test callbacks passed in an isolated
+V8 runner with real shared protocol logic and Node substitutes. This is
+**not** native Node, a full test run, real SDK or Firebase Emulator evidence.
+The backend lockfile and deployment gates remain open; Actions skipped.
+
