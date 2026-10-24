@@ -44,7 +44,7 @@ Android/WWW integration remain outstanding. This is not a deployed service.
 
 `src/firebase-v2-adapter.mjs` binds the existing trusted generator service and transactional Firestore ports to Firebase Functions v2 `onCall`, with `enforceAppCheck: true`. The wrapper accepts Firebase's verified `CallableRequest` only; UID and App Check appId must come from `event.auth` and `event.app`, never user JSON. Missing or consumed App Check, missing Auth, invalid request fields and offline mode fail closed. Invalid payload maps to sanitized `HttpsError('invalid-argument')`; internal errors do not disclose backend paths, private answer keys or credentials. The generator keeps the public test and private answer key separate in Firestore.
 
-`src/firebase-runtime.mjs` imports the actual Firebase Admin SDK (`firebase-admin` 14.5.0) and Firebase Functions v2 (`firebase-functions` 7.4.0). Its explicit `createFirebaseGenerationRuntime({planner,writer,verifier})` factory initializes the default Admin app and passes a scoped Admin Firestore database to the adapter. The factory rejects missing model ports *before* initialization. No deployable function is exported because the trustworthy Gemini planner, writer and answer-blind verifier are **not implemented**. `firebase.json` does not register a Functions deployment; do not enable a callable with placeholder model ports. Install declared backend dependencies in a connected, trusted environment before the SDK smoke test/deploy. No service-account key belongs in the repository.
+`src/firebase-runtime.mjs` imports the actual Firebase Admin SDK (`firebase-admin` 14.5.0) and Firebase Functions v2 (`firebase-functions` 7.4.0). Its explicit `createFirebaseGenerationRuntime({planner,writer,verifier})` factory initializes the default Admin app and passes a scoped Admin Firestore database to the adapter. The factory rejects missing model ports *before* initialization. No deployable function is exported. The Gemini planner/writer/answer-blind verifier ports now exist, but installed SDK, Vertex model/region/IAM and live Auth/App Check acceptance are still unverified. `firebase.json` does not register a Functions deployment; do not enable a callable with placeholder model ports. Install declared backend dependencies in a connected, trusted environment before the SDK smoke test/deploy. No service-account key belongs in the repository.
 
 Regression tests: `backend/test/firebase-v2-adapter.test.mjs` covers v2 options, dependency validation, invalid/client-injected fields, missing Auth, missing/consumed App Check, offline rejection and private error sanitization. Isolated local check on Node 22.16.0: 8/8 PASS **with stand-in Firestore, generator service and protocol dependencies**, and `node --check` on the adapter, SDK factory and new test PASS. This is NOT an execution of the full backend suite against the actual checked-out repository, not an SDK-installed test, not Firebase Emulator evidence, not production Auth/App Check verification, and not a deployment. GitHub Actions remain disabled due to the account quota. Before rollout: real model ports, lockfile/dependency installation verification, full tests, Firestore+Functions Emulator, authenticated browser/device App Check acceptance, IAM, deployment review and manual sign-off.
 
@@ -205,3 +205,22 @@ validated backend lockfile, Auth/App Check, Vertex approval, TTL, cloud monitori
 deployment and Android/WWW acceptance are still required. npm and GitHub are not
 reachable by DNS from the isolated local shell; GitHub connector writes are
 separate. GitHub Actions intentionally skipped due to the limit.
+
+## WP-07 approved profile/policy preflight (2026-10-24)
+
+An approved Firestore `referenceProfile` is still untrusted input until the
+generation core validates its pinned identity and scoring policy. The
+generator now checks v1 question formats, scoring-model identifier, title,
+duration, instructions, points and optional rubric version **before**
+starting model calls. Unsupported policies return the sanitized
+`PROFILE_UNSUPPORTED` error and never start an AI generation attempt.
+Valid null duration and optional instructions remain compatible with
+PublicTest v1. The private answer key boundary is unchanged.
+
+Regression coverage: 12 malformed approved payload cases plus a valid
+nullable-duration case. A complete adapted V8 run of
+`generation-core.test.mjs` passed 16/16 callbacks; it is not native Node.js
+or an installed SDK/Emulator run. For the real gate run
+`npm --prefix backend run check` and `npm --prefix backend test`,
+then the separate emulator suite, after verifying dependencies and lockfile.
+No deployment or cloud configuration was performed.
