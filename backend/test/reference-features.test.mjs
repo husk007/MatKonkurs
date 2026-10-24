@@ -49,3 +49,36 @@ test('non-numeric weights and malformed labels fail closed', () => {
     assert.equal(hasValidReferenceFeatures(f), false, name);
   }
 });
+
+test('difficulty frequencies must preserve the three WP-05 buckets and normalized sum', () => {
+  for (const [name, mutate] of [
+    ['unknown fourth bucket', f => {f.difficultyDistribution.unreviewed = 0;}],
+    ['missing hard bucket', f => {delete f.difficultyDistribution.hard;}],
+    ['zero-sum', f => {f.difficultyDistribution = {easy: 0, medium: 0, hard: 0};}],
+    ['inconsistent sum', f => {f.difficultyDistribution.easy = 0.3;}]
+  ]) {
+    const f = features(); mutate(f);
+    assert.equal(hasValidReferenceFeatures(f), false, name);
+  }
+  const rounded = features();
+  rounded.difficultyDistribution = {easy: 0.333333, medium: 0.333333, hard: 0.333334};
+  assert.equal(hasValidReferenceFeatures(rounded), true, 'six-decimal WP-05 rounding');
+});
+
+test('weighted feature labels cannot diverge from the declared abstract families', () => {
+  for (const [name, mutate] of [
+    ['undeclared extra key', f => {f.featureDistributions.skills.unreviewed = 0;}],
+    ['unexpected replacement key', f => {f.featureDistributions.skills = {hidden: 1};}],
+    ['missing declared key', f => {f.featureDistributions.mechanisms = {};}],
+    ['duplicate declared label', f => {f.skills.push('arithmetic');}]
+  ]) {
+    const f = features(); mutate(f);
+    assert.equal(hasValidReferenceFeatures(f), false, name);
+  }
+  const empty = features();
+  empty.skills = []; empty.featureDistributions.skills = {};
+  assert.equal(hasValidReferenceFeatures(empty), true, 'empty optional label family');
+  const noWeights = features(); delete noWeights.featureDistributions;
+  noWeights.skills.push('arithmetic');
+  assert.equal(hasValidReferenceFeatures(noWeights), false, 'duplicates rejected without weights');
+});

@@ -1,3 +1,30 @@
+## WP-07 — spójność rozkładów ReferenceProfile (2026-10-24)
+
+Status całego WP-07: **PARTIAL**. Zatwierdzone profile WP-05 miały poprawne
+rodziny i typy, ale walidator nadal akceptował np. obcy klucz o zerowej
+wadze w `featureDistributions.skills`, rozkład trudności nie sumujący
+się do 1 albo duplikaty etykiet. Przed płatnym Gemini serwer odrzuca
+teraz takie dane jako `PROFILE_UNSUPPORTED`. Trudność wymaga trzech
+kategorii easy/medium/hard i tolerancji 0,000002 dla agregatów WP-05.
+Opcjonalne mapy wag muszą mieć dokładnie etykiety odpowiednich list;
+dla umiejętności/mechanizmów nie narzucamy sumy 1, bo mogą współwystępować.
+
+Faktyczne kontrole: Node.js 22.16.0; `node --check` modułu oraz testu
+PASS; natywnie `node --test backend/test/reference-features.test.mjs`:
+**5/5 PASS**. Sprawdzono identyczność SHA blobów testowanych plików
+i zapisanych do GitHub. Nie uruchomiono pełnej suity Node, npm ci,
+Firebase Emulator, prawdziwego SDK, Auth/App Check, Vertex, Android/WWW
+ani Actions (wyczerpany limit). Brak zweryfikowanego lockfile.
+Bez zmiany JSON Schema v1, Room, Firestore Rules, sekretów i Sources;
+niespójne wcześniej zatwierdzone profile wymagają korekty i ponownej
+akceptacji, nie automatycznej migracji.
+
+NEXT: WP-07 — odtworzyć w zaufanym środowisku zależności i lockfile;
+uruchomić pełne natywne Node/Firestore Emulator, a następnie ręczne
+bramki IAM/billing/TTL/monitoring/produkcyjny deploy/odbiór klientów.
+
+---
+
 ## WP-07 — weryfikacja struktury ReferenceProfile przed Gemini (2026-10-24)
 
 Status całego WP-07: **PARTIAL**. Wspólny kontrakt `ReferenceProfile v1`

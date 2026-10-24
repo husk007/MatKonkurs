@@ -124,6 +124,20 @@ nie przechodzą do Gemini. Jest to walidacja kontraktu v1, bez migracji
 schematu Firestore czy Room; istniejące niezgodne profile wymagają
 poprawienia i ponownego zatwierdzenia, nie cichej konwersji.
 
+### WP-07 — spójność rozkładów zatwierdzonego profilu
+
+Zatwierdzony agregat z WP-05 musi posiadać dokładnie trzy udziały
+trudności: `easy`, `medium`, `hard`, których suma wynosi 1 z tolerancją
+0,000002 (zaokrąglenia do sześciu miejsc). Jeżeli obecna jest opcjonalna
+`featureDistributions`, klucze map `skills`, `mechanisms`,
+`answerFormats` i `visualElements` muszą dokładnie odpowiadać
+wymienionym etykietom tych rodzin; duplikaty etykiet są niedozwolone.
+Nie wymagamy sumy 1 dla rozkładów wieloetykietowych (np. umiejętności
+mogą współwystępować w jednym zadaniu). Ta bramka serwerowa doprecyzowuje
+semantykę zatwierdzonego profilu bez migracji kontraktu JSON v1 ani Room.
+Niezgodny dokument należy poprawić i ponownie zatwierdzić, nie usuwać
+ani przekształcać automatycznie w trakcie generowania.
+
 ## Firestore platform model (WP-02)
 
 WP-02 definiuje docelową warstwę persystencji i Security Rules. Nie oznacza to jeszcze, że obecny Android synchronizuje wszystkie te kolekcje — podłączenie kont i synchronizacji klientów jest zakresem WP-09/WP-10.
