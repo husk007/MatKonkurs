@@ -227,6 +227,19 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 ## WP-07 — Backend generowania z Firebase AI Logic / Gemini
 
+Checkpoint 2026-10-24 (Gemini/core tuple parity): PR #85 fixed
+delimiter collisions in generator-core, but the Gemini adapter's planner/writer
+still joined skill/mechanism/format with a literal pipe. A single imported
+tuple-signature helper now prevents this false duplicate at both boundaries,
+preserving canonical duplicate detection and without changing contracts,
+dependencies or private Sources. Before the change, the current main adapter
+rejected the two distinct delimiter-bearing slots. The patched adapter passed
+4/4 focused checks in isolated V8 using a model stub; the helper passed
+3/3 native Node 22.16.0 tests and syntax checks. The new integrated adapter
+regression is committed but not natively run; full backend, Firebase Emulator,
+npm lockfile, Auth/App Check, Vertex and production gates remain pending.
+WP-07 stays PARTIAL. GitHub Actions intentionally skipped.
+
 Checkpoint 2026-10-24 (invisible ReferenceProfile labels): approved
 abstract feature lists and optional distribution keys reject Unicode
 `Default_Ignorable_Code_Point` marks. An invisible U+200B suffix or bidi
