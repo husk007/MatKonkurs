@@ -1,3 +1,21 @@
+## WP-07 — check the lease between billed verifier batches (PARTIAL, 2026-10-24)
+
+The trusted generator now passes its existing asynchronous lease health probe
+to the multi-batch Gemini verifier. A failed renewal during one model call must
+stop subsequent model calls before they incur charges. Each verifier batch
+checks the live lease immediately before invoking GenAI; throwing or failing
+checks yield a sanitized transient error, without finalizing the Firestore job.
+The callback stays server-side and is not serialized into any model prompt.
+Standalone verifier diagnostics without a lease callback remain supported,
+while an invalid supplied callback is rejected before billing.
+
+On the previous module two batches ran despite a failed lease after batch one.
+On the patched module an isolated V8 check observed one model invocation and
+two lease checks; throwing or invalid guards produced zero paid invocations.
+Three Node regression tests were added but not executed in a native runner.
+Full SDK/Firestore Emulator tests, verified npm lockfile, Auth/App Check and
+manual cloud deployment gates remain pending.
+
 # WP-07 — Trusted generator backend (PARTIAL)
 
 ## Batched answer-blind Gemini verification (WP-07 PARTIAL, 2026-10-24)
