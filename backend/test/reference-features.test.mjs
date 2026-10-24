@@ -82,3 +82,26 @@ test('weighted feature labels cannot diverge from the declared abstract families
   noWeights.skills.push('arithmetic');
   assert.equal(hasValidReferenceFeatures(noWeights), false, 'duplicates rejected without weights');
 });
+
+
+test('canonically equivalent abstract labels are not distinct profile features', () => {
+  for (const [name, aliases] of [
+    ['different casing', ['arithmetic', 'ARITHMETIC']],
+    ['surrounding whitespace', ['arithmetic', ' arithmetic ']],
+    ['fullwidth Unicode', ['arithmetic', '\uff41rithmetic']],
+    ['collapsed internal whitespace', ['multi  step', 'multi step']],
+    ['composed vs decomposed Unicode', ['caf\u00e9', 'cafe\u0301']]
+  ]) {
+    for (const withWeights of [true, false]) {
+      const f = features();
+      f.skills = aliases;
+      if (withWeights) f.featureDistributions.skills = Object.fromEntries(aliases.map(k => [k, 0.5]));
+      else delete f.featureDistributions;
+      assert.equal(hasValidReferenceFeatures(f), false, `${name}, weights=${withWeights}`);
+    }
+  }
+  const distinct = features();
+  distinct.skills = ['arithmetic', 'geometry'];
+  distinct.featureDistributions.skills = {arithmetic: 0.5, geometry: 0.5};
+  assert.equal(hasValidReferenceFeatures(distinct), true, 'distinct skills remain valid');
+});
