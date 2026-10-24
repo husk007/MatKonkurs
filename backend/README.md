@@ -1,3 +1,23 @@
+## WP-07: invisible-character answer aliases (PARTIAL, 2026-10-24)
+
+The dependency-free `src/visible-choice-guard.mjs` is used by both the
+Gemini writer parser and trusted generation core for choice/statement
+validation. It compares NFKC/lowercase/whitespace-normalized texts after
+discarding Unicode `Default_Ignorable_Code_Point` marks **only in the
+signature**. For instance, `5` and `5<U+200B>` count as duplicate options;
+a string of only zero-width marks cannot be a valid displayed answer.
+Distinct regular Polish, non-Latin and emoji text remains supported.
+This is a conservative quality guard for newly generated papers, not a
+mutation of existing public tests or a PublicTest v1 migration.
+
+Native focused verification in Node.js 22.16.0:
+`node --test backend/test/visible-choice-guard.test.mjs` (8/8 PASS)
+and `node --check` on source/test PASS, run from a reconstructed two-file
+working copy SHA-matched to GitHub. The previous guard demonstrably let
+`5<U+200B>` pass. Full suite, npm lockfile, Firebase Emulator/Admin SDK,
+live providers, App Check, device acceptance and deployment are still
+unverified; Actions skipped (account limit). WP-07 remains PARTIAL.
+
 ## WP-07: visually distinct generated choices (PARTIAL, 2026-10-24)
 
 Separate option IDs are not enough: the Gemini writer previously accepted two

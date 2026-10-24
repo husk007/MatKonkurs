@@ -30,3 +30,25 @@ test('malformed lists fail closed without throwing', () => {
     assert.equal(hasDistinctChoiceTexts(candidate), false);
   }
 });
+
+test('invisible Unicode controls cannot make identical answer text distinct', () => {
+  const hidden = ['\u200b', '\u200d', '\u2060', '\u00ad', '\u202e', '\u034f', '\ufe0f'];
+  for (const mark of hidden) {
+    assert.equal(hasDistinctChoiceTexts([
+      option('A', '5'), option('B', `5${mark}`)
+    ]), false, `hidden mark U+${mark.codePointAt(0).toString(16)}`);
+  }
+});
+
+test('choices consisting entirely of invisible marks or whitespace are invalid', () => {
+  for (const value of ['\u200b', '\u200d', '\u034f\u2060', '  \u200b  ']) {
+    assert.equal(hasDistinctChoiceTexts([option('A', value), option('B', '6')]), false);
+  }
+});
+
+test('meaningfully different Polish, non-Latin and emoji choices remain distinct', () => {
+  assert.equal(hasDistinctChoiceTexts([
+    option('A', 'pięć'), option('B', 'sześć'), option('C', '五')
+  ]), true);
+  assert.equal(hasDistinctChoiceTexts([option('A', '👩‍🏫'), option('B', '👨‍🏫')]), true);
+});

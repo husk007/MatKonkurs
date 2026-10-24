@@ -1,5 +1,18 @@
 # Bezpieczeństwo i prywatność
 
+## WP-07 — niewidoczne aliasy odpowiedzi w generowanych testach (2026-10-24)
+
+Deduplikacja widocznych opcji/stwierdzeń przed Gemini verifier i zapisem
+Firestore usuwa znaki `Default_Ignorable_Code_Point` wyłącznie ze
+**sprawdzanego podpisu tekstu**, nie z przechowywanej odpowiedzi.
+`5` oraz `5<U+200B>` nie mogą być dwiema alternatywami, a odpowiedź
+złożona jedynie z niewidocznych znaków jest niedozwolona.
+Ten konserwatywny filtr jakości nie upoważnia do ujawnienia prywatnego
+answer key, nie zmienia kontraktu PublicTest v1 ani historycznych rekordów.
+Nadal wymagane są pełne testy backendu, Firebase Emulator oraz odbiór
+bezpieczeństwa rzeczywistego Auth/App Check i dostawcy modelu.
+
+
 ## WP-07 — niewidoczne znaczniki Unicode w profilu (2026-10-24)
 
 Zatwierdzona etykieta umiejętności/mechanizmu/formatu/grafiki lub klucz

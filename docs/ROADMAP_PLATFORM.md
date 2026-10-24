@@ -227,6 +227,18 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 ## WP-07 — Backend generowania z Firebase AI Logic / Gemini
 
+Checkpoint 2026-10-24 (invisible answer-option aliases): the shared
+Gemini/core generation-time guard now compares choices after removing
+Unicode Default_Ignorable_Code_Point marks; it also rejects options whose
+canonical visible text becomes empty. The existing NFKC/case/whitespace
+deduplication remains in force. This closes a gap where `5` and
+`5<U+200B>` passed as separate displayed answers. Native Node 22.16.0
+helper tests: 8/8 PASS, and two syntax checks PASS on SHA-matching local
+copies. Integrated adapter/core tests, full suite, npm lockfile, Firebase
+Emulator, live Auth/App Check/Vertex and deployment are unverified. No
+persisted schema, rules, migrations, private Sources or dependency changes.
+WP-07 stays PARTIAL; GitHub Actions intentionally skipped.
+
 Checkpoint 2026-10-24 (distinct visible answer choices): generation-time
 quality guard now rejects duplicate displayed option or statement texts
 after Unicode NFKC, lowercasing and whitespace folding. It is checked by
