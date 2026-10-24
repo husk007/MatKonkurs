@@ -102,7 +102,11 @@ test('service and transactional ports integrate without leaking a private key', 
     payload:{schemaVersion:'1.0',profileVersion:request.profileVersion,
       contestId:request.contestId,editionId:request.editionId,
       grades:[request.grade],category:request.category,stage:request.stage,
-      scoringModel:'kangur',questionFormats:['numeric'],features:{}},
+      scoringModel:'kangur',questionFormats:['numeric'],features:{
+        difficultyDistribution:{easy:1,medium:0,hard:0},
+        skills:['arithmetic'],mechanisms:['counting'],
+        answerFormats:['number'],visualElements:['none']
+      }},
     policy:{title:'Test',questionCount:1,points:[3],startPoints:0,maxPoints:3,
       durationMinutes:15,instructions:[]}
   });
