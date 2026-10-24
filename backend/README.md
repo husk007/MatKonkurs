@@ -1,3 +1,22 @@
+## WP-07: non-rendering generated-choice controls (PARTIAL, 2026-10-25)
+
+Generated alternatives were still accepting C0/C1 and DEL non-printing
+characters as well as explicit Unicode direction controls (for example
+`5<U+0000>` and `5<U+202E>`) when no duplicate answer was present.
+The shared dependency-free `src/visible-choice-guard.mjs` now rejects
+these characters before Gemini verification or trusted persistence.
+TAB/LF/CR are allowed for genuine multiline options; Polish, other writing
+systems and emoji joined with ZWJ remain valid. This affects only newly
+generated choices/statements and does not rewrite historical PublicTest v1.
+
+The old guard demonstrably admitted these values. Native Node.js 22.16.0
+`node --test test/visible-choice-guard.test.mjs`: **10/10 PASS**
+(8 existing plus 2 control-character regressions), and `node --check`
+on source/test PASS. Reconstructed tested files matched GitHub blob SHAs.
+The whole backend/shared dependency suite, audited npm lockfile, Firestore
+Emulator, live Firebase Auth/App Check/Vertex and deployment were not run;
+GitHub Actions deliberately skipped (quota). WP-07 remains PARTIAL.
+
 ## WP-07: invisible-character answer aliases (PARTIAL, 2026-10-24)
 
 The dependency-free `src/visible-choice-guard.mjs` is used by both the
