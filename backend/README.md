@@ -263,3 +263,28 @@ V8 runner with real shared protocol logic and Node substitutes. This is
 **not** native Node, a full test run, real SDK or Firebase Emulator evidence.
 The backend lockfile and deployment gates remain open; Actions skipped.
 
+
+
+## WP-07: PrivateAnswerKey v1 contract integrity at Firestore commit (2026-10-24)
+
+The trusted Firestore `jobs.finish` port now uses the shared
+`assertPrivateAnswerKey(publicTest, key)` validator before opening the
+completion transaction. Besides matching test ID and answer count/order, it
+requires exact PrivateAnswerKey v1 fields and types, the **same profileVersion
+and scoringModel as PublicTest**, a valid rubricVersion and typed answer
+records, including all required `solution`, `rubric` and
+`distractorReasons` fields. Unknown metadata is rejected rather than
+persisted. Errors do not create `tests` or `privateAnswerKeys` and do not
+finalize the working job, allowing a subsequent valid, lease-fenced finish.
+The key remains strictly backend-only. No schema version or Firebase Rules
+change is required: this enforces the existing JSON Schema v1.
+
+Differential check: before this change three malformed keys (mismatched
+profileVersion, missing solution, and unknown private source metadata) were
+accepted and persisted by an in-memory Firestore simulation. With the new
+shared validator, 15/15 focused assertions passed in isolated JavaScript V8
+and both updated production modules parsed in V8. The committed Node unit
+tests for the shared validator and Firestore transaction port have **not** been
+run natively. Firebase Emulator, SDKs, npm dependency installation, deployment
+and end-to-end Auth/App Check remain pending. Actions intentionally skipped.
+WP-07 remains PARTIAL.
