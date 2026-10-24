@@ -78,6 +78,56 @@ test('Auth, App Check and offline reject before cloud generation', async () => {
     .error.code, 'OFFLINE_ONLY');
 });
 
+test('malformed approved profile/policy is rejected before any model call', async () => {
+  const cases = [
+    ['missing duration', x => {delete x.policy.durationMinutes;}],
+    ['zero duration', x => {x.policy.durationMinutes = 0;}],
+    ['duration above contract', x => {x.policy.durationMinutes = 601;}],
+    ['title above contract', x => {x.policy.title = 'T'.repeat(257);}],
+    ['invalid instruction', x => {x.policy.instructions = ['OK', 42];}],
+    ['control character in instructions', x => {x.policy.instructions = ['\u0000private'];}],
+    ['too many instructions', x => {x.policy.instructions = Array(31).fill('ok');}],
+    ['points exceed maxPoints', x => {x.policy.points = [4];}],
+    ['unknown question format', x => {x.profile.questionFormats = ['unknown_format'];}],
+    ['duplicate question formats', x => {x.profile.questionFormats = ['numeric','numeric'];}],
+    ['oversized scoring model', x => {x.profile.scoringModel = 's'.repeat(129);}],
+    ['nonstring rubric version', x => {x.policy.rubricVersion = 17;}]
+  ];
+  for (const [name, corrupt] of cases) {
+    const record = profile();
+    corrupt(record);
+    let lookups = 0, modelCalls = 0;
+    const h = setup({
+      profiles: {resolve: async () => {lookups++; return record;}},
+      planner: {plan: async () => {modelCalls++; return planned();}},
+      writer: {generate: async () => {modelCalls++; return generated();}},
+      verifier: {verify: async () => {modelCalls++; return verification();}}
+    });
+    const response = await h.invoke();
+    assert.equal(response.error.code, 'PROFILE_UNSUPPORTED', name);
+    assert.equal(response.error.retryable, false, name);
+    assert.equal(lookups, 1, name);
+    assert.equal(modelCalls, 0, name);
+    assert.equal(h.writes.length, 1, name);
+    assert.equal(h.writes[0].privateAnswerKey, null, name);
+  }
+});
+
+test('valid nullable duration and omitted instructions remain supported', async () => {
+  const h = setup({profiles: {resolve: async () => {
+    const record = profile();
+    record.policy.durationMinutes = null;
+    delete record.policy.instructions;
+    return record;
+  }}});
+  const result = await h.invoke();
+  assert.equal(result.status, 'ok');
+  assert.equal(result.publicTest.durationMinutes, null);
+  assert.deepEqual(result.publicTest.instructions, []);
+  assert.equal(h.writes.length, 1);
+  assert.equal(h.writes[0].privateAnswerKey.answers[0].correctAnswer, '5');
+});
+
 test('failed independent verification never returns the answer key', async () => {
   const h = setup({verifier: {verify: async () => ({
     qualityPassed: false, answers: []
