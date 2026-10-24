@@ -1,5 +1,16 @@
 # Bezpieczeństwo i prywatność
 
+## WP-07 — spójność wag zatwierdzonych profili (2026-10-24)
+
+Kontrola przed Gemini odrzuca dodatkowe, pominięte lub podmienione
+etykiety w wagach profilu WP-05, duplikaty etykiet i nieznane udziały
+trudności. Rozkład trudności musi sumować się do 1 z tolerancją
+zaokrągleń. Wcześniej dodatkowa etykieta o wadze zero mogła przejść
+walidację jako zatwierdzona abstrakcyjna cecha i trafić do kontekstu AI.
+Nie jest to semantyczne wykrywanie tekstu źródłowego ani dowód
+konfiguracji Auth/App Check czy realnego wdrożenia.
+
+
 ## WP-07 — zatwierdzone cechy ReferenceProfile v1 (2026-10-24)
 
 Przed wywołaniem modeli backend weryfikuje nie tylko nazwy pól
