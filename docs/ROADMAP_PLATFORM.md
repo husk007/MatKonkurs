@@ -229,6 +229,19 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 Status: **PARTIAL**
 
+Checkpoint 2026-10-24 (reference distribution coherence): approved
+WP-05 `features` must use exactly easy/medium/hard frequencies summing
+to 1 within six-decimal rounding tolerance; optional weighted maps must
+match each declared feature label precisely, with no duplicate labels.
+This prevents unreviewed or malformed aggregate labels from entering
+the paid Gemini model context. No schemaVersion bump: server-side
+quality gate for approved v1 reference profiles, with correction and
+reapproval required for inconsistent existing documents. Native
+Node.js 22.16.0 tests: **5/5 PASS** and two `node --check` PASS on files
+whose Git blob SHAs matched the tested copies. Full backend/npm lockfile,
+Admin SDK/Emulator, real Auth/App Check/Vertex and client E2E remain
+unverified; Actions skipped due quota. WP-07 remains PARTIAL.
+
 Checkpoint 2026-10-24 (ReferenceProfile v1 features preflight): backend odrzuca
 zatwierdzone profile o dodatkowych lub błędnie typowanych rodzinach `features`
 zanim model otrzyma ich treść. Zgodność z istniejącym schematem v1;
