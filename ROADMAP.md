@@ -10,10 +10,12 @@ poprawne stringi, wersję v1 i izolację publicznego testu od odpowiedzi.
 Dodano regresje w shared i Callable. Kontrole V8 na rzeczywistym kodzie:
 3/3 przypadki odtworzone przed zmianą, 3/3 odrzucone po zmianie,
 4/4 prawidłowe wejścia zaakceptowane; 3/3 syntetyczne wywołania
-Callable odrzucone, poprawne przekazane. **Nie uruchomiono natywnych
+Callable odrzucone, poprawne przekazane. Dodatkowo **31/31** callbacków
+regresyjnych (22 shared, 9 Callable) PASS w zaadaptowanym JavaScript V8
+z zastępczymi funkcjami Node. **Nie uruchomiono natywnych
 testów Node**, instalacji zależności ani Firebase Emulator; brak
 zweryfikowanego backend lockfile. Actions pominięte. Bez zmian
-Firestorе Rules, migracji Room, sekretów, Sources/PDF i konfiguracji live.
+Firestore Rules, migracji Room, sekretów, Sources/PDF i konfiguracji live.
 
 NEXT: na pełnym checkout uruchomić `npm --prefix shared test`,
 `npm --prefix backend run check`, `npm --prefix backend test`, potem
