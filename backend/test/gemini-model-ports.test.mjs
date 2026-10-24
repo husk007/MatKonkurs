@@ -415,3 +415,30 @@ test('oversized verifier question or more than eight batches fail before billing
     profile: profile(), publicTest: many, attempt: 1}), /Invalid model payload/);
   assert.equal(calls, 0);
 });
+
+test('Gemini writer rejects answer-like fields inside model-supplied graphics', async () => {
+  for (const field of ['answer', 'correct_choice', 'isCorrect', 'answerValue']) {
+    const h = harness([{questions: [{
+      ...generated().questions[0], visual: {marks: [{[field]: '5'}]}
+    }]}]);
+    await assert.rejects(h.ports.writer.generate({
+      request: request(), profile: profile(), blueprint: plan(), attempt: 1
+    }), /Invalid model payload/);
+    // The writer produced bad output; it must never be accepted for public build.
+    assert.equal(h.calls.length, 1);
+  }
+});
+
+test('Gemini verifier rejects visual answer hints before a paid model call', async () => {
+  let calls = 0;
+  const ai = {models: {generateContent: async () => {calls++; return {};}}};
+  const verifier = createGeminiModelPorts({ai}).verifier;
+  for (const field of ['answer', 'correctOption', 'answer_text', 'is_correct']) {
+    const paper = publicTest();
+    paper.questions[0].visual = {labels: [{[field]: '5'}]};
+    await assert.rejects(verifier.verify({
+      request: request(), profile: profile(), publicTest: paper, attempt: 1
+    }), /Invalid model payload/);
+  }
+  assert.equal(calls, 0);
+});
