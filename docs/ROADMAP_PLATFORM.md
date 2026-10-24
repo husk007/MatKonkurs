@@ -229,6 +229,16 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 Status: **PARTIAL**
 
+Checkpoint 2026-10-24 (additive maximum scoring): approved
+Firestore `policy` is checked before any paid Gemini stage for a
+positive, finite and bounded maximum equal to `startPoints + sum(points)`,
+with 1e-7 tolerance for fractional arithmetic. Rejecting zero or
+inconsistent point totals prevents incoherent percentages and rankings.
+Six dependency-free Node unit tests were run natively (6/6 PASS);
+two generator-core integration regressions remain unexecuted natively.
+No public schema or existing contest penalty rules changed, and
+WP-07 remains PARTIAL pending lockfile, full suite, emulator and live gates.
+
 Checkpoint 2026-10-24 (autorytatywny lease read): zaufany port Firestore
 `jobs.isActive` weryfikuje owner/fingerprint/token/status/termin dzierżawy
 przez odczyt dokumentu przed kolejnym wywołaniem modelu, w tym między
