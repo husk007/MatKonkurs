@@ -81,6 +81,30 @@ function pin(result,request){
   return {profile:p,policy:r};
 }
 
+const BLUEPRINT_FIELDS = ['skill', 'mechanism', 'formatId', 'difficulty'];
+// Check an injected planner at the core boundary, before calling a paid writer.
+// Never forward extra source/owner/answer metadata through a blueprint.
+function pinBlueprint(plan, profile, policy) {
+  if (!object(plan) || Object.keys(plan).length !== 1 ||
+      !Object.hasOwn(plan, 'slots') || !Array.isArray(plan.slots) ||
+      plan.slots.length !== policy.questionCount) throw Error('invalid blueprint');
+  const seen = new Set();
+  return {slots: plan.slots.map(slot => {
+    if (!object(slot) || Object.keys(slot).length !== BLUEPRINT_FIELDS.length ||
+        BLUEPRINT_FIELDS.some(key => !Object.hasOwn(slot, key)) ||
+        !boundedLabel(slot.skill, 128) || !boundedLabel(slot.mechanism, 128) ||
+        !profile.questionFormats.includes(slot.formatId) ||
+        !Number.isInteger(slot.difficulty) || slot.difficulty < 1 ||
+        slot.difficulty > 5) throw Error('invalid blueprint slot');
+    const signature = [normalized(slot.skill), normalized(slot.mechanism),
+      slot.formatId].join('|');
+    if (seen.has(signature)) throw Error('duplicate blueprint slot');
+    seen.add(signature);
+    return {skill: slot.skill, mechanism: slot.mechanism, formatId: slot.formatId,
+      difficulty: slot.difficulty};
+  })};
+}
+
 function safeProfile(p){
   return {schemaVersion:p.schemaVersion,profileVersion:p.profileVersion,contestId:p.contestId,
     editionId:p.editionId,category:p.category,stage:p.stage,scoringModel:p.scoringModel,
@@ -210,7 +234,7 @@ export function createGeneratorService(ports){
         // A lease may be lost while resolving profiles or verifying a prior attempt.
         // Check before starting a new billable planner call.
         if (!(await leaseHealthy())) return error(request,'TEMPORARILY_UNAVAILABLE',15);
-        const plan=await ports.planner.plan({request:copy(request),profile:copy(context),policy:copy(policy),attempt});
+        const plan=pinBlueprint(await ports.planner.plan({request:copy(request),profile:copy(context),policy:copy(policy),attempt}),p,policy);
         if (!(await leaseHealthy())) return error(request,'TEMPORARILY_UNAVAILABLE',15);
         const data=await ports.writer.generate({request:copy(request),profile:copy(context),blueprint:copy(plan),attempt});
         if (!(await leaseHealthy())) return error(request,'TEMPORARILY_UNAVAILABLE',15);

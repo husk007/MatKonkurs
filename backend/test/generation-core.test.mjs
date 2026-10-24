@@ -495,3 +495,54 @@ test('oversized public paper from a writer fails before paid independent verific
   assert.equal(h.writes.length, 1);
   assert.equal(h.writes[0].privateAnswerKey, null);
 });
+
+
+test('untrusted or invalid blueprints never reach the billable writer', async () => {
+  const invalid = [
+    ['extra root metadata', value => {value.sourceUrl = 'private-source';}],
+    ['extra slot metadata', value => {value.slots[0].source_text = 'PRIVATE_PDF_CONTENT';}],
+    ['extra owner metadata', value => {value.slots[0].owner_uid = 'PRIVATE_UID';}],
+    ['invalid difficulty', value => {value.slots[0].difficulty = 7;}],
+    ['unsupported format', value => {value.slots[0].formatId = 'single_choice';}],
+    ['empty mechanism', value => {value.slots[0].mechanism = '  ';}],
+    ['oversized skill', value => {value.slots[0].skill = 'x'.repeat(129);}],
+    ['embedded control', value => {value.slots[0].skill = 'a' + String.fromCharCode(0) + 'b';}],
+    ['incorrect slot count', value => {value.slots = [];}]
+  ];
+  for (const [label, mutate] of invalid) {
+    const malformed = planned();
+    mutate(malformed);
+    let plannerCalls = 0, writerCalls = 0, verifierCalls = 0;
+    const h = setup({
+      planner: {plan: async () => {plannerCalls++; return malformed;}},
+      writer: {generate: async () => {writerCalls++; return generated();}},
+      verifier: {verify: async () => {verifierCalls++; return verification();}}
+    });
+    const output = await h.invoke();
+    assert.equal(output.error?.code, 'GENERATION_FAILED', label);
+    assert.equal(plannerCalls, 2, label);
+    assert.equal(writerCalls, 0, label);
+    assert.equal(verifierCalls, 0, label);
+    assert.equal(h.writes.length, 1, label);
+    assert.equal(h.writes[0].privateAnswerKey, null, label);
+  }
+});
+
+test('canonical duplicate blueprint mechanisms are rejected before writer', async () => {
+  const record = profile();
+  record.policy.questionCount = 2;
+  record.policy.points = [3, 3];
+  record.policy.maxPoints = 6;
+  let writerCalls = 0;
+  const h = setup({
+    profiles: {resolve: async () => record},
+    planner: {plan: async () => ({slots: [
+      {skill:'Dodawanie', mechanism:'Liczby', formatId:'numeric', difficulty:1},
+      {skill:'Ｄｏｄａｗａｎｉｅ', mechanism:' liczby ', formatId:'numeric', difficulty:2}
+    ]})},
+    writer: {generate: async () => {writerCalls++; return generated();}}
+  });
+  assert.equal((await h.invoke()).error.code, 'GENERATION_FAILED');
+  assert.equal(writerCalls, 0);
+  assert.equal(h.writes.length, 1);
+});

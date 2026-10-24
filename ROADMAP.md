@@ -1,3 +1,31 @@
+## WP-07 — walidacja blueprint w rdzeniu przed wywołaniem writer (2026-10-24)
+
+Status całego WP-07: **PARTIAL**. Po otrzymaniu planu od niezależnego
+adaptera core sprawdza dokładny kształt `slots` i cztery dozwolone pola
+slotu, liczbę zgodną z polityką, dopuszczalne formaty, skalę trudności,
+ograniczone etykiety oraz zduplikowane mechanizmy po normalizacji NFKC.
+Nadmiarowe pola źródłowe/właściciela są odrzucane przed przekazaniem do
+kolejnego płatnego modelu. Nie zmieniono kontraktu v1, Firestore Rules,
+Room, danych Sources/PDF, sekretów ani aplikacji klientów.
+
+Na poprzednim kodzie odtworzono faktyczne przekazanie `source_text` z
+planu do writer i zaakceptowanie arkusza. Zmodyfikowany rdzeń i shared
+protocol: **24/24** callbacków generator-core PASS w izolowanym
+JavaScript V8 (w tym 2 nowe testy obejmujące 10 nieprawidłowych planów),
+z zastępczymi funkcjami Node crypto/assert/test/structuredClone. To NIE
+jest natywny `node --test`, pełna suita backendu, prawdziwy Firebase
+Emulator ani SDK. Nie zweryfikowano backendowego lockfile; Actions
+celowo pominięto. Manualnie pozostają Firebase Auth/App Check, Vertex
+IAM/billing/model-region, TTL, alerty, kontrolowany deploy i odbiór
+Android/WWW.
+
+NEXT: zweryfikowany lockfile i instalacja zależności, natywne
+`npm --prefix shared test`, `npm --prefix backend run check`,
+`npm --prefix backend test` oraz Firestore Emulator. Potem bramki
+integracyjne i odbiór rzeczywistych urządzeń.
+
+---
+
 ## WP-07 — ścisłe typy identyfikatorów żądania (2026-10-24)
 
 Status całego WP-07: **PARTIAL**. `requestId` i `contestId` w
