@@ -1,3 +1,22 @@
+## WP-07 — shared blueprint tuple identity in Gemini and core (PARTIAL, 2026-10-24)
+
+The Gemini planner/writer adapter still joined `skill|mechanism|formatId` with
+literal pipes even after PR #85 fixed this collision in the generator core.
+Two distinct legitimate tuples could therefore be rejected before reaching the
+core. Both layers now import one dependency-free tuple-signature function that
+normalizes NFKC, casing and whitespace and JSON-serializes tuple boundaries.
+Canonical duplicates remain rejected. No schema, dependencies, Firestore/Room,
+rules, secrets or private Sources/PDF have changed.
+
+Reproduced the old adapter rejection on the previous main. In the patched
+adapter, four focused cases passed in isolated JS V8 with a mocked model and
+private-field dependency. The standalone helper passed 3/3 native Node.js
+22.16.0 tests, plus syntax checks; the committed Gemini adapter integration
+regression was not run natively. Full backend/shared tests, npm registry and
+verified lockfile, real SDK/Firestore Emulator, Auth/App Check, Vertex,
+Android/WWW, deployment and Actions remain unverified or intentionally skipped.
+WP-07 remains PARTIAL.
+
 ## WP-07 — unambiguous blueprint slot signatures (PARTIAL, 2026-10-24)
 
 Previously the core concatenated normalized `skill|mechanism|formatId`. Distinct

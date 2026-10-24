@@ -1,3 +1,13 @@
+## WP-07 — spójna deduplikacja slotów w adapterze Gemini i rdzeniu (2026-10-24)
+
+Status całego **WP-07: PARTIAL**. PR #85 naprawił kolizję podpisu `skill|mechanism|formatId` w rdzeniu, ale serwerowy adapter `gemini-model-ports.mjs` nadal sklejał pola tym samym separatorem. W efekcie poprawne krotki `['alpha|beta','gamma','numeric']` i `['alpha','beta|gamma','numeric']` były odrzucane przez adapter jeszcze przed dotarciem do naprawionego rdzenia. Obie ścieżki korzystają teraz z jednego modułu `blueprint-slot-signature.mjs`: serializacja tablicy po NFKC, trim, lowercase i scaleniu odstępów. Rzeczywiste kanoniczne duplikaty pozostają odrzucane; dodatkowe pola i formaty nadal są walidowane.
+
+Odtworzono błąd bezpośrednio na adapterze z poprzedniego `main` (model wywołany raz, następnie `Invalid model payload`). Zmodyfikowany adapter i weryfikacja wejścia writera: 4/4 ukierunkowane scenariusze **PASS w izolowanym JS V8** z atrapą wywołań AI i importu pola prywatnego. Nowy, niezależny moduł: **3/3 natywnych testów Node.js 22.16.0 PASS**, `node --check` obu lokalnie odtworzonych plików PASS. Integracyjny plik testów adaptera dodano do repo, ale **nie uruchomiono go natywnie**. Brak pełnego `npm --prefix backend test`, rzeczywistych SDK, Firebase Emulator, Auth/App Check, Vertex, Android/WWW i wdrożenia. Rejestr npm nadal zwraca DNS `EAI_AGAIN`; nie powstał zweryfikowany `backend/package-lock.json`. GitHub Actions celowo pominięto (limit).
+
+Bez zmian schematów, reguł, zależności npm, kluczy, Room, prywatnych Sources/PDF i kontraktów publicznych. NEXT: odtworzyć zweryfikowane zależności i lockfile w środowisku z siecią, uruchomić natywne testy całego backend/shared i Firestore Emulator, następnie manualne IAM/billing/TTL/monitoring, bezpieczny deploy oraz odbiór Android/WWW. WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — bezkolizyjne podpisy slotów blueprint (2026-10-24)
 
 Status całego **WP-07: PARTIAL**. Identyfikator pary umiejętność/mechanizm/format był budowany przez złączenie etykiet znakiem `|`. Różne legalne krotki, np. `['alpha|beta', 'gamma', 'numeric']` i `['alpha', 'beta|gamma', 'numeric']`, dawały taki sam podpis, więc preflight odrzucał prawidłowy blueprint, pomimo różnej semantyki slotów. Obie ścieżki deduplikacji (przed writer i podczas budowy arkusza) korzystają teraz z jednoznacznej serializacji tablicy z zachowaniem NFKC/małych liter/odstępów; rzeczywiste zduplikowane krotki nadal są blokowane.

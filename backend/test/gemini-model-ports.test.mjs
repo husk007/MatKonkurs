@@ -442,3 +442,40 @@ test('Gemini verifier rejects visual answer hints before a paid model call', asy
   }
   assert.equal(calls, 0);
 });
+
+test('Gemini adapter and core agree on tuple signatures with literal separators', async () => {
+  const distinct = {slots: [
+    {skill: 'alpha|beta', mechanism: 'gamma', formatId: 'numeric', difficulty: 1},
+    {skill: 'alpha', mechanism: 'beta|gamma', formatId: 'numeric', difficulty: 2}
+  ]};
+  const expanded = {...policy(), questionCount: 2, points: [1, 1], maxPoints: 2};
+  const responses = {questions: [
+    {...generated().questions[0], prompt: 'Pierwsze oryginalne zadanie.'},
+    {...generated().questions[0], prompt: 'Drugie oryginalne zadanie.'}
+  ]};
+  const h = harness([distinct, responses]);
+  const blueprint = await h.ports.planner.plan({
+    request: request(), profile: profile(), policy: expanded, attempt: 1
+  });
+  assert.deepEqual(blueprint, distinct);
+  const output = await h.ports.writer.generate({
+    request: request(), profile: profile(), blueprint, attempt: 1
+  });
+  assert.equal(output.questions.length, 2);
+  assert.equal(h.calls.length, 2, 'one paid planner and one writer call');
+
+  const repeated = {slots: [
+    {skill: 'Dodawanie', mechanism: 'Liczby', formatId: 'numeric', difficulty: 1},
+    {skill: '\uff24odawanie ', mechanism: ' liczby ', formatId: 'numeric', difficulty: 2}
+  ]};
+  const rejectedPlan = harness([repeated]);
+  await assert.rejects(rejectedPlan.ports.planner.plan({
+    request: request(), profile: profile(), policy: expanded, attempt: 1
+  }), /Invalid model payload/);
+  assert.equal(rejectedPlan.calls.length, 1);
+  const rejectedWriter = harness([]);
+  await assert.rejects(rejectedWriter.ports.writer.generate({
+    request: request(), profile: profile(), blueprint: repeated, attempt: 1
+  }), /Invalid model payload/);
+  assert.equal(rejectedWriter.calls.length, 0, 'reject duplicate before another model call');
+});

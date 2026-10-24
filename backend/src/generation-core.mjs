@@ -1,4 +1,5 @@
 import {createHash, randomUUID} from 'node:crypto';
+import {blueprintSlotSignature as slotSignature} from './blueprint-slot-signature.mjs';
 import {hasConsistentScoringPolicy} from './scoring-policy.mjs';
 import {hasValidReferenceFeatures} from './reference-features.mjs';
 import {assertGeneratorRequest, assertGeneratorResponse, assertPrivateAnswerKey, canonicalGeneratorRequest, makeGeneratorError, makeGeneratorSuccess, isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
@@ -8,10 +9,6 @@ const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const text=x=>typeof x==='string'&&x.trim().length>0;
 const copy=x=>structuredClone(x);
 const normalized=x=>x.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
-// JSON tuple encoding avoids collisions when approved labels contain "|" themselves.
-const slotSignature = slot => JSON.stringify([
-  normalized(slot.skill), normalized(slot.mechanism), slot.formatId
-]);
 const fingerprint=r=>createHash('sha256').update(canonicalGeneratorRequest(r)).digest('hex');
 const PUBLIC_FORMATS = new Set(['single_choice','multiple_choice','true_false_statements',
   'numeric','short_text','open_reasoning']);

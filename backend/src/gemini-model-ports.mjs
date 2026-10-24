@@ -1,4 +1,5 @@
 import {isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
+import {blueprintSlotSignature as slotSignature} from './blueprint-slot-signature.mjs';
 // Server-only, injected Google GenAI transport. No Firebase client keys or Sources PDFs.
 const LITE = 'gemini-3.5-flash-lite';
 const FLASH = 'gemini-3.8-flash';
@@ -92,7 +93,7 @@ function assertSlots(value, count, profile) {
         !word(slot.skill, 128) || !word(slot.mechanism, 128) ||
         !FORMATS.has(slot.formatId) || !profile.questionFormats.includes(slot.formatId) ||
         !Number.isInteger(slot.difficulty) || slot.difficulty < 1 || slot.difficulty > 5) fail();
-    const unique = [slot.skill, slot.mechanism, slot.formatId].map(x => x.toLowerCase().trim()).join('|');
+    const unique = slotSignature(slot);
     if (used.has(unique)) fail();
     used.add(unique);
   }
