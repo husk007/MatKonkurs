@@ -1,5 +1,6 @@
 import {createHash, randomUUID} from 'node:crypto';
 import {hasConsistentScoringPolicy} from './scoring-policy.mjs';
+import {hasValidReferenceFeatures} from './reference-features.mjs';
 import {assertGeneratorRequest, assertGeneratorResponse, assertPrivateAnswerKey, canonicalGeneratorRequest, makeGeneratorError, makeGeneratorSuccess, isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
 
 export const GENERATOR_VERSION = 'backend-core-v1';
@@ -63,7 +64,7 @@ function pin(result,request){
     !Array.isArray(p.questionFormats)||!p.questionFormats.length||
     p.questionFormats.length>PUBLIC_FORMATS.size||
     p.questionFormats.some(format=>!PUBLIC_FORMATS.has(format))||
-    new Set(p.questionFormats).size!==p.questionFormats.length||!object(p.features)||!safeAbstractFeatures(p.features)||
+    new Set(p.questionFormats).size!==p.questionFormats.length||!hasValidReferenceFeatures(p.features)||!safeAbstractFeatures(p.features)||
     !boundedLabel(p.scoringModel,128)||!boundedProse(r.title,256)||
     !Number.isInteger(r.questionCount)||r.questionCount<1||r.questionCount>50||
     !Array.isArray(r.points)||r.points.length!==r.questionCount||

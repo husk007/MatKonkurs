@@ -1,0 +1,30 @@
+// ReferenceProfile v1 feature shape from shared/contracts/v1/reference-profile.schema.json.
+// This preflight runs before any model request and rejects unreviewed metadata.
+const required = ['difficultyDistribution', 'skills', 'mechanisms', 'answerFormats', 'visualElements'];
+const allowed = new Set([...required, 'featureDistributions']);
+const distributionFields = ['skills', 'mechanisms', 'answerFormats', 'visualElements'];
+const object = value => value !== null && typeof value === 'object' &&
+  !Array.isArray(value);
+const label = value => typeof value === 'string' && value.trim().length > 0 &&
+  value.length <= 128 && !/[\x00-\x1f]/.test(value);
+const ratioMap = value => object(value) && Object.entries(value).every(([key, weight]) =>
+  label(key) && typeof weight === 'number' && Number.isFinite(weight) &&
+  weight >= 0 && weight <= 1);
+
+/** Validate the public, approved abstract profile's v1 feature family. */
+export function hasValidReferenceFeatures(features) {
+  if (!object(features) || Object.keys(features).some(key => !allowed.has(key)) ||
+      required.some(key => !Object.hasOwn(features, key)) ||
+      !ratioMap(features.difficultyDistribution)) return false;
+  for (const field of distributionFields) {
+    if (!Array.isArray(features[field]) || !features[field].every(label)) return false;
+  }
+  if (Object.hasOwn(features, 'featureDistributions')) {
+    const distributions = features.featureDistributions;
+    if (!object(distributions) ||
+        Object.keys(distributions).length !== distributionFields.length ||
+        distributionFields.some(field => !Object.hasOwn(distributions, field) ||
+          !ratioMap(distributions[field]))) return false;
+  }
+  return true;
+}

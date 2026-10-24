@@ -1,3 +1,27 @@
+## WP-07 — strict ReferenceProfile v1 feature preflight (PARTIAL, 2026-10-24)
+
+The backend generator now validates approved abstract `features` against the
+actual `shared/contracts/v1/reference-profile.schema.json` family before any
+Gemini planner, writer or verifier request. Previously an approved profile with
+an unreviewed key such as `features.generationHints`, malformed numeric weights,
+or incorrectly typed skill lists could pass the generic size/privacy guard and
+be forwarded as model context. The trusted core now requires the five v1
+families, allows only optional `featureDistributions` with its four named
+maps, verifies finite weights within [0,1], and rejects unexpected fields.
+The existing aggregate size, nesting and private-field guards still apply.
+Valid WP-05 aggregates and the optional distributions remain supported.
+No original Sources content, secrets, Room migration or Firebase Rules changed.
+
+Native Node 22.16.0 validation of the standalone dependency-free module:
+`node --check` and `node --test backend/test/reference-features.test.mjs` —
+3/3 tests PASS. Five core `pin()` preflight cases passed in isolated V8
+with actual generator/scoring/privacy module contents and substituted Node
+imports; this is NOT the native complete generation-core suite.
+The new integrated generator test was committed but not run natively.
+Full backend suite, verified npm lockfile, Firebase Emulator, Auth/App Check,
+Vertex, cloud configuration and Android/WWW acceptance remain outstanding.
+Actions intentionally skipped (account limit). WP-07 stays PARTIAL.
+
 ## WP-07 — visual answer-alias privacy guard (PARTIAL, 2026-10-24)
 
 Untrusted generated graphics could previously embed a plain `answer` or

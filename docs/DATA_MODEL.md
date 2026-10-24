@@ -112,6 +112,18 @@ Fixture'y migracyjne dokumentują mapowanie bieżącego Android Room v3 oraz lok
 
 Automatyczna walidacja kontraktów i fixture'ów: `node shared/validate-contracts.mjs`.
 
+### WP-07 — walidacja cech zatwierdzonego referenceProfile
+
+Serwerowy generator akceptuje w `referenceProfiles/{profileId}.payload.features`
+wyłącznie rodziny `difficultyDistribution`, `skills`, `mechanisms`,
+`answerFormats`, `visualElements` oraz opcjonalne
+`featureDistributions` z czterema właściwymi rozkładami.
+Listy etykiet muszą zawierać ciągi znaków, a wartości rozkładów
+skończone liczby od 0 do 1. Nadmiarowe pola zatwierdzonego profilu
+nie przechodzą do Gemini. Jest to walidacja kontraktu v1, bez migracji
+schematu Firestore czy Room; istniejące niezgodne profile wymagają
+poprawienia i ponownego zatwierdzenia, nie cichej konwersji.
+
 ## Firestore platform model (WP-02)
 
 WP-02 definiuje docelową warstwę persystencji i Security Rules. Nie oznacza to jeszcze, że obecny Android synchronizuje wszystkie te kolekcje — podłączenie kont i synchronizacji klientów jest zakresem WP-09/WP-10.
