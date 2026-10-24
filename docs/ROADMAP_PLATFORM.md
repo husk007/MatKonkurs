@@ -229,6 +229,19 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 Status: **PARTIAL**
 
+Checkpoint 2026-10-24 (autorytatywny lease read): zaufany port Firestore
+`jobs.isActive` weryfikuje owner/fingerprint/token/status/termin dzierżawy
+przez odczyt dokumentu przed kolejnym wywołaniem modelu, w tym między
+partiami Gemini verifier. Nieudany odczyt lub wygasły/przejęty lease
+zatrzymuje płatne wywołania, bez zapisu prywatnych odpowiedzi.
+Obecny heartbeat i końcowe fencing pozostają. Jest to zabezpieczenie
+częściowe; nie stanowi dowodu wykonania rzeczywistych transakcji
+w Firebase Emulator. Weryfikacja izolowana V8: 5/5 kontroli rdzenia
+i 5/5 metod portu PASS; brak natywnych testów Node/SDK/emulatora,
+zweryfikowanego backend lockfile i odbioru kosztów dodatkowych odczytów.
+WP-07 pozostaje PARTIAL.
+
+
 Checkpoint (2026-10-24): Gemini verifier dzieli dluzsze PublicTest po calych
 pytaniach na maksymalnie osiem wywolan do 40 000 znakow kazde. Weryfikuje
 caly publiczny payload pod katem prywatnych pol przed pierwszym wywolaniem;
