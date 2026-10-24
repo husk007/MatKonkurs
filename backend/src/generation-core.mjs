@@ -9,6 +9,11 @@ const normalized=x=>x.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ')
 const fingerprint=r=>createHash('sha256').update(canonicalGeneratorRequest(r)).digest('hex');
 const PUBLIC_FORMATS = new Set(['single_choice','multiple_choice','true_false_statements',
   'numeric','short_text','open_reasoning']);
+// Never forward arbitrary approved Firestore policy metadata to model ports.
+const ALLOWED_POLICY_FIELDS = new Set([
+  'title','questionCount','points','startPoints','maxPoints',
+  'durationMinutes','instructions','rubricVersion'
+]);
 const boundedLabel = (v,max) => typeof v === 'string' && v.trim().length > 0 &&
   v.length <= max && !/[\x00-\x1f]/.test(v);
 const boundedProse = (v,max) => typeof v === 'string' && v.trim().length > 0 &&
@@ -49,6 +54,7 @@ function safeAbstractFeatures(root) {
 function pin(result,request){
   if(!object(result)||result.approved!==true||!object(result.profile)||!object(result.policy)) return null;
   const p=result.profile,r=result.policy;
+  if (Object.keys(r).some(key => !ALLOWED_POLICY_FIELDS.has(key))) return null;
   if(p.schemaVersion!=='1.0'||p.profileVersion!==request.profileVersion||
     p.contestId!==request.contestId||p.editionId!==request.editionId||
     p.category!==request.category||p.stage!==request.stage||
