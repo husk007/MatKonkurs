@@ -229,6 +229,21 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 Status: **PARTIAL**
 
+Checkpoint 2026-10-24 (visual answer aliases): Runtime PublicTest
+validation and Gemini model boundaries now reject answer-like names such as
+`visual.answer`, `correct_option`, `correctIndex`, `isCorrect`,
+`solutionText`, including normalized variants. An answer hint inside
+visual metadata previously passed to the independent verifier.
+Three added regression callbacks passed in an isolated V8 harness
+(16/16 field aliases, writer output rejection and verifier zero-call
+preflight), but the full Node suite, installed SDK, Firestore Emulator,
+live provider and device acceptance have **not** been run. Ordinary
+labels may still semantically reveal answers, requiring human review.
+No schemaVersion bump, dependency change, Firestore Rules or Room migration.
+WP-07 remains PARTIAL pending verified lockfile, integration tests and
+manual cloud acceptance.
+
+
 Checkpoint 2026-10-24 (additive maximum scoring): approved
 Firestore `policy` is checked before any paid Gemini stage for a
 positive, finite and bounded maximum equal to `startPoints + sum(points)`,

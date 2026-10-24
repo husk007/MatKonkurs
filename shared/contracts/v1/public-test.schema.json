@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://matkonkurs.local/schemas/v1/public-test.schema.json",
   "title": "PublicTest v1",
-  "description": "Client-safe active test payload. No answer key, solution or rubric fields are allowed.",
+  "description": "Client-safe active test payload. No answer key, solution or rubric fields are allowed. Runtime validation additionally rejects normalized answer and correct-choice metadata field aliases nested in visual objects; JSON Schema alone cannot express this rule.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schemaVersion", "testId", "contestId", "editionId", "grade", "category", "stage", "mode", "title", "durationMinutes", "scoringModel", "profileVersion", "generatorVersion", "startPoints", "maxPoints", "generatedAt", "instructions", "questions", "isDemoOffline"],

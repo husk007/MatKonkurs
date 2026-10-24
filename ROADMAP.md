@@ -1,3 +1,36 @@
+## WP-07 — ochrona publicznych grafik przed aliasami odpowiedzi (2026-10-24)
+
+Status całego WP-07: **PARTIAL**. Wcześniej publiczny `visual` z
+zagnieżdżonym `answer: "5"` lub `correctChoice` przechodził walidację
+PublicTest, a Gemini verifier dostawał tę odpowiedź w promptcie.
+Rozszerzono wspólną listę zakazanych nazw pól o jednoznaczne
+aliasy odpowiedzi, poprawnego wyboru, indeksu wariantu i rozwiązania.
+Kanonizacja NFKC usuwa separatory i ignoruje wielkość liter.
+Adapter modelu odrzuca taki wynik writer przed przekazaniem do
+publicznego klienta oraz takie wejście verifier **przed opłatą za model**.
+Zachowano poprawne dane graficzne. Nie jest to wykrywanie odpowiedzi
+ukrytej semantycznie w zwykłym polu `label`.
+
+Błąd odtworzono na poprzednim `main` (akceptacja PublicTest i
+rzeczywiste w symulowanym porcie wywołanie verifier z polem `answer`).
+Po poprawce: 16/16 aliasów odrzuconych; **3/3 nowo dodanych callbacków
+testowych PASS** w izolowanym JavaScript V8 na treści zmienionych
+modułów, z atrapą Firebase/Gemini i funkcji Node. Testy Node zapisano
+w repo, ale **nie uruchomiono ich natywnie** ani nie uruchomiono pełnej
+suity shared/backend, SDK, Firebase Emulator, Auth/App Check, prawdziwego
+Gemini, Android/WWW i GitHub Actions (wyczerpany limit).
+Bez zmian Room, reguł Firebase, wersji kontraktu, pakietów npm,
+sekretów i prywatnych Sources/PDF. Nie utworzono nieweryfikowalnego
+backend/package-lock.json.
+
+NEXT: zweryfikować lockfile i zależności backendu w środowisku sieciowym;
+uruchomić pełne natywne testy shared/backend oraz Firebase Emulator.
+Następnie rzeczywiste Auth/App Check/Vertex, IAM/billing, koszty,
+Firestore TTL, monitoring, kontrolowany deploy, odbiór Android/WWW
+oraz kontrola semantyczna grafik.
+
+---
+
 ## WP-07 — integralność maksimum punktowego profilu (2026-10-24)
 
 Status całego WP-07: **PARTIAL**. Zatwierdzona polityka punktacji Firestore

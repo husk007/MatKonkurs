@@ -12,6 +12,7 @@ Security boundary:
 - active clients use the `PublicTest` shape only,
 - answer keys, solutions, rubrics and distractor hints live only in `PrivateAnswerKey`,
 - active-test payloads must not contain `correctAnswer`, `solution`, `fullSolution`, `rubric`, `scoringRubric` or `distractorReasons`.
+- Nested client-visible `visual` metadata also rejects answer/correct-choice aliases such as `answer`, `correct_option`, `correctIndex`, `isCorrect` and `solutionText`, after NFKC/case/separator normalization. This is runtime enforcement; JSON Schema alone cannot detect normalized aliases. It does not prove a model has not written an answer inside a generic visible label.
 
 Ranking compatibility:
 - results are comparable only when contestId, editionId, grade, category, stage, mode, scoringModel and profileVersion all match,
