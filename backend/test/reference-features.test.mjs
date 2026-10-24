@@ -105,3 +105,38 @@ test('canonically equivalent abstract labels are not distinct profile features',
   distinct.featureDistributions.skills = {arithmetic: 0.5, geometry: 0.5};
   assert.equal(hasValidReferenceFeatures(distinct), true, 'distinct skills remain valid');
 });
+
+test('default-ignorable Unicode cannot spoof any approved feature-family label', () => {
+  const hidden = [
+    ['zero-width space', '\u200b'],
+    ['zero-width joiner', '\u200d'],
+    ['soft hyphen', '\u00ad'],
+    ['bidi override', '\u202e'],
+    ['bidi isolate', '\u2066'],
+    ['variation selector', '\ufe0f'],
+    ['combining grapheme joiner', '\u034f']
+  ];
+  for (const family of ['skills', 'mechanisms', 'answerFormats', 'visualElements']) {
+    const original = features()[family][0];
+    for (const [name, mark] of hidden) {
+      for (const weights of [true, false]) {
+        const f = features();
+        const disguised = original + mark;
+        f[family] = [original, disguised];
+        if (weights) f.featureDistributions[family] = {
+          [original]: 0.5, [disguised]: 0.5
+        };
+        else delete f.featureDistributions;
+        assert.equal(hasValidReferenceFeatures(f), false,
+          `${family}: ${name}, weights=${weights}`);
+      }
+    }
+  }
+  const international = features();
+  international.skills = ['g\u00e9om\u00e9trie', '\u6570\u7684\u601d\u8003'];
+  international.featureDistributions.skills = {
+    'g\u00e9om\u00e9trie': 0.5, '\u6570\u7684\u601d\u8003': 0.5
+  };
+  assert.equal(hasValidReferenceFeatures(international), true,
+    'normal accented/non-Latin labels remain valid');
+});
