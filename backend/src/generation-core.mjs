@@ -1,6 +1,6 @@
 import {createHash, randomUUID} from 'node:crypto';
 import {blueprintSlotSignature as slotSignature} from './blueprint-slot-signature.mjs';
-import {hasDistinctChoiceTexts} from './visible-choice-guard.mjs';
+import {hasDistinctChoiceTexts, hasSafeStudentVisibleText} from './visible-choice-guard.mjs';
 import {hasConsistentScoringPolicy} from './scoring-policy.mjs';
 import {hasValidReferenceFeatures} from './reference-features.mjs';
 import {assertGeneratorRequest, assertGeneratorResponse, assertPrivateAnswerKey, canonicalGeneratorRequest, makeGeneratorError, makeGeneratorSuccess, isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
@@ -68,6 +68,7 @@ function pin(result,request){
     p.questionFormats.some(format=>!PUBLIC_FORMATS.has(format))||
     new Set(p.questionFormats).size!==p.questionFormats.length||!hasValidReferenceFeatures(p.features)||!safeAbstractFeatures(p.features)||
     !boundedLabel(p.scoringModel,128)||!boundedProse(r.title,256)||
+    !hasSafeStudentVisibleText(r.title)||
     !Number.isInteger(r.questionCount)||r.questionCount<1||r.questionCount>50||
     !Array.isArray(r.points)||r.points.length!==r.questionCount||
     !Number.isFinite(r.startPoints)||!Number.isFinite(r.maxPoints)||
@@ -79,7 +80,7 @@ function pin(result,request){
     !(r.durationMinutes===null||(Number.isInteger(r.durationMinutes)&&
       r.durationMinutes>=1&&r.durationMinutes<=600))||
     !(r.instructions===undefined||(Array.isArray(r.instructions)&&
-      r.instructions.length<=30&&r.instructions.every(x=>boundedProse(x,2048))))||
+      r.instructions.length<=30&&r.instructions.every(x=>boundedProse(x,2048)&&hasSafeStudentVisibleText(x))))||
     !(r.rubricVersion===undefined||r.rubricVersion===null||
       boundedLabel(r.rubricVersion,128))) return null;
   // The published maximum must equal start points plus all per-question maxima.
@@ -100,6 +101,7 @@ function pinBlueprint(plan, profile, policy) {
     if (!object(slot) || Object.keys(slot).length !== BLUEPRINT_FIELDS.length ||
         BLUEPRINT_FIELDS.some(key => !Object.hasOwn(slot, key)) ||
         !boundedLabel(slot.skill, 128) || !boundedLabel(slot.mechanism, 128) ||
+        !hasSafeStudentVisibleText(slot.skill) || !hasSafeStudentVisibleText(slot.mechanism) ||
         !profile.questionFormats.includes(slot.formatId) ||
         !Number.isInteger(slot.difficulty) || slot.difficulty < 1 ||
         slot.difficulty > 5) throw Error('invalid blueprint slot');
@@ -125,9 +127,10 @@ function build(r,p,policy,plan,data,id,time){
     const q=data.questions[i],a=q?.answer;
     if(!object(slot)||!object(q)||!object(a)||!text(slot.skill)||!text(slot.mechanism)||
        !p.questionFormats.includes(slot.formatId)||!Number.isInteger(slot.difficulty)||
-       slot.difficulty<1||slot.difficulty>5||!text(q.prompt)||!text(a.correctAnswer)||
+       slot.difficulty<1||slot.difficulty>5||!text(q.prompt)||!hasSafeStudentVisibleText(q.prompt)||!text(a.correctAnswer)||
        !text(a.solution)||!Array.isArray(q.options)||!Array.isArray(q.statements)||
-       !Array.isArray(q.subskills)||!hasDistinctChoiceTexts(q.options)||
+       !Array.isArray(q.subskills)||!q.subskills.every(hasSafeStudentVisibleText)||
+       !hasDistinctChoiceTexts(q.options)||
        !hasDistinctChoiceTexts(q.statements)||!(q.visual===null||object(q.visual))||
        !(a.rubric===null||text(a.rubric))||!object(a.distractorReasons)) throw Error('invalid');
     const m=slotSignature(slot),

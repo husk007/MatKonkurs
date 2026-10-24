@@ -491,3 +491,38 @@ test('writer rejects answer alternatives identical after Unicode normalization',
   }), /Invalid model payload/);
   assert.equal(h.calls.length, 1);
 });
+
+test('writer and planner reject nonrendering controls in student-visible content', async () => {
+  for (const [label, edit] of [
+    ['prompt', item => {item.questions[0].prompt += String.fromCodePoint(0x202e);}],
+    ['subskill', item => {item.questions[0].subskills = ['suma' + String.fromCodePoint(0x7f)];}]
+  ]) {
+    const bad = generated(); edit(bad);
+    const h = harness([bad]);
+    await assert.rejects(h.ports.writer.generate({
+      request: request(), profile: profile(), blueprint: plan(), attempt: 1
+    }), /Invalid model payload/, label);
+    assert.equal(h.calls.length, 1, label);
+  }
+  const taintedSlot = plan();
+  taintedSlot.slots[0].skill += String.fromCodePoint(0x202e);
+  const h = harness([taintedSlot]);
+  await assert.rejects(h.ports.planner.plan({
+    request: request(), profile: profile(), policy: policy(), attempt: 1
+  }), /Invalid model payload/);
+  assert.equal(h.calls.length, 1);
+});
+
+test('verifier checks all public prompts before any paid model call', async () => {
+  let modelCalls = 0;
+  const ai = {models: {generateContent: async () => {modelCalls++; return {};}}};
+  const verifier = createGeminiModelPorts({ai}).verifier;
+  for (const mark of [0, 0x85, 0x202e, 0x2066]) {
+    const paper = publicTest();
+    paper.questions[0].prompt += String.fromCodePoint(mark);
+    await assert.rejects(verifier.verify({
+      request: request(), profile: profile(), publicTest: paper, attempt: 1
+    }), /Invalid model payload/);
+  }
+  assert.equal(modelCalls, 0);
+});

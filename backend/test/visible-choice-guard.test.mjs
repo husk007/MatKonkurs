@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {hasDistinctChoiceTexts} from '../src/visible-choice-guard.mjs';
+import {hasDistinctChoiceTexts, hasSafeStudentVisibleText} from '../src/visible-choice-guard.mjs';
 
 const option = (id, text) => ({id, text});
 
@@ -79,4 +79,22 @@ test('legitimate formatting and emoji sequences remain usable', () => {
   assert.equal(hasDistinctChoiceTexts([
     option('A', 'pięć'), option('B', 'sześć')
   ]), true);
+});
+
+test('generated prompt, title and instructions reject deceptive control characters', () => {
+  const controls = ['\u0000', '\u0008', '\u001f', '\u007f', '\u0085', '\u009f',
+    '\u061c', '\u200e', '\u200f', '\u202e', '\u2066', '\u2069'];
+  for (const mark of controls) {
+    assert.equal(hasSafeStudentVisibleText(`Oblicz 2${mark} + 3.`), false);
+  }
+  for (const invalid of [null, undefined, {}, '', '   ']) {
+    assert.equal(hasSafeStudentVisibleText(invalid), false);
+  }
+});
+
+test('generated multiline instructions, Polish text and emoji remain valid', () => {
+  for (const valid of ['Dodaj 2 + 3.', 'Rozwiązanie:\n2 + 3 = 5',
+    'Wybierz\todpowiedź', '👩‍🏫 uczący się', 'Liczby 五 i sześć']) {
+    assert.equal(hasSafeStudentVisibleText(valid), true);
+  }
 });

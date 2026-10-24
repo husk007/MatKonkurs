@@ -227,6 +227,17 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 ## WP-07 — Backend generowania z Firebase AI Logic / Gemini
 
+Checkpoint 2026-10-25 (student-visible control marks): the existing
+choice/statement C0/C1/DEL/bidirectional-control guard now also covers
+approved title/instructions, blueprint labels, prompts and subskills.
+The Gemini verifier preflights all public question prompts before billing;
+a separate trusted generator core repeats checks for alternate writers.
+No schema migration, Sources exposure or new dependencies. Focused native
+helper tests 12/12 PASS; integrated native backend and Firebase Emulator,
+lockfile, Auth/App Check, Vertex and deployment remain outstanding.
+WP-07 remains PARTIAL and Actions are intentionally skipped (quota).
+
+
 Checkpoint 2026-10-25 (non-rendering answer controls): generation-time
 choice/statement guard now rejects C0/C1/DEL non-printing controls and
 explicit bidirectional text controls even if all choice signatures differ.

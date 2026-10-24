@@ -1,5 +1,17 @@
 # Bezpieczeństwo i prywatność
 
+## WP-07 — znaki sterujące w tekstach zadań (2026-10-25)
+
+Dotychczasowa kontrola znaków niedrukowalnych i bidi była stosowana do
+odpowiedzi. Teraz dotyczy również zatwierdzonych tytułów/instrukcji oraz
+nowo generowanych etykiet slotów, treści pytań i podumiejętności.
+Sprawdza ją niezależnie adapter Gemini i zaufany rdzeń backendu, a
+weryfikator nie zaczyna odpłatnej analizy arkusza z niedozwolonymi
+znakami w pytaniach. Polskie litery, TAB/LF/CR i emoji działają.
+Nie jest to migracja historii, audyt matematyczny ani dowód produkcyjnego
+Auth/App Check i Firebase Emulator.
+
+
 ## WP-07 — sterujące znaki Unicode w nowych opcjach (2026-10-25)
 
 Sama deduplikacja nie chroniła pojedynczej odpowiedzi przed niedrukowalnymi
