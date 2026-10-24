@@ -623,6 +623,49 @@ test('canonical duplicate blueprint mechanisms are rejected before writer', asyn
   assert.equal(h.writes.length, 1);
 });
 
+
+test('distinct blueprint slots with literal separators are not mistaken for duplicates', async () => {
+  // These different tuples previously shared one joined signature:
+  // alpha|beta|gamma|numeric.
+  const record = profile();
+  record.policy.questionCount = 2;
+  record.policy.points = [3, 3];
+  record.policy.maxPoints = 6;
+  let plannerCalls = 0, writerCalls = 0;
+  const h = setup({
+    profiles: {resolve: async () => record},
+    planner: {plan: async () => {
+      plannerCalls++;
+      return {slots: [
+        {skill: 'alpha|beta', mechanism: 'gamma', formatId: 'numeric', difficulty: 1},
+        {skill: 'alpha', mechanism: 'beta|gamma', formatId: 'numeric', difficulty: 2}
+      ]};
+    }},
+    writer: {generate: async () => {
+      writerCalls++;
+      return {questions: [
+        {...generated().questions[0], prompt: 'Oblicz 2 + 3.'},
+        {...generated().questions[0], prompt: 'Oblicz 4 + 1.'}
+      ]};
+    }},
+    verifier: {verify: async () => ({
+      qualityPassed: true,
+      answers: ['q1', 'q2'].map(questionId => ({
+        questionId, correctAnswer: '5', mathChecked: true, visualGrounded: true,
+        reasoning: 'Obliczenie niezalezne od klucza.'
+      }))
+    })}
+  });
+  const response = await h.invoke();
+  assert.equal(response.status, 'ok');
+  assert.equal(response.publicTest.questions.length, 2);
+  assert.equal(plannerCalls, 1);
+  assert.equal(writerCalls, 1);
+  assert.equal(h.writes.length, 1);
+  assert.equal(h.writes[0].privateAnswerKey.answers.length, 2);
+  assert.equal(JSON.stringify(response).includes('correctAnswer'), false);
+});
+
 test('Firestore lease probe rejects expired claim before any paid model call', async () => {
   let probes = 0, planners = 0, writers = 0, verifiers = 0;
   const h = setup({
