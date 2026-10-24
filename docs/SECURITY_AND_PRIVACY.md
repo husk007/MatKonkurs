@@ -37,6 +37,18 @@ Nie wolno publikować:
 - historii prób,
 - odpowiedzi użytkownika.
 
+
+### WP-07 — granica zatwierdzonej polityki generatora
+
+Sam znacznik `approved` w `referenceProfiles` nie oznacza, że dowolna
+zawartość `policy` może trafić do AI. Backend dopuszcza wyłącznie jawne pola
+polityki punktacji kontraktu v1 (tytuł, liczba pytań, punkty, wartości
+start/max, czas, instrukcje i opcjonalna wersja rubryki). Dodatkowe klucze,
+nawet jeśli ukrywają prywatne źródła lub dane właściciela, są odrzucane
+zanim zostanie uruchomiony również alternatywny port modelu. Każde nowe
+pole wymaga osobnego przeglądu i aktualizacji kontraktu. Nie jest to
+potwierdzenie wdrożenia ani realnej konfiguracji Firebase Auth/App Check.
+
 ## Import PDF
 
 `ReferenceArchiveService` stosuje kilka warstw ochrony:
