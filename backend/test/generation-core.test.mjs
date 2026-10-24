@@ -466,3 +466,32 @@ test('alternate writer cannot persist oversized private key or call verifier', a
   assert.equal(h.writes.length, 1);
   assert.equal(h.writes[0].privateAnswerKey, null);
 });
+
+test('oversized public paper from a writer fails before paid independent verification', async () => {
+  const count = 50;
+  const record = profile();
+  record.policy.questionCount = count;
+  record.policy.points = Array(count).fill(3);
+  record.policy.maxPoints = count * 3;
+  let writers = 0, verifiers = 0;
+  const h = setup({
+    profiles: {resolve: async () => record},
+    planner: {plan: async () => ({slots: Array.from({length: count}, (_, i) => ({
+      skill: 'geometry', mechanism: 'unique-' + i, formatId: 'numeric', difficulty: 1
+    }))})},
+    writer: {generate: async () => {
+      writers++;
+      return {questions: Array.from({length: count}, (_, i) => ({
+        ...generated().questions[0], prompt: 'P'.repeat(4000) + i,
+        visual: {labels: ['a'.repeat(7000), 'b'.repeat(7000), 'c'.repeat(5000)]}
+      }))};
+    }},
+    verifier: {verify: async () => {verifiers++; return verification();}}
+  });
+  const result = await h.invoke();
+  assert.equal(result.error.code, 'GENERATION_FAILED');
+  assert.equal(writers, 2);
+  assert.equal(verifiers, 0);
+  assert.equal(h.writes.length, 1);
+  assert.equal(h.writes[0].privateAnswerKey, null);
+});

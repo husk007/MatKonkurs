@@ -303,3 +303,20 @@ tests for the shared validator and Firestore transaction port have **not** been
 run natively. Firebase Emulator, SDKs, npm dependency installation, deployment
 and end-to-end Auth/App Check remain pending. Actions intentionally skipped.
 WP-07 remains PARTIAL.
+
+## WP-07 — aggregate public paper size for Firestore (2026-10-24)
+
+Shared PublicTest v1 validation now enforces a **600,000-byte UTF-8 JSON**
+ceiling for the complete paper, before independent model verification and at
+the Firestore response validation boundary. A PublicTest is stored in both
+`tests/{testId}.payload` and `generationJobs.response.publicTest`; the
+headroom prevents 50 individually valid visuals/prompts from exceeding the
+1 MiB Firestore document cap. This is a runtime invariant, not a new schema
+version, an access-rule change or a Room migration.
+
+Targeted isolated V8 checks confirm >1 MiB ASCII and multibyte Unicode
+payloads are rejected while a small paper remains valid; the prior code
+accepted a 1,159,280-byte public paper. Native Node test cases have been
+added but not yet executed. SDK installation/lockfile, Emulator Suite,
+Auth/App Check, Vertex/IAM/TTL, monitoring, deployment and E2E sign-off
+remain open; GitHub Actions intentionally omitted.

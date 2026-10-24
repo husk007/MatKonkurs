@@ -1,3 +1,30 @@
+## WP-07 — sumaryczny limit PublicTest przed Firestore (2026-10-24)
+
+Status całego WP-07: **PARTIAL**. Wspólny PublicTest v1 otrzymał
+limit 600 000 bajtów UTF-8 pełnego JSON. Wcześniej legalny zestaw
+50 pytań mógł przekraczać 1 MiB, choć pojedyncze wizualizacje
+miały limity. Granica działa przed płatną niezależną weryfikacją
+oraz w walidacji odpowiedzi portu Firestore, chroniąc
+`tests/{testId}` i `generationJobs.response`. Dodano testy
+regresyjne shared/backend bez zmiany schematów, Room, Rules,
+Sources/PDF ani sekretów.
+
+Rzeczywiście wykonano: na starym kodzie odtworzono akceptację
+publicznego JSON o rozmiarze 1 159 280 bajtów; na kandydacie
+wykonano ukierunkowane kontrole w izolowanym V8: nadmiarowy
+ASCII, wielobajtowy Unicode i poprawny mały test. Natywnych
+testów Node oraz Firebase Emulator **nie uruchomiono**.
+Lockfile backendu nie jest zweryfikowany; pozostały manualne
+bramki Auth/App Check, Vertex IAM/billing, TTL, monitoring,
+deployment i odbiór Android/WWW. GitHub Actions pominięto.
+
+NEXT: zależności/lockfile, pełne natywne testy
+`node --test shared/generator-protocol.test.mjs`,
+`npm --prefix backend run check`, `npm --prefix backend test`
+i Firestore Emulator, potem odbiory manualne.
+
+---
+
 ## WP-07 — ograniczenie prywatnych odpowiedzi przed Firestore (2026-10-24)
 
 Status WP-07: **PARTIAL**. Runtime PrivateAnswerKey v1 odrzuca puste, zbyt

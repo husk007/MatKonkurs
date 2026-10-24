@@ -104,6 +104,9 @@ export function canonicalGeneratorRequest(r) {
   // Same scoped requestId + different canonical parameters => REQUEST_CONFLICT.
   return JSON.stringify(RF.filter(k=>k!=='requestId').map(k=>[k,r[k]]));
 }
+// PublicTest is persisted in both tests/{id} and generationJobs.response.
+// Allow headroom for Firestore's 1 MiB limit and envelope fields.
+const PUBLIC_TEST_MAX_UTF8_BYTES = 600_000;
 function assertPublicTest(r,t,origin) {
   if(!keys(t,TF,TF) || t.schemaVersion!=='1.0' ||
      !str(t.testId) || !prose(t.title,256) ||
@@ -136,6 +139,10 @@ function assertPublicTest(r,t,origin) {
     if (q.visual !== null) assertBoundedVisual(q.visual);
     ids.add(q.id);
   }
+  // Individual graphics may be valid while a 50-question paper exceeds 1 MiB.
+  // Reject it before another model call or a trusted Firestore transaction.
+  if (new TextEncoder().encode(JSON.stringify(t)).length >
+      PUBLIC_TEST_MAX_UTF8_BYTES) fail();
   safe(t);
 }
 
