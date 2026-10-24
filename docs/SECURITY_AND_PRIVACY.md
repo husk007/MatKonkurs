@@ -208,3 +208,13 @@ Walidacja nie odgadnie sekretu zapisanego w zwykłej etykiecie pod dozwolonym
 kluczem. Nadal potrzebne są oddzielenie prywatnych danych i answer key po
 stronie backendu, niezależna weryfikacja generowanego arkusza oraz testy
 App Check i Firebase przed produkcją. Brak zmian reguł i uprawnień Firebase.
+
+### WP-07 — approved abstract metadata passed to Gemini (2026-10-24)
+
+Even an approved `referenceProfile` from Firestore is revalidated by the
+backend before a paid model call. The core rejects private-field aliases
+(including nested, separator/case and Unicode variants), overly deep or large
+features, nonfinite numbers and cycles, before passing a `features` object to
+any planner port. This is defense in depth alongside the Gemini adapter and
+does not authorize client access to private Sources or answer keys. Rejected
+profiles return the existing sanitized `PROFILE_UNSUPPORTED` response.
