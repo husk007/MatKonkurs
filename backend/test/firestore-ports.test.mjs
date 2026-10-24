@@ -347,3 +347,22 @@ test('bad private keys fail before any test/answer write and remain retryable', 
     assert.equal((await jobs.claim(job)).state, 'done');
   }
 });
+
+test('oversized PublicTest rejects before Firestore success transaction', async () => {
+  const {db, docs} = memoryFirestore();
+  const {jobs} = createFirestorePorts({db, clock: () => 100});
+  const lease = await jobs.claim(job);
+  const huge = structuredClone(response);
+  huge.publicTest.maxPoints = 150;
+  huge.publicTest.questions = Array.from({length: 50}, (_, i) => ({
+    ...publicTest.questions[0], id: 'q' + (i + 1), number: i + 1,
+    prompt: 'P'.repeat(4000),
+    visual: {labels: ['a'.repeat(7000), 'b'.repeat(7000), 'c'.repeat(5000)]}
+  }));
+  assert.ok(Buffer.byteLength(JSON.stringify(huge.publicTest), 'utf8') > 1_048_576);
+  await assert.rejects(jobs.finish({...job, leaseId: lease.leaseId, request,
+    response: huge, privateAnswerKey: key}), /Invalid generator contract payload/);
+  assert.equal(docs.has('tests/' + publicTest.testId), false);
+  assert.equal(docs.has('privateAnswerKeys/' + publicTest.testId), false);
+  assert.equal(docs.get('generationJobs/' + generatorJobId(job.ownerUid, job.requestId)).status, 'working');
+});

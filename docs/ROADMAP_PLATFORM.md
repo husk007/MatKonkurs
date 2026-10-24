@@ -229,6 +229,14 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 Status: **PARTIAL**
 
+Checkpoint 2026-10-24: PublicTest v1 ma sumaryczny limit 600 000 bajtów
+UTF-8 przed weryfikatorem i zapisem Firestore. Per-pytanie limity
+wcześniej pozwalały na dokumenty przekraczające 1 MiB, co mogło
+powodować niedziałające transakcje i kosztowne retry. Dodano regresje
+shared, generatora oraz portu Firestore. Native Node i Emulator
+nieuruchomione; lockfile oraz ręczne bramki pozostają otwarte.
+
+
 Cel: przenieść generowanie uprzywilejowane z klienta do wspólnego backendu.
 
 Już istnieje: wieloetapowy `GeminiExamService` po stronie Androida.

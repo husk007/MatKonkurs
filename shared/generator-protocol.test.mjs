@@ -228,3 +228,29 @@ test('PrivateAnswerKey limits total UTF-8 payload before Firestore storage', () 
   key.answers.forEach(answer => {answer.solution = '😀'.repeat(2000);});
   assert.throws(() => assertPrivateAnswerKey(paper, key), TypeError);
 });
+
+test('total public paper must fit Firestore despite individually bounded visuals', () => {
+  const r = success();
+  r.publicTest.questions = Array.from({length: 50}, (_, i) => ({
+    id: 'q' + (i + 1), number: i + 1, formatId: 'numeric',
+    prompt: 'P'.repeat(4000), options: [], statements: [],
+    points: 3, difficulty: 1, skill: 'geometry', subskills: [],
+    visual: {labels: ['a'.repeat(7000), 'b'.repeat(7000), 'c'.repeat(5000)]}
+  }));
+  assert.ok(Buffer.byteLength(JSON.stringify(r.publicTest), 'utf8') > 1_048_576);
+  assert.throws(() => assertGeneratorResponse(request(), r), TypeError);
+  assert.equal(assertGeneratorResponse(request(), success()).status, 'ok');
+});
+
+test('public paper aggregate budget counts UTF-8 bytes, not JS string length', () => {
+  const r = success();
+  r.publicTest.questions = Array.from({length: 50}, (_, i) => ({
+    id: 'q' + (i + 1), number: i + 1, formatId: 'numeric',
+    prompt: 'P'.repeat(500), options: [], statements: [],
+    points: 3, difficulty: 1, skill: 'geometry', subskills: [],
+    visual: {label: '🧮'.repeat(3500)}
+  }));
+  assert.ok(JSON.stringify(r.publicTest).length < 600_000);
+  assert.ok(Buffer.byteLength(JSON.stringify(r.publicTest), 'utf8') > 600_000);
+  assert.throws(() => assertGeneratorResponse(request(), r), TypeError);
+});
