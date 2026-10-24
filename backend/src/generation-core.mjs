@@ -7,6 +7,12 @@ const text=x=>typeof x==='string'&&x.trim().length>0;
 const copy=x=>structuredClone(x);
 const normalized=x=>x.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
 const fingerprint=r=>createHash('sha256').update(canonicalGeneratorRequest(r)).digest('hex');
+const PUBLIC_FORMATS = new Set(['single_choice','multiple_choice','true_false_statements',
+  'numeric','short_text','open_reasoning']);
+const boundedLabel = (v,max) => typeof v === 'string' && v.trim().length > 0 &&
+  v.length <= max && !/[\x00-\x1f]/.test(v);
+const boundedProse = (v,max) => typeof v === 'string' && v.trim().length > 0 &&
+  v.length <= max && !/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(v);
 const error=(r,code,wait=null)=>makeGeneratorError(r,code,wait);
 
 function pin(result,request){
@@ -16,12 +22,25 @@ function pin(result,request){
     p.contestId!==request.contestId||p.editionId!==request.editionId||
     p.category!==request.category||p.stage!==request.stage||
     !Array.isArray(p.grades)||!p.grades.includes(request.grade)||
-    !Array.isArray(p.questionFormats)||!p.questionFormats.length||!object(p.features)||
-    !text(p.scoringModel)||!text(r.title)||!Number.isInteger(r.questionCount)||
-    r.questionCount<1||r.questionCount>50||!Array.isArray(r.points)||
-    r.points.length!==r.questionCount||r.points.some(x=>!Number.isFinite(x)||x<0)||
+    !Array.isArray(p.questionFormats)||!p.questionFormats.length||
+    p.questionFormats.length>PUBLIC_FORMATS.size||
+    p.questionFormats.some(format=>!PUBLIC_FORMATS.has(format))||
+    new Set(p.questionFormats).size!==p.questionFormats.length||!object(p.features)||
+    !boundedLabel(p.scoringModel,128)||!boundedProse(r.title,256)||
+    !Number.isInteger(r.questionCount)||r.questionCount<1||r.questionCount>50||
+    !Array.isArray(r.points)||r.points.length!==r.questionCount||
     !Number.isFinite(r.startPoints)||!Number.isFinite(r.maxPoints)||
     r.startPoints<0||r.maxPoints<r.startPoints) return null;
+  // Reject bad approved metadata before any billable planner/writer/verifier call.
+  // Mirror the bounded PublicTest contract instead of discovering an error
+  // after generating a complete paper.
+  if(r.points.some(x=>!Number.isFinite(x)||x<0||x>r.maxPoints)||
+    !(r.durationMinutes===null||(Number.isInteger(r.durationMinutes)&&
+      r.durationMinutes>=1&&r.durationMinutes<=600))||
+    !(r.instructions===undefined||(Array.isArray(r.instructions)&&
+      r.instructions.length<=30&&r.instructions.every(x=>boundedProse(x,2048))))||
+    !(r.rubricVersion===undefined||r.rubricVersion===null||
+      boundedLabel(r.rubricVersion,128))) return null;
   return {profile:p,policy:r};
 }
 

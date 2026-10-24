@@ -1,3 +1,34 @@
+## WP-07 — preflight zatwierdzonego profilu i punktacji (2026-10-24)
+
+Cały WP-07 pozostaje **PARTIAL**. Przed płatnymi wywołaniami planera,
+generatora i niezależnego weryfikatora backend odrzuca nieprawidłowe
+`referenceProfile/policy` jako `PROFILE_UNSUPPORTED`. Sprawdza wersję
+formatów z PublicTest v1, brak duplikatów formatów, długość/znaki nazwy
+modelu punktacji i tytułu, czas 1–600 minut lub null, instrukcje oraz
+punkty nieprzekraczające `maxPoints`. Dla prywatnego klucza kontroluje
+opcjonalną wersję rubryki. Poprawne polityki, w tym `durationMinutes:null`
+oraz brak opcjonalnych `instructions`, działają bez zmiany kontraktu.
+Nie zmieniono Room, Firestore Rules, schematów, Sources/PDF, limitów
+godzinowych, model routing ani sekretów.
+
+Weryfikacja kandydata: na wcześniejszym kodzie odtworzono 12 przypadków
+niepotrzebnego uruchomienia modeli z błędnymi profilami/politykami.
+Po poprawce **16/16** callbacków testu `generation-core.test.mjs`
+PASS w izolowanym JS V8, w tym 12 przypadków niepoprawnych danych i
+test zachowania prawidłowego arkusza z pustym czasem. Rzeczywisty kod
+modułu i kontraktu shared, z atrapą Node crypto/structuredClone i portów.
+**Nie jest to natywny Node --test, pełna suita ani Firestore Emulator.**
+Brak zweryfikowanego backendowego lockfile oraz uruchomienia z realnym
+Firebase/GenAI SDK; GitHub Actions pominięte zgodnie z limitem.
+
+NEXT: zweryfikowany backend lockfile i natywna pełna suita Node oraz
+Firestore Emulator po przywróceniu dostępu do zależności. Manualnie:
+Vertex IAM/billing/model-region, Firestore TTL i starsze liczniki,
+Cloud Monitoring, Auth/App Check, kontrolowany deploy i odbiór Android/WWW.
+Szczegóły: `backend/QUOTA_WP07.md` i `docs/ROADMAP_PLATFORM.md`.
+
+---
+
 ## WP-07 — sprawdzanie lease przed każdą próbą planowania (2026-10-24)
 
 Cały WP-07: **PARTIAL**. Backend przerywa pracę również wtedy, gdy lease
