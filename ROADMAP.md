@@ -1,3 +1,34 @@
+## WP-07 — testowe profile zgodne z walidacją ReferenceProfile (2026-10-24)
+
+Status **WP-07 PARTIAL**. Po zaostrzeniu walidacji zatwierdzonych profili
+trzy pozytywne fixture'y integracyjne używały już niedozwolonych rozkładów:
+brakowało zerowych koszyków `medium`/`hard`, w zagnieżdżonym profilu
+koszyka `hard`, a test integracyjny Firestore przekazywał puste
+`features`. Ścieżki sukcesu mogły zatem kończyć się
+`PROFILE_UNSUPPORTED`, nie sprawdzając generowania i prywatnego klucza.
+Syntetyczne fixture'y naprawiono, dodano jawny pozytywny preflight i dwa
+negatywne scenariusze rozkładów. Przypadek maksimum punktowego poprawiono
+z granicy włącznie 1 000 000 na wartość ponad limit: 1 000 001.
+
+Kontrole naprawdę wykonane: Node.js 22.16.0, **5/5** tymczasowych
+testów natywnych na bajtowo odtworzonym module reference-features (Git
+blob SHA zgodny); **54/54** callbacków obu zmienionych testów na
+rzeczywistych źródłach backend/shared w izolowanym V8 ze stubami Node
+i Firestore (32 generatora, 22 portów). Odtworzono wcześniejsze
+`PROFILE_UNSUPPORTED` i poprawne `ok` bez odpowiedzi po zmianie.
+V8 nie zastępuje pełnych natywnych `node --test` ani rzeczywistego SDK.
+Nie uruchomiono npm ci, nie wygenerowano zweryfikowanego lockfile,
+nie uruchomiono pełnej suity Node, Firebase Emulator, Auth/App Check,
+Vertex, Android/WWW ani GitHub Actions (wyczerpany limit).
+Bez zmian kodu produkcyjnego, kontraktów, migracji, reguł, zależności,
+sekretów i Sources/PDF.
+
+NEXT: zweryfikowany lockfile backendu, pełne natywne testy backend/shared,
+Firestore Emulator, potem manualne IAM/billing/TTL/monitoring, bezpieczny
+deploy i odbiór Android/WWW. WP-07 NIE jest DONE.
+
+---
+
 ## WP-07 — spójność rozkładów ReferenceProfile (2026-10-24)
 
 Status całego WP-07: **PARTIAL**. Zatwierdzone profile WP-05 miały poprawne
