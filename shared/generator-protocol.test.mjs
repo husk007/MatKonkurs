@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import {
   GENERATOR_SCHEMA_VERSION, isForbiddenGeneratorField, assertGeneratorRequest, canonicalGeneratorRequest,
-  assertGeneratorResponse, makeGeneratorSuccess, makeGeneratorError
+  assertGeneratorResponse, assertPrivateAnswerKey, makeGeneratorSuccess, makeGeneratorError
 } from './generator-protocol.mjs';
 
 const base = path.dirname(fileURLToPath(import.meta.url));
@@ -167,4 +167,37 @@ test('canonical private-field denylist blocks obfuscated nested visual metadata'
   valid.publicTest.questions[0].visual = {type: 'number_line', ticks: [0, 1, 2],
     points: [{label: 'A', value: 1}]};
   assert.equal(assertGeneratorResponse(request(), valid), valid);
+});
+
+test('PrivateAnswerKey v1 is exact, typed and pinned to its PublicTest', () => {
+  const paper = success().publicTest;
+  const key = {
+    schemaVersion: '1.0', testId: paper.testId,
+    profileVersion: paper.profileVersion, scoringModel: paper.scoringModel,
+    rubricVersion: null,
+    answers: paper.questions.map(q => ({questionId: q.id, correctAnswer: '5',
+      solution: 'Independent reasoning.', rubric: null, distractorReasons: {}}))
+  };
+  assert.equal(assertPrivateAnswerKey(paper, key), key);
+  const corruptions = [
+    x => {x.testId = 'other-paper';},
+    x => {x.profileVersion = 'other-profile';},
+    x => {x.scoringModel = 'other-scoring';},
+    x => {x.schemaVersion = '2.0';},
+    x => {delete x.rubricVersion;},
+    x => {x.rubricVersion = '';},
+    x => {x.source_text = 'PRIVATE PDF';},
+    x => {x.answers.pop();},
+    x => {x.answers[0].questionId = 'wrong';},
+    x => {delete x.answers[0].solution;},
+    x => {x.answers[0].correctAnswer = null;},
+    x => {x.answers[0].rubric = 7;},
+    x => {x.answers[0].answerHint = 'private';},
+    x => {x.answers[0].distractorReasons = {A: 5};}
+  ];
+  for (const corrupt of corruptions) {
+    const invalid = structuredClone(key);
+    corrupt(invalid);
+    assert.throws(() => assertPrivateAnswerKey(paper, invalid), TypeError);
+  }
 });
