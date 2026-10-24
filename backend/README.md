@@ -1,3 +1,27 @@
+## WP-07 — authoritative Firestore lease read before model stages (PARTIAL, 2026-10-24)
+
+An asynchronous heartbeat is not sufficient evidence of a currently valid
+generation lease: a stalled event loop can skip renewals until after expiry.
+The trusted Admin Firestore jobs port now exposes read-only `jobs.isActive`,
+which checks the persisted working job, authenticated parent owner, canonical
+request fingerprint, current lease token and strict `leaseUntil > clock()`.
+The generator's existing `leaseHealthy` probe invokes it before the planner,
+writer and verifier and passes the same probe to each billed Gemini verifier
+batch. A failed read, expired lease or changed token aborts additional model
+calls with a sanitized transient response; the private key remains server-only.
+The final transactional `jobs.finish` still enforces fencing. The additional
+reads require cost/latency assessment. Test-only injected ports without
+`jobs.isActive` retain the previous heartbeat behavior.
+
+Regression coverage was added to `test/generation-core.test.mjs` and
+`test/firestore-ports.test.mjs`. The previous bug was reproduced in an
+isolated V8 evaluator; updated production modules passed five focused core
+scenarios and five Firestore-state checks with controlled stubs. These
+**were not native Node tests**, real Firebase Admin SDK or emulator runs.
+Backend dependencies/lockfile, full Node tests, Firebase Emulator,
+Auth/App Check, Vertex/IAM/billing, TTL, monitoring and Android/WWW
+acceptance remain open. GitHub Actions intentionally skipped.
+
 ## WP-07 — check the lease between billed verifier batches (PARTIAL, 2026-10-24)
 
 The trusted generator now passes its existing asynchronous lease health probe
