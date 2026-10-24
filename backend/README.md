@@ -237,7 +237,8 @@ total including object keys. Nonfinite numbers, unsupported types and cycles
 also fail closed with the existing `PROFILE_UNSUPPORTED` response.
 
 Two Node regression tests cover eight invalid configurations and a valid nested
-profile. In the isolated V8 preflight probe, ten focused cases passed on the
-candidate source; this is **not** native Node.js, Firebase Emulator or live
-Gemini evidence. No schema version, Firestore Rules, Room data, request quota or
+profile. In isolated V8, 10/10 focused preflight probes and 18/18 adapted
+`generation-core.test.mjs` callbacks passed on the branch source with Node
+crypto/structuredClone substitutes; this is **not** native Node.js,
+Firebase Emulator or live Gemini evidence. No schema version, Firestore Rules, Room data, request quota or
 Sources files change. All other WP-07 manual gates remain open.
