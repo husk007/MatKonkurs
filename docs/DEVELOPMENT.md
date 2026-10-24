@@ -233,7 +233,7 @@ arkuszy przekraczających pojedynczy limit wejścia 40 000 znaków. Sprawdzają
 porządek identyfikatorów, brak klucza odpowiedzi w wejściu, preflight
 późniejszych partii oraz przerwanie po negatywnej weryfikacji. Ten test
 wymaga rzeczywistego uruchomienia na pełnym checkout; w kontroli 2026-10-24
-przeprowadzono tylko 6/6 izolowanych asercji V8 z atrapą GenAI.
+wykonano 24/24 callbacków testowych w izolowanym V8 z atrapami Node/GenAI.
 Model może wykonać do ośmiu niezależnych weryfikacji na próbę, więc przed
 wdrożeniem należy zaakceptować wyższy koszt i sprawdzić limity Vertex.
 Brak lockfile i testów Firebase Emulator; Actions nadal pomijamy.

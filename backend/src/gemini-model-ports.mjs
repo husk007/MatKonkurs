@@ -258,7 +258,7 @@ export function createGeminiModelPorts({ai, routes = DEFAULT_MODEL_ROUTES} = {})
       }
       if (current.length) batches.push(current);
       // The cap limits the number of potentially billable verification calls.
-      // Fail before ANY charge when one question or the total exceeds budget.
+      // Fail before any verifier charge when a question or the total exceeds budget.
       if (batches.length > maxBatches) fail();
       const answers = [];
       for (const questions of batches) {

@@ -14,7 +14,8 @@ Small papers still use one verifier call; larger ones may incur up to eight
 verification calls per generation attempt (and up to two attempts). Approve
 billing and verify actual provider limits before enabling a deployment.
 
-Candidate V8 checks: 6/6 PASS with mocked GenAI and the actual patched module;
+Candidate V8 checks: 24/24 test callbacks PASS (plus six targeted checks)
+on the actual patched module, with mocked Node assert/test and GenAI;
 native Node tests were added but NOT executed, nor were SDK, emulator,
 App Check or live Vertex. The backend npm lockfile remains unverified.
 

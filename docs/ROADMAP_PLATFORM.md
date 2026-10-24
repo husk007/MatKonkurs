@@ -234,7 +234,7 @@ pytaniach na maksymalnie osiem wywolan do 40 000 znakow kazde. Weryfikuje
 caly publiczny payload pod katem prywatnych pol przed pierwszym wywolaniem;
 negatywna partia przerywa dalsza weryfikacje. Krótkie arkusze pozostaja
 jednowywolaniowe. Jest to podpakiet WP-07 PARTIAL, a nie dowod dzialania
-prawdziwego Gemini: 6/6 sprawdzen w izolowanym V8, brak natywnego Node,
+prawdziwego Gemini: 24/24 callbackow testowych w izolowanym V8, brak natywnego Node,
 SDK, Firebase Emulator, lockfile i bramek manualnych. Potencjalny wzrost
 liczby platnych wywolan wymaga odrebnego zaakceptowania kosztow. Nie zmieniono
 PublicTest/PrivateAnswerKey ani praw dostepu.
