@@ -372,6 +372,22 @@ WP-07 nadal **PARTIAL**; pozostałe bramki z ROADMAP bez zmian.
 
 ---
 
+### WP-07: preflight zatwierdzonych referenceProfiles i punktacji (2026-10-24)
+
+Status całego WP-07: **PARTIAL**. Przed wywołaniem AI generator
+waliduje również pozornie zatwierdzoną konfigurację profilu i scoringu:
+formaty PublicTest v1, unikalność formatów, nazwę punktacji, ograniczony
+tytuł, czas, instrukcje, punkty względem maxPoints i opcjonalną wersję
+rubryki. Niespójna konfiguracja kończy się bez wywołań modelu jako
+`PROFILE_UNSUPPORTED`; prawidłowe profile nadal mogą generować arkusze.
+12 scenariuszy wcześniej uruchamiało model, a po poprawce nie uruchamia
+żadnego. 16/16 callbacków testu generatora PASS tylko w izolowanym
+JS V8 z atrapami Node/portów; brak natywnego Node, Firebase Emulator,
+zweryfikowanego lockfile, prawdziwego SDK i manualnych akceptacji.
+Bez zmian architektury, schematów, prywatności i wdrożeń.
+
+---
+
 ## WP-08 — Backend walidacji odpowiedzi i rozdzielenie answer key
 
 Status: **PARTIAL**
