@@ -52,3 +52,31 @@ test('meaningfully different Polish, non-Latin and emoji choices remain distinct
   ]), true);
   assert.equal(hasDistinctChoiceTexts([option('A', '👩‍🏫'), option('B', '👨‍🏫')]), true);
 });
+
+
+test('unrendered controls and bidi overrides cannot hide in otherwise distinct choices', () => {
+  const controls = [
+    '\u0000', '\u0007', '\u001f', '\u007f', '\u0085', '\u009f',
+    '\u061c', '\u200e', '\u200f', '\u202e', '\u2066', '\u2069'
+  ];
+  for (const control of controls) {
+    assert.equal(hasDistinctChoiceTexts([
+      option('A', `5${control}`), option('B', '6')
+    ]), false, `control U+${control.codePointAt(0).toString(16)}`);
+    assert.equal(hasDistinctChoiceTexts([
+      option('A', control), option('B', '6')
+    ]), false, `isolated control U+${control.codePointAt(0).toString(16)}`);
+  }
+});
+
+test('legitimate formatting and emoji sequences remain usable', () => {
+  assert.equal(hasDistinctChoiceTexts([
+    option('A', 'first\nsecond'), option('B', 'first\tthird')
+  ]), true);
+  assert.equal(hasDistinctChoiceTexts([
+    option('A', '👩‍🏫'), option('B', '👨‍🏫')
+  ]), true);
+  assert.equal(hasDistinctChoiceTexts([
+    option('A', 'pięć'), option('B', 'sześć')
+  ]), true);
+});
