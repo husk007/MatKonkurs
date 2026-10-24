@@ -229,6 +229,12 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 Status: **PARTIAL**
 
+Checkpoint 2026-10-24 (ReferenceProfile v1 features preflight): backend odrzuca
+zatwierdzone profile o dodatkowych lub błędnie typowanych rodzinach `features`
+zanim model otrzyma ich treść. Zgodność z istniejącym schematem v1;
+brak zmiany wersji danych. Natywnie wykonano 3/3 testy samego walidatora;
+pełne testy Node/SDK/Emulator i wdrożenie nadal pozostają otwarte.
+
 Checkpoint 2026-10-24 (visual answer aliases): Runtime PublicTest
 validation and Gemini model boundaries now reject answer-like names such as
 `visual.answer`, `correct_option`, `correctIndex`, `isCorrect`,

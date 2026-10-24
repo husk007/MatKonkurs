@@ -1,5 +1,17 @@
 # Bezpieczeństwo i prywatność
 
+## WP-07 — zatwierdzone cechy ReferenceProfile v1 (2026-10-24)
+
+Przed wywołaniem modeli backend weryfikuje nie tylko nazwy pól
+wrażliwych i limity struktury, lecz również dozwolony format
+`features` opisany w `shared/contracts/v1/reference-profile.schema.json`.
+Nieznane rodziny cech, brak wymaganych rozkładów, błędne typy
+umiejętności albo wagi spoza przedziału 0–1 powodują
+`PROFILE_UNSUPPORTED` jeszcze przed płatnym wywołaniem Gemini.
+Sprawdzenie dotyczy także profili już oznaczonych jako zatwierdzone.
+Nie oznacza to przeprowadzenia audytu treści wszystkich etykiet ani
+rzeczywistego wdrożenia Firebase.
+
 ## Klasy danych
 
 MatKonkurs rozdziela dane na dwie grupy.

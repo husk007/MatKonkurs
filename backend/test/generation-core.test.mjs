@@ -14,7 +14,10 @@ const profile = () => ({
     schemaVersion: '1.0', profileVersion: 'kangur-2026-v1',
     contestId: 'kangur', editionId: '2026', grades: [3],
     category: 'Maluch', stage: null, scoringModel: 'kangur',
-    questionFormats: ['numeric'], features: {}
+    questionFormats: ['numeric'], features: {
+      difficultyDistribution: {easy: 1}, skills: ['arithmetic'],
+      mechanisms: ['counting'], answerFormats: ['number'], visualElements: ['none']
+    }
   }, policy: { title: 'Test', questionCount: 1, points: [3],
     startPoints: 0, maxPoints: 3, durationMinutes: 15, instructions: [] }
 });
@@ -186,11 +189,49 @@ test('approved abstract features cannot leak private or excessive metadata to a 
   }
 });
 
+test('approved reference feature shape is checked before billable AI stages', async () => {
+  const cases = [
+    ['unreviewed family', x => {x.profile.features.extra = {note: 'PRIVATE_CONTEXT'};}],
+    ['missing required family', x => {delete x.profile.features.skills;}],
+    ['invalid numeric weight', x => {x.profile.features.difficultyDistribution.easy = '1';}],
+    ['invalid label', x => {x.profile.features.mechanisms = [42];}],
+    ['unknown distribution family', x => {
+      x.profile.features.featureDistributions = {
+        skills: {arithmetic: 1}, mechanisms: {counting: 1},
+        answerFormats: {number: 1}, visualElements: {none: 1},
+        privateHint: {unknown: 0.3}
+      };
+    }]
+  ];
+  for (const [name, corrupt] of cases) {
+    const record = profile();
+    corrupt(record);
+    let modelCalls = 0;
+    const h = setup({
+      profiles: {resolve: async () => record},
+      planner: {plan: async () => {modelCalls++; return planned();}},
+      writer: {generate: async () => {modelCalls++; return generated();}},
+      verifier: {verify: async () => {modelCalls++; return verification();}}
+    });
+    const result = await h.invoke();
+    assert.equal(result.error.code, 'PROFILE_UNSUPPORTED', name);
+    assert.equal(modelCalls, 0, name);
+    assert.equal(h.writes.length, 1, name);
+    assert.equal(h.writes[0].privateAnswerKey, null, name);
+  }
+});
+
 test('bounded nested abstract features remain supported', async () => {
   const h = setup({profiles: {resolve: async () => {
     const record = profile();
     record.profile.features = {
-      distribution: {levels: [1, 2, null], formats: ['numeric'], hasDiagrams: false}
+      difficultyDistribution: {easy: 0.5, medium: 0.5},
+      skills: ['arithmetic'], mechanisms: ['counting'],
+      answerFormats: ['number'], visualElements: ['none'],
+      featureDistributions: {
+        skills: {arithmetic: 1}, mechanisms: {counting: 1},
+        answerFormats: {number: 1}, visualElements: {none: 1}
+      }
     };
     return record;
   }}});

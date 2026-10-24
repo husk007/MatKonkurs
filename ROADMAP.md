@@ -1,3 +1,30 @@
+## WP-07 — weryfikacja struktury ReferenceProfile przed Gemini (2026-10-24)
+
+Status całego WP-07: **PARTIAL**. Wspólny kontrakt `ReferenceProfile v1`
+dopuszcza pięć rodzin abstrakcyjnych cech oraz opcjonalny rozkład
+`featureDistributions`. Serwer wcześniej sprawdzał jedynie wielkość,
+zagnieżdżenie i nazwy pól prywatnych. Profil z nieznanym polem
+`features.generationHints` lub tekstową wagą mógł więc dotrzeć
+do portu planera. Dodano zamkniętą walidację rodzin i typów
+przed pierwszym wywołaniem płatnego Gemini; niepoprawny zatwierdzony
+profil daje `PROFILE_UNSUPPORTED`, bez generowania ani ujawniania
+odpowiedzi.
+
+Testy naprawdę wykonane: Node.js 22.16.0, `node --check` walidatora
+i pliku jego testów, `node --test backend/test/reference-features.test.mjs`
+— **3/3 PASS**. Pięć prób funkcji `pin()` na kodzie źródłowym i
+zastępczych importach Node w izolowanym V8 — **5/5 PASS**.
+Dodane regresje w `generation-core.test.mjs` nie były uruchomione
+natywnie. Brak zweryfikowanego lockfile backendu, pełnego testu Node,
+Firebase Emulator, rzeczywistych Auth/App Check/Vertex, wdrożenia,
+monitoringu, TTL i odbioru Android/WWW. GitHub Actions pominięto (limit).
+Nie zmieniono Firebase Rules, wersji schematów, Room, sekretów ani Sources.
+
+NEXT: WP-07 — zweryfikować instalację zależności i lockfile; wykonać
+natywną pełną suitę Node i Firebase Emulator, a potem bramki manualne.
+
+---
+
 ## WP-07 — ochrona publicznych grafik przed aliasami odpowiedzi (2026-10-24)
 
 Status całego WP-07: **PARTIAL**. Wcześniej publiczny `visual` z
