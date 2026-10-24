@@ -1,3 +1,38 @@
+## WP-07 — autorytatywne sprawdzenie Firestore lease przed płatnymi etapami AI (2026-10-24)
+
+Status całego WP-07: **PARTIAL**. Asynchroniczny heartbeat może nie uruchomić się na czas
+po zatrzymaniu pętli zdarzeń, dlatego samo `renewFailed=false` nie potwierdza
+ważnej dzierżawy. Zaufany port Admin Firestore ma teraz metodę `jobs.isActive`:
+odczytuje `generationJobs` i sprawdza ownerUid, requestId, fingerprint,
+bieżący leaseId, `status=working` oraz `leaseUntil > clock()`.
+Przed kolejnym płatnym planner/writer/verifier i przed każdą partią Gemini verifier
+rdzeń sprawdza tę metodę, gdy port ją udostępnia. Wynik false lub błąd odczytu
+zatrzymuje pracę bez nowych wywołań modelu i bez utrwalenia answer key.
+Metoda nie dokonuje zapisu; końcowa transakcja `jobs.finish` nadal weryfikuje
+lease. Dotychczasowe wstrzykiwane porty testowe bez `isActive` działają jak
+poprzednio; docelowy zaufany port Firestore implementuje kontrolę.
+
+Przed poprawką odtworzono w izolowanym V8 sytuację, w której odrzuconej
+dzierżawy w ogóle nie odczytano, wykonano planner i zapisano wynik.
+Po poprawce na kodzie gałęzi: 5/5 scenariuszy rdzenia oraz 5/5 ukierunkowanych
+kontroli Firestore PASS w izolowanym JavaScript V8 z atrapami zależności.
+Nowe regresje zapisano jako testy Node, a zmienione moduły i testy przeszły
+parsowanie składni V8; **nie wykonano natywnego Node.js ani Firebase Emulator**
+i nie testowano prawdziwego Admin SDK. Nie ma zweryfikowanego
+`backend/package-lock.json` (brak DNS do npm); Actions celowo pominięto.
+Bez zmian schematów, Firestore Rules, Room, uprawnień klientów,
+prywatnych Sources/PDF i sekretów. Dodatkowe odczyty Firestore przed płatnymi
+etapami wymagają oceny kosztów przed wdrożeniem.
+
+NEXT: zweryfikowany lockfile i zależności; natywne
+`npm --prefix shared test`, `npm --prefix backend run check`,
+`npm --prefix backend test`, następnie Firestore Admin Emulator,
+rzeczywiste Auth/App Check i Vertex. Ręczne bramki: IAM/billing,
+zatwierdzenie kosztów AI i odczytów Firestore, TTL, monitoring,
+kontrolowany deploy oraz odbiór Android/WWW.
+
+---
+
 ## WP-07 — zatrzymanie płatnej weryfikacji po utracie lease (2026-10-24)
 
 Status całego WP-07: **PARTIAL**. Dłuższy arkusz może wymagać do ośmiu
