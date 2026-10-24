@@ -1,5 +1,6 @@
 import {createHash, randomUUID} from 'node:crypto';
 import {blueprintSlotSignature as slotSignature} from './blueprint-slot-signature.mjs';
+import {hasDistinctChoiceTexts} from './visible-choice-guard.mjs';
 import {hasConsistentScoringPolicy} from './scoring-policy.mjs';
 import {hasValidReferenceFeatures} from './reference-features.mjs';
 import {assertGeneratorRequest, assertGeneratorResponse, assertPrivateAnswerKey, canonicalGeneratorRequest, makeGeneratorError, makeGeneratorSuccess, isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
@@ -126,7 +127,8 @@ function build(r,p,policy,plan,data,id,time){
        !p.questionFormats.includes(slot.formatId)||!Number.isInteger(slot.difficulty)||
        slot.difficulty<1||slot.difficulty>5||!text(q.prompt)||!text(a.correctAnswer)||
        !text(a.solution)||!Array.isArray(q.options)||!Array.isArray(q.statements)||
-       !Array.isArray(q.subskills)||!(q.visual===null||object(q.visual))||
+       !Array.isArray(q.subskills)||!hasDistinctChoiceTexts(q.options)||
+       !hasDistinctChoiceTexts(q.statements)||!(q.visual===null||object(q.visual))||
        !(a.rubric===null||text(a.rubric))||!object(a.distractorReasons)) throw Error('invalid');
     const m=slotSignature(slot),
       prompt=normalized(q.prompt);
