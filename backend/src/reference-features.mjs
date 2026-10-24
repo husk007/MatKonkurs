@@ -3,6 +3,7 @@
 const required = ['difficultyDistribution', 'skills', 'mechanisms', 'answerFormats', 'visualElements'];
 const allowed = new Set([...required, 'featureDistributions']);
 const distributionFields = ['skills', 'mechanisms', 'answerFormats', 'visualElements'];
+const difficulties = ['easy', 'medium', 'hard'];
 const object = value => value !== null && typeof value === 'object' &&
   !Array.isArray(value);
 const label = value => typeof value === 'string' && value.trim().length > 0 &&
@@ -10,21 +11,30 @@ const label = value => typeof value === 'string' && value.trim().length > 0 &&
 const ratioMap = value => object(value) && Object.entries(value).every(([key, weight]) =>
   label(key) && typeof weight === 'number' && Number.isFinite(weight) &&
   weight >= 0 && weight <= 1);
+const hasMatchingLabels = (list, distribution) =>
+  new Set(list).size === list.length &&
+  Object.keys(distribution).length === list.length &&
+  list.every(key => Object.hasOwn(distribution, key));
 
 /** Validate the public, approved abstract profile's v1 feature family. */
 export function hasValidReferenceFeatures(features) {
   if (!object(features) || Object.keys(features).some(key => !allowed.has(key)) ||
       required.some(key => !Object.hasOwn(features, key)) ||
-      !ratioMap(features.difficultyDistribution)) return false;
+      !ratioMap(features.difficultyDistribution) ||
+      !hasMatchingLabels(difficulties, features.difficultyDistribution) ||
+      Math.abs(difficulties.reduce((sum, key) =>
+        sum + features.difficultyDistribution[key], 0) - 1) > 0.000002) return false;
   for (const field of distributionFields) {
-    if (!Array.isArray(features[field]) || !features[field].every(label)) return false;
+    if (!Array.isArray(features[field]) || !features[field].every(label) ||
+        new Set(features[field]).size !== features[field].length) return false;
   }
   if (Object.hasOwn(features, 'featureDistributions')) {
     const distributions = features.featureDistributions;
     if (!object(distributions) ||
         Object.keys(distributions).length !== distributionFields.length ||
         distributionFields.some(field => !Object.hasOwn(distributions, field) ||
-          !ratioMap(distributions[field]))) return false;
+          !ratioMap(distributions[field]) ||
+          !hasMatchingLabels(features[field], distributions[field]))) return false;
   }
   return true;
 }
