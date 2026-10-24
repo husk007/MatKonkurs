@@ -287,3 +287,15 @@ i nie osłabia finalnego warunku transakcyjnego zapisu odpowiedzi.
 Nie zastępuje to Firebase Auth/App Check, konfiguracji uprawnień IAM,
 testów prawdziwego Admin SDK i Emulator Suite ani akceptacji kosztów
 dodatkowych odczytów. WP-07 pozostaje PARTIAL.
+
+### WP-07 — spójność maksimum punktów zatwierdzonej polityki (2026-10-24)
+
+Zatwierdzony referenceProfile nie może zawyżać ani zaniżać maksymalnego
+wyniku względem punktów startowych i sumy punktów za pytania. Backend
+odrzuca także zerowe, nieskończone i nierealnie duże maksima przed
+przekazaniem policy do modelu AI. Tolerancja 1e-7 służy wyłącznie
+arytmetyce liczb ułamkowych, bez zmian w regułach ujemnych punktów
+lub przyznawania części punktów. Chroni to procenty, porównywalność
+wyników i ranking przed niespójną polityką w Firestore; nie zastępuje
+audytu rzeczywistej punktacji konkursu. Bez zmian prywatnych danych,
+uprawnień, schematu PublicTest v1 i źródłowych arkuszy.

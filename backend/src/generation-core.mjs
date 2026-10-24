@@ -1,4 +1,5 @@
 import {createHash, randomUUID} from 'node:crypto';
+import {hasConsistentScoringPolicy} from './scoring-policy.mjs';
 import {assertGeneratorRequest, assertGeneratorResponse, assertPrivateAnswerKey, canonicalGeneratorRequest, makeGeneratorError, makeGeneratorSuccess, isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
 
 export const GENERATOR_VERSION = 'backend-core-v1';
@@ -78,6 +79,9 @@ function pin(result,request){
       r.instructions.length<=30&&r.instructions.every(x=>boundedProse(x,2048))))||
     !(r.rubricVersion===undefined||r.rubricVersion===null||
       boundedLabel(r.rubricVersion,128))) return null;
+  // The published maximum must equal start points plus all per-question maxima.
+  // A mismatch would corrupt percentages/ranking before the client ever scores.
+  if (!hasConsistentScoringPolicy(r)) return null;
   return {profile:p,policy:r};
 }
 
