@@ -147,3 +147,28 @@ live Gemini evidence. The npm registry still failed DNS with `EAI_AGAIN`;
 the lockfile and full test suite remain unverified. Actions skipped by design.
 Manual gates unchanged: TTL, Vertex IAM/billing/region, monitoring,
 Auth/App Check, deployment, Android/WWW acceptance.
+
+## Early validation of approved profile/scoring policy (2026-10-24)
+
+The trusted generation core now rejects an approved-but-malformed Firestore
+reference profile or scoring policy **before** invoking a billed model stage.
+It checks known PublicTest v1 question formats (and duplicates), scoring-model
+identifier, title, bounded nullable duration, bounded instructions,
+nonnegative point awards within maxPoints, and optional rubric-version type.
+Previously such payloads could trigger up to two full generation attempts
+before the public contract rejected the paper. The response is the existing
+sanitized, nonretryable `PROFILE_UNSUPPORTED`; no private answer key is
+created and the existing owner-scoped job is finalized through the normal
+lease-fenced transaction. Valid nullable duration and omitted instructions
+remain supported. This does not change the shared schema or scoring policy
+for valid profiles.
+
+Before patching, 12 malformed profile/policy cases each reached the model
+stages in an isolated differential V8 check. After patching, 16/16
+`generation-core.test.mjs` callbacks passed in a V8 compatibility runner
+against the actual generator and shared contract, with mocked crypto, clock,
+and model/Firestore ports. This is **not** native Node.js `node --test`,
+a Firestore Emulator test, real Firebase/GenAI SDK verification or live
+mathematical acceptance. Existing manual Vertex, TTL, Cloud Monitoring,
+Auth/App Check, deployment and Android/WWW gates remain open. GitHub
+Actions intentionally skipped due to the account limit.
