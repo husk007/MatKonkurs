@@ -757,3 +757,26 @@ regression tests were added but full native backend/SDK and Firestore
 Emulator were not run; the verified backend lockfile, live Auth/App Check,
 Vertex IAM/billing, TTL, deployment and Android/WWW evidence remain open.
 Actions intentionally skipped (quota).
+
+## WP-07 — backendowe klucze dla wielokrotnego wyboru i T/N (PARTIAL, 2026-10-25)
+
+Dla **nowo generowanych** arkuszy generator i adapter Gemini korzystają z jednej
+bramki hasValidStructuredAnswer (backend/src/single-choice-answer-guard.mjs).
+Multiple_choice wymaga co najmniej jednego, niepowtórzonego identyfikatora
+ASCII z widocznych opcji, w zapisie A,C (kolejność nie ma znaczenia).
+Zapis NONE oznacza brak prawidłowych opcji **wyłącznie** przy
+scoringModel=olimpus i dokładnie czterech wariantach A–D.
+True_false_statements wymaga trzech stwierdzeń o ID a,b,c, każdego
+ocenionego dokładnie raz (a:T,b:N,c:T), zgodnie z bieżącym
+Androidowym scorerem OMJ. Niepewny klucz nie może trafić do kosztownego
+niezależnego weryfikatora ani zostać zapisany jako PrivateAnswerKey.
+
+Brak migracji historycznych kluczy i zmiany JSON Schema v1, Room, Firestore
+Rules, zależności npm, Sources/PDF oraz sekretów. Test bez SDK:
+node --test backend/test/structured-answer-guard.test.mjs.
+Dodatkowe regresje generatora i Gemini są w ich testach integracyjnych;
+wymagają uruchomienia na pełnym checkout. Przy dostępie do npm:
+npm --prefix shared test, npm --prefix backend run check,
+npm --prefix backend test, a następnie bezpieczny Firebase Admin Emulator
+z EMULATOR_WP07.md. Skuteczność prawdziwego Gemini, Auth/App Check,
+klientów Android/WWW i wdrożenia nadal wymaga oddzielnej weryfikacji.
