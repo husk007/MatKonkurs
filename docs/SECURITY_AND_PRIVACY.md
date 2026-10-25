@@ -435,3 +435,17 @@ może zostać wpisany przez model jako zwykły `label` albo element treści.
 Potrzebne są nadal kontrola jakości zadań, przegląd przykładów, rzeczywisty
 Firebase/Vertex/App Check i ręczny odbiór. Nie dodano uprawnień klienta,
 sekretów, zadań Sources ani wdrożenia.
+
+
+## WP-07 — homoglify w nazwach metadanych publicznej grafiki (2026-10-25)
+
+Tekst w obiekcie visual widzi uczeń podczas aktywnej próby.
+Dotychczasowa kanonizacja nazw pól prywatnych nie rozpoznaje wszystkich
+Unicode-homoglifów nazw takich jak correctAnswer lub solution.
+Dlatego w nowo generowanych grafikach serwerowy adapter i zaufany
+generator wymagają drukowalnych znaków ASCII dla **kluczy JSON**
+na każdej głębokości. Polskie opisy i emoji w **wartościach**
+pozostają prawidłowe; istniejące dokumenty Firestore/Room nie są
+przepisywane. To dodatkowa bramka jakości/prywatności obok kontroli
+pól prywatnych, nie zamiennik Auth/App Check, Firestore Rules ani
+testów prawdziwego modelu.
