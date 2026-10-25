@@ -1,3 +1,16 @@
+## WP-07: readable independent-verifier reasoning (PARTIAL, 2026-10-25)
+
+Gemini verifier output has to contain a readable `reasoning` value; a
+zero-width-only string or a bidi/control mark is not independent mathematical
+evidence. Both the adapter and trusted core reject such verification output.
+The trusted core applies this check even when a different verifier port is
+injected. The independent model still sees only PublicTest, never private keys.
+Five isolated V8 cases per layer passed (including the original failure);
+the new native integration regressions are committed but **not executed**.
+No model-correctness guarantee, data/schema migration, dependency upgrade,
+source PDF disclosure or production release is claimed. Full Node/SDK/
+Firestore Emulator/live AI/App Check acceptance remains pending.
+
 ## WP-07: reject Unicode-spoofed visual field names (PARTIAL, 2026-10-25)
 
 Model-generated visual metadata is student-visible during an active test.

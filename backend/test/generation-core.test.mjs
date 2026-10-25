@@ -1062,3 +1062,21 @@ test('trusted core rejects deceptive visual keys before independent verification
   assert.equal(h.writes.length, 1);
   assert.equal(h.writes[0].privateAnswerKey, null);
 });
+
+test('trusted core rejects empty-rendering or bidi-controlled blind verifier reasoning', async () => {
+  for (const reasoning of ['\u200b', '\u2060', 'Proof\u202e', 'Proof\u0000']) {
+    let verifierCalls = 0;
+    const h = setup({verifier: {verify: async () => {
+      verifierCalls++;
+      const result = verification();
+      result.answers[0].reasoning = reasoning;
+      return result;
+    }}});
+    const result = await h.invoke();
+    assert.equal(result.status, 'error');
+    assert.equal(result.error.code, 'GENERATION_FAILED');
+    assert.equal(verifierCalls, 2, 'both attempts must reject this reasoning');
+    assert.equal(h.writes.length, 1);
+    assert.equal(h.writes[0].privateAnswerKey, null);
+  }
+});

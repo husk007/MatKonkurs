@@ -152,7 +152,8 @@ function assertVerification(value, publicTest) {
         !word(answer.correctAnswer, 2048) ||
         typeof answer.mathChecked !== 'boolean' ||
         typeof answer.visualGrounded !== 'boolean' ||
-        !word(answer.reasoning, 4096)) fail();
+        (!word(answer.reasoning, 4096) ||
+        !hasSafeStudentVisibleText(answer.reasoning))) fail();
     seen.add(answer.questionId);
   }
   return value;
