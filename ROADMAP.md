@@ -1,3 +1,34 @@
+## WP-07 — ochrona rdzenia przed rzucającym getterem kodu błędu (2026-10-25)
+
+**WP-07: PARTIAL.** `generation-core.mjs` odczytywał bezpośrednio
+`e?.code` w `catch` dla etapów planner/writer/verifier. Obiekt błędu SDK
+może mieć rzucający getter albo unieważniony Proxy; sam odczyt omijał wtedy
+obsługę błędów protokołu generatora. Rdzeń używa teraz
+`readTransientGeneratorCode`, który w `try/catch` odczytuje tylko kod
+raz i akceptuje wyłącznie `RATE_LIMITED` lub
+`TEMPORARILY_UNAVAILABLE`. Niezrozumiała metadana pozostaje
+nieklasyfikowana; istniejący limit dwóch prób i końcowy
+`GENERATION_FAILED` zostają zachowane. Brak informacji SDK w odpowiedzi.
+
+**Faktycznie wykonano:** reprodukcję wyjątku poprzedniego odczytu
+na Node.js 22.16.0; natywne `node --test
+backend/test/core-error-code.test.mjs` **3/3 PASS**
+i dwa `node --check` dla helpera oraz testu **PASS**.
+Dodano sześć scenariuszy integracyjnych generatora (trzy etapy x dwa
+rodzaje wyjątku), ale **nie uruchomiono ich natywnie**.
+Bez `npm ci`, pełnej suity backend/shared i Firebase Emulator;
+`registry.npmjs.org` nadal zwraca `EAI_AGAIN`, a zweryfikowany
+`backend/package-lock.json` nie istnieje. GitHub Actions pominięto (limit).
+Bez zmian SDK, schematów, Firestore/Room/Rules, sekretów, danych dzieci,
+kontraktów i prywatnych Sources/PDF.
+
+**NEXT:** przywrócić dostęp do zaufanego npm, wygenerować/zweryfikować
+lockfile, wykonać pełne testy Node i Firestore Admin Emulator, a następnie
+manualne IAM/billing/TTL/monitoring, Auth/App Check, Vertex/Gemini,
+pomiar kosztów/latencji i odbiór Android/WWW.
+
+---
+
 ## WP-07 — odporna klasyfikacja wyjątków w Firebase Callable (2026-10-25)
 
 **Cały WP-07: PARTIAL.** Wyjątek SDK przekazany do catch handlera

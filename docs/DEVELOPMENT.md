@@ -1,3 +1,22 @@
+## WP-07 — test ochrony rdzenia przed niebezpiecznym odczytem code (2026-10-25)
+
+Do wykonania bez pakietów npm:
+
+```sh
+node --test backend/test/core-error-code.test.mjs
+node --check backend/src/provider-error-classifier.mjs
+node --check backend/test/core-error-code.test.mjs
+```
+
+W tym przebiegu: Node 22.16.0, **3/3 PASS** oraz **2/2 syntax PASS**.
+Dodatkowe sześć regresji `backend/test/generation-core.test.mjs` nie
+zostało uruchomionych natywnie. Po odtworzeniu zależności nadal konieczne
+`npm --prefix backend run check`, `npm --prefix backend test`,
+`npm --prefix shared test` i Firestore Admin Emulator. Wdrożenie wymaga
+ręcznego IAM/billing/TTL/monitoring/Auth/App Check/Vertex oraz odbioru klientów.
+Brak zweryfikowanego backend lockfile; rejestr npm zwraca `EAI_AGAIN`.
+GitHub Actions pominięto ze względu na limit.
+
 # Development
 
 ## WP-07 — defensywna obsługa metadanych wyjątków Callable (2026-10-25)

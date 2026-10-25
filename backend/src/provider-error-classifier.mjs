@@ -55,3 +55,19 @@ export function sanitizeProviderFailure(error) {
   }
   return new TypeError('Model request failed');
 }
+
+
+// The trusted generator also handles errors from injected model ports. Never
+// dereference an SDK error's code in an unguarded catch block: getters and
+// revoked Proxies can themselves throw, bypassing the safe protocol response.
+// Read only this one primitive exactly once; do not inspect diagnostics.
+export function readTransientGeneratorCode(error) {
+  try {
+    if (error === null || typeof error !== 'object') return null;
+    const code = error.code;
+    return code === 'RATE_LIMITED' || code === 'TEMPORARILY_UNAVAILABLE'
+      ? code : null;
+  } catch {
+    return null;
+  }
+}

@@ -1,3 +1,14 @@
+## WP-07 — obsługa metadanych błędów w rdzeniu generatora (2026-10-25)
+
+Również wewnętrzny `generation-core` nie może zakładać, że `error.code`
+jest bezpieczny do odczytu. Błąd dostawcy z rzucającym getterem lub revoked
+Proxy nie może przerwać obsługi protokołu ani wynieść prywatnej diagnostyki.
+Kontrola odczytuje tylko jeden kod w osłonie `try/catch`; znane dwa
+stany ponowienia zachowują znaczenie, a inne pozostają nieklasyfikowane.
+Nie dotyka to reguł Firestore, autoryzacji, App Check, danych dzieci,
+prywatnego klucza odpowiedzi lub biblioteki Sources/PDF.
+Testy integracyjne rdzenia, SDK/Emulator i odbiór live pozostają otwarte.
+
 ## WP-07 — bezpieczna obsługa wyjątków z Firebase Callable (2026-10-25)
 
 `backend/src/firebase-v2-adapter.mjs` nie odczytuje już bezpośrednio
