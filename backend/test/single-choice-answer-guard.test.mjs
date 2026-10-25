@@ -16,7 +16,7 @@ test('a single-choice answer matching exactly one visible option text is accepte
 });
 
 test('unknown IDs, multiple IDs and unrelated text are rejected', () => {
-  for (const answer of ['Z', 'A,B', 'Dwa', '', '\u200b', null, 1]) {
+  for (const answer of ['Z', 'A,B', 'Dwa', '', '\u200b', '5\u200b', null, 1]) {
     assert.equal(accepts('single_choice', options(), answer), false, String(answer));
   }
 });
@@ -28,6 +28,11 @@ test('an ID that also identifies a different option text is ambiguous', () => {
 
 test('visually equivalent choice text cannot manufacture a second answer', () => {
   assert.equal(accepts('single_choice', [{id:'A',text:'5'}, {id:'B',text:'５'}], '5'), false);
+});
+
+test('a Unicode lookalike is not considered score-equivalent to option text', () => {
+  assert.equal(accepts('single_choice', [{id:'A',text:'５'}, {id:'B',text:'6'}], '5'), false);
+  assert.equal(accepts('single_choice', [{id:'A',text:'５'}, {id:'B',text:'6'}], 'A'), true);
 });
 
 test('missing and malformed choice sets fail closed', () => {

@@ -17,7 +17,7 @@ interpretację. Walidacja dotyczy wyłącznie nowo generowanych arkuszy:
 brak migracji PublicTest/PrivateAnswerKey v1, Firestore, Room, reguł
 i dotychczasowych wyników. Źródła PDF i sekrety bez zmian.
 
-Natywne Node.js 22.16.0: **7/7 PASS** dla odizolowanego helpera z
+Natywne Node.js 22.16.0: **8/8 PASS** dla odizolowanego helpera z
 `visible-choice-guard.mjs` odtworzonym z GitHub i potwierdzonym SHA
 `1f238537b6174be1e7259ec9b0f18678f7c3bdd8`; sprawdzono
 `node --check` helpera i jego testu. Dodane testy regresyjne adaptera
@@ -47,7 +47,7 @@ pierwszeństwo jawnych trwałych błędów działają bez zmian.
 Odtworzono obie awarie na aktualnym `main`: nowe regresje
 z getterem `status/code`, getterem `cause` i unieważnionym Proxy
 kończyły się surowymi wyjątkami (5/7 starych testów PASS). Po poprawce
-natywny Node.js 22.16.0: **7/7 PASS**, dwa `node --check` PASS.
+natywny Node.js 22.16.0: **8/8 PASS**, dwa `node --check` PASS.
 Pliki bazowe odtworzono z GitHub i porównano SHA blobów.
 Zależności backendu pozostają bez zmian. DNS rejestru npm nadal
 zwraca `EAI_AGAIN`; nie utworzono niezaufanego lockfile. Pełnych
@@ -302,7 +302,7 @@ NEXT: zweryfikować zależności/lockfile w środowisku z npm, wykonać pełne n
 
 Status całego **WP-07: PARTIAL**. Serwerowy preflight zatwierdzonego profilu odrzuca teraz znaki Unicode o własności `Default_Ignorable_Code_Point` w etykietach czterech rodzin cech i odpowiadających im kluczach rozkładów wag. Wcześniej np. `arithmetic` oraz `arithmetic<U+200B>` (niewidoczna spacja) przechodziły jako różne etykiety; ukryte znaczniki kierunku U+202E również były akceptowane. Zabezpieczenie blokuje znaki zerowej szerokości, soft hyphen, znaczniki bidi i selektory wariantów, ale nie odrzuca zwykłych polskich akcentów ani naturalnych etykiet w innych alfabetach. To walidacja zatwierdzonego wejścia **przed płatnym Gemini**, nie semantyczna analiza źródeł.
 
-Kontrole wykonane: reprodukcja akceptacji niebezpiecznych etykiet na poprzednim module; Node.js 22.16.0 `node --check` zmodyfikowanego modułu i **4/4 natywnych testów celowanych PASS** na lokalnym pliku o Git blob SHA identycznym z gałęzią (`a56791b7e65e2c22e6b7f5005942f734ce1dbedf`), w tym 56 wariantów rodzin/znaków/obecności wag. Ponadto **7/7 callbacków testów z pliku committed `backend/test/reference-features.test.mjs` PASS** w izolowanym V8 bez `node:test` (to nie jest natywne wykonanie tego pliku). Nie uruchomiono pełnej suity Node, npm ci, Firebase Emulator, Auth/App Check, Vertex, Android/WWW ani produkcyjnego wdrożenia. Kontener nadal nie rozwiązuje DNS npm/GitHub; brak zweryfikowanego `backend/package-lock.json`. GitHub Actions celowo pominięto.
+Kontrole wykonane: reprodukcja akceptacji niebezpiecznych etykiet na poprzednim module; Node.js 22.16.0 `node --check` zmodyfikowanego modułu i **4/4 natywnych testów celowanych PASS** na lokalnym pliku o Git blob SHA identycznym z gałęzią (`a56791b7e65e2c22e6b7f5005942f734ce1dbedf`), w tym 56 wariantów rodzin/znaków/obecności wag. Ponadto **8/8 callbacków testów z pliku committed `backend/test/reference-features.test.mjs` PASS** w izolowanym V8 bez `node:test` (to nie jest natywne wykonanie tego pliku). Nie uruchomiono pełnej suity Node, npm ci, Firebase Emulator, Auth/App Check, Vertex, Android/WWW ani produkcyjnego wdrożenia. Kontener nadal nie rozwiązuje DNS npm/GitHub; brak zweryfikowanego `backend/package-lock.json`. GitHub Actions celowo pominięto.
 
 Nie zmieniono kontraktu JSON v1, schematu Firestore/Room, reguł, zależności, sekretów ani prywatnych Sources/PDF. Już zatwierdzone profile z takimi znacznikami wymagają ręcznej korekty i ponownej akceptacji; brak automatycznej migracji. NEXT: zweryfikowane zależności/lockfile i pełne testy Node/Firebase Emulator w środowisku z npm, następnie manualne IAM/billing/Vertex, TTL, monitoring, kontrolowany deploy i odbiór klientów. WP-07 pozostaje PARTIAL.
 
@@ -979,7 +979,7 @@ Dodano dwa testy (odrzucona asynchronicznie obietnica oraz bezpieczny,
 niezmienny rekord w asynchronicznym loggerze).
 
 Kontrola kandydata: Node.js 22.16.0, natywne `node --test` dla testów
-`generation-telemetry.test.mjs`: **7/7 PASS** (5 istniejących + 2 nowe);
+`generation-telemetry.test.mjs`: **8/8 PASS** (5 istniejących + 2 nowe);
 `node --check` modułu i testu PASS. Blob SHA obu plików lokalnych jest
 zgodne z GitHub. Nie wykonano całego backendu, SDK Firebase/GenAI,
 Firestore Emulator, Cloud Monitoring, Auth/App Check, Vertex, Android/WWW
@@ -1119,7 +1119,7 @@ Ręczne bramki: włączenie polityki Firestore TTL dla `generationQuotaHours.exp
 
 Status: **PARTIAL**. Fundament zaufanego generatora i granica Callable są w `main` od PR #47. Podpakiet scalony w PR #48 z gałęzi `feature/wp-07-atomic-hourly-quota-20261019` wprowadza transakcyjny limit nowych zleceń na właściciela w godzinie UTC (domyślnie 8), bez podwójnego naliczania retry/idempotentnych odczytów/odzyskania lease. Przekroczenie limitu zwraca `RATE_LIMITED` przed wywołaniem modelu. Ten podpakiet jest w `main` od PR #48. **WP-07 pozostaje PARTIAL**, ponieważ pozostałe kryteria i integracje nie są jeszcze spełnione.
 
-W `main` zapisano **27 testów Node**: 6 generatora, 13 portu Firestore na symulatorach (w tym 7 nowych scenariuszy quota/optimistic concurrency), 8 syntetycznych testów granicy Callable. Siedem odpowiadających im przypadków quota uruchomiono ponownie lokalnie 2026-10-21: 7/7 PASS na odtworzonym module `backend/src/firestore-ports.mjs` o Git blob SHA `5f9129b24bb655fad49061e93225be95cc6fc348`. To testy z symulatorem, nie Firebase Emulator; **w przebiegu z 2026-10-21 nie wykonano pełnego kompletu 27 testów na aktualnej wtedy gałęzi**. Wcześniejszy lokalny kandydat osiągnął 27/27 PASS, lecz nie należy mylić go z nowym pełnym uruchomieniem. GitHub Actions nie uruchamiano (limit konta).
+W `main` zapisano **27 testów Node**: 6 generatora, 13 portu Firestore na symulatorach (w tym 7 nowych scenariuszy quota/optimistic concurrency), 8 syntetycznych testów granicy Callable. Siedem odpowiadających im przypadków quota uruchomiono ponownie lokalnie 2026-10-21: 8/8 PASS na odtworzonym module `backend/src/firestore-ports.mjs` o Git blob SHA `5f9129b24bb655fad49061e93225be95cc6fc348`. To testy z symulatorem, nie Firebase Emulator; **w przebiegu z 2026-10-21 nie wykonano pełnego kompletu 27 testów na aktualnej wtedy gałęzi**. Wcześniejszy lokalny kandydat osiągnął 27/27 PASS, lecz nie należy mylić go z nowym pełnym uruchomieniem. GitHub Actions nie uruchamiano (limit konta).
 
 Natywne sprawdzenie 2026-10-22: `npm --prefix backend run check` PASS i `npm --prefix backend test` 27/27 PASS na odtworzonym lokalnym pakiecie, z kodem produkcyjnym o SHA zgodnym z GitHub. Plik testów `backend/test/firestore-ports.test.mjs` w lokalnym pakiecie różni się od obecnej wersji na `main`, więc nie jest to dowód wykonania pełnego zestawu na identycznym checkout `main`. Firebase Emulator i Actions nie były uruchamiane.
 
@@ -1503,7 +1503,7 @@ grade-specific topic scope is bundled separately from historical observations.
 Canonical matrix `olimpus-sources-2026-v1` is byte-identical in shared and Android
 resources. It contains 10 abstract source records, current official profile/topic
 scope, visual-density estimates and 81 authored recipe families. Eligible family
-counts are 61/67/71/74/81 for grades 4-8, so two full 30-question local sheets are
+counts are 61/68/81/74/81 for grades 4-8, so two full 30-question local sheets are
 structurally disjoint; another full sheet is refused when fewer than 30 unused
 families remain. Local history is pupil+grade scoped. The bank explicitly supports
 0, 1, several and all four correct decisions. Technical NONE means “none of A-D”

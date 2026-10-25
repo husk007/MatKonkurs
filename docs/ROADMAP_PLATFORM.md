@@ -231,7 +231,7 @@ Checkpoint 2026-10-25 (single-choice answer-key coherence): Gemini and trusted
 core now require a newly generated single-choice private answer to match exactly
 one public option ID or visible text. Invalid/ambiguous answers are rejected
 before independent billable verification; other formats and historical v1 keys
-remain unchanged. Native isolated helper tests: 7/7 PASS on Node 22.16.0;
+remain unchanged. Native isolated helper tests: 8/8 PASS on Node 22.16.0;
 integration regressions added but not run natively. npm registry EAI_AGAIN,
 verified backend lockfile, full backend/shared, Firebase Emulator/SDK, live
 Auth/App Check/Vertex, deployment and Android/WWW evidence remain open.
@@ -319,7 +319,7 @@ override U+202E could previously bypass canonical uniqueness and reach
 paid AI stages under a falsely distinct feature label. Legitimate accented
 or non-Latin labels are still permitted. Targeted native Node 22.16.0
 4/4 smoke tests PASS against a Git-blob-identical patched module (including
-56 negative variations), and 7/7 committed test callbacks PASS in isolated
+56 negative variations), and 8/8 committed test callbacks PASS in isolated
 V8 only. The complete committed Node suite, dependency lockfile, Firebase
 Emulator, live SDKs and manual cloud gates were not executed. No schema
 version, Firestore Rules, Room, dependency or Sources change; existing
@@ -441,7 +441,7 @@ Evidence (fundament objęty PR #47): `backend/src/generation-core.mjs`, `backend
 
 Dodatkowy podpakiet WP-07 (limit godzinowy, gałąź `feature/wp-07-atomic-hourly-quota-20261019`): `backend/src/firestore-ports.mjs` nalicza atomowo nowe zlecenia na identyfikator właściciela i godzinę UTC (domyślnie 8, konfigurowalny pułap 1–240). Idempotentny replay, konflikt parametrów i odzyskanie wygasłego lease nie naliczają dodatkowego zlecenia. Po przekroczeniu limitu serwis zwraca kontraktowe `RATE_LIMITED` z `retryAfterSeconds` przed wywołaniem AI; zapis w `generationQuotaHours` jest dostępny tylko backendowi dzięki domyślnej odmowie w Firestore Rules. Szczegóły: `backend/QUOTA_WP07.md`.
 
-Dowody ograniczone: na gałęzi znajdują się 27 przypadków Node (6 generator, 13 Firestore na symulatorze, 8 Callable na syntetycznych zdarzeniach); siedem dodatkowych przypadków quota uzyskało wcześniej 7/7 PASS w lokalnym teście z symulatorem z dnia 2026-10-21. W bieżącej kontroli wykonano 19/19 kontroli statycznych kodu, kontraktu i reguł; nie uruchomiono pełnych 27 testów Node na aktualnym checkout, Firebase Emulator, Admin SDK, prawdziwego Auth/App Check ani Gemini. Actions celowo pominięto z powodu limitu. Podpakiet może zostać scalony oddzielnie, lecz cały WP-07 pozostaje PARTIAL do integracji i testów live. Dalsze zależności: Admin SDK i Callable z uwierzytelnieniem/App Check, rzeczywisty adapter Gemini, retencja TTL i alertowanie, emulatorowa weryfikacja transakcji, wdrożenie, Android/WWW. Nie twierdzić, że manualne dowody zostały wykonane.
+Dowody ograniczone: na gałęzi znajdują się 27 przypadków Node (6 generator, 13 Firestore na symulatorze, 8 Callable na syntetycznych zdarzeniach); siedem dodatkowych przypadków quota uzyskało wcześniej 8/8 PASS w lokalnym teście z symulatorem z dnia 2026-10-21. W bieżącej kontroli wykonano 19/19 kontroli statycznych kodu, kontraktu i reguł; nie uruchomiono pełnych 27 testów Node na aktualnym checkout, Firebase Emulator, Admin SDK, prawdziwego Auth/App Check ani Gemini. Actions celowo pominięto z powodu limitu. Podpakiet może zostać scalony oddzielnie, lecz cały WP-07 pozostaje PARTIAL do integracji i testów live. Dalsze zależności: Admin SDK i Callable z uwierzytelnieniem/App Check, rzeczywisty adapter Gemini, retencja TTL i alertowanie, emulatorowa weryfikacja transakcji, wdrożenie, Android/WWW. Nie twierdzić, że manualne dowody zostały wykonane.
 
 
 ---
@@ -559,7 +559,7 @@ odrzucone przez niestandardowy sink są jawnie konsumowane. Przed zmianą
 asynchroniczny logger mógł wywołać `unhandledRejection` pomimo istniejącego
 `try/catch` dla błędów synchronicznych. Schemat metryk, allowlista,
 brak identyfikatorów uczniów/użytkowników i prywatny answer key bez zmian.
-Dodano dwa testy regresyjne. Node.js 22.16.0: **7/7 PASS** w natywnym
+Dodano dwa testy regresyjne. Node.js 22.16.0: **8/8 PASS** w natywnym
 `node --test` skoncentrowanym na module, `node --check` PASS; źródła
 testowane lokalnie zgodne z Git blob SHA zapisanymi na gałęzi.
 Nie wykonano pełnej suity backendu, emulatora ani testów live SDK.

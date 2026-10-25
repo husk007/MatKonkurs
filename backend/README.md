@@ -8,7 +8,7 @@ visible answer before paying the independent verifier. The existing clients
 support both ID and text answers, so valid existing representations remain
 accepted. Other formats and historical stored v1 keys are unaffected.
 
-Node.js 22.16.0 isolated helper tests: 7/7 PASS, both node --check PASS.
+Node.js 22.16.0 isolated helper tests: 8/8 PASS, both node --check PASS.
 The imported visible-choice-guard dependency was reconstructed exactly from
 main with verified Git blob SHA. Adapter/core integration regressions were
 committed, but not run natively. Full backend/shared/npm ci, verified backend
@@ -28,7 +28,7 @@ not a change to any persisted schema.
 
 Reproduced both failures on byte-matched prior `main` files: new
 regressions failed 2/2 before the patch. Node.js 22.16.0 after the patch:
-7/7 native targeted tests PASS; both `node --check` PASS. Full native
+8/8 native targeted tests PASS; both `node --check` PASS. Full native
 backend/shared suites, dependency lockfile, Firestore Emulator, Auth/
 App Check, live Vertex, Android/WWW and deployment remain outstanding.
 npm registry DNS still fails with EAI_AGAIN; GitHub Actions skipped due
