@@ -29,12 +29,19 @@ export function classifyProviderFailure(error) {
   for (let depth = 0; depth < 4; depth++) {
     if (current === null || typeof current !== 'object' || visited.has(current)) break;
     visited.add(current);
-    const codes = [current.status, current.statusCode, current.code]
-      .map(inspect).filter(Boolean);
-    if (codes.some(code => PERMANENT.has(code))) return null;
-    if (codes.some(code => RETRYABLE_RATE.has(code))) return 'RATE_LIMITED';
-    if (codes.some(code => RETRYABLE_TEMPORARY.has(code))) return 'TEMPORARILY_UNAVAILABLE';
-    current = current.cause;
+    // Provider SDK errors are untrusted objects: accessors (or Proxy traps)
+    // can throw while reading status, code or cause. Never rethrow those
+    // diagnostics; if inspection is incomplete, reject retry classification.
+    try {
+      const codes = [current.status, current.statusCode, current.code]
+        .map(inspect).filter(Boolean);
+      if (codes.some(code => PERMANENT.has(code))) return null;
+      if (codes.some(code => RETRYABLE_RATE.has(code))) return 'RATE_LIMITED';
+      if (codes.some(code => RETRYABLE_TEMPORARY.has(code))) return 'TEMPORARILY_UNAVAILABLE';
+      current = current.cause;
+    } catch {
+      return null;
+    }
   }
   return null;
 }

@@ -1,3 +1,34 @@
+## WP-07 — bezpieczna klasyfikacja błędów z getterów SDK (2026-10-25)
+
+**WP-07: PARTIAL.** Pola `status`, `statusCode`, `code` i `cause`
+błędu zwróconego przez SDK mogą być getterami lub pułapkami Proxy.
+Poprzedni klasyfikator potrafił wówczas ponownie rzucić oryginalnym
+wyjątkiem dostawcy, omijając sanitizację i reguły kontrolowanego retry.
+Klasyfikacja jest teraz defensywna: przy błędzie odczytu metadanych
+kończy się bez retry i zwraca jedynie ogólny `Model request failed`.
+Znane kody transportu, ograniczenie czterech poziomów `cause` i
+pierwszeństwo jawnych trwałych błędów działają bez zmian.
+
+Odtworzono obie awarie na aktualnym `main`: nowe regresje
+z getterem `status/code`, getterem `cause` i unieważnionym Proxy
+kończyły się surowymi wyjątkami (5/7 starych testów PASS). Po poprawce
+natywny Node.js 22.16.0: **7/7 PASS**, dwa `node --check` PASS.
+Pliki bazowe odtworzono z GitHub i porównano SHA blobów.
+Zależności backendu pozostają bez zmian. DNS rejestru npm nadal
+zwraca `EAI_AGAIN`; nie utworzono niezaufanego lockfile. Pełnych
+testów backend/shared, emulatora Firestore, rzeczywistych Auth/App Check
+i Vertex/Gemini, klientów ani wdrożenia nie wykonano.
+Actions pominięte zgodnie z limitem. Brak zmian schematów, reguł,
+danych uczniów, sekretów i prywatnych Sources/PDF.
+
+NEXT: odzyskać dostęp do npm i przygotować zweryfikowany
+`backend/package-lock.json`; następnie pełne testy natywne
+backend/shared i Firestore Admin Emulator, odbiór IAM/billing/TTL,
+monitoringu, Auth/App Check, Vertex oraz Android/WWW.
+WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — retry po opakowanych błędach transportu Gemini (2026-10-25)
 
 **WP-07: PARTIAL.** Adapter Gemini klasyfikował tylko pola kodu błędu

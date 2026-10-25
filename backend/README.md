@@ -1,3 +1,21 @@
+## WP-07: safe access to provider error metadata (PARTIAL, 2026-10-25)
+
+The provider retry classifier now fails closed when an SDK error has a
+throwing status/statusCode/code/cause getter or revoked Proxy. A provider
+exception is no longer rethrown while reading retry metadata, so the
+adapter retains its sanitized nonretryable `Model request failed`
+response. Recognized HTTP/gRPC/transport retries and cause precedence
+are unchanged. This is defensive handling of untrusted SDK objects,
+not a change to any persisted schema.
+
+Reproduced both failures on byte-matched prior `main` files: new
+regressions failed 2/2 before the patch. Node.js 22.16.0 after the patch:
+7/7 native targeted tests PASS; both `node --check` PASS. Full native
+backend/shared suites, dependency lockfile, Firestore Emulator, Auth/
+App Check, live Vertex, Android/WWW and deployment remain outstanding.
+npm registry DNS still fails with EAI_AGAIN; GitHub Actions skipped due
+to exhausted quota. WP-07 stays PARTIAL.
+
 ## WP-07: retry on wrapped GenAI network errors (PARTIAL, 2026-10-25)
 
 The GenAI adapter previously inspected only the top-level status/code.

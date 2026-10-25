@@ -64,3 +64,30 @@ test('closest explicit provider status controls nested classification', () => {
   assertSanitized({status: 401, cause: {code: 'RESOURCE_EXHAUSTED'}}, null);
   assertSanitized({status: '429', cause: {status: 503}}, 'RATE_LIMITED');
 });
+
+test('throwing status/code accessors fail closed without leaking provider errors', () => {
+  const secret = new Error('PRIVATE_PROVIDER_TOKEN');
+  const brokenStatus = {
+    get status() { throw secret; },
+    cause: {code: 'ETIMEDOUT'}
+  };
+  const brokenCode = {
+    status: 429,
+    get code() { throw secret; }
+  };
+  for (const failure of [brokenStatus, brokenCode]) {
+    assert.equal(classifyProviderFailure(failure), null);
+    assertSanitized(failure, null);
+  }
+});
+
+test('throwing cause accessor and revoked Proxy fail closed', () => {
+  const secret = new Error('PRIVATE_PROVIDER_TOKEN');
+  const brokenCause = {get cause() { throw secret; }};
+  const revocable = Proxy.revocable({status: 503}, {});
+  revocable.revoke();
+  for (const failure of [brokenCause, revocable.proxy]) {
+    assert.equal(classifyProviderFailure(failure), null);
+    assertSanitized(failure, null);
+  }
+});

@@ -1,3 +1,14 @@
+## WP-07 — wyjątki rzucane przez gettery SDK (2026-10-25)
+
+Obiekt wyjątku dostawcy jest niezaufany, również gdy pochodzi
+z biblioteki SDK. Odczyt `status`, `statusCode`, `code` albo
+`cause` mógł wykonać getter/pułapkę Proxy i rzucić oryginalnym
+wyjątkiem zawierającym prywatną diagnostykę. Klasyfikator błędów
+Gemini obecnie w takim wypadku bezpiecznie odmawia klasyfikacji retry,
+a adapter zwraca jedynie stały komunikat błędu. Nie loguje ani
+nie przekazuje źródłowego wyjątku. Regresje wykonano natywnie,
+ale nie jest to dowód testów produkcyjnego Auth/App Check i Vertex.
+
 ## WP-07 — bezpieczne kody opakowanych błędów AI (2026-10-25)
 
 Obsługa błędów transportu po stronie serwera sprawdza ograniczoną listę
