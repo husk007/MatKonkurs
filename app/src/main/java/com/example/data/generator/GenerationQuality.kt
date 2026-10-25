@@ -4,7 +4,9 @@ import com.example.data.model.Question
 import java.text.Normalizer
 import java.util.Locale
 
-class GenerationQualityException(val code: String) : IllegalArgumentException(code)
+class GenerationQualityException(val code: String) : IllegalArgumentException(code), com.example.diagnostics.DiagnosticFailure {
+    override val diagnosticCode: String get() = code
+}
 
 /** Local quality gates, not a proof of semantic originality or correctness. */
 object GenerationQuality {
