@@ -16,8 +16,9 @@ const canonical = text => text.normalize('NFKC')
 
 // Protect generated prompts, headings and instructions using the same
 // non-rendering control policy already applied to answer choices.
+// A value made solely of default-ignorable marks has no student-visible text.
 export function hasSafeStudentVisibleText(text) {
-  return typeof text === 'string' && text.trim().length > 0 &&
+  return typeof text === 'string' && canonical(text).length > 0 &&
     !forbiddenControls.test(text);
 }
 
