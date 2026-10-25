@@ -227,6 +227,18 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 ## WP-07 — Backend generowania z Firebase AI Logic / Gemini
 
+Checkpoint 2026-10-25 (invisible-only public headings/prompts):
+`hasSafeStudentVisibleText` now rejects generated public strings whose
+only non-whitespace characters are Unicode default-ignorables, e.g. U+200B.
+This closes an empty-rendered prompt/title/instruction gap without changing
+persisted v1 schemas or source publication policy; Gemini and generator core
+already share this gate. Native Node 22.16.0: 13/13 focused unit tests PASS,
+two syntax checks PASS on SHA-matched branch files. Full native backend,
+verified npm lockfile, Firebase Emulator/SDK, live Auth/App Check/Vertex,
+deployment and Android/WWW acceptance remain unverified. Actions skipped.
+WP-07 remains PARTIAL.
+
+
 Checkpoint 2026-10-25 (student-visible control marks): the existing
 choice/statement C0/C1/DEL/bidirectional-control guard now also covers
 approved title/instructions, blueprint labels, prompts and subskills.
