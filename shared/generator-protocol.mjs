@@ -1,3 +1,4 @@
+import {hasSafePublicText, hasDistinctPublicChoices} from './public-visible-text-guard.mjs';
 // WP-06 shared generator protocol; Android uses the corresponding language-neutral JSON Schemas.
 export const GENERATOR_SCHEMA_VERSION = '1.0';
 const RF = ['schemaVersion','requestId','contestId','editionId','grade','category','stage','mode','difficulty','profileVersion','executionMode'];
@@ -42,7 +43,7 @@ const OPTION_FIELDS = ['id','text'];
 function validOptions(values,max) {
   return Array.isArray(values) && values.length <= max &&
     values.every(v => keys(v,OPTION_FIELDS,OPTION_FIELDS) && str(v.id,64) && prose(v.text,2048)) &&
-    new Set(values.map(v=>v.id)).size===values.length;
+    hasDistinctPublicChoices(values);
 }
 function validTimestamp(s) {
   if(typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(s)) return false;
@@ -119,14 +120,14 @@ export function canonicalGeneratorRequest(r) {
 const PUBLIC_TEST_MAX_UTF8_BYTES = 600_000;
 function assertPublicTest(r,t,origin) {
   if(!keys(t,TF,TF) || t.schemaVersion!=='1.0' ||
-     !str(t.testId) || !prose(t.title,256) ||
+     !str(t.testId) || !prose(t.title,256) || !hasSafePublicText(t.title) ||
      !str(t.scoringModel) || !str(t.generatorVersion) ||
      !(t.durationMinutes===null ||
        (Number.isInteger(t.durationMinutes) && t.durationMinutes>=1 && t.durationMinutes<=600)) ||
      !finiteNonnegative(t.startPoints) || !finiteNonnegative(t.maxPoints) ||
      t.startPoints>t.maxPoints || !validTimestamp(t.generatedAt) ||
      !Array.isArray(t.instructions) || t.instructions.length>30 ||
-     t.instructions.some(x=>!prose(x,2048)) ||
+     t.instructions.some(x=>!prose(x,2048) || !hasSafePublicText(x)) ||
      !Array.isArray(t.questions) || t.questions.length===0 || t.questions.length>500 ||
      typeof t.isDemoOffline!=='boolean' || t.isDemoOffline!==(origin==='offline')) fail();
   for(const k of ['contestId','editionId','grade','category','stage','mode','profileVersion'])
@@ -135,12 +136,12 @@ function assertPublicTest(r,t,origin) {
   for(const [index,q] of t.questions.entries()) {
     if(!keys(q,QF,QF) || !str(q.id) || ids.has(q.id) ||
        !Number.isInteger(q.number) || q.number!==index+1 ||
-       !FORMAT_IDS.has(q.formatId) || !prose(q.prompt) ||
+       !FORMAT_IDS.has(q.formatId) || !prose(q.prompt) || !hasSafePublicText(q.prompt) ||
        !validOptions(q.options,20) || !validOptions(q.statements,100) ||
        !finiteNonnegative(q.points) || q.points>t.maxPoints ||
        !Number.isInteger(q.difficulty) || q.difficulty<1 || q.difficulty>5 ||
-       !str(q.skill,128) || !Array.isArray(q.subskills) || q.subskills.length>30 ||
-       q.subskills.some(x=>!str(x,128)) ||
+       !str(q.skill,128) || !hasSafePublicText(q.skill) || !Array.isArray(q.subskills) || q.subskills.length>30 ||
+       q.subskills.some(x=>!str(x,128) || !hasSafePublicText(x)) ||
        !(q.visual===null || rec(q.visual))) fail();
     if((q.formatId==='single_choice'||q.formatId==='multiple_choice') && q.options.length<2) fail();
     if(q.formatId==='true_false_statements' && q.statements.length===0) fail();
