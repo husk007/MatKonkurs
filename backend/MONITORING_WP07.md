@@ -59,3 +59,13 @@ and its test: PASS. The local test files were confirmed to match their Git
 blob SHAs on the review branch. No installed Firebase/GenAI SDKs, full
 backend suite, emulator, live Cloud Logging, App Check, Vertex, CI Actions or
 deploy were exercised. WP-07 remains PARTIAL.
+
+## Callable SDK error metadata resilience (2026-10-25; PARTIAL)
+
+The final Firebase v2 error mapper guards untrusted `code` access.
+A throwing SDK getter or a revoked Proxy maps to sanitized `internal`
+and the fixed-shape `INTERNAL` reason; the logger never receives raw
+SDK errors or their metadata. Native classifier tests: 6/6 PASS,
+syntax checks 2/2 PASS. Two new synthetic Callable telemetry cases
+are committed but not executed in the full suite. No cloud logging,
+alerts or live Functions evidence; npm lockfile and emulator remain open.
