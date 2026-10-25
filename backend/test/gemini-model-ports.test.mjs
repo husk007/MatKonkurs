@@ -120,6 +120,30 @@ test('provider 429 and 503 preserve only safe codes', async () => {
   }
 });
 
+test('wrapped fetch transport causes preserve retryability without exposing diagnostics', async () => {
+  const transient = new TypeError('fetch failed https://secret.private/token', {
+    cause: Object.assign(new Error('inner credentials'), {code: 'ETIMEDOUT'})
+  });
+  const h = harness([transient]);
+  await assert.rejects(h.ports.planner.plan({
+    request: request(), profile: profile(), policy: policy(), attempt: 1
+  }), error => error.code === 'TEMPORARILY_UNAVAILABLE' &&
+    error.message === 'Model provider temporarily unavailable' &&
+    !error.message.includes('secret.private'));
+  assert.equal(h.calls.length, 1);
+
+  const permanent = Object.assign(new Error('authentication denied'), {
+    status: 401,
+    cause: Object.assign(new Error('irrelevant timeout'), {code: 'ETIMEDOUT'})
+  });
+  const p = harness([permanent]);
+  await assert.rejects(p.ports.planner.plan({
+    request: request(), profile: profile(), policy: policy(), attempt: 1
+  }), error => error instanceof TypeError && error.code === undefined &&
+    error.message === 'Model request failed');
+  assert.equal(p.calls.length, 1);
+});
+
 test('non-STOP responses, malformed JSON and overly verbose output fail closed', async () => {
   const ai={models:{generateContent:async()=>({candidates:[{finishReason:'MAX_TOKENS'}],text:JSON.stringify(plan())})}};
   await assert.rejects(createGeminiModelPorts({ai}).planner.plan({request:request(),profile:profile(),policy:policy(),attempt:1}),/Invalid/);
