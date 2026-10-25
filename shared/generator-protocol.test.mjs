@@ -347,3 +347,27 @@ test('WP-07 shared PublicTest rejects ambiguous IDs, unreadable text and bidi co
   valid.publicTest.questions[0].options[1].text = 'Dwadzie\u015bcia jeden';
   assert.equal(assertGeneratorResponse(request(), valid), valid);
 });
+
+
+test('shared PublicTest enforces scorer-compatible multi-choice and T/N IDs', () => {
+  rejects(r => {
+    const q = r.publicTest.questions[0];
+    q.formatId = 'multiple_choice';
+    q.options = [{id: 'A', text: 'Jeden'}, {id: 'Z', text: 'Dwa'}];
+  });
+  rejects(r => {
+    const q = r.publicTest.questions[0];
+    q.formatId = 'true_false_statements';
+    q.options = [];
+    q.statements = [{id: 'a', text: 'Raz'}, {id: 'b', text: 'Dwa'}, {id: 'd', text: 'Trzy'}];
+  });
+  for (const formatId of ['multiple_choice', 'true_false_statements']) {
+    const r = success(), q = r.publicTest.questions[0];
+    q.formatId = formatId;
+    if (formatId === 'true_false_statements') {
+      q.options = [];
+      q.statements = [{id: 'c', text: 'Trzy'}, {id: 'a', text: 'Raz'}, {id: 'b', text: 'Dwa'}];
+    }
+    assert.equal(assertGeneratorResponse(request(), r), r);
+  }
+});

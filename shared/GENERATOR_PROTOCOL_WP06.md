@@ -137,3 +137,25 @@ danych; brak automatycznej migracji. Uruchom `npm --prefix shared test`
 albo zakres `node --test shared/public-visible-text-guard.test.mjs`.
 Weryfikacja na brancha: nowy test natywny 4/4, pełne callbacki protokołu
 25/25 tylko w izolowanym V8 z atrapami Node. Bez App Check/Gemini/emulatora.
+
+
+## WP-07 — shared PublicTest scorer-compatible IDs (2026-10-25)
+
+The shared client-visible `PublicTest v1` boundary must not accept question
+identifiers that the existing Android/WWW scoring paths cannot interpret.
+For `multiple_choice`, there must be 2–5 distinct ASCII option IDs from
+A–E (case-insensitive). For `true_false_statements`, exactly three
+statements are required with the lower-case IDs a/b/c, in any order.
+Other question formats are unchanged. This is enforced in
+`public-format-ids.mjs`, `generator-protocol.mjs` and the v1 JSON Schema
+question constraints, not only by the Gemini writer.
+
+Historical tests are not rewritten or deleted; incompatible saved tests need
+review and regeneration before reuse. This runtime acceptance hardening does
+not alter the envelope schemaVersion, disclose correctAnswer/solution/rubric,
+change client data or Firestore/Room, or publish Sources/PDF.
+Scoped verification: native Node 22.16.0 helper tests 4/4 and two syntax
+checks PASS. A V8 check reproduced acceptance of invalid IDs on previous
+main, and patched shared contract accepted 2 valid / rejected 2 invalid
+cases (4/4 PASS). Complete shared/backend native suites, Firebase emulator,
+live Auth/App Check/Vertex and device testing were not run; Actions skipped.
