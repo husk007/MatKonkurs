@@ -277,7 +277,7 @@ test('shared PublicTest guard rejects Unicode visual keys and homographs at ever
     'sоlution',      // Cyrillic o
     'rυbric',        // Greek upsilon
     'ｌａｂｅｌ',      // compatibility-width metadata key
-    'la\\u200bbel',    // invisible marker
+    'la\u200bbel',    // invisible marker
     'kąt'            // display-language text belongs in values, not keys
   ];
   for (const field of unsafeKeys) {
