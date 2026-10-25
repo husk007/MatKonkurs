@@ -1,0 +1,77 @@
+// Offline structural audit for the trusted backend dependency lock.
+// npm ci remains mandatory: this audit cannot verify registry authenticity,
+// package tarballs, install scripts, or transitive dependency resolution.
+import {readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+import {dirname, join} from 'node:path';
+
+const exactVersion = /^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/;
+const sha512 = /^sha512-([A-Za-z0-9+/]+={0,2})$/;
+const safeObject = value => value !== null && typeof value === 'object' &&
+  !Array.isArray(value);
+const sortedKeys = value => Object.keys(value).sort().join('\u0000');
+
+export function validateBackendLockfile(manifest, lock) {
+  if (!safeObject(manifest) || !safeObject(lock) ||
+      !safeObject(manifest.dependencies) || !Object.keys(manifest.dependencies).length) {
+    throw new TypeError('Invalid backend dependency manifest or lockfile');
+  }
+  if (lock.lockfileVersion !== 3 || !safeObject(lock.packages) ||
+      !safeObject(lock.packages['']) || lock.name !== manifest.name ||
+      lock.version !== manifest.version) {
+    throw new TypeError('Backend lockfile v3 or root package mismatch');
+  }
+  const root = lock.packages[''];
+  if (root.name !== manifest.name || root.version !== manifest.version ||
+      !safeObject(root.dependencies) ||
+      sortedKeys(root.dependencies) !== sortedKeys(manifest.dependencies)) {
+    throw new TypeError('Backend direct dependency set differs from package.json');
+  }
+  for (const [name, version] of Object.entries(manifest.dependencies)) {
+    if (!exactVersion.test(version) || root.dependencies[name] !== version) {
+      throw new TypeError(`Backend direct dependency is not exactly pinned: ${name}`);
+    }
+    const installed = lock.packages[`node_modules/${name}`];
+    if (!safeObject(installed) || installed.version !== version) {
+      throw new TypeError(`Missing/mismatched locked backend dependency: ${name}`);
+    }
+  }
+  for (const [path, pkg] of Object.entries(lock.packages)) {
+    if (path === '') continue;
+    if (path.split('/').some(segment => segment === '.' || segment === '..' ||
+        segment.includes('\\')) || !/^node_modules\/(?:[^/]+\/node_modules\/)*(?:@[^/]+\/)?[^/]+(?:\/node_modules\/(?:@[^/]+\/)?[^/]+)*$/.test(path) ||
+        !safeObject(pkg) || pkg.link === true ||
+        typeof pkg.version !== 'string' || !exactVersion.test(pkg.version)) {
+      throw new TypeError(`Invalid backend lock entry: ${path}`);
+    }
+    let url;
+    try { url = new URL(pkg.resolved); } catch {
+      throw new TypeError(`Missing/invalid registry URL in backend lock: ${path}`);
+    }
+    if (url.protocol !== 'https:' || url.hostname !== 'registry.npmjs.org' ||
+        url.username || url.password || url.port || url.search || url.hash ||
+        !url.pathname.includes('/-/')) {
+      throw new TypeError(`Untrusted package source in backend lock: ${path}`);
+    }
+    const match = typeof pkg.integrity === 'string' ? sha512.exec(pkg.integrity) : null;
+    if (!match || Buffer.from(match[1], 'base64').length !== 64) {
+      throw new TypeError(`Missing SHA-512 package integrity in backend lock: ${path}`);
+    }
+  }
+  return {directDependencies: Object.keys(manifest.dependencies).length,
+    lockedPackages: Object.keys(lock.packages).length - 1};
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  const backend = join(dirname(fileURLToPath(import.meta.url)), '..');
+  try {
+    const manifest = JSON.parse(readFileSync(join(backend, 'package.json'), 'utf8'));
+    const lock = JSON.parse(readFileSync(join(backend, 'package-lock.json'), 'utf8'));
+    const result = validateBackendLockfile(manifest, lock);
+    console.log(`Backend lock structure OK: ${result.directDependencies} direct, ${result.lockedPackages} locked packages`);
+  } catch (error) {
+    console.error('Backend lock audit failed:', error.code === 'ENOENT' ?
+      `Required backend manifest/lockfile missing: ${error.path} (generate lock via trusted npm, then npm ci)` : error.message);
+    process.exitCode = 1;
+  }
+}

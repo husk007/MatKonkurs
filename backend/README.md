@@ -1,3 +1,22 @@
+## WP-07: offline backend lockfile structural audit (PARTIAL, 2026-10-25)
+
+`npm --prefix backend run check:lockfile` now checks lockfile v3 against
+exact direct dependency pins, enforces registry HTTPS URLs and SHA-512
+metadata, and rejects local links and non-registry tarballs. It performs no
+network requests and does not install dependencies. Five native tests pass
+on Node 22.16.0; both new modules pass `node --check`.
+This is a metadata shape audit, **not** cryptographic tarball validation,
+`npm ci`, vulnerability scanning, Firebase SDK or Emulator evidence.
+
+As of this change, `backend/package-lock.json` is still absent and
+`npm ping` fails DNS `EAI_AGAIN`. Generate and review the lockfile
+using an authorized npm registry before deployment, run
+`npm --prefix backend run check:lockfile` and `npm --prefix backend ci`,
+then the full shared/backend test suites and Firebase Admin Emulator.
+Do not claim WP-07 DONE or invoke Actions with the exhausted quota.
+
+---
+
 ## WP-07: conservative decimal agreement for blind numeric verification (PARTIAL, 2026-10-25)
 
 For `numeric` questions only, independently produced plain decimal answers
