@@ -1,3 +1,14 @@
+## WP-07 — czytelność uzasadnienia niezależnej weryfikacji (2026-10-25)
+
+Niezależny model nie otrzymuje klucza odpowiedzi, ale jego sygnał
+`qualityPassed` nie wystarcza: uzasadnienie musi być faktycznie widoczne,
+bez niewidocznych znaków Unicode i sterowania bidi. Adapter Gemini i
+zaufany generator sprawdzają to niezależnie przed zaakceptowaniem arkusza;
+poprawnego znaczenia matematycznego nadal nie da się potwierdzić samym
+filtrującym kodem. Nie zmienia to danych uczniów, reguł dostępu, kontraktu
+publicznego/prywatnego v1 ani polityki Sources/PDF. Testy Firebase i live
+Gemini pozostają do wykonania.
+
 ## WP-07 — jednoznaczność identyfikatorów odpowiedzi (2026-10-25)
 
 Generowane opcje i stwierdzenia nie mogą używać identyfikatorów, które
