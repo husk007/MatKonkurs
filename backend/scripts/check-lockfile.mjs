@@ -27,6 +27,22 @@ function validPackagePath(path) {
   return true;
 }
 
+function packageNameFromPath(path) {
+  const parts = path.split('/');
+  const name = parts.at(-1);
+  return parts.at(-2)?.startsWith('@') ? `${parts.at(-2)}/${name}` : name;
+}
+
+// npm's canonical registry archive path is tied to BOTH the package name and
+// version. An HTTPS npmjs host alone does not prevent a lockfile entry from
+// redirecting a dependency to a different npmjs-hosted package tarball.
+function isCanonicalRegistryTarball(url, name, version) {
+  let pathname;
+  try { pathname = decodeURIComponent(url.pathname); } catch { return false; }
+  const tarball = name.split('/').at(-1);
+  return pathname === `/${name}/-/${tarball}-${version}.tgz`;
+}
+
 export function validateBackendLockfile(manifest, lock) {
   if (!safeObject(manifest) || !safeObject(lock) ||
       !safeObject(manifest.dependencies) || !Object.keys(manifest.dependencies).length) {
@@ -62,9 +78,11 @@ export function validateBackendLockfile(manifest, lock) {
     try { url = new URL(pkg.resolved); } catch {
       throw new TypeError(`Missing/invalid registry URL in backend lock: ${path}`);
     }
+    const name = packageNameFromPath(path);
     if (url.protocol !== 'https:' || url.hostname !== 'registry.npmjs.org' ||
         url.username || url.password || url.port || url.search || url.hash ||
-        !url.pathname.includes('/-/')) {
+        (pkg.name !== undefined && pkg.name !== name) ||
+        !isCanonicalRegistryTarball(url, name, pkg.version)) {
       throw new TypeError(`Untrusted package source in backend lock: ${path}`);
     }
     const match = typeof pkg.integrity === 'string' ? sha512.exec(pkg.integrity) : null;
