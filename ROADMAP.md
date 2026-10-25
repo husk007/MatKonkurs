@@ -1581,3 +1581,40 @@ See docs/VISUAL_COVERAGE_AUDIT_20261011.md.
 
 No release, Hosting deploy, Firebase rule/database change or secret/signing change
 is part of this package.
+
+---
+
+## WP-07 — spójność prywatnych kluczy wielokrotnego wyboru i T/N (2026-10-25)
+
+**WP-07: PARTIAL.** Dotychczas zaufany rdzeń i adapter Gemini sprawdzały
+dopasowanie klucza do opcji tylko dla single_choice. Nowy arkusz
+multiple_choice mógł zawierać np. opcje A/B i prywatny correctAnswer=A,Z,
+a true_false_statements trzy stwierdzenia a/b/c i dwa rozstrzygnięcia
+dla b. Takie arkusze przechodziły do niezależnego, płatnego weryfikatora
+i mogły prowadzić do błędnej oceny po stronie Androida.
+
+Wspólny, bez-zależnościowy guard używany w adapterze Gemini i rdzeniu
+odrzuca nieistniejące i powtórzone litery A–Z w multiple_choice, niejawne
+separatory oraz błędne klucze T/N; wymaga dokładnie a/b/c i jednej oceny
+T/N dla każdego stwierdzenia. Specjalny NONE zachowano **tylko**
+dla punktacji Olimpus z czterema opcjami A–D. Reguła dotyczy
+wyłącznie nowo generowanych arkuszy. Nie zmieniono JSON Schema,
+PublicTest/PrivateAnswerKey v1, Firestore, Room, źródeł, sekretów ani
+zależności. Poprawny payload nadal oddziela prywatny klucz od testu.
+
+Natywny Node.js 22.16.0 wykonał **4/4 PASS**
+(backend/test/structured-answer-guard.test.mjs) na zapisanym helperze
+i nowym teście o SHA zgodnym z GitHub, ze zrekonstruowaną lokalnie
+zależnością visible-choice-guard.mjs. Dwa node --check PASS.
+Dodatkowe testy integracyjne generation-core i gemini-model-ports
+zostały dodane, ale nie zostały uruchomione natywnie.
+Brak zweryfikowanego backend/package-lock.json (DNS npm EAI_AGAIN);
+pełna suita backend/shared, Firestore Emulator, Auth/App Check,
+prawdziwe Vertex/Gemini, Android/WWW i wdrożenie pozostają otwarte.
+GitHub Actions celowo pominięto zgodnie z limitem.
+
+**NEXT:** w zaufanym środowisku z npm utworzyć i zweryfikować
+backend/package-lock.json, uruchomić pełną suitę Node backend/shared
+i Firestore Admin Emulator; następnie manualne IAM/billing/TTL/monitoring,
+realny Vertex/Auth/App Check, kontrolowany deploy oraz odbiór klientów.
+Do czasu spełnienia bramek WP-07 pozostaje PARTIAL.
