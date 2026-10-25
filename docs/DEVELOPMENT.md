@@ -3,12 +3,14 @@
 Do wykonania bez pakietów npm:
 
 ```sh
-node --test backend/test/core-error-code.test.mjs
+node --test backend/test/core-error-code.test.mjs backend/test/provider-error-classifier.test.mjs
 node --check backend/src/provider-error-classifier.mjs
 node --check backend/test/core-error-code.test.mjs
+node --check backend/test/provider-error-classifier.test.mjs
 ```
 
-W tym przebiegu: Node 22.16.0, **3/3 PASS** oraz **2/2 syntax PASS**.
+W tym przebiegu: Node 22.16.0, **10/10 PASS** (3 nowe + 7 istniejących)
+oraz **3/3 syntax PASS**. SHA testowanych plików zgodne z GitHub.
 Dodatkowe sześć regresji `backend/test/generation-core.test.mjs` nie
 zostało uruchomionych natywnie. Po odtworzeniu zależności nadal konieczne
 `npm --prefix backend run check`, `npm --prefix backend test`,

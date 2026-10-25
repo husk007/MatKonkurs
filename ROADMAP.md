@@ -11,9 +11,10 @@ nieklasyfikowana; istniejący limit dwóch prób i końcowy
 `GENERATION_FAILED` zostają zachowane. Brak informacji SDK w odpowiedzi.
 
 **Faktycznie wykonano:** reprodukcję wyjątku poprzedniego odczytu
-na Node.js 22.16.0; natywne `node --test
-backend/test/core-error-code.test.mjs` **3/3 PASS**
-i dwa `node --check` dla helpera oraz testu **PASS**.
+na Node.js 22.16.0; natywne `node --test backend/test/core-error-code.test.mjs
+backend/test/provider-error-classifier.test.mjs` **10/10 PASS**
+(3 nowe + 7 istniejących), trzy `node --check` dla helpera
+i obu testów **PASS**. Testowane pliki mają SHA zgodne z GitHub.
 Dodano sześć scenariuszy integracyjnych generatora (trzy etapy x dwa
 rodzaje wyjątku), ale **nie uruchomiono ich natywnie**.
 Bez `npm ci`, pełnej suity backend/shared i Firebase Emulator;

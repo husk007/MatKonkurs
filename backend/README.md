@@ -7,8 +7,9 @@ escape that catch instead of returning a protocol-safe response. The new
 two known sanitized retry codes and otherwise preserves the existing bounded
 retry and `GENERATION_FAILED` behavior. No provider diagnostics are returned.
 
-Native Node 22.16.0: 3/3 self-contained guard tests PASS, 2/2 syntax checks
-PASS; original failure reproduced. Six generator-core integration regressions
+Native Node 22.16.0: 10/10 tests PASS (3 new + 7 existing provider
+classifier tests), 3/3 syntax checks PASS, Git blob SHAs match the tested
+sources; original failure reproduced. Six generator-core integration regressions
 committed but **not run**. No full suite, npm install, Firebase SDK/Emulator,
 live Auth/App Check/Vertex, Android/WWW, deployment, or lockfile acceptance
 (npm DNS `EAI_AGAIN`). Actions intentionally skipped. WP-07 PARTIAL.
