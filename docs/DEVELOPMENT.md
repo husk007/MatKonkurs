@@ -340,7 +340,7 @@ Auth/App Check, Vertex/Gemini oraz klientów.
 
 Dla nowego serwerowego generatora backend/src/single-choice-answer-guard.mjs
 sprawdza teraz również multiple_choice i true_false_statements.
-Wielo-wybór dopuszcza pojedyncze, rozłączne litery opcji rozdzielone
+Wielo-wybór dopuszcza pojedyncze, rozłączne litery opcji A–E rozdzielone
 przecinkami (A,C); NONE jest wyjątkiem Olimpus dla dokładnie A–D.
 Tryb OMJ akceptuje pełny klucz a:T,b:N,c:T. Obie warstwy — Gemini
 i niezależny rdzeń — odrzucają niedopasowane klucze przed weryfikacją
