@@ -227,6 +227,19 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 ## WP-07 — Backend generowania z Firebase AI Logic / Gemini
 
+Checkpoint 2026-10-25 (Callable SDK exception metadata):
+The Functions v2 catch boundary now inspects `error.code` defensively,
+so a throwing property getter or revoked SDK Proxy cannot bypass the
+sanitized `HttpsError('internal', ...)` or privacy-safe `INTERNAL`
+telemetry. Native dependency-free Node 22.16.0 classifier tests 6/6
+PASS and syntax checks 2/2 PASS; two synthetic adapter regressions
+committed but not executed. Full backend/shared, trusted npm lockfile,
+Firebase Admin Emulator, live Auth/App Check/Vertex, IAM/billing/TTL,
+monitoring and Android/WWW acceptance still missing (npm DNS EAI_AGAIN).
+No API/schema/Room/Firestore Rules/dependency changes; Actions skipped.
+Entire WP-07: PARTIAL.
+
+
 Checkpoint 2026-10-25 (bounded Gemini writer batches): Up to 50 blueprint
 slots are preflighted as at most ten sequential writer calls of five questions
 each (and <=40k input characters per call). Writer rejects malformed batches,

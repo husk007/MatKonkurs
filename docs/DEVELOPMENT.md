@@ -1,5 +1,28 @@
 # Development
 
+## WP-07 — defensywna obsługa metadanych wyjątków Callable (2026-10-25)
+
+Nowy `backend/src/callable-error-code.mjs` odczytuje tylko
+`error.code` w `try/catch` i bezpiecznie rozpoznaje
+`invalid-argument`. Rzucający getter lub revoked Proxy zawsze
+kończy jako `internal`, bez oryginalnego błędu dostawcy.
+Do lokalnego odtworzenia bez paczek npm:
+
+```sh
+node --test backend/test/callable-error-code.test.mjs
+node --check backend/src/callable-error-code.mjs
+node --check backend/test/callable-error-code.test.mjs
+```
+
+Wykonane natywnie Node 22.16.0: 6/6 PASS, 2/2 syntax PASS.
+`backend/test/firebase-v2-telemetry.test.mjs` ma dodatkowe regresje
+syntetycznego Callable, których natywnie **nie wykonano**.
+Przed wdrożeniem wymagane: zweryfikowany backend lockfile, `npm ci`,
+`npm --prefix backend run check`, pełne backend/shared testy,
+Firebase Emulator oraz manualny odbiór IAM/billing, Auth/App Check,
+Vertex, TTL, monitoringu i Android/WWW. Actions pominięto (limit).
+
+
 ## Wymagania
 
 Projekt jest aplikacją Android.

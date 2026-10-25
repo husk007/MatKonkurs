@@ -2,6 +2,7 @@ import { createCallableBoundary } from './callable-boundary.mjs';
 import { createFirestorePorts } from './firestore-ports.mjs';
 import { createGeneratorService } from './generation-core.mjs';
 import { createGenerationTelemetry } from './generation-telemetry.mjs';
+import { isInvalidArgumentFailure } from './callable-error-code.mjs';
 
 // Only Firebase Functions v2 onCall provides verified auth/App Check metadata.
 // Never register this as onRequest or forward unverified HTTP JSON to the boundary.
@@ -39,7 +40,7 @@ export function createFirebaseV2GenerationCallable({
       report(result?.status, result?.error?.code);
       return result;
     } catch (error) {
-      const invalid = error?.code === 'invalid-argument';
+      const invalid = isInvalidArgumentFailure(error);
       report('error', invalid ? 'INVALID_ARGUMENT' : 'INTERNAL');
       if (invalid) {
         throw new HttpsError('invalid-argument', 'Invalid generator request');

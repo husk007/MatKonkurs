@@ -1,3 +1,35 @@
+## WP-07 — odporna klasyfikacja wyjątków w Firebase Callable (2026-10-25)
+
+**Cały WP-07: PARTIAL.** Wyjątek SDK przekazany do catch handlera
+Firebase Functions v2 może mieć rzucający getter `code` lub być
+unieważnionym Proxy. Dotychczasowe `error?.code` samo mogło wtedy
+rzucić drugi wyjątek, omijając jawnie bezpieczne mapowanie do
+`HttpsError('internal', 'Generation service temporarily unavailable')`
+i anonimowy wpis telemetrii `INTERNAL`. Nowy,
+niezależny `isInvalidArgumentFailure` defensywnie bada **tylko**
+`code`; niedostępne metadane oznaczają błąd wewnętrzny (fail closed),
+a własny błąd walidacji `invalid-argument` pozostaje rozpoznawany.
+Nie odczytujemy `message`, `cause`, `stack` ani danych użytkownika.
+
+**Wykonane:** odtworzono wyjątek starego odczytu na Node.js 22.16.0;
+nowe natywne testy klasyfikatora `node --test
+backend/test/callable-error-code.test.mjs`: **6/6 PASS**,
+`node --check` nowego modułu/testu: **2/2 PASS**.
+Dodano 2 regresje pełnego syntetycznego handlera, **niewykonane
+natywnie** w tym przebiegu. `backend/package.json` uwzględnia
+nowy moduł w statycznym `check`. Zależności bez zmian;
+DNS `registry.npmjs.org` nadal `EAI_AGAIN`, więc bez
+zweryfikowanego `backend/package-lock.json`, `npm ci`,
+pełnych testów backend/shared i Firebase Admin Emulator.
+Rzeczywisty Auth/App Check, Vertex, IAM/billing/TTL/monitoring,
+wdrożenie i Android/WWW nadal wymagają osobnych testów.
+GitHub Actions nie uruchamiano (limit). Bez zmian kontraktów,
+Firestore/Room/Rules, sekretów, danych dzieci lub Sources/PDF.
+**NEXT:** zaufany lockfile, `npm ci`, pełne testy Node,
+Firebase Emulator i manualny odbiór wdrożenia. WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — kanoniczna tożsamość artefaktów npm w lockfile (2026-10-25)
 
 **Cały WP-07: PARTIAL.** Lokalny walidator

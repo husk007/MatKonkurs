@@ -1,3 +1,18 @@
+## WP-07 — bezpieczna obsługa wyjątków z Firebase Callable (2026-10-25)
+
+`backend/src/firebase-v2-adapter.mjs` nie odczytuje już bezpośrednio
+niezaufanego `error.code` w obsłudze błędu. Getter, Proxy lub
+unieważnione Proxy rzucające podczas inspekcji nie mogą ominąć
+bezpiecznego `HttpsError('internal', ...)`; metryka zapisuje stały
+`INTERNAL`, bez komunikatu SDK, identyfikatora użytkownika,
+danych dziecka lub ścieżki Firestore. Poprawny własny
+`invalid-argument` pozostaje błędem walidacji.
+Zmieniono jedynie obsługę wyjątku, nie reguły autoryzacji,
+App Check ani format danych. Natywne testy klasyfikatora 6/6 PASS
+i dwa `node --check` PASS; testy integracyjne handlera
+dodano, ale nie uruchomiono. Pełne Firebase SDK/Emulator
+i produkcyjny odbiór pozostają MANUAL.
+
 ## WP-07 — czytelność uzasadnienia niezależnej weryfikacji (2026-10-25)
 
 Niezależny model nie otrzymuje klucza odpowiedzi, ale jego sygnał
