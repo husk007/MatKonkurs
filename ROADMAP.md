@@ -1,3 +1,38 @@
+## WP-07 — spójność prywatnej odpowiedzi z wariantami jednokrotnego wyboru (2026-10-25)
+
+**WP-07: PARTIAL.** Nowy arkusz jednokrotnego wyboru mógł przejść
+walidację strukturalną z kluczem `correctAnswer` niepasującym do żadnej
+odpowiedzi widocznej dla ucznia. Dotychczas backend sprawdzał kształt
+klucza, ale nie wiązał jego wartości z `options`. Zaufany alternatywny
+writer mógł przekazać np. `Z` dla widocznych A/B i wywołać płatnego
+weryfikatora, chociaż nie dało się zaznaczyć takiej odpowiedzi.
+
+Wspólna bramka jakości `backend/src/single-choice-answer-guard.mjs`
+jest używana **zarówno przez adapter Gemini, jak i rdzeń generatora**.
+Przyjmuje klucz wskazujący jednoznacznie ID opcji albo jej widoczną
+treść (zgodnie z istniejącą obsługą klientów); odrzuca odpowiedzi
+nieistniejące, wielokrotne i niejednoznaczne, w tym konflikt identyfikatora
+z tekstem innej opcji. Pozostałe formaty zachowują dotychczasową
+interpretację. Walidacja dotyczy wyłącznie nowo generowanych arkuszy:
+brak migracji PublicTest/PrivateAnswerKey v1, Firestore, Room, reguł
+i dotychczasowych wyników. Źródła PDF i sekrety bez zmian.
+
+Natywne Node.js 22.16.0: **7/7 PASS** dla odizolowanego helpera z
+`visible-choice-guard.mjs` odtworzonym z GitHub i potwierdzonym SHA
+`1f238537b6174be1e7259ec9b0f18678f7c3bdd8`; sprawdzono
+`node --check` helpera i jego testu. Dodane testy regresyjne adaptera
+i rdzenia wymagają pełnego natywnego uruchomienia. Nie uruchomiono
+`npm ci`, kompletnej suity backend/shared, Firestore Emulator,
+rzeczywistego Auth/App Check, Vertex/Gemini ani odbioru Android/WWW.
+Registry npm nadal zwraca `EAI_AGAIN`, więc brak zweryfikowanego
+`backend/package-lock.json`. GitHub Actions pominięte (limit).
+
+NEXT: dostęp do npm, zweryfikowany backend lockfile i pełne testy
+backend/shared/Firestore Admin Emulator; następnie IAM/billing/TTL,
+monitoring, produkcyjne Auth/App Check/Vertex i testy klientów.
+
+---
+
 ## WP-07 — bezpieczna klasyfikacja błędów z getterów SDK (2026-10-25)
 
 **WP-07: PARTIAL.** Pola `status`, `statusCode`, `code` i `cause`

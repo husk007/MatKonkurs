@@ -317,3 +317,21 @@ W dalszym ciągu wymagany jest zweryfikowany
 `npm --prefix backend test`, `npm --prefix shared test` oraz
 testy SDK/Firestore Emulator. Niezbędna pozostaje osobna weryfikacja
 produkcyjnego IAM, App Check, Vertex, TTL, monitoringu i klientów.
+
+## WP-07 — poprawność odpowiedzi jednokrotnego wyboru (2026-10-25)
+
+Nowo generowane zadania `single_choice` muszą mieć prywatny `correctAnswer`
+jednoznacznie odpowiadający jednemu ID opcji albo jej widocznej treści.
+Adapter Gemini i rdzeń generatora sprawdzają tę zasadę przed niezależną
+płatną weryfikacją; nie zmienia ona istniejących kluczy v1, innych
+formatów ani zapisanej historii. Test jednostkowy bez SDK:
+
+```bash
+node --test backend/test/single-choice-answer-guard.test.mjs
+```
+
+Testy integracyjne adaptera i rdzenia należy uruchomić razem z
+`npm --prefix backend run check`, `npm --prefix backend test` oraz
+`npm --prefix shared test` po instalacji zweryfikowanych zależności.
+Osobno wymagany jest Firebase Admin Emulator i manualny odbiór
+Auth/App Check, Vertex/Gemini oraz klientów.

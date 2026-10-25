@@ -1,3 +1,21 @@
+## WP-07: unambiguous single-choice answer keys (PARTIAL, 2026-10-25)
+
+The Gemini writer and trusted generation core now reject newly generated
+single-choice questions whose private correctAnswer cannot be resolved to
+exactly one displayed public option ID or text. This catches unavailable
+choice IDs and collisions between an option ID and a different option's
+visible answer before paying the independent verifier. The existing clients
+support both ID and text answers, so valid existing representations remain
+accepted. Other formats and historical stored v1 keys are unaffected.
+
+Node.js 22.16.0 isolated helper tests: 7/7 PASS, both node --check PASS.
+The imported visible-choice-guard dependency was reconstructed exactly from
+main with verified Git blob SHA. Adapter/core integration regressions were
+committed, but not run natively. Full backend/shared/npm ci, verified backend
+lockfile, Firebase Admin Emulator, live Auth/App Check/Vertex, Android/WWW
+and production acceptance are still outstanding (npm EAI_AGAIN).
+Actions were intentionally skipped. WP-07 remains PARTIAL.
+
 ## WP-07: safe access to provider error metadata (PARTIAL, 2026-10-25)
 
 The provider retry classifier now fails closed when an SDK error has a
