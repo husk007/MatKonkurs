@@ -4,6 +4,7 @@ import {hasDistinctChoiceIds, hasDistinctChoiceTexts, hasSafeStudentVisibleText}
 import {sanitizeProviderFailure} from './provider-error-classifier.mjs';
 import {hasValidStructuredAnswer} from './single-choice-answer-guard.mjs';
 import {hasReadablePrivateAnswer} from './private-answer-text-guard.mjs';
+import {hasAsciiVisualKeys} from './visual-key-guard.mjs';
 // Server-only, injected Google GenAI transport. No Firebase client keys or Sources PDFs.
 const LITE = 'gemini-3.5-flash-lite';
 const FLASH = 'gemini-3.8-flash';
@@ -129,7 +130,10 @@ function assertQuestions(value, blueprint, scoringModel) {
         !Object.values(q.answer.distractorReasons).every(v => word(v, 2048))) fail();
     // Model-supplied graphics also travel to active clients. Treat nested visual
     // metadata as untrusted output, not just the incoming model prompt.
-    if (q.visual !== null) assertSafeInput(q.visual);
+    if (q.visual !== null) {
+      if (!hasAsciiVisualKeys(q.visual)) fail();
+      assertSafeInput(q.visual);
+    }
     const fmt = blueprint.slots[i].formatId;
     if (!hasValidStructuredAnswer(fmt, q.options, q.statements, q.answer.correctAnswer, scoringModel)) fail();
     if (['single_choice', 'multiple_choice'].includes(fmt) ? q.options.length < 2 : q.options.length !== 0) fail();
