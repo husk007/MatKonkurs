@@ -4,6 +4,9 @@ package com.example.diagnostics
  * Bounded, privacy-preserving context for a generation or review operation.
  * Never pass prompts, answers, names, account IDs, provider messages, URLs or tokens.
  */
+/** Safe symbolic diagnostic reason, never an exception or user-facing message. */
+interface DiagnosticFailure { val diagnosticCode: String }
+
 data class DiagnosticContext(
     val run: String? = null,
     val source: String? = null,
