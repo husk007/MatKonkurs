@@ -271,6 +271,30 @@ test('public paper aggregate budget counts UTF-8 bytes, not JS string length', (
   assert.throws(() => assertGeneratorResponse(request(), r), TypeError);
 });
 
+test('shared PublicTest guard rejects Unicode visual keys and homographs at every depth', () => {
+  const unsafeKeys = [
+    'cοrrectAnswer', // Greek omicron
+    'sоlution',      // Cyrillic o
+    'rυbric',        // Greek upsilon
+    'ｌａｂｅｌ',      // compatibility-width metadata key
+    'la\\u200bbel',    // invisible marker
+    'kąt'            // display-language text belongs in values, not keys
+  ];
+  for (const field of unsafeKeys) {
+    rejects(response => {
+      response.publicTest.questions[0].visual = {
+        type: 'diagram', metadata: { labels: [{ nested: { [field]: 'A' } }] }
+      };
+    });
+  }
+  const valid = success();
+  valid.publicTest.questions[0].visual = {
+    type: 'number_line', labels: [{text: 'Oś liczbowa', description: 'Łuk 45° 🧮'}],
+    ticks: [0, 1, 2]
+  };
+  assert.equal(assertGeneratorResponse(request(), valid), valid);
+});
+
 test('client-visible visual metadata cannot contain answer/correct-choice aliases', () => {
   const aliases = [
     'answer', 'Answer-Text', 'answer_value', 'ＡｎｓｗｅｒＬｅｔｔｅｒ',
