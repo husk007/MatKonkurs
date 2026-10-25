@@ -63,6 +63,6 @@ data class DiagnosticContext(
         addCount("batches", batches, 1..40)
         if (errorCode != null) add("reason=" +
             (if (errorCode.matches(Regex("[a-z][a-z0-9-]{0,79}"))) errorCode else "other"))
-        if (elapsedMs != null) add("elapsedMs=" + (elapsedMs.takeIf { it in 0..900_000 }?.toString() ?: "out-of-range"))
+        if (elapsedMs != null) add("elapsedMs=" + (elapsedMs.takeIf { it in 0L..900_000L }?.toString() ?: "out-of-range"))
     }.joinToString(" ")
 }
