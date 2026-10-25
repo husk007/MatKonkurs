@@ -1,3 +1,35 @@
+## WP-07 — kanoniczna tożsamość artefaktów npm w lockfile (2026-10-25)
+
+**Cały WP-07: PARTIAL.** Lokalny walidator
+`backend/scripts/check-lockfile.mjs` dotąd dopuszczał dla wpisu
+`node_modules/firebase-admin` dowolny inny artefakt z tego samego hosta
+`registry.npmjs.org`, o ile URL zawierał `/-/`. Nie wystarczało
+to do sprawdzenia związku nazwy i wersji paczki z plikiem tarball.
+Teraz każda ścieżka wpisu, także zagnieżdżona i scoped, jest porównywana
+z kanonicznym URL `/<nazwa>/-/<ostatni-segment-nazwy>-<wersja>.tgz`;
+kod obsługuje też poprawnie kodowany slash dla scoped npm.
+Niezgodna zadeklarowana `pkg.name` jest odrzucana zamiast umożliwiać
+niejawny alias (ewentualny legalny alias wymaga osobnego przeglądu).
+Sprawdzenie nadal jest offline, bez pobierania pakietów.
+
+Zweryfikowano natywnie Node.js 22.16.0: **9/9 PASS**
+(`node --test backend/test/check-lockfile.test.mjs`) oraz
+`node --check` obu zmienionych plików — **2/2 PASS**. SHA obu
+testowanych plików zgadza się z zapisanymi blobami GitHub. Nie było
+`backend/package-lock.json`, `npm ci`, pełnej suity backend/shared
+ani Firestore Emulator: sieć nadal zwraca `EAI_AGAIN` dla npm.
+Nie jest to weryfikacja podpisów, archiwów, podatności czy zależności
+przechodnich. Bez zmian wersji SDK, Firestore, Room, źródeł i sekretów.
+GitHub Actions nie uruchamiano z powodu wyczerpanego limitu.
+
+**NEXT:** wygenerować i przejrzeć rzeczywisty `backend/package-lock.json`
+w zaufanym środowisku, wykonać `check:lockfile`, `npm ci`,
+pełne testy backend/shared i Firestore Admin Emulator; następnie
+manualne Auth/App Check, IAM/billing/TTL/monitoring, Gemini/Vertex,
+wdrożenie oraz odbiór Android/WWW. WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — lokalny preflight pliku blokady zależności backendu (2026-10-25)
 
 **Cały WP-07: PARTIAL.** Dodano nieuruchamiający npm walidator

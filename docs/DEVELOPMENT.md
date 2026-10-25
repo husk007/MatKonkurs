@@ -172,6 +172,20 @@ Node 22, `npm --prefix backend run check` i `npm --prefix backend test` obejmuj�
 
 `backend/package.json` przypina `@google/genai@2.30.0` dla opcjonalnego serwerowego Vertex AI używającego Application Default Credentials. Nie commituj tokenu, konta serwisowego ani pliku z kluczem. Przed deployem: zaakceptuj osobno koszty i IAM Vertex, sprawdź obsługę nazw modeli i regionu, zainstaluj zależności oraz wygeneruj/zweryfikuj lockfile w zaufanym środowisku sieciowym, uruchom pełne testy, Emulator Suite i ręczne testy Auth/App Check/AI. Brak samoczynnego przełączenia z Firebase AI Logic Gemini Developer API na płatny Vertex. Nadal brak eksportu funkcji do wdrożenia.
 
+## WP-07 — weryfikacja pochodzenia tarballi backendu
+
+Po wygenerowaniu `backend/package-lock.json` w zaufanym środowisku
+wykonaj `npm --prefix backend run check:lockfile`, a następnie
+`npm --prefix backend ci`. Offline check wymaga nie tylko HTTPS
+`registry.npmjs.org`, ale też kanonicznego URL archiwum odpowiadającego
+nazwie oraz dokładnej wersji każdego pakietu z `packages`, również
+dla zagnieżdżonych i scoped zależności. Zwykłe aliasowanie nazwy przez
+`name` bez weryfikacji jest odrzucane; prawidłowy alias npm trzeba
+jawnie przejrzeć i osobno udokumentować, nie wyłączać zabezpieczenia
+globalnie. Nadal sprawdź ręcznie cały wygenerowany diff i pochodzenie
+archiwów — sam format URL i metadane SHA-512 nie są dowodem ich
+autentyczności. `npm ci` i pełne testy SDK/Emulator pozostają wymagane.
+
 ## WP-07: Admin SDK integration tests on a local demo Firestore emulator
 
 The isolated `backend/emulator-tests/firestore-admin.test.mjs` suite is NOT part of the default backend `npm test`. It runs against the real Firebase Admin SDK and the Firestore emulator, with a hard guard for loopback `FIRESTORE_EMULATOR_HOST` and project ID `demo-matkonkurs-backend`. See [backend/EMULATOR_WP07.md](../backend/EMULATOR_WP07.md) for prerequisites, commands and cleanup. This is not a Firebase Auth/App Check, Functions emulator or client-rules test. At the 2026-10-23 checkpoint, only `node --check` of the new test has been performed; SDK installation, lockfile, real emulator execution and project evidence remain outstanding. Keep GitHub Actions disabled while the quota is exhausted.
