@@ -2,7 +2,7 @@ package com.example.ui.viewmodel
 
 import com.example.diagnostics.DiagnosticContext
 import com.example.diagnostics.DiagnosticEvent
-import com.example.data.generator.GenerationQualityException
+import com.example.diagnostics.DiagnosticFailure
 import com.example.diagnostics.LocalDiagnostics
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -58,7 +58,7 @@ internal class GenerationTaskRunner(private val scope: CoroutineScope) {
                 LocalDiagnostics.event(DiagnosticEvent.GENERATION_CANCELLED, context = snapshot())
                 throw cancelled
             } catch (error: Exception) {
-                LocalDiagnostics.event(DiagnosticEvent.GENERATION_FAILED, error, snapshot((error as? GenerationQualityException)?.code))
+                LocalDiagnostics.event(DiagnosticEvent.GENERATION_FAILED, error, snapshot((error as? DiagnosticFailure)?.diagnosticCode))
                 request.publish { onFailure(error) }
             } finally {
                 synchronized(lock) {
