@@ -1,3 +1,39 @@
+## WP-07 — zgodność niezależnych odpowiedzi zamiast kolejności zapisu (2026-10-25)
+
+**WP-07: PARTIAL.** Rdzeń generatora porównywał prywatną odpowiedź writera
+i niezależną odpowiedź weryfikatora jako dwa ciągi znaków. Poprawne,
+równoważne odpowiedzi `A` i tekst opcji `5`, zbiory `A,C` i `C,A`
+oraz oceny OMJ `a:T,b:N,c:T` i `c:T,a:T,b:N` uchodziły za
+niezgodne, powodując zbędną kolejną próbę Gemini lub odrzucenie arkusza.
+W nowej bramce niezależnej weryfikacji klucz single-choice jest rozstrzygany
+do jednej publicznej opcji, multiple-choice do zbioru jednoznacznych ID,
+a T/N do decyzji powiązanych z ID stwierdzenia. `NONE` obowiązuje wyłącznie
+dla Olimpus z dokładnie A/B/C/D. Rzeczywiście inne odpowiedzi, niejednoznaczny
+tekst, zduplikowany klucz i nieznane identyfikatory nadal są odrzucane.
+
+Weryfikator nie otrzymuje `PrivateAnswerKey` ani odpowiedzi writera.
+Nowy kod działa wyłącznie na etapie potwierdzania **nowego** arkusza:
+bez migracji PublicTest/PrivateAnswerKey v1, Firestore, Room, zmian Rules,
+zależności npm, danych dzieci lub ujawnienia Sources/PDF.
+
+Natywne Node.js 22.16.0: **4/4 PASS** testów nowego pomocniczego modułu
+oraz **2/2 PASS** `node --check`, na plikach, których SHA Git blob
+zgadza się z wersją GitHub. Zapisano także regresję integracyjną
+`generation-core.test.mjs`, ale **nie wykonano jej natywnie** w tym
+przebiegu. Nie wykonano `npm ci`, pełnych testów backend/shared,
+Firestore Admin Emulator, realnego Auth/App Check, Vertex/Gemini,
+Android/WWW ani deploymentu; Actions świadomie pominięto (limit).
+DNS npm pozostaje niedostępny (`EAI_AGAIN`), nie tworzono
+niezweryfikowanego `backend/package-lock.json`.
+
+**NEXT:** w środowisku z działającym registry npm utworzyć zaufany lockfile,
+uruchomić pełne testy Node backend/shared i Firestore Admin Emulator,
+następnie wymagane IAM/billing/model-region, TTL, monitoring,
+rzeczywisty Auth/App Check oraz kontrolowany deploy i odbiór klientów.
+Cały WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — jednoznaczne identyfikatory odpowiedzi i stwierdzeń (2026-10-25)
 
 **WP-07: PARTIAL.** Wygenerowany arkusz mógł zawierać opcje o różnych
