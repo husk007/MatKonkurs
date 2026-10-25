@@ -14,6 +14,9 @@ test('multiple choice keys reference actual ASCII options exactly once', () => {
   assert.equal(accepts('multiple_choice', [{id:'A'}, {id:'Ａ'}], [], 'A', 'standard'), false);
   assert.equal(accepts('multiple_choice', [{id:'A'}, {id:'a'}], [], 'A', 'standard'), false);
   assert.equal(accepts('multiple_choice', [{id:'1'}, {id:'2'}], [], '1', 'standard'), false);
+  assert.equal(accepts('multiple_choice', [{id:'A'}, {id:'F'}], [], 'A', 'standard'), false);
+  assert.equal(accepts('multiple_choice', options(), [], 'F', 'standard'), false);
+  assert.equal(accepts('multiple_choice', [...options(), {id:'E',text:'Odpowiedź E'}], [], 'E', 'standard'), true);
 });
 
 test('NONE remains exclusive to the four-option Olimpus scoring policy', () => {
