@@ -3,7 +3,7 @@
 `npm --prefix backend run check:lockfile` now checks lockfile v3 against
 exact direct dependency pins, enforces registry HTTPS URLs and SHA-512
 metadata, and rejects local links and non-registry tarballs. It performs no
-network requests and does not install dependencies. Five native tests pass
+network requests and does not install dependencies. Six native tests pass
 on Node 22.16.0; both new modules pass `node --check`.
 This is a metadata shape audit, **not** cryptographic tarball validation,
 `npm ci`, vulnerability scanning, Firebase SDK or Emulator evidence.

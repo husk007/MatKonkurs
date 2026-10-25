@@ -1088,7 +1088,7 @@ NEXT: resolve verified dependencies and execute full tests before deployment.
 ### WP-07: offline dependency lockfile structural gate (2026-10-25)
 
 Standalone dependency-preflight subpackage: backend/scripts/check-lockfile.mjs
-and backend/test/check-lockfile.test.mjs. Native Node 22.16.0: 5/5 tests
+and backend/test/check-lockfile.test.mjs. Native Node 22.16.0: 6/6 tests
 PASS and 2/2 syntax checks PASS on the prepared source; no real registry
 access or npm install was performed. Requires exact backend direct dependency
 pins, lockfile v3, registry HTTPS source and SHA-512 integrity metadata.

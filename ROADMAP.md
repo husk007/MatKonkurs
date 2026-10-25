@@ -1,7 +1,7 @@
 ## WP-07 — lokalny preflight pliku blokady zależności backendu (2026-10-25)
 
 **Cały WP-07: PARTIAL.** Dodano nieuruchamiający npm walidator
-`backend/scripts/check-lockfile.mjs` i 5 natywnych regresji. Walidator
+`backend/scripts/check-lockfile.mjs` i 6 natywnych regresji. Walidator
 sprawdza zgodność zestawu oraz dokładnych wersji 3 bezpośrednich
 zależności z `backend/package.json`, wersję lockfile v3, integralność
 struktury wpisów, wyłącznie HTTPS z `registry.npmjs.org` i obecność
@@ -11,7 +11,7 @@ Skrypt nie jest częścią domyślnego `npm test`, by brak lockfile nie
 blokował istniejących testów.
 
 **Faktycznie uruchomiono:** lokalny Node.js 22.16.0:
-`node --test backend/test/check-lockfile.test.mjs` **5/5 PASS** oraz
+`node --test backend/test/check-lockfile.test.mjs` **6/6 PASS** oraz
 `node --check` obu nowych plików **2/2 PASS**, na odtworzonym
 kandydacie przed zapisem do GitHub. `npm ping` ponownie dał
 `EAI_AGAIN`; nadal **nie wygenerowano ani nie zweryfikowano**

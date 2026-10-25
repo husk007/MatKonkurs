@@ -62,3 +62,17 @@ test('external links and malformed transitive package entries are rejected', () 
   const traversal = valid(); traversal.packages['node_modules/../node_modules/escape'] = {version:'1.0.0'};
   assert.throws(() => validateBackendLockfile(pkg, traversal), /Invalid backend lock entry/);
 });
+
+
+test('scoped and unscoped nested registry dependencies are accepted', () => {
+  const lock = valid();
+  for (const path of [
+    'node_modules/@firebase/app/node_modules/@grpc/grpc-js',
+    'node_modules/firebase-admin/node_modules/@google-cloud/firestore',
+    'node_modules/@scope/one/node_modules/two'
+  ]) {
+    lock.packages[path] = {version:'1.2.3',
+      resolved:'https://registry.npmjs.org/two/-/two-1.2.3.tgz', integrity};
+  }
+  assert.equal(validateBackendLockfile(pkg, lock).lockedPackages, 6);
+});

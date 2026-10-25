@@ -11,6 +11,22 @@ const safeObject = value => value !== null && typeof value === 'object' &&
   !Array.isArray(value);
 const sortedKeys = value => Object.keys(value).sort().join('\u0000');
 
+// npm v3 paths may nest scoped *or* unscoped packages under node_modules.
+// Check each component instead of assuming an unscoped nested parent.
+function validPackagePath(path) {
+  if (typeof path !== 'string') return false;
+  const segments = path.split('/');
+  let index = 0;
+  while (index < segments.length) {
+    if (segments[index++] !== 'node_modules') return false;
+    const scope = segments[index]?.startsWith('@') ? segments[index++] : null;
+    if (scope !== null && (!/^@[^/\\]+$/.test(scope) || scope === '@.')) return false;
+    const name = segments[index++];
+    if (!name || name === '.' || name === '..' || name.includes('\\')) return false;
+  }
+  return true;
+}
+
 export function validateBackendLockfile(manifest, lock) {
   if (!safeObject(manifest) || !safeObject(lock) ||
       !safeObject(manifest.dependencies) || !Object.keys(manifest.dependencies).length) {
@@ -38,9 +54,7 @@ export function validateBackendLockfile(manifest, lock) {
   }
   for (const [path, pkg] of Object.entries(lock.packages)) {
     if (path === '') continue;
-    if (path.split('/').some(segment => segment === '.' || segment === '..' ||
-        segment.includes('\\')) || !/^node_modules\/(?:[^/]+\/node_modules\/)*(?:@[^/]+\/)?[^/]+(?:\/node_modules\/(?:@[^/]+\/)?[^/]+)*$/.test(path) ||
-        !safeObject(pkg) || pkg.link === true ||
+    if (!validPackagePath(path) || !safeObject(pkg) || pkg.link === true ||
         typeof pkg.version !== 'string' || !exactVersion.test(pkg.version)) {
       throw new TypeError(`Invalid backend lock entry: ${path}`);
     }
