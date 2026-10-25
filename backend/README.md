@@ -1,3 +1,26 @@
+## WP-07: match registry tarballs to lockfile packages (PARTIAL, 2026-10-25)
+
+The offline `check:lockfile` preflight now binds each `packages` entry to
+the canonical npm registry tarball for that exact package name and version,
+including scoped and nested dependencies. Merely using HTTPS on
+`registry.npmjs.org` is no longer enough to pass if a package's archive URL
+points to another npm package or version. Correct npm scope-slash escaping
+is accepted; an unexpected `name` alias in lock metadata fails closed and
+requires manual review rather than silent approval.
+
+Native Node.js 22.16.0: `node --test backend/test/check-lockfile.test.mjs`
+**9/9 PASS**; `node --check` on the implementation and test **2/2 PASS**.
+The locally executed source and test Git blob SHAs match the committed files.
+This is only a structural check. It does not prove genuine registry content,
+package integrity, transitive closure, install-script safety or lack of
+vulnerabilities. No trusted `backend/package-lock.json` exists yet; npm
+registry DNS still fails with `EAI_AGAIN`, so `npm ci`, full test suites,
+Firestore Emulator and production acceptance have not been run. Do not use
+this as deploy evidence. Actions intentionally skipped (quota).
+WP-07 remains PARTIAL.
+
+---
+
 ## WP-07: offline backend lockfile structural audit (PARTIAL, 2026-10-25)
 
 `npm --prefix backend run check:lockfile` now checks lockfile v3 against
