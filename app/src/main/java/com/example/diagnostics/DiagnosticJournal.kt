@@ -92,7 +92,7 @@ class DiagnosticJournal(
     fun report(): String {
         prepare()
         return buildString {
-            appendLine("MatKonkurs local diagnostics v2 (UTC)")
+            appendLine("MatKonkurs local diagnostics v3 (UTC)")
             appendLine("No automatic upload. No exception messages, answers, account IDs or tokens.")
             if (crash.isFile) { appendLine("\n=== LAST UNCAUGHT EXCEPTION ==="); append(readBounded(crash)) }
             appendLine("\n=== RECENT EVENTS ===")
