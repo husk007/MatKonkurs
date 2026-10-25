@@ -3,6 +3,7 @@ import {blueprintSlotSignature as slotSignature} from './blueprint-slot-signatur
 import {hasDistinctChoiceIds, hasDistinctChoiceTexts, hasSafeStudentVisibleText, studentVisibleTextSignature} from './visible-choice-guard.mjs';
 import {hasConsistentScoringPolicy} from './scoring-policy.mjs';
 import {hasValidStructuredAnswer} from './single-choice-answer-guard.mjs';
+import {independentAnswersAgree} from './answer-equivalence.mjs';
 import {hasValidReferenceFeatures} from './reference-features.mjs';
 import {assertGeneratorRequest, assertGeneratorResponse, assertPrivateAnswerKey, canonicalGeneratorRequest, makeGeneratorError, makeGeneratorSuccess, isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
 
@@ -10,7 +11,6 @@ export const GENERATOR_VERSION = 'backend-core-v1';
 const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
 const text=x=>typeof x==='string'&&x.trim().length>0;
 const copy=x=>structuredClone(x);
-const normalized=x=>x.normalize('NFKC').trim().toLowerCase().replace(/\s+/g,' ');
 const fingerprint=r=>createHash('sha256').update(canonicalGeneratorRequest(r)).digest('hex');
 const PUBLIC_FORMATS = new Set(['single_choice','multiple_choice','true_false_statements',
   'numeric','short_text','open_reasoning']);
@@ -159,16 +159,20 @@ function build(r,p,policy,plan,data,id,time){
   return {response,privateAnswerKey};
 }
 
-function blindVerify(result,key){
+function blindVerify(result,key,publicTest){
   if(result?.qualityPassed!==true||!Array.isArray(result.answers)||
-     result.answers.length!==key.answers.length) return false;
+     result.answers.length!==key.answers.length||
+     !Array.isArray(publicTest?.questions)) return false;
+  const questions=new Map(publicTest.questions.map(q=>[q.id,q]));
   const unique=new Set();
   return key.answers.every(a=>{
     const v=result.answers.find(x=>x.questionId===a.questionId);
-    if(!v||unique.has(a.questionId)||v.mathChecked!==true||v.visualGrounded!==true||
-       !text(v.reasoning)||!text(v.correctAnswer)) return false;
+    const question=questions.get(a.questionId);
+    if(!v||!question||unique.has(a.questionId)||v.mathChecked!==true||
+       v.visualGrounded!==true||!text(v.reasoning)||!text(v.correctAnswer)) return false;
     unique.add(a.questionId);
-    return normalized(v.correctAnswer)===normalized(a.correctAnswer);
+    // Compare resolved public alternatives, never pass private keys to verifier.
+    return independentAnswersAgree(question,a.correctAnswer,v.correctAnswer,key.scoringModel);
   });
 }
 
@@ -267,7 +271,7 @@ export function createGeneratorService(ports){
         const verification=await ports.verifier.verify({request:copy(request),
           profile:copy(context),publicTest:copy(paper.response.publicTest),attempt,
           leaseHealthy});
-        if(blindVerify(verification,paper.privateAnswerKey))
+        if(blindVerify(verification,paper.privateAnswerKey,paper.response.publicTest))
           return save(paper.response,paper.privateAnswerKey);
       }catch(e){
         // Provider throttling is transient: do not persist a terminal job result.

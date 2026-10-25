@@ -263,6 +263,54 @@ test('valid nullable duration and omitted instructions remain supported', async 
   assert.equal(h.writes[0].privateAnswerKey.answers[0].correctAnswer, '5');
 });
 
+test('blind verifier accepts equivalent structured answers but rejects real disagreement', async () => {
+  const options = [{id:'A',text:'5'}, {id:'B',text:'6'},
+    {id:'C',text:'7'}, {id:'D',text:'8'}];
+  const statements = ['a','b','c'].map(id=>({id,text:'Teza '+id}));
+  const cases = [
+    ['choice ID and visible text', 'single_choice', 'kangur', 'A', '5', true],
+    ['unordered multiple selections', 'multiple_choice', 'kangur', 'A,C', 'C,A', true],
+    ['OMJ statement ordering', 'true_false_statements', 'omj',
+      'a:T,b:N,c:T', 'c:T,a:T,b:N', true],
+    ['Olimpus no selection', 'multiple_choice', 'olimpus', 'NONE', 'none', true],
+    ['different selected set', 'multiple_choice', 'kangur', 'A,C', 'A,B', false],
+    ['different T/N decision', 'true_false_statements', 'omj',
+      'a:T,b:N,c:T', 'a:T,b:T,c:T', false]
+  ];
+  for (const [name, format, scoringModel, correctAnswer, independentAnswer, accepted] of cases) {
+    let verifierCalls = 0;
+    const h = setup({
+      profiles: {resolve: async () => {
+        const approved = profile();
+        approved.profile.questionFormats = [format];
+        approved.profile.scoringModel = scoringModel;
+        return approved;
+      }},
+      planner: {plan: async () => ({slots: [
+        {...planned().slots[0], formatId:format}
+      ]})},
+      writer: {generate: async () => ({questions: [
+        {...generated().questions[0],
+          options: format === 'true_false_statements' ? [] : options,
+          statements: format === 'true_false_statements' ? statements : [],
+          answer:{...generated().questions[0].answer,correctAnswer}}
+      ]})},
+      verifier: {verify: async () => {
+        verifierCalls++;
+        return {qualityPassed:true,answers:[{questionId:'q1',
+          correctAnswer:independentAnswer, mathChecked:true,
+          visualGrounded:true, reasoning:'Independent public-only solve'}]};
+      }}
+    });
+    const response = await h.invoke();
+    assert.equal(response.status, accepted ? 'ok' : 'error', name);
+    assert.equal(h.writes.length, 1, name);
+    assert.equal(h.writes[0].privateAnswerKey !== null, accepted, name);
+    assert.equal(JSON.stringify(response).includes('correctAnswer'), false, name);
+    assert.equal(verifierCalls, accepted ? 1 : 2, name);
+  }
+});
+
 test('failed independent verification never returns the answer key', async () => {
   const h = setup({verifier: {verify: async () => ({
     qualityPassed: false, answers: []

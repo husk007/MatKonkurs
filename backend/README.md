@@ -1,3 +1,32 @@
+## WP-07: semantic agreement of blind verifier answers (PARTIAL, 2026-10-25)
+
+The independent verifier receives only PublicTest (never a private answer key).
+Previously the trusted core compared answers as normalized strings: single-choice
+writer `A` versus independent solver `5` (the displayed value for A),
+multi-choice `A,C` versus `C,A`, and OMJ decisions with reordered statement
+IDs were incorrectly marked as mathematical disagreement. This could waste a
+second Gemini generation attempt and reject a correct paper.
+
+`src/answer-equivalence.mjs` compares new answers according to existing client
+scoring semantics: single-choice resolves to one displayed option, multi-choice
+compares unique A-E selections as a set (including Olimpus-only `NONE`), and
+OMJ T/N compares decisions by the exact a/b/c statement IDs. A real difference,
+ambiguous option match, repeated choice, invalid ID or malformed response
+still fails closed. Numeric/text/open responses keep the previous strict
+NFKC/whitespace/case comparison; no AI-based mathematical equivalence is
+assumed. Persisted v1 keys, Firestore/Room, Security Rules, Sources, client
+payload and dependency versions are unchanged.
+
+Native Node.js 22.16.0 on two GitHub SHA-matched new files:
+`node --test backend/test/answer-equivalence.test.mjs` **4/4 PASS**;
+`node --check` source and test **2/2 PASS**. Generator-core integration
+regressions have been committed, but NOT executed natively in this cycle.
+No `npm ci`, complete backend/shared suite, Firebase Admin Emulator,
+Auth/App Check, live Gemini/Vertex, Android/WWW acceptance or deploy.
+Registry DNS `EAI_AGAIN` prevents a verified `backend/package-lock.json`.
+GitHub Actions intentionally skipped because the account quota is exhausted.
+Entire WP-07 remains PARTIAL.
+
 ## WP-07: canonical option and statement IDs (PARTIAL, 2026-10-25)
 
 Newly generated choices and true/false statements use one server-side
