@@ -284,3 +284,19 @@ Osobno wykonaj test Firebase Admin SDK/Firestore Emulator zgodnie z
 `backend/EMULATOR_WP07.md`. Rzeczywiste Auth/App Check, Vertex,
 Firestore TTL, monitoring, IAM i wdrożenie nadal wymagają odbioru.
 GitHub Actions nie były uruchamiane z powodu limitu.
+
+## WP-07 — deduplikacja promptów i slotów po Unicode (2026-10-25)
+
+Regresje dla niewidocznych aliasów znajdują się w
+`backend/test/blueprint-slot-signature.test.mjs`,
+`backend/test/visible-choice-guard.test.mjs`,
+`backend/test/generation-core.test.mjs` i
+`backend/test/gemini-model-ports.test.mjs`.
+Mechanizm normalizacji działa wyłącznie przy deduplikacji nowych zadań;
+nie wolno automatycznie zmieniać zapisanych pytań i odpowiedzi.
+Docelowa pełna weryfikacja po odzyskaniu npm:
+`npm --prefix backend run check`, `npm --prefix backend test`,
+`npm --prefix shared test` i osobny Firestore Emulator.
+W cyklu 2026-10-25 wykonano tylko 8 natywnych kontroli pomocniczych
+na dwóch modułach ze sprawdzonymi SHA oraz izolowany test logiki rdzenia
+z zastępczymi portami; pełnych testów nie uruchomiono.
