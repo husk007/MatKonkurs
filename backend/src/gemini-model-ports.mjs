@@ -3,6 +3,7 @@ import {blueprintSlotSignature as slotSignature} from './blueprint-slot-signatur
 import {hasDistinctChoiceIds, hasDistinctChoiceTexts, hasSafeStudentVisibleText} from './visible-choice-guard.mjs';
 import {sanitizeProviderFailure} from './provider-error-classifier.mjs';
 import {hasValidStructuredAnswer} from './single-choice-answer-guard.mjs';
+import {hasReadablePrivateAnswer} from './private-answer-text-guard.mjs';
 // Server-only, injected Google GenAI transport. No Firebase client keys or Sources PDFs.
 const LITE = 'gemini-3.5-flash-lite';
 const FLASH = 'gemini-3.8-flash';
@@ -123,7 +124,7 @@ function assertQuestions(value, blueprint, scoringModel) {
         !own(q.answer, ['correctAnswer', 'solution', 'rubric', 'distractorReasons']) ||
         !word(q.answer.correctAnswer, 2048) || !word(q.answer.solution, 8192) ||
         !(q.answer.rubric === null || word(q.answer.rubric, 4096)) ||
-        !object(q.answer.distractorReasons) ||
+        !object(q.answer.distractorReasons) || !hasReadablePrivateAnswer(q.answer) ||
         Object.keys(q.answer.distractorReasons).length > 20 ||
         !Object.values(q.answer.distractorReasons).every(v => word(v, 2048))) fail();
     // Model-supplied graphics also travel to active clients. Treat nested visual
