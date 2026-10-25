@@ -667,3 +667,22 @@ test('Gemini keeps valid T/N and Olimpus NONE private keys', async () => {
     assert.equal(h.calls.length, 1);
   }
 });
+
+test('Gemini writer refuses unreadable private explanations before reaching the core', async () => {
+  const badAnswers = [
+    answer => { answer.correctAnswer = '\u200b'; },
+    answer => { answer.solution = '\u2060'; },
+    answer => { answer.solution = '2 + 3 = 5\u202e'; },
+    answer => { answer.rubric = '\u200b'; },
+    answer => { answer.distractorReasons = {A:'\u200b'}; }
+  ];
+  for (const mutate of badAnswers) {
+    const paper = generated();
+    mutate(paper.questions[0].answer);
+    const h = harness([paper]);
+    await assert.rejects(h.ports.writer.generate({
+      request:request(), profile:profile(), blueprint:plan(), attempt:1
+    }), /Invalid model payload/);
+    assert.equal(h.calls.length, 1, 'no independent paid verification');
+  }
+});

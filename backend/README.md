@@ -1,3 +1,23 @@
+## WP-07: readable post-test private explanations (PARTIAL, 2026-10-25)
+
+The newly generated private answer fields (`correctAnswer`, `solution`,
+nullable `rubric`, and `distractorReasons` values) are validated through
+`src/private-answer-text-guard.mjs` in BOTH the Gemini adapter and the
+trusted generator core. Answers or explanations composed only of nonrendering
+Unicode marks, or containing prohibited C0/C1/bidi controls, are rejected
+before independent billable verification. Existing PrivateAnswerKey v1 data
+is not rewritten; active public test data remains separate from solutions.
+Valid Polish, multiline explanations, emoji, and a null rubric work as before.
+
+Native Node.js 22.16.0 focused test: **2/2 PASS** and **2/2 syntax checks PASS**.
+Existing `visible-choice-guard.mjs` used by the test matches the GitHub
+blob SHA. New adapter/core integration regressions are committed but have
+NOT been executed natively; full backend/shared, Firebase Admin Emulator,
+Auth/App Check, Vertex and client acceptance are still required.
+No SDK upgrades, lockfile inventions, source PDFs, secrets, Firestore/Room
+migrations or Rules changes. npm registry DNS still returns `EAI_AGAIN`.
+GitHub Actions intentionally skipped due to exhausted quota.
+
 ## WP-07: semantic agreement of blind verifier answers (PARTIAL, 2026-10-25)
 
 The independent verifier receives only PublicTest (never a private answer key).

@@ -3,6 +3,7 @@ import {blueprintSlotSignature as slotSignature} from './blueprint-slot-signatur
 import {hasDistinctChoiceIds, hasDistinctChoiceTexts, hasSafeStudentVisibleText, studentVisibleTextSignature} from './visible-choice-guard.mjs';
 import {hasConsistentScoringPolicy} from './scoring-policy.mjs';
 import {hasValidStructuredAnswer} from './single-choice-answer-guard.mjs';
+import {hasReadablePrivateAnswer} from './private-answer-text-guard.mjs';
 import {independentAnswersAgree} from './answer-equivalence.mjs';
 import {hasValidReferenceFeatures} from './reference-features.mjs';
 import {assertGeneratorRequest, assertGeneratorResponse, assertPrivateAnswerKey, canonicalGeneratorRequest, makeGeneratorError, makeGeneratorSuccess, isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
@@ -129,7 +130,7 @@ function build(r,p,policy,plan,data,id,time){
     if(!object(slot)||!object(q)||!object(a)||!text(slot.skill)||!text(slot.mechanism)||
        !p.questionFormats.includes(slot.formatId)||!Number.isInteger(slot.difficulty)||
        slot.difficulty<1||slot.difficulty>5||!text(q.prompt)||!hasSafeStudentVisibleText(q.prompt)||!text(a.correctAnswer)||
-       !text(a.solution)||!Array.isArray(q.options)||!Array.isArray(q.statements)||
+       !text(a.solution)||!hasReadablePrivateAnswer(a)||!Array.isArray(q.options)||!Array.isArray(q.statements)||
        !Array.isArray(q.subskills)||!q.subskills.every(hasSafeStudentVisibleText)||
        !hasDistinctChoiceIds(q.options)||!hasDistinctChoiceIds(q.statements)||
        !hasDistinctChoiceTexts(q.options)||

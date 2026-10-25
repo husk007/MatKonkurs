@@ -355,3 +355,23 @@ Pierwszy test nie wymaga zewnętrznych pakietów. Pozostałe komendy oraz
 Firebase Emulator należy rzeczywiście uruchomić po instalacji zależności;
 nie wolno traktować dodania testów lub kontroli składni jako wykonania
 pełnego testu integracyjnego.
+
+## WP-07 — private answer readability guard (2026-10-25)
+
+For newly generated papers, both the Gemini writer adapter and trusted core
+reject an invisible-only correct answer, solution, rubric, or distractor
+explanation before any independent verifier call. This does not migrate
+PrivateAnswerKey v1 or change the public test schema.
+
+Focused SDK-free regression:
+
+```bash
+node --test backend/test/private-answer-text-guard.test.mjs
+```
+
+The regression checks visible Unicode/Polish/emoji text and rejects
+nonrendering/control-marked private explanations. Run full
+`npm --prefix backend run check`, `npm --prefix backend test`,
+`npm --prefix shared test` and the separate Firestore Admin Emulator
+after verified dependency installation; newly committed Gemini/core
+integration cases are not a substitute for executed tests.

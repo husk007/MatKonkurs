@@ -1,3 +1,34 @@
+## WP-07 — czytelne prywatne odpowiedzi i wyjaśnienia po zakończeniu próby (2026-10-25)
+
+**WP-07: PARTIAL.** Nowy backendowy generator mógł zaakceptować poprawny kształt
+`PrivateAnswerKey v1`, gdy `correctAnswer`, `solution`, opcjonalna `rubric`
+lub opis dystraktora zawierały wyłącznie niewidoczne znaki Unicode.
+Kontrola długości i `trim()` przepuszczała m.in. U+200B/U+2060.
+Od tej zmiany wspólna bramka `hasReadablePrivateAnswer` blokuje takie treści
+i kontrolne/bidi znaki przy generowaniu: zarówno w adapterze Gemini, jak
+i niezależnie w zaufanym rdzeniu **przed płatnym weryfikatorem**.
+Polskie objaśnienia, wielowierszowe rozwiązania, emoji, poprawne odpowiedzi
+oraz `rubric:null` pozostają obsługiwane. Prywatne pola nadal nie trafiają
+do PublicTest ani do modelu weryfikującego.
+
+Natywnie w Node.js 22.16.0: **2/2 PASS** nowego testu bez SDK
+(`node --test backend/test/private-answer-text-guard.test.mjs`),
+oraz **2/2 PASS** kontroli składni helpera i testu, z istniejącym modułem
+`visible-choice-guard.mjs` o SHA zgodnym z GitHub. Testy integracyjne
+Gemini i rdzenia zostały dodane, ale nie wykonano ich jeszcze natywnie.
+Brak zmian Firebase/Room, reguł, kontraktu v1, dziecięcych danych,
+prywatnych Sources/PDF, sekretów oraz wersji npm. Brak zweryfikowanego
+`backend/package-lock.json` z powodu DNS registry npm (`EAI_AGAIN`).
+Nie wykonano pełnej suity backend/shared, Emulator Suite, live Vertex,
+Auth/App Check ani odbioru klientów; GitHub Actions pominięte z powodu limitu.
+
+**NEXT:** zweryfikowany lockfile i instalacja backendu, pełne natywne testy
+backend/shared, Firestore Admin Emulator; następnie IAM/billing, TTL,
+monitoring, realne Auth/App Check/Vertex, deploy i odbiór Android/WWW.
+Cały WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — zgodność niezależnych odpowiedzi zamiast kolejności zapisu (2026-10-25)
 
 **WP-07: PARTIAL.** Rdzeń generatora porównywał prywatną odpowiedź writera

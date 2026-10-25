@@ -1021,3 +1021,28 @@ test('core retains valid multi-select and T/N public/private separation', async 
     assert.equal(h.writes[0].privateAnswerKey.answers[0].correctAnswer, c.answer);
   }
 });
+
+test('trusted core never verifies or persists unreadable post-test explanations', async () => {
+  const badAnswers = [
+    answer => { answer.correctAnswer = '\u200b'; },
+    answer => { answer.solution = '\u2060'; },
+    answer => { answer.solution = 'Wynik to 5.\u202e'; },
+    answer => { answer.rubric = '\u200b'; },
+    answer => { answer.distractorReasons = {A:'\u200b'}; }
+  ];
+  for (const mutate of badAnswers) {
+    const paper = generated();
+    mutate(paper.questions[0].answer);
+    let verificationCalls = 0;
+    const h = setup({
+      writer: {generate: async () => structuredClone(paper)},
+      verifier: {verify: async () => {verificationCalls++; return verification();}}
+    });
+    const result = await h.invoke();
+    assert.equal(result.status, 'error');
+    assert.equal(result.error.code, 'GENERATION_FAILED');
+    assert.equal(verificationCalls, 0);
+    assert.equal(h.writes.length, 1);
+    assert.equal(h.writes[0].privateAnswerKey, null);
+  }
+});
