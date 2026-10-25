@@ -1,6 +1,7 @@
 package com.example.data.generator
 
 import com.example.data.model.*
+import com.example.diagnostics.DiagnosticContext
 import com.example.diagnostics.DiagnosticEvent
 import com.example.diagnostics.LocalDiagnostics
 import com.google.firebase.Firebase
@@ -31,15 +32,22 @@ object GeminiExamService {
     suspend fun generateExam(
         contestType: ContestType, grade: Int, mode: String, submodeOrStage: String?, quickCount: Int,
         referenceText: String?, referenceUrls: List<String>, difficultyLevel: DifficultyLevel = DifficultyLevel.CONTEST,
+        diagnostics: DiagnosticContext? = null,
         onProgressUpdate: (step: Int, totalSteps: Int, message: String) -> Unit
     ): GeneratedTest = withContext(Dispatchers.IO) {
         GenerationEnvironment.clearFailure()
+        var telemetry = diagnostics ?: DiagnosticContext(
+            run = UUID.randomUUID().toString().take(8), source = "ai",
+            contest = contestType.id, grade = grade, mode = mode,
+            difficulty = difficultyLevel.name.lowercase(java.util.Locale.ROOT)
+        )
         var lastRequestedModel: String? = null
         try {
             withTimeout(240_000) {
                 val profile = ContestRegistry.getProfile(contestType, grade, submodeOrStage).applyDifficulty(difficultyLevel)
                 val count = GenerationRules.questionCount(profile, mode, quickCount)
                 require(count in 1..40)
+                telemetry = telemetry.copy(questions = count, stage = profile.stageName)
                 var rules = GenerationRules.targetRules(profile, count)
                 if (mode == "open_training") rules = rules.map { it.copy(defaultType = QuestionType.OPEN_REASONING) }
                 val scope = if (contestType == ContestType.OMJ) {
@@ -51,6 +59,8 @@ object GeminiExamService {
                 val context = matrixContext + "\n" + imported
                 val callId = UUID.randomUUID().toString()
                 val route = AiModelRouting.select(contestType, grade, difficultyLevel, mode, AiModelRemoteConfig::get)
+                LocalDiagnostics.event(DiagnosticEvent.AI_REQUEST_STARTED,
+                    context = telemetry.copy(model = route.generation, phase = "prepare"))
                 // Preflight both legs, so an exhausted Flash verifier never consumes
                 // Lite generation requests before encountering a known cooldown.
                 for (name in listOf(route.generation, route.verification).distinct()) {
@@ -67,7 +77,7 @@ object GeminiExamService {
                     generationConfig = generationConfig {
                         responseMimeType = "application/json"
                         responseSchema = GeminiStructuredSchemas.generation
-                        maxOutputTokens = 20000
+                        maxOutputTokens = (1500 + count * 1150).coerceIn(6000, 20000)
                     }
                 )
                 val verificationModel = api.generativeModel(
@@ -75,17 +85,32 @@ object GeminiExamService {
                     generationConfig = generationConfig {
                         responseMimeType = "application/json"
                         responseSchema = GeminiStructuredSchemas.verification
-                        maxOutputTokens = 20000
+                        maxOutputTokens = (1000 + count * 450).coerceIn(3500, 16000)
                     }
                 )
-                suspend fun request(modelName: String, prompt: String, verification: Boolean = false): String {
+                suspend fun request(modelName: String, prompt: String, verification: Boolean = false, attempt: Int): String {
                     coroutineContext.ensureActive()
                     lastRequestedModel = modelName
-                    if (GenerationEnvironment.quotaWaitMinutes(modelName) > 0) throw AiQuotaCooldownException(modelName)
-                    val target = if (verification) verificationModel else generationModel
-                    val text = target.generateContent(prompt).text ?: throw GenerationQualityException("empty-ai-response")
-                    coroutineContext.ensureActive()
-                    return text
+                    val callContext = telemetry.copy(model = modelName,
+                        phase = if (verification) "verify" else "write", attempt = attempt)
+                    val began = System.nanoTime()
+                    LocalDiagnostics.event(DiagnosticEvent.AI_REQUEST_STARTED, context = callContext)
+                    try {
+                        if (GenerationEnvironment.quotaWaitMinutes(modelName) > 0) throw AiQuotaCooldownException(modelName)
+                        val target = if (verification) verificationModel else generationModel
+                        val text = target.generateContent(prompt).text ?: throw GenerationQualityException("empty-ai-response")
+                        coroutineContext.ensureActive()
+                        LocalDiagnostics.event(DiagnosticEvent.AI_REQUEST_FINISHED,
+                            context = callContext.copy(elapsedMs = (System.nanoTime() - began) / 1_000_000))
+                        return text
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        LocalDiagnostics.event(DiagnosticEvent.AI_REQUEST_FAILED, error,
+                            callContext.copy(elapsedMs = (System.nanoTime() - began) / 1_000_000,
+                                errorCode = (error as? GenerationQualityException)?.code))
+                        throw error
+                    }
                 }
                 var accepted: List<Question>? = null
                 var repair = ""
@@ -110,12 +135,14 @@ Reviewed source features and separately imported profile data: $context
 Recently used mechanism IDs to avoid: ${JSONArray(recentMechanisms)}
 Repair requested: $repair
 """.trimIndent()
+                    var phase = "write"
                     try {
                         val allowNoCorrectChoice = contestType == ContestType.OLIMPUS
                         // Co-generate an explicit blueprint and its questions in ONE AI call.
                         // Independent, answer-blind verification remains a separate call.
                         val raw = request(route.generation, base + "\nPlan exactly one distinct reasoning method per technical slot; output the plan and its matching questions in one JSON object. " +
-                            "Avoid repeated mechanisms; the plan must describe the actual generated questions.\n" + generationInstructions(allowNoCorrectChoice))
+                            "Avoid repeated mechanisms; the plan must describe the actual generated questions.\n" + generationInstructions(allowNoCorrectChoice),
+                            attempt = attempt + 1)
                         val questions = parseQuestions(raw, rules, profile.optionCount, allowNoCorrectChoice)
                         validateCombinedPlan(parseObject(raw).optJSONArray("plan"), questions)
                         onProgressUpdate(2, 4, "Kontroluj\u0119 plan i struktur\u0119 autorskich zada\u0144...")
@@ -132,11 +159,15 @@ Repair requested: $repair
                             if (questions.any { it.skill !in allowedSkills }) throw GenerationQualityException("olimpus-skill-outside-profile")
                         }
                         GenerationQuality.requireNovel(questions, recent)
+                        phase = "verify"
                         onProgressUpdate(3, 4, "Niezale\u017cne rozwi\u0105zanie bez klucza autora i kontrola j\u0119zyka...")
-                        val verified = validateVerification(request(route.verification, verificationPrompt(questions, grade, allowNoCorrectChoice), verification = true), questions)
+                        val verified = validateVerification(request(route.verification, verificationPrompt(questions, grade, allowNoCorrectChoice),
+                            verification = true, attempt = attempt + 1), questions)
                         accepted = verified
                         break
                     } catch (quality: GenerationQualityException) {
+                        LocalDiagnostics.event(DiagnosticEvent.GENERATION_QUALITY_REJECTED, context =
+                            telemetry.copy(phase = phase, attempt = attempt + 1, errorCode = quality.code))
                         repair = when (quality.code) {
                             "invalid-json", "missing-plan", "missing-questions", "plan-size", "question-count",
                             "plan-shape", "incomplete-plan", "slot-type", "invalid-result", "invalid-json-size" ->
@@ -177,7 +208,7 @@ Repair requested: $repair
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (error: Exception) {
             coroutineContext.ensureActive()
-            LocalDiagnostics.event(DiagnosticEvent.GENERATION_FAILED, error)
+            // GenerationTaskRunner logs the correlated terminal failure once.
             GenerationEnvironment.showFailure(when (error) {
                 is GenerationQualityException -> "quality"
                 is com.google.firebase.ai.type.APINotConfiguredException -> "configuration"
