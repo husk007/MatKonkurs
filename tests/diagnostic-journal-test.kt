@@ -39,6 +39,29 @@ fun main() = runBlocking {
             journal.write(DiagnosticEvent.APP_STARTED)
             check("APP_STARTED" in DiagnosticJournal(dir("rotation"), 1024, 3).report())
         }
+        test("generation event includes bounded contest and request parameters") {
+            val context = DiagnosticContext(run = "deadbeef", source = "ai",
+                contest = "kangur", grade = 2, stage = "1", mode = "quick",
+                difficulty = "contest", questions = 5, model = "gemini-3.5-flash-lite",
+                phase = "write", attempt = 2, errorCode = "unrelated-grid", elapsedMs = 8700)
+            journal.write(DiagnosticEvent.GENERATION_QUALITY_REJECTED, context = context)
+            val report = journal.report()
+            for (value in listOf("run=deadbeef", "contest=kangur", "grade=2",
+                    "stage=stage_1", "questions=5", "mode=quick", "attempt=2",
+                    "reason=unrelated-grid", "elapsedMs=8700"))
+                check(value in report)
+        }
+        test("diagnostic context rejects arbitrary user text and secrets") {
+            val unsafe = DiagnosticContext(run = secret, source = secret,
+                contest = secret, grade = 999, stage = secret, mode = secret,
+                difficulty = secret, model = secret, phase = secret,
+                errorCode = secret, questions = -1, reviewQuestions = 9999)
+            val line = unsafe.safeFields()
+            for (word in listOf("eySECRET", "PUPIL_SENTINEL", "answer=126", "token=", "https://"))
+                check(word !in line)
+            check("run=invalid" in line && "contest=other" in line &&
+                "stage=other" in line && "questions=out-of-range" in line)
+        }
         test("rotation caps file count and every file size") {
             repeat(1000) { journal.write(DiagnosticEvent.GENERATION_FAILED, failure) }
             val files = dir("rotation").listFiles()!!.filter { it.name.endsWith(".log") }
