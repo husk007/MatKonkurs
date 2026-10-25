@@ -77,7 +77,9 @@ function assertBoundedVisual(root) {
     const entries = Object.entries(value);
     if (entries.length > 100) fail();
     for (const [key, child] of entries) {
-      if (isForbiddenGeneratorField(key)) fail();
+      // Field names are protocol ASCII; natural-language Unicode belongs in values.
+      // Reject lookalike private fields that NFKC alone cannot canonicalize.
+      if (!/^[\x20-\x7e]+$/.test(key) || isForbiddenGeneratorField(key)) fail();
       budget.characters -= key.length;
       if (budget.characters < 0) fail();
       visit(child, depth + 1);

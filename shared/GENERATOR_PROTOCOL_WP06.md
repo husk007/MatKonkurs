@@ -94,3 +94,26 @@ harness with Node stand-ins. Two native Node regression tests were added
 but **not executed natively**. Full Node,
 lockfile/installed dependencies, Firebase Emulator, live Auth/App Check,
 Vertex billing/IAM, TTL and deployment acceptance remain open. Actions omitted.
+
+## WP-07: strict visual field names at the shared PublicTest boundary (2026-10-25)
+
+The shared `assertGeneratorResponse` / `makeGeneratorSuccess` validator now
+rejects non-printable and non-ASCII **object keys** at any depth of
+`questions[].visual`, including nested arrays. The existing private-field
+denylist remains in effect. Unlike NFKC field canonicalization, this also
+blocks Greek/Cyrillic homoglyphs of `correctAnswer`, `solution` and `rubric`
+when a producer bypasses the Gemini adapter. Unicode labels and Polish text
+remain legal as **values**. The generator protocol's existing visual size
+budgets continue to apply.
+
+No source PDFs, user data, database migrations, credentials or wire version
+changes are introduced. Previously persisted records are not rewritten;
+nonconforming historic visual metadata requires review rather than silently
+remapping fields that might disclose an answer. This is a runtime security
+restriction, not a mathematical proof of visual-content safety.
+
+Regression: `node --test shared/generator-protocol.test.mjs` and
+`npm --prefix shared test` (when run natively). The scoped candidate was
+verified with 8/8 V8 runtime checks, including 6 rejected Unicode keys and
+2 accepted ASCII-key examples; the full native Node suite, Firebase
+Emulator and live integrations remain unverified in this change.
