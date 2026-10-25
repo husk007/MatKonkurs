@@ -191,7 +191,8 @@ test('PrivateAnswerKey v1 is exact, typed and pinned to its PublicTest', () => {
     schemaVersion: '1.0', testId: paper.testId,
     profileVersion: paper.profileVersion, scoringModel: paper.scoringModel,
     rubricVersion: null,
-    answers: paper.questions.map(q => ({questionId: q.id, correctAnswer: '5',
+    answers: paper.questions.map(q => ({questionId: q.id,
+      correctAnswer: q.formatId === 'single_choice' ? 'B' : '5',
       solution: 'Independent reasoning.', rubric: null, distractorReasons: {}}))
   };
   assert.equal(assertPrivateAnswerKey(paper, key), key);
@@ -396,9 +397,49 @@ test('PrivateAnswerKey shared boundary rejects unreadable post-attempt answer fi
 test('PrivateAnswerKey shared boundary preserves readable Polish, multiline text and emoji', () => {
   const paper = read('public-test.json');
   const key = read('private-answer-key.json');
-  key.answers[0].correctAnswer = '0';
+  key.answers[0].correctAnswer = '21';
   key.answers[0].solution = 'Obliczenie 1\nObliczenie 2 👍';
   key.answers[0].rubric = 'Za poprawne rozumowanie: 1 pkt.\nZa wynik: 1 pkt.';
   key.answers[0].distractorReasons.A = 'Zachowano polskie znaki: ąęśćżź 🧩';
   assert.equal(assertPrivateAnswerKey(paper, key), key);
+});
+
+
+test('private keys must resolve to scorer-compatible public choices and OMJ decisions', () => {
+  const paper = read('public-test.json');
+  const original = read('private-answer-key.json');
+  for (const candidate of ['Z', 'A,B', '22', '２１']) {
+    const key = structuredClone(original);
+    key.answers[0].correctAnswer = candidate;
+    assert.throws(() => assertPrivateAnswerKey(paper, key), TypeError, candidate);
+  }
+  const byText = structuredClone(original);
+  byText.answers[0].correctAnswer = ' 21 ';
+  assert.equal(assertPrivateAnswerKey(paper, byText), byText);
+
+  const multiple = structuredClone(paper);
+  multiple.questions[0].formatId = 'multiple_choice';
+  const validMulti = structuredClone(original);
+  validMulti.answers[0].correctAnswer = 'C,A';
+  assert.equal(assertPrivateAnswerKey(multiple, validMulti), validMulti);
+  for (const candidate of ['A,Z', 'A,A', 'A;C', 'NONE']) {
+    const key = structuredClone(validMulti);
+    key.answers[0].correctAnswer = candidate;
+    assert.throws(() => assertPrivateAnswerKey(multiple, key), TypeError, candidate);
+  }
+
+  const statements = structuredClone(paper);
+  statements.scoringModel = 'omj';
+  statements.questions[0].formatId = 'true_false_statements';
+  statements.questions[0].options = [];
+  statements.questions[0].statements = ['a', 'b', 'c'].map(id => ({id, text:'Teza'}));
+  const validTF = structuredClone(original);
+  validTF.scoringModel = 'omj';
+  validTF.answers[0].correctAnswer = 'c:N,a:T,b:N';
+  assert.equal(assertPrivateAnswerKey(statements, validTF), validTF);
+  for (const candidate of ['a:T,b:N', 'a:T,a:N,c:T', 'a:T,b:Q,c:T']) {
+    const key = structuredClone(validTF);
+    key.answers[0].correctAnswer = candidate;
+    assert.throws(() => assertPrivateAnswerKey(statements, key), TypeError, candidate);
+  }
 });
