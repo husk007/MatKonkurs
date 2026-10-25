@@ -387,3 +387,21 @@ zagnieżdżonych. To bramka dla **nowych** testów, nie migracja
 historycznych PublicTest v1. Osobno uruchom pełne testy Gemini/core
 i Firebase Emulator po instalacji zweryfikowanych zależności;
 dopisana regresja integracyjna nie jest dowodem jej wykonania.
+
+## WP-07 — shared visual-key boundary (2026-10-25)
+
+Nowe regresje `shared/generator-protocol.test.mjs` sprawdzają
+nie-ASCII/homoglify w kluczach zagnieżdżonych grafik aktywnego testu oraz
+zachowanie Unicode w etykietach i opisach. Zakres sprawdzenia:
+
+```bash
+node --check shared/generator-protocol.mjs
+node --check shared/generator-protocol.test.mjs
+npm --prefix shared test
+```
+
+W tym podpakiecie wykonano 8/8 izolowanych kontroli na rzeczywistym
+kodzie kandydackim w V8. Powyższych natywnych komend Node oraz Firebase
+Emulator nie uznano za wykonane. Nadal potrzebne są zweryfikowane
+zależności backendu, rzeczywisty Auth/App Check, Vertex, odbiór klientów
+i wdrożenie.
