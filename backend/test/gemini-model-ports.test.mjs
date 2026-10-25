@@ -686,3 +686,18 @@ test('Gemini writer refuses unreadable private explanations before reaching the 
     assert.equal(h.calls.length, 1, 'no independent paid verification');
   }
 });
+
+test('Gemini writer rejects Unicode-homoglyph answer field names nested in visual', async () => {
+  for (const visual of [
+    {type:'table', 'c\u03bfrrectAnswer':'B'},
+    {type:'grid', cells:[{'s\u03bflution':'secret'}]}
+  ]) {
+    const data = generated();
+    data.questions[0].visual = visual;
+    const h = harness([data]);
+    await assert.rejects(h.ports.writer.generate({
+      request:request(), profile:profile(), blueprint:plan(), attempt:1
+    }), /Invalid model payload/);
+    assert.equal(h.calls.length, 1);
+  }
+});
