@@ -15,11 +15,11 @@ object LocalDiagnostics {
 
     fun install(value: DiagnosticJournal) { journal = value }
 
-    fun event(event: DiagnosticEvent, error: Throwable? = null) {
+    fun event(event: DiagnosticEvent, error: Throwable? = null, context: DiagnosticContext? = null) {
         val target = journal ?: return
         try {
             executor.execute {
-                try { target.write(event, error) }
+                try { target.write(event, error, context = context) }
                 catch (_: Throwable) { failures.incrementAndGet() }
             }
         } catch (_: Throwable) { failures.incrementAndGet() }
