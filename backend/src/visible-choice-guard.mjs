@@ -10,7 +10,8 @@
 // misleadingly to a student. Keep TAB/LF/CR for legitimate multiline choices
 // and keep the ZWJ/variation selectors needed by ordinary emoji sequences.
 const forbiddenControls = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u;
-const canonical = text => text.normalize('NFKC')
+// Shared identity for answers and generated prompts, never a mutation of their text.
+export const studentVisibleTextSignature = text => text.normalize('NFKC')
   .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
   .trim().toLowerCase().replace(/\s+/gu, ' ');
 
@@ -18,7 +19,7 @@ const canonical = text => text.normalize('NFKC')
 // non-rendering control policy already applied to answer choices.
 // A value made solely of default-ignorable marks has no student-visible text.
 export function hasSafeStudentVisibleText(text) {
-  return typeof text === 'string' && canonical(text).length > 0 &&
+  return typeof text === 'string' && studentVisibleTextSignature(text).length > 0 &&
     !forbiddenControls.test(text);
 }
 
@@ -27,7 +28,7 @@ export function hasDistinctChoiceTexts(options) {
   const seen = new Set();
   for (const option of options) {
     if (!hasSafeStudentVisibleText(option?.text)) return false;
-    const signature = canonical(option.text);
+    const signature = studentVisibleTextSignature(option.text);
     if (!signature || seen.has(signature)) return false;
     seen.add(signature);
   }
