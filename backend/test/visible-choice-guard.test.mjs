@@ -98,3 +98,13 @@ test('generated multiline instructions, Polish text and emoji remain valid', () 
     assert.equal(hasSafeStudentVisibleText(valid), true);
   }
 });
+
+test('new prompts and titles made of default-ignorable marks fail before model calls', () => {
+  for (const invisible of ['\u200b', '\u2060', '\u00ad', '\u034f\u200b', '  \u200b  ', '\u200d']) {
+    assert.equal(hasSafeStudentVisibleText(invisible), false,
+      `invisible U+${invisible.codePointAt(0).toString(16)}`);
+  }
+  for (const valid of ['Zadanie nr 1', '👩‍🏫', '2 + 3 = ?', '\u200bOblicz sumę']) {
+    assert.equal(hasSafeStudentVisibleText(valid), true);
+  }
+});
