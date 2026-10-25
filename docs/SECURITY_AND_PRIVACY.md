@@ -1,3 +1,13 @@
+## WP-07 — bezpieczne kody opakowanych błędów AI (2026-10-25)
+
+Obsługa błędów transportu po stronie serwera sprawdza ograniczoną listę
+kodów z `cause` i nie udostępnia oryginalnych wyjątków, URL,
+nagłówków ani tokenów. Jawny błąd autoryzacji lub błędnego żądania
+ma pierwszeństwo przed głębszym przejściowym kodem.
+Nie jest to bypass limitów, Auth/App Check ani dowód wykonania testów
+produkcyjnych. Zmiana nie dotyka danych dzieci, Sources/PDF, prywatnego
+answer key ani reguł dostępu Firestore.
+
 # Bezpieczeństwo i prywatność
 
 ## WP-07 — znaki sterujące w tekstach zadań (2026-10-25)
