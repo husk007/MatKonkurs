@@ -4,6 +4,7 @@ import {hasDistinctChoiceIds, hasDistinctChoiceTexts, hasSafeStudentVisibleText,
 import {hasConsistentScoringPolicy} from './scoring-policy.mjs';
 import {hasValidStructuredAnswer} from './single-choice-answer-guard.mjs';
 import {hasReadablePrivateAnswer} from './private-answer-text-guard.mjs';
+import {hasAsciiVisualKeys} from './visual-key-guard.mjs';
 import {independentAnswersAgree} from './answer-equivalence.mjs';
 import {hasValidReferenceFeatures} from './reference-features.mjs';
 import {assertGeneratorRequest, assertGeneratorResponse, assertPrivateAnswerKey, canonicalGeneratorRequest, makeGeneratorError, makeGeneratorSuccess, isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
@@ -136,7 +137,7 @@ function build(r,p,policy,plan,data,id,time){
        !hasDistinctChoiceTexts(q.options)||
        !hasDistinctChoiceTexts(q.statements)||
        !hasValidStructuredAnswer(slot.formatId,q.options,q.statements,a.correctAnswer,p.scoringModel)||
-       !(q.visual===null||object(q.visual))||
+       !(q.visual===null||(object(q.visual)&&hasAsciiVisualKeys(q.visual)))||
        !(a.rubric===null||text(a.rubric))||!object(a.distractorReasons)) throw Error('invalid');
     const m=slotSignature(slot),
       prompt=studentVisibleTextSignature(q.prompt);
