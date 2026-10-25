@@ -57,3 +57,29 @@ test('explicit visual references in generated full papers never point to a missi
   for(const q of exam.questions)if(re.test(q.prompt))assert(q.visual,`${contestId} g${grade} missing visual for ${q.template}: ${q.prompt}`);
  }
 });
+
+test('Kangur grade 2 grid-complement illustrates the real 4x4 board',()=>{
+ const v=sourceVisual('kangur','grid-complement',
+  {a:2,b:5,n:4,removed:4,ans:12},
+  'Kwadratową planszę podzielono na 4 wiersze i 4 kolumny. Wyjęto 4 pola.');
+ assert.equal(v.rows,4);assert.equal(v.cols,4);assert.equal(v.filledCells.length,0);
+});
+
+test('overlapping clubs diagram uses Polish labels and never exposes answer',()=>{
+ const v=sourceVisual('kangur','overlap-count',
+  {a:2,b:3,c:1,first:3,second:4,both:1,ans:6},
+  'Koło plastyczne liczy 3 osoby, a teatralne 4 osoby. Do obu kół należy 1 osoba.');
+ assert.deepEqual(v.rows,[['Plastyczne','3'],['Teatralne','4'],['Oba koła','1']]);
+ assert(!JSON.stringify(v).includes('"ans"'));
+});
+
+test('generic table and number line do not leak internal hidden variables',()=>{
+ const t=sourceVisual('kangur','balance-sum',{a:4,b:2,ans:999},
+  'Dwa jednakowe krążki i odważnik ważą 12 kg.');
+ assert(t && !JSON.stringify(t).includes('999'));
+ const line=sourceVisual('kangur','number-line',{a:3,b:4,ans:7},
+  'Żabka stoi na liczbie 3 i skacze 4 pola w prawo.');
+ assert.deepEqual(line.points,{start:3});
+ const net=sourceVisual('kangur','painted-cube',{ans:999},'Ile ścian ma sześcian?');
+ assert.deepEqual(net.faceLabels,['','','','','','']);
+});
