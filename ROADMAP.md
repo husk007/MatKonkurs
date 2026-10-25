@@ -1594,7 +1594,7 @@ dla b. Takie arkusze przechodziły do niezależnego, płatnego weryfikatora
 i mogły prowadzić do błędnej oceny po stronie Androida.
 
 Wspólny, bez-zależnościowy guard używany w adapterze Gemini i rdzeniu
-odrzuca nieistniejące i powtórzone litery A–Z w multiple_choice, niejawne
+odrzuca nieistniejące i powtórzone litery spoza A–E w multiple_choice, niejawne
 separatory oraz błędne klucze T/N; wymaga dokładnie a/b/c i jednej oceny
 T/N dla każdego stwierdzenia. Specjalny NONE zachowano **tylko**
 dla punktacji Olimpus z czterema opcjami A–D. Reguła dotyczy
