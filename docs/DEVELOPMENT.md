@@ -300,3 +300,20 @@ Docelowa pełna weryfikacja po odzyskaniu npm:
 W cyklu 2026-10-25 wykonano tylko 8 natywnych kontroli pomocniczych
 na dwóch modułach ze sprawdzonymi SHA oraz izolowany test logiki rdzenia
 z zastępczymi portami; pełnych testów nie uruchomiono.
+
+## WP-07 — opakowane błędy transportu Gemini (2026-10-25)
+
+Klasyfikator `backend/src/provider-error-classifier.mjs` odróżnia
+znane chwilowe HTTP/gRPC i błędy `cause.code` typu `ETIMEDOUT`,
+`EAI_AGAIN`, `ECONNRESET` od trwałych odpowiedzi 400/401/403/422.
+Zwracane są wyłącznie stałe komunikaty bez diagnostyki operatora.
+Test bez zewnętrznych zależności:
+`node --test backend/test/provider-error-classifier.test.mjs`.
+Na zweryfikowanych plikach wykonano 5/5 PASS i dwa `node --check`.
+Nowy test adaptera Gemini nie był uruchomiony w natywnym Node.
+
+W dalszym ciągu wymagany jest zweryfikowany
+`backend/package-lock.json`, `npm --prefix backend run check`,
+`npm --prefix backend test`, `npm --prefix shared test` oraz
+testy SDK/Firestore Emulator. Niezbędna pozostaje osobna weryfikacja
+produkcyjnego IAM, App Check, Vertex, TTL, monitoringu i klientów.
