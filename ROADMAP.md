@@ -1,3 +1,37 @@
+## WP-07 — wspólna granica PublicTest dla Unicode-homoglifów w grafikach (2026-10-25)
+
+**WP-07: PARTIAL.** Ochrona `backend/src/visual-key-guard.mjs` blokowała
+homoglify nazw prywatnych metadanych w nowym wyniku Gemini, ale
+`shared/generator-protocol.mjs` nadal akceptował taki sam nested visual
+przy bezpośrednim tworzeniu/odczycie PublicTest przez innego producenta.
+Odtworzono akceptację `cοrrectAnswer` (greckie omikron) i `sоlution`
+(cyrylickie o) w rzeczywistym module z aktualnego main.
+
+Ostatnia granica wspólnego kontraktu odrzuca teraz wszystkie nazwy kluczy
+grafiki spoza drukowalnego ASCII, na dowolnej głębokości. Polskie opisy,
+Unicode i emoji w **wartościach** pozostają dopuszczalne; istniejący
+denylist pól prywatnych i limity rozmiaru pozostają w mocy. Test regresyjny
+dodano do `shared/generator-protocol.test.mjs`. Zmiana zaostrza walidację
+runtime bez zmian formatu v1, bazy Firestore/Room, reguł, dependencies,
+sekretów, prywatnych Sources/PDF. Historyczne grafiki z kluczami Unicode
+wymagają przeglądu, nie bezwarunkowej migracji.
+
+Wykonano w izolowanym JS V8 na kandydackim pełnym module z GitHub:
+**8/8 PASS**, sześć blokowanych kluczy i dwa poprawne warianty;
+potwierdzono wcześniejszą akceptację problematycznych kluczy.
+Natywnej suity `shared` ani `backend`, Firebase Emulator, rzeczywistego
+Auth/App Check i Vertex/Gemini nie uruchomiono. Actions świadomie pominięto.
+Brakuje zweryfikowanego `backend/package-lock.json` (poprzednio EAI_AGAIN),
+IAM/billing/TTL/monitoringu, kontrolowanego deployu oraz odbioru Android/WWW.
+
+**NEXT:** uzyskać zweryfikowany lockfile i uruchomić pełne
+`npm --prefix shared test`, `npm --prefix backend run check`,
+`npm --prefix backend test` oraz Firestore Admin Emulator; następnie
+IAM/billing/TTL, live Auth/App Check/Vertex i kontrolowany odbiór klientów.
+Cały WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — czytelne uzasadnienie niezależnego weryfikatora (2026-10-25)
 
 **WP-07: PARTIAL.** Niezależny weryfikator mógł oznaczyć odpowiedź jako
