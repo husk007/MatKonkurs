@@ -1,4 +1,5 @@
 import {hasSafePublicText, hasDistinctPublicChoices} from './public-visible-text-guard.mjs';
+import {hasScorerCompatiblePublicIds} from './public-format-ids.mjs';
 // WP-06 shared generator protocol; Android uses the corresponding language-neutral JSON Schemas.
 export const GENERATOR_SCHEMA_VERSION = '1.0';
 const RF = ['schemaVersion','requestId','contestId','editionId','grade','category','stage','mode','difficulty','profileVersion','executionMode'];
@@ -138,6 +139,7 @@ function assertPublicTest(r,t,origin) {
        !Number.isInteger(q.number) || q.number!==index+1 ||
        !FORMAT_IDS.has(q.formatId) || !prose(q.prompt) || !hasSafePublicText(q.prompt) ||
        !validOptions(q.options,20) || !validOptions(q.statements,100) ||
+       !hasScorerCompatiblePublicIds(q.formatId, q.options, q.statements) ||
        !finiteNonnegative(q.points) || q.points>t.maxPoints ||
        !Number.isInteger(q.difficulty) || q.difficulty<1 || q.difficulty>5 ||
        !str(q.skill,128) || !hasSafePublicText(q.skill) || !Array.isArray(q.subskills) || q.subskills.length>30 ||

@@ -1,3 +1,32 @@
+## WP-07 — zgodność identyfikatorów PublicTest z ocenianiem (2026-10-25)
+
+**WP-07 nadal PARTIAL.** Granica wspólnego `PublicTest v1` dotąd akceptowała
+`multiple_choice` z nieznanym ID (A,Z) oraz OMJ
+`true_false_statements` z a,b,d, chociaż backend generatora ma ostrzejszą
+kontrolę, a klient oczekuje odpowiednio A–E i dokładnie a/b/c. Na
+`main` odtworzono obie nieprawidłowe akceptacje. Wspólny, niezależny
+od Firebase helper oraz walidacja `PublicTest` i JSON Schema v1 odrzucają
+takie arkusze niezależnie od writera. Prawidłowe A/B/C oraz dowolna
+kolejność a/b/c pozostają wspierane, podobnie jak pozostałe formaty.
+Nie dokonano automatycznej migracji dawnych testów; nie zmieniono
+Firestore/Room, praw, Sources/PDF, sekretów ani zależności.
+
+**Faktyczne kontrole:** lokalny Node 22.16.0: 4/4 testy helpera PASS,
+2/2 `node --check` PASS. Izolowany V8 z odtworzonymi źródłami
+kontraktu: 4/4 przypadki integracyjne PASS (2 odrzucenia, 2
+akceptacje). Natywnych testów pełnego shared/backend, Firebase
+Emulator, Auth/App Check, prawdziwego Gemini/Vertex, Android/WWW i
+wdrożenia nie wykonano. Brak zweryfikowanego
+`backend/package-lock.json` przy błędzie DNS npm `EAI_AGAIN`.
+GitHub Actions świadomie pominięto (limit).
+
+**NEXT:** zweryfikowany backend lockfile, pełne natywne testy
+shared/backend i rzeczywisty Firestore Admin Emulator, następnie
+manualne IAM/billing/TTL, Monitoring, live Auth/App Check/Vertex,
+kontrolowany deploy i odbiór Android/WWW. Cały WP-07 nie jest DONE.
+
+---
+
 ## WP-07 — spójność widocznych odpowiedzi w wspólnym PublicTest (2026-10-25)
 
 **WP-07: PARTIAL.** Wspólny walidator `PublicTest v1` sprawdzał dotąd dokładne
