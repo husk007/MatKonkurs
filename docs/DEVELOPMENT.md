@@ -471,3 +471,25 @@ odtwórz zweryfikowany `backend/package-lock.json` w zaufanej sieci,
 wykonaj Firebase Emulator zgodnie z `backend/EMULATOR_WP07.md`,
 przegląd kosztów/IAM i realne testy end-to-end. Nie używaj wyczerpanego
 GitHub Actions.
+
+
+## WP-07 — zgodność liczb dziesiętnych w blind verifier (2026-10-25)
+
+`backend/src/numeric-answer-equivalence.mjs` porównuje zwykłe liczby
+dziesiętne zapisane przecinkiem lub kropką oraz ze zbędnymi zerami,
+bez arytmetyki zmiennoprzecinkowej. Działa tylko dla `numeric`; nie
+przyrównuje automatycznie zapisów z jednostkami, wyrażeń, ułamków ani
+odpowiedzi otwartych. Korekta służy odrzucaniu fałszywych rozbieżności
+między writerem i niezależnym solverem; nie ujawnia klucza solverowi.
+
+Uruchomienie ukierunkowanej regresji w pełnym checkout:
+
+```sh
+node --check backend/src/numeric-answer-equivalence.mjs
+node --check backend/src/answer-equivalence.mjs
+node --test backend/test/answer-equivalence.test.mjs backend/test/numeric-answer-equivalence.test.mjs
+```
+
+W odizolowanym lokalnym odtworzeniu powyższe testy: 8/8 PASS
+(Node.js 22.16.0). Pełna suite `npm --prefix backend test`,
+Firestore Emulator i realne Google/Firebase nie były uruchamiane.

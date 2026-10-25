@@ -1,3 +1,38 @@
+## WP-07 — zgodność prostych liczb dziesiętnych w niezależnej weryfikacji (2026-10-25)
+
+**Cały WP-07: PARTIAL.** Dwa niezależne modele mogły wskazać tę samą
+wartość liczbową w formie `2,50` i `2.5`, ale dotychczasowe porównanie
+wyłącznie tekstowe uznawało to za rozbieżność, marnując próby i wywołania AI.
+`backend/src/numeric-answer-equivalence.mjs` porównuje teraz dokładnie,
+bez Number/float i zaokrągleń, proste zapisy dziesiętne dla
+`formatId:numeric`: znak +/- (w tym -0), polski przecinek lub kropka,
+zera wiodące i końcowe. Limit wejścia wynosi 128 znaków. Nie próbuje
+obliczać wyrażeń, ułamków, jednostek, notacji wykładniczej ani zgadywać
+matematycznej równoważności innych formatów; dla nich pozostaje ścisłe
+porównanie dotychczasowe. Odrębny niezależny verifier wciąż dostaje
+wyłącznie PublicTest bez PrivateAnswerKey. Punktacja klienta pozostaje
+deterministyczna.
+
+**Faktyczne testy:** lokalny Node.js 22.16.0, odtworzony na podstawie
+plików repo (poprzedni moduł o SHA zgodnym z main):
+`node --test backend/test/{answer-equivalence,numeric-answer-equivalence}.test.mjs`
+**8/8 PASS**, z odtworzeniem odrzucenia `2,50` vs `2.5` na poprzednim
+main. Kontrole `node --check` nowych/zmienionych plików PASS.
+Nie wykonano pełnej suity backend/shared ani Firebase Admin Emulator,
+live Auth/App Check, Vertex/Gemini, Android/WWW i wdrożenia. Nadal nie ma
+zweryfikowanego `backend/package-lock.json`: `npm ping` zakończył
+się DNS `EAI_AGAIN`. GitHub Actions celowo pominięte (limit).
+Nie zmieniano kontraktów v1, Firestore/Room, rules, zależności npm,
+sekretów, danych uczniów ani prywatnych Sources/PDF.
+
+**NEXT:** w zaufanym środowisku z dostępem do npm wygenerować/zweryfikować
+lockfile, wykonać pełne testy backend/shared i Firestore Admin Emulator;
+następnie manualne IAM, billing, TTL/monitoring, live Auth/App Check/Vertex,
+pomiar kosztów/latencji oraz kontrolowany odbiór Android/WWW.
+Nie oznaczać WP-07 DONE przed wszystkimi bramkami.
+
+---
+
 ## WP-07 — kontrolowane partie serwerowego Gemini writer (2026-10-25)
 
 **Cały WP-07: PARTIAL.** Jedno wywołanie writer próbowało zwracać do 50
