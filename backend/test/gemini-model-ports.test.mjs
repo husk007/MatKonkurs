@@ -618,3 +618,52 @@ test('Gemini rejects visually equivalent choice and statement IDs before indepen
     }
   }
 });
+
+test('Gemini writer rejects invalid multi-select and T/N keys before handing them to the core', async () => {
+  const cases = [
+    {format:'multiple_choice', answer:'A,Z',
+      options:[{id:'A',text:'one'},{id:'B',text:'two'}], statements:[]},
+    {format:'multiple_choice', answer:'A,A',
+      options:[{id:'A',text:'one'},{id:'B',text:'two'}], statements:[]},
+    {format:'multiple_choice', answer:'NONE',
+      options:[{id:'A',text:'one'},{id:'B',text:'two'}], statements:[]},
+    {format:'true_false_statements', answer:'a:T,b:N,b:N',
+      options:[], statements:[{id:'a',text:'first'},{id:'b',text:'second'},{id:'c',text:'third'}]}
+  ];
+  for (const c of cases) {
+    const blueprint = plan();
+    blueprint.slots[0].formatId = c.format;
+    const data = generated();
+    Object.assign(data.questions[0], {options:c.options, statements:c.statements});
+    data.questions[0].answer.correctAnswer = c.answer;
+    const h = harness([data]);
+    await assert.rejects(h.ports.writer.generate({
+      request:request(), profile:{...profile(), questionFormats:[c.format], scoringModel:'kangur'},
+      blueprint, attempt:1
+    }), /Invalid/, c.format + ': ' + c.answer);
+    assert.equal(h.calls.length, 1);
+  }
+});
+
+test('Gemini keeps valid T/N and Olimpus NONE private keys', async () => {
+  for (const c of [
+    {format:'true_false_statements', answer:'a:T,b:N,c:T', scoringModel:'omj_test',
+      options:[], statements:[{id:'a',text:'first'},{id:'b',text:'second'},{id:'c',text:'third'}]},
+    {format:'multiple_choice', answer:'NONE', scoringModel:'olimpus',
+      options:[{id:'A',text:'one'},{id:'B',text:'two'},{id:'C',text:'three'},{id:'D',text:'four'}],
+      statements:[]}
+  ]) {
+    const blueprint = plan();
+    blueprint.slots[0].formatId = c.format;
+    const data = generated();
+    Object.assign(data.questions[0], {options:c.options, statements:c.statements});
+    data.questions[0].answer.correctAnswer = c.answer;
+    const h = harness([data]);
+    const result = await h.ports.writer.generate({
+      request:request(), profile:{...profile(), questionFormats:[c.format], scoringModel:c.scoringModel},
+      blueprint, attempt:1
+    });
+    assert.equal(result.questions[0].answer.correctAnswer, c.answer);
+    assert.equal(h.calls.length, 1);
+  }
+});
