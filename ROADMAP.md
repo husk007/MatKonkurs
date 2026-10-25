@@ -1,3 +1,32 @@
+## WP-07 — czytelne uzasadnienie niezależnego weryfikatora (2026-10-25)
+
+**WP-07: PARTIAL.** Niezależny weryfikator mógł oznaczyć odpowiedź jako
+matematycznie sprawdzoną, ale zwrócić `reasoning` zawierające wyłącznie
+niewidoczne znaki Unicode lub sterowanie kierunkiem tekstu. Dotychczas
+wystarczał `trim()`; zaufany rdzeń akceptował taką odpowiedź nawet z
+alternatywnego portu modelowego. Obydwie granice używają teraz wspólnego
+`hasSafeStudentVisibleText`: odrzucają nieczytelne i sterujące znaki
+w uzasadnieniu niezależnej weryfikacji, zanim wynik może umożliwić zapis
+prywatnego klucza. Nie jest to automatyczny dowód poprawności matematycznej,
+a uzasadnienie weryfikatora nadal nie jest zwracane klientowi aktywnego testu.
+
+Faktyczne kontrole: odtworzono starą akceptację na źródłowym kodzie obu
+warstw w izolowanym JS V8. Pięć przypadków (jeden poprawny, cztery negatywne)
+zostało ponownie sprawdzonych na zmodyfikowanych funkcjach z aktualnego main:
+**5/5 PASS** w obu warstwach. Testy integracyjne Node dodano do
+`backend/test/generation-core.test.mjs` i
+`backend/test/gemini-model-ports.test.mjs`, ale **nie uruchomiono ich natywnie**.
+Brak pełnej suity backend/shared, zweryfikowanego backend/package-lock.json,
+Firebase Emulator, rzeczywistego Auth/App Check/Vertex, Android/WWW i wdrożenia.
+npm registry pozostaje niedostępny (EAI_AGAIN); GitHub Actions pominięto.
+Nie zmieniano schematów, Firestore/Room, reguł, zależności, sekretów ani Sources.
+
+**NEXT:** zweryfikowany lockfile i natywna pełna suita Node, potem Firebase
+Admin Emulator i manualne IAM/billing/TTL/monitoring, live Auth/App Check/Vertex,
+kontrolowany deploy oraz odbiór Android/WWW. WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — ochrona nazw pól grafik przed homoglifami Unicode (2026-10-25)
 
 **WP-07: PARTIAL.** Grafika visual nowego arkusza jest widoczna w
