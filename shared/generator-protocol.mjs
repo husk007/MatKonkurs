@@ -1,5 +1,6 @@
 import {hasSafePublicText, hasDistinctPublicChoices} from './public-visible-text-guard.mjs';
 import {hasScorerCompatiblePublicIds} from './public-format-ids.mjs';
+import {hasScorerCompatiblePrivateAnswer} from './private-answer-shape-guard.mjs';
 // WP-06 shared generator protocol; Android uses the corresponding language-neutral JSON Schemas.
 export const GENERATOR_SCHEMA_VERSION = '1.0';
 const RF = ['schemaVersion','requestId','contestId','editionId','grade','category','stage','mode','difficulty','profileVersion','executionMode'];
@@ -184,6 +185,7 @@ export function assertPrivateAnswerKey(publicTest, answerKey) {
     if (!keys(answer, PRIVATE_ANSWER_FIELDS, PRIVATE_ANSWER_FIELDS) ||
         answer.questionId !== publicTest.questions[index]?.id ||
         !prose(answer.correctAnswer, 2048) || !hasSafePublicText(answer.correctAnswer) ||
+        !hasScorerCompatiblePrivateAnswer(publicTest.questions[index], answer.correctAnswer, answerKey.scoringModel) ||
         !prose(answer.solution, 8192) || !hasSafePublicText(answer.solution) ||
         !(answer.rubric === null || (prose(answer.rubric, 4096) && hasSafePublicText(answer.rubric))) ||
         !boundedReasons(answer.distractorReasons)) fail();
