@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {hasDistinctChoiceTexts, hasSafeStudentVisibleText, studentVisibleTextSignature} from '../src/visible-choice-guard.mjs';
+import {hasDistinctChoiceIds, hasDistinctChoiceTexts, hasSafeStudentVisibleText, studentVisibleTextSignature} from '../src/visible-choice-guard.mjs';
 
 const option = (id, text) => ({id, text});
 
@@ -116,4 +116,19 @@ test('generated prompt signatures ignore invisible aliases without changing disp
   assert.equal(studentVisibleTextSignature(aliased), studentVisibleTextSignature(original));
   assert.equal(hasSafeStudentVisibleText(aliased), true);
   assert.notEqual(studentVisibleTextSignature('Oblicz 2 - 3.'), studentVisibleTextSignature(original));
+});
+
+test('option and statement IDs reject canonical duplicates independently of visible text', () => {
+  for (const alias of ['a', ' a ', 'Ａ', 'A\u200b']) {
+    const values = [{id: 'A', text: '4'}, {id: alias, text: '5'}];
+    assert.equal(hasDistinctChoiceTexts(values), true, alias);
+    assert.equal(hasDistinctChoiceIds(values), false, alias);
+  }
+  for (const invalid of [null, {}, [null], [{}], [{id: ''}],
+    [{id: ' '}, {id: 'B'}], [{id: 'A'}, {id: 'B\n'}]]) {
+    assert.equal(hasDistinctChoiceIds(invalid), false);
+  }
+  assert.equal(hasDistinctChoiceIds([]), true);
+  assert.equal(hasDistinctChoiceIds([{id: 'A'}, {id: 'B'}]), true);
+  assert.equal(hasDistinctChoiceIds([{id: 'Ｓ1'}, {id: 'Ｓ2'}]), true);
 });
