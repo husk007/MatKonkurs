@@ -1,3 +1,31 @@
+## WP-07 — jednoznaczne identyfikatory odpowiedzi i stwierdzeń (2026-10-25)
+
+**WP-07: PARTIAL.** Wygenerowany arkusz mógł zawierać opcje o różnych
+identyfikatorach surowych (np. `A` i ` a ` lub `Ａ`), które dla
+użytkownika lub warstwy oceniania oznaczają tę samą alternatywę. Wspólna
+kontrola `hasDistinctChoiceIds` sprawdza po Unicode NFKC, przycięciu
+i zmianie na wielkie litery, a ukryte/sterujące znaki w ID odrzuca.
+Gemini i zaufany rdzeń egzekwują to zarówno dla `options`, jak i
+`statements`, przed kosztownym weryfikatorem.
+
+Natywny Node.js 22.16.0: 4/4 ukierunkowanych testów funkcji PASS;
+`node --check` modułu i testów PASS na lokalnym kandydacie.
+Odtworzono akceptację aliasów przez poprzedni moduł. Regresje
+integracyjne adaptera i rdzenia dodano, ale ich nie uruchomiono natywnie.
+Nie zmieniono zapisanych PublicTest/PrivateAnswerKey v1, schematów,
+Firestore Rules, Room, zależności, danych dzieci ani prywatnych Sources.
+Nadal brak zweryfikowanego backend/package-lock.json z powodu błędu
+DNS npm `EAI_AGAIN`; pełne backend/shared, Firebase Emulator,
+Auth/App Check, Vertex/Gemini i odbiór Android/WWW pozostają niewykonane.
+GitHub Actions pominięto zgodnie z limitem.
+
+NEXT: zaufany backend lockfile, pełne natywne testy backend/shared
+i transakcje w Firestore Admin Emulator; następnie manualne
+IAM/billing/model-region, TTL, monitoring, bezpieczny deploy i odbiór
+klientów. WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — spójność prywatnej odpowiedzi z wariantami jednokrotnego wyboru (2026-10-25)
 
 **WP-07: PARTIAL.** Nowy arkusz jednokrotnego wyboru mógł przejść
