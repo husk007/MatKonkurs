@@ -1084,3 +1084,17 @@ backend/shared tests and Firestore Admin Emulator remain blocked by npm DNS
 `EAI_AGAIN`; IAM/billing/Vertex, TTL, monitoring, App Check, deploy and
 client evidence remain manual. GitHub Actions intentionally skipped.
 NEXT: resolve verified dependencies and execute full tests before deployment.
+
+### WP-07: offline dependency lockfile structural gate (2026-10-25)
+
+Standalone dependency-preflight subpackage: backend/scripts/check-lockfile.mjs
+and backend/test/check-lockfile.test.mjs. Native Node 22.16.0: 6/6 tests
+PASS and 2/2 syntax checks PASS on the prepared source; no real registry
+access or npm install was performed. Requires exact backend direct dependency
+pins, lockfile v3, registry HTTPS source and SHA-512 integrity metadata.
+This is NOT an npm ci replacement: the actual backend/package-lock.json is
+still missing because registry DNS returns EAI_AGAIN. No new packages or
+dependency versions, schema, DB, Rules, Sources or secrets. WP-07 PARTIAL;
+next audited npm lockfile, npm ci, full suites and Firebase Admin Emulator,
+then IAM/billing/TTL/monitoring, Auth/App Check/Vertex and client acceptance.
+GitHub Actions intentionally skipped.

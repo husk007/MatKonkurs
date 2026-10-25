@@ -493,3 +493,33 @@ node --test backend/test/answer-equivalence.test.mjs backend/test/numeric-answer
 W odizolowanym lokalnym odtworzeniu powyższe testy: 8/8 PASS
 (Node.js 22.16.0). Pełna suite `npm --prefix backend test`,
 Firestore Emulator i realne Google/Firebase nie były uruchamiane.
+
+## WP-07 — preflight lockfile z zaufanego npm (2026-10-25)
+
+Backend ma dokładnie przypięte zależności `@google/genai@2.30.0`,
+`firebase-admin@14.5.0` i `firebase-functions@7.4.0`.
+Niezależny od SDK walidator sprawdza **strukturę** przyszłego
+`backend/package-lock.json` bez dostępu do Internetu:
+
+```bash
+node --test backend/test/check-lockfile.test.mjs
+npm --prefix backend run check:lockfile
+```
+
+Druga komenda słusznie kończy się błędem, dopóki lockfile nie powstanie.
+W środowisku z zaufanym rejestrem npm wykonaj kolejno:
+```bash
+npm --prefix backend install --package-lock-only --ignore-scripts
+npm --prefix backend run check:lockfile
+npm --prefix backend ci
+npm --prefix shared test
+npm --prefix backend run check
+npm --prefix backend test
+```
+
+Przejrzyj `backend/package-lock.json` przed PR. Wbudowane sprawdzenie
+tylko porównuje nazwy, wersje i format metadanych SHA-512/URL; realną
+integralność pobranych pakietów sprawdza `npm ci`, a ocena podatności,
+licencji i konfiguracji wdrożenia pozostaje oddzielna. Po instalacji
+uruchom Firebase Admin Emulator zgodnie z `backend/EMULATOR_WP07.md`.
+Nie publikuj sekretów ani danych uczniów.
