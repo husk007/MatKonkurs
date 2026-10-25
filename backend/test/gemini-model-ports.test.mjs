@@ -713,3 +713,79 @@ test('independent Gemini verifier rejects invisible-only and bidi-controlled rea
     assert.equal(h.calls.length, 1);
   }
 });
+
+
+function longWriterBlueprint(count) {
+  return {slots: Array.from({length: count}, (_, i) => ({
+    ...plan().slots[0], mechanism: 'mechanism_' + String(i).padStart(2, '0')
+  }))};
+}
+function writtenBatch(blueprint) {
+  return {questions: blueprint.slots.map(slot => ({
+    ...generated().questions[0],
+    prompt: 'Oblicz ' + slot.mechanism + '.'
+  }))};
+}
+
+test('Gemini writer splits long papers into ordered, bounded, validated output batches', async () => {
+  const calls = [];
+  const ai = {models: {generateContent: async query => {
+    calls.push(query);
+    const {input} = JSON.parse(query.contents);
+    return {candidates:[{finishReason:'STOP'}], text:JSON.stringify(writtenBatch(input.blueprint))};
+  }}};
+  let checks = 0;
+  const result = await createGeminiModelPorts({ai}).writer.generate({
+    request:request(), profile:profile(), blueprint:longWriterBlueprint(12),
+    attempt:1, leaseHealthy:async () => {checks++; return true;}
+  });
+  assert.deepEqual(calls.map(call => JSON.parse(call.contents).input.blueprint.slots.length), [5,5,2]);
+  assert.equal(checks, 3);
+  assert.equal(result.questions.length, 12);
+  assert.deepEqual(result.questions.map(q=>q.prompt),
+    longWriterBlueprint(12).slots.map(slot=>'Oblicz ' + slot.mechanism + '.'));
+  assert.ok(calls.every(call => call.contents.length <= 40000 &&
+    !call.contents.includes('correctAnswer') && !call.contents.includes('solution')));
+});
+
+test('invalid later writer batch fails closed without returning partial questions', async () => {
+  let calls = 0;
+  const ai = {models: {generateContent: async query => {
+    calls++;
+    const {input} = JSON.parse(query.contents);
+    return {candidates:[{finishReason:'STOP'}], text:JSON.stringify(
+      calls === 2 ? {questions: []} : writtenBatch(input.blueprint)
+    )};
+  }}};
+  await assert.rejects(createGeminiModelPorts({ai}).writer.generate({
+    request:request(), profile:profile(), blueprint:longWriterBlueprint(12), attempt:1
+  }), /Invalid model payload/);
+  assert.equal(calls, 2, 'never pay for later chunks after a malformed result');
+});
+
+test('lost lease before next writer batch prevents another paid call', async () => {
+  let calls = 0, probes = 0;
+  const ai = {models: {generateContent: async query => {
+    calls++;
+    const {input} = JSON.parse(query.contents);
+    return {candidates:[{finishReason:'STOP'}], text:JSON.stringify(writtenBatch(input.blueprint))};
+  }}};
+  await assert.rejects(createGeminiModelPorts({ai}).writer.generate({
+    request:request(), profile:profile(), blueprint:longWriterBlueprint(7),
+    attempt:1, leaseHealthy:async () => ++probes === 1
+  }), e => e.code === 'TEMPORARILY_UNAVAILABLE');
+  assert.equal(probes, 2);
+  assert.equal(calls, 1);
+});
+
+test('oversized writer input is rejected before any model call even for later slots', async () => {
+  let calls = 0;
+  const ai = {models: {generateContent: async () => {calls++; return {};}}};
+  const features = Object.fromEntries(Array.from({length: 6}, (_, i) =>
+    ['feature' + i, 'x'.repeat(8100)]));
+  await assert.rejects(createGeminiModelPorts({ai}).writer.generate({
+    request:request(), profile:{...profile(),features},
+    blueprint:longWriterBlueprint(8), attempt:1
+  }), /Writer input exceeds batch budget/);
+  assert.equal(calls, 0);
+});

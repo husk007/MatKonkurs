@@ -1080,3 +1080,21 @@ test('trusted core rejects empty-rendering or bidi-controlled blind verifier rea
     assert.equal(h.writes[0].privateAnswerKey, null);
   }
 });
+
+
+test('trusted generator forwards authoritative lease probe into writer batch execution', async () => {
+  let writerProbeChecks = 0;
+  const h = setup({
+    jobs: {isActive: async () => true},
+    writer: {generate: async ({leaseHealthy}) => {
+      assert.equal(typeof leaseHealthy, 'function');
+      assert.equal(await leaseHealthy(), true);
+      writerProbeChecks++;
+      return generated();
+    }}
+  });
+  const response = await h.invoke();
+  assert.equal(response.status, 'ok');
+  assert.equal(writerProbeChecks, 1);
+  assert.equal(h.writes.length, 1);
+});
