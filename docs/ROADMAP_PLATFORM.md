@@ -227,6 +227,17 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 ## WP-07 — Backend generowania z Firebase AI Logic / Gemini
 
+Checkpoint 2026-10-25 (readable blind-verifier reasoning):
+Both Gemini's verifier adapter and the trusted core now require readable
+independent `reasoning`, rejecting invisible-only or control/bidi-marked
+output before a new answer key can be saved. The model never receives the
+private key. Old acceptance reproduced in isolated JS V8; five focused
+new-function cases per layer PASS. Integration regressions added but not
+run natively; the whole WP-07 remains PARTIAL. npm registry DNS EAI_AGAIN,
+verified backend lockfile, full native tests, Firestore Emulator, IAM/billing,
+TTL, monitoring, real Auth/App Check/Vertex, controlled deploy and Android/WWW
+acceptance remain unresolved. Actions skipped because the quota is exhausted.
+
 Checkpoint 2026-10-25 (blind independent answer agreement): backend
 verifier compares the resolved single-choice option, unordered multi-choice
 A-E selections (Olimpus NONE only with four A-D options), and per-ID a/b/c
