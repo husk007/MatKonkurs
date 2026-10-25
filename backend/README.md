@@ -1,3 +1,20 @@
+## WP-07: canonical option and statement IDs (PARTIAL, 2026-10-25)
+
+Newly generated choices and true/false statements use one server-side
+`hasDistinctChoiceIds` gate in Gemini and the trusted core. IDs must be
+nonempty, free of control and default-ignorable characters, and unique under
+NFKC + trim + uppercase. This prevents an ID such as `A` from coexisting
+with ` a ` or fullwidth `Ａ` even when the choice texts differ. The
+generation-only rule never rewrites old PublicTest v1 data or stored scores.
+A bad writer result is rejected before independent billable verification.
+
+Executed: native Node.js 22.16.0 focused helper test 4/4 PASS,
+`node --check` on candidate helper/test PASS; baseline accepted aliases.
+Committed integration regressions are not claimed as natively executed.
+Backend lockfile, full native suites, real Firebase SDK/Firestore Emulator,
+Auth/App Check, Vertex/Gemini, IAM/billing/TTL, monitoring, deploy and
+Android/WWW acceptance are still outstanding. Actions skipped due to quota.
+
 ## WP-07: unambiguous single-choice answer keys (PARTIAL, 2026-10-25)
 
 The Gemini writer and trusted generation core now reject newly generated
