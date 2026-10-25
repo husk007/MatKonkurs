@@ -39,15 +39,16 @@ export function hasValidStructuredAnswer(formatId, options, statements, correctA
     if (!Array.isArray(options) || options.length < 2 || typeof correctAnswer !== 'string')
       return false;
     // Android's multi-select scorer interprets single ASCII letter IDs.
+    // Current Android scoring recognizes only A-E option letters.
     const ids = options.map(option => option?.id);
-    if (ids.some(id => typeof id !== 'string' || !/^[A-Za-z]$/.test(id))) return false;
+    if (ids.some(id => typeof id !== 'string' || !/^[A-Ea-e]$/.test(id))) return false;
     const allowed = new Set(ids.map(id => id.toUpperCase()));
     if (allowed.size !== ids.length) return false;
     const answer = correctAnswer.trim();
     if (answer.toUpperCase() === 'NONE')
       return scoringModel === 'olimpus' && allowed.size === 4 &&
         ['A', 'B', 'C', 'D'].every(id => allowed.has(id));
-    if (!/^[A-Za-z](?:\s*,\s*[A-Za-z])*$/.test(answer)) return false;
+    if (!/^[A-Ea-e](?:\s*,\s*[A-Ea-e])*$/.test(answer)) return false;
     const chosen = answer.split(',').map(id => id.trim().toUpperCase());
     return new Set(chosen).size === chosen.length && chosen.every(id => allowed.has(id));
   }
