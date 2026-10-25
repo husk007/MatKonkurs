@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {hasDistinctChoiceTexts, hasSafeStudentVisibleText} from '../src/visible-choice-guard.mjs';
+import {hasDistinctChoiceTexts, hasSafeStudentVisibleText, studentVisibleTextSignature} from '../src/visible-choice-guard.mjs';
 
 const option = (id, text) => ({id, text});
 
@@ -107,4 +107,13 @@ test('new prompts and titles made of default-ignorable marks fail before model c
   for (const valid of ['Zadanie nr 1', '👩‍🏫', '2 + 3 = ?', '\u200bOblicz sumę']) {
     assert.equal(hasSafeStudentVisibleText(valid), true);
   }
+});
+
+test('generated prompt signatures ignore invisible aliases without changing display text', () => {
+  const original = 'Oblicz 2 + 3.';
+  const aliased = 'Oblicz 2 +\u200b 3.';
+  assert.notEqual(original, aliased, 'published prompt remains unchanged');
+  assert.equal(studentVisibleTextSignature(aliased), studentVisibleTextSignature(original));
+  assert.equal(hasSafeStudentVisibleText(aliased), true);
+  assert.notEqual(studentVisibleTextSignature('Oblicz 2 - 3.'), studentVisibleTextSignature(original));
 });
