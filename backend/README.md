@@ -1,3 +1,21 @@
+## WP-07: conservative decimal agreement for blind numeric verification (PARTIAL, 2026-10-25)
+
+For `numeric` questions only, independently produced plain decimal answers
+are compared without floating-point arithmetic: Polish comma versus dot,
+leading and trailing zeros, optional signs and negative zero. This aligns
+with the deterministic Android scalar scorer for the supported subset.
+Expressions, fractions, units and scientific notation are **not** inferred
+to be equivalent; other formats retain strict comparison. The verifier
+receives PublicTest only, never the writer's private answer.
+
+Native Node 22.16.0 on SHA-checked restored modules: 8/8 targeted
+tests PASS, syntax checks PASS. Full backend/shared suite, SDK,
+Firebase Emulator, live Gemini, App Check, clients and deploy NOT run.
+The backend lockfile remains unverified (npm EAI_AGAIN); Actions skipped.
+No DB migration, dependency upgrade, public source material or secrets.
+
+---
+
 ## WP-07: readable independent-verifier reasoning (PARTIAL, 2026-10-25)
 
 Gemini verifier output has to contain a readable `reasoning` value; a
