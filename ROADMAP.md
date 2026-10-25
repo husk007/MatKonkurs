@@ -1,3 +1,34 @@
+## WP-07 — retry po opakowanych błędach transportu Gemini (2026-10-25)
+
+**WP-07: PARTIAL.** Adapter Gemini klasyfikował tylko pola kodu błędu
+w najwyższym wyjątku. Typowy błąd `TypeError('fetch failed')`, którego
+`cause.code` zawiera `ETIMEDOUT` / `ECONNRESET` / `EAI_AGAIN`,
+tracił status przejściowy; rdzeń mógł zakończyć to samo żądanie
+`GENERATION_FAILED` zamiast umożliwić bezpieczne odzyskanie po lease.
+Nowy, niezależny klasyfikator sprawdza do czterech poziomów `cause` z
+ochroną przed cyklami, tylko ograniczony katalog HTTP/gRPC/transport.
+Jawne 401/403 i inne trwałe błędy na bliższym poziomie mają pierwszeństwo
+przed głębszymi przyczynami. Do klienta nigdy nie trafia oryginalny
+komunikat, adres URL, nagłówki ani treść wyjątku.
+
+Natywnie Node.js 22.16.0: **5/5 PASS**
+(`node --test backend/test/provider-error-classifier.test.mjs` na plikach
+zweryfikowanych przez SHA blobów GitHub), plus dwa `node --check`.
+Dodano także regresję integracyjną adaptera, lecz **nie uruchomiono jej
+natywnie**. Nie przeprowadzono pełnych testów `backend/shared`,
+`npm ci`, Firebase Emulator, Auth/App Check, realnego Vertex/Gemini,
+Android/WWW ani deploymentu. Nadal brak zweryfikowanego
+`backend/package-lock.json`, a kontener nie rozwiązuje DNS npm;
+Actions celowo pominięto z powodu limitu. Nie zmieniono zależności,
+schematów, Firestore/Room/Rules, sekretów ani prywatnych Sources/PDF.
+
+NEXT: odzyskać npm, przygotować zweryfikowany lockfile i wykonać pełne
+natywne testy backend/shared i Firestore Admin Emulator; następnie
+manualne IAM/billing, TTL, monitoring, Auth/App Check, odbiór Vertex
+oraz integrację Android/WWW. Całe WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — deduplikacja wizualnie identycznych promptów i slotów (2026-10-25)
 
 **WP-07: PARTIAL.** Poprzednia deduplikacja planu arkusza ignorowała

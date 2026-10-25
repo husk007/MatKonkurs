@@ -1,3 +1,23 @@
+## WP-07: retry on wrapped GenAI network errors (PARTIAL, 2026-10-25)
+
+The GenAI adapter previously inspected only the top-level status/code.
+Node fetch and SDK wrappers can instead throw `TypeError('fetch failed')`
+with a transient `cause.code`. The new dependency-free
+`src/provider-error-classifier.mjs` recognizes a bounded set of nested
+transport, gRPC and HTTP statuses (up to four cause levels), preserves
+top-level authentication/argument failures as permanent, rejects cyclic
+diagnostics and never exposes provider error messages or credentials.
+This allows the existing job lease/retry mechanism to recover from transient
+provider failures without storing a terminal generation failure. No schema
+or dependency version has changed.
+
+Node.js 22.16.0 native focused tests: **5/5 PASS** and source/test syntax
+checks PASS on blob-matched files. An adapter regression was committed but
+not run natively in this cycle. The full backend/shared suite, npm lockfile,
+real SDK/Firestore Emulator, Auth/App Check, Vertex, Android/WWW and cloud
+operations remain unverified. GitHub Actions were deliberately skipped.
+WP-07 remains PARTIAL.
+
 ## WP-07: invisible-alias blueprint and prompt dedup (PARTIAL, 2026-10-25)
 
 The Gemini planner and trusted backend core now identify slots consistently
