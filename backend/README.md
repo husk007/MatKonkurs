@@ -1,3 +1,29 @@
+
+## WP-07: stop new paid AI stages before Callable timeout (PARTIAL, 2026-10-26)
+
+Firebase Callable v2 has a 120-second timeout. A long generated paper can
+require up to ten writer and eight independent verifier requests in one
+attempt. The trusted generator now uses a monotonic 100-second work budget
+from the **claimed job**. Before every paid planner/writer/verifier call,
+including each batch via the existing lease probe, it stops when the budget
+expires. The probe is checked again after any in-flight lease renewal or
+Firestore lookup. On expiry it returns a sanitized retryable
+`TEMPORARILY_UNAVAILABLE` without finalizing the job or storing an
+incomplete paper/private key. The normal Firestore lease remains authoritative.
+
+This prevents **additional** model calls near a timeout; it cannot interrupt
+an already-running provider request, guarantee completion within 120 seconds
+or certify costs. The standalone budget unit suite ran natively in Node
+22.16.0: **6/6 PASS** with two syntax checks. Three generator integration
+regressions are committed but **not** run natively; the full backend/shared
+suite and Firebase Admin Emulator still require a trusted npm lockfile.
+The npm registry was again unavailable (`EAI_AGAIN`). Manual live Vertex
+latency/cost, Auth/App Check, IAM/billing, TTL, monitoring and Android/WWW
+acceptance remain outstanding. Actions intentionally not run (quota).
+No Firestore/Room/schema, dependency versions, child data or Sources change.
+
+---
+
 ## WP-07: fail-closed provider error code in generator core (PARTIAL, 2026-10-25)
 
 The trusted generator used to inspect `e?.code` directly in the catch

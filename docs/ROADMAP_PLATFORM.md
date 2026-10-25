@@ -227,6 +227,18 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 ## WP-07 — Backend generowania z Firebase AI Logic / Gemini
 
+Checkpoint 2026-10-26 (monotonic Callable work budget): the trusted core
+stops starting additional paid AI calls at a 100-second elapsed cutoff
+within the existing 120-second Callable deadline. It rechecks after slow
+Firestore lease probes and before writer/verifier batches, returning a
+transient protocol error without committing partial papers. Existing
+lease enforcement remains authoritative; in-flight provider calls are not
+cancelled. Native focused Node 22 tests 6/6 PASS; three core integration
+regressions committed but not natively executed. Full backend/shared,
+trusted lockfile/npm ci, Firebase Emulator, live Vertex latency/cost,
+Auth/App Check, IAM/billing/TTL/monitoring and Android/WWW acceptance
+remain open. Actions skipped due quota. WP-07 PARTIAL.
+
 Checkpoint 2026-10-25 (Callable SDK exception metadata):
 The Functions v2 catch boundary now inspects `error.code` defensively,
 so a throwing property getter or revoked SDK Proxy cannot bypass the

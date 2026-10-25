@@ -1,3 +1,32 @@
+## WP-07 — budżet czasu przed kolejnymi wywołaniami AI (2026-10-26)
+
+**Cały WP-07: PARTIAL.** Callable v2 ma timeout 120 s, a duży arkusz
+może wywołać Gemini wiele razy w partiach. Zaufany generator od momentu
+uzyskania lease pilnuje monotonicznego okna pracy 100 s, zostawiając
+20 s na zamknięcie operacji. Przed każdym płatnym planner/writer/verifier
+(i każdą partią) sprawdza okno razem z aktywnością Firestore lease;
+ponawia sprawdzenie po asynchronicznym odczycie lease. Po przekroczeniu
+limitu nie zaczyna następnego wywołania AI, nie zapisuje częściowego
+arkusza i zwraca bezpieczne, ponawialne TEMPORARILY_UNAVAILABLE.
+Nie anuluje już trwających żądań AI i nie gwarantuje końca poniżej 120 s.
+
+**Faktycznie wykonano:** Node.js 22.16.0,
+`node --test backend/test/generation-work-budget.test.mjs` **6/6 PASS**,
+`node --check` nowego modułu i testu **2/2 PASS**. Dopisano 3 regresje
+integracyjne rdzenia, **nie wykonano ich natywnie**. npm ping ponownie
+zwrócił DNS `EAI_AGAIN`; nadal brak zweryfikowanego
+`backend/package-lock.json`, `npm ci`, pełnej suity backend/shared,
+Firebase Admin Emulator oraz live Gemini/Auth/App Check/Android/WWW.
+Nie uruchamiano Actions (limit). Bez zmian zależności, kontraktów v1,
+Firestore/Room/Rules, sekretów, danych dzieci i prywatnych Sources/PDF.
+
+**NEXT:** zaufany npm + lockfile, `npm ci`, pełne natywne testy
+backend/shared, Firebase Admin Emulator, pomiar realnej latencji i kosztu
+Gemini oraz manualne IAM/billing/TTL/monitoring/Auth/App Check/klienci.
+WP-07 nie jest DONE.
+
+---
+
 ## WP-07 — ochrona rdzenia przed rzucającym getterem kodu błędu (2026-10-25)
 
 **WP-07: PARTIAL.** `generation-core.mjs` odczytywał bezpośrednio
