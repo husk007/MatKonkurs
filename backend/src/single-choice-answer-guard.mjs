@@ -29,3 +29,46 @@ export function hasUnambiguousSingleChoiceAnswer(formatId, options, correctAnswe
   }
   return matches === 1;
 }
+
+// A generated private key must be readable by the existing Android scoring
+// protocol. Enforce only on NEW server-generated papers, not persisted keys.
+export function hasValidStructuredAnswer(formatId, options, statements, correctAnswer, scoringModel) {
+  if (formatId === 'single_choice')
+    return hasUnambiguousSingleChoiceAnswer(formatId, options, correctAnswer);
+  if (formatId === 'multiple_choice') {
+    if (!Array.isArray(options) || options.length < 2 || typeof correctAnswer !== 'string')
+      return false;
+    // Android's multi-select scorer interprets single ASCII letter IDs.
+    const ids = options.map(option => option?.id);
+    if (ids.some(id => typeof id !== 'string' || !/^[A-Za-z]$/.test(id))) return false;
+    const allowed = new Set(ids.map(id => id.toUpperCase()));
+    if (allowed.size !== ids.length) return false;
+    const answer = correctAnswer.trim();
+    if (answer.toUpperCase() === 'NONE')
+      return scoringModel === 'olimpus' && allowed.size === 4 &&
+        ['A', 'B', 'C', 'D'].every(id => allowed.has(id));
+    if (!/^[A-Za-z](?:\s*,\s*[A-Za-z])*$/.test(answer)) return false;
+    const chosen = answer.split(',').map(id => id.trim().toUpperCase());
+    return new Set(chosen).size === chosen.length && chosen.every(id => allowed.has(id));
+  }
+  if (formatId === 'true_false_statements') {
+    // Current OMJ-compatible client scores exactly a/b/c with T/N judgements.
+    if (!Array.isArray(statements) || statements.length !== 3 ||
+        typeof correctAnswer !== 'string') return false;
+    const ids = statements.map(statement => statement?.id);
+    if (new Set(ids).size !== 3 || !['a', 'b', 'c'].every(id => ids.includes(id)))
+      return false;
+    const tokens = correctAnswer.split(',').map(token => token.trim());
+    if (tokens.length !== 3) return false;
+    const seen = new Set();
+    for (const token of tokens) {
+      const match = /^([abc])\s*:\s*([TN])$/i.exec(token);
+      if (!match) return false;
+      const id = match[1].toLowerCase();
+      if (seen.has(id)) return false;
+      seen.add(id);
+    }
+    return seen.size === 3;
+  }
+  return true;
+}
