@@ -28,7 +28,7 @@ not a change to any persisted schema.
 
 Reproduced both failures on byte-matched prior `main` files: new
 regressions failed 2/2 before the patch. Node.js 22.16.0 after the patch:
-8/8 native targeted tests PASS; both `node --check` PASS. Full native
+7/7 native targeted tests PASS; both `node --check` PASS. Full native
 backend/shared suites, dependency lockfile, Firestore Emulator, Auth/
 App Check, live Vertex, Android/WWW and deployment remain outstanding.
 npm registry DNS still fails with EAI_AGAIN; GitHub Actions skipped due
