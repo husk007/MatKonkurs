@@ -1,3 +1,43 @@
+## WP-07 — deduplikacja wizualnie identycznych promptów i slotów (2026-10-25)
+
+**WP-07: PARTIAL.** Poprzednia deduplikacja planu arkusza ignorowała
+NFKC, wielkość liter i odstępy, ale nie znaki Unicode
+`Default_Ignorable_Code_Point` występujące wewnątrz etykiet.
+Dwa sloty `Dodawanie` i `Doda<U+200B>wanie` uchodziły za odrębne.
+Podobnie dwa pytania `Oblicz 2 + 3.` oraz
+`Oblicz 2 +<U+200B> 3.` mogły dostać różne identyfikatory i
+trafić do płatnego weryfikatora, mimo tej samej widocznej treści.
+
+Wspólny podpis slotu usuwa niewidoczne znaczniki **jedynie przy
+porównaniu**, zarówno w adapterze Gemini, jak i w rdzeniu. Rdzeń
+wykorzystuje teraz tę samą kanoniczną sygnaturę tekstu co kontrola
+unikalności odpowiedzi przy sprawdzaniu powtórzonych promptów.
+Bez zmian tekstu dla ucznia, zapisanego PublicTest v1 i PrivateAnswerKey,
+schematów, Firestore Rules, Room, zależności, Sources/PDF i sekretów.
+Prawdziwie różne sloty (także z separatorem `|`) pozostają różne.
+
+Odtworzono błąd na poprzednim `main`: poprzednie sygnatury nie
+rozpoznawały obu aliasów, a oryginalny generator w izolowanym V8
+zaakceptował podwójny prompt, wywołał verifier i zapisał prywatny
+klucz. Po zmianie ten sam kod rdzenia z atrapami portów i protokołu
+zwraca `GENERATION_FAILED`, nie wywołuje verifier ani nie zapisuje
+klucza. **Natywnie Node.js 22.16.0: 8/8 PASS** na dwóch zrekonstruowanych
+modułach o SHA identycznych z GitHub; `node --check` obu PASS.
+Do repo dodano regresje dla podpisów, adaptera i rdzenia, ale nie
+uruchomiono natywnie pełnej suity ani tych testów integracyjnych.
+Brak zweryfikowanego `backend/package-lock.json`; `npm` zwraca
+`EAI_AGAIN` (DNS). Firebase Emulator, live Auth/App Check, Vertex,
+Android/WWW i wdrożenie pozostają niezweryfikowane. Actions pominięte
+z powodu limitu.
+
+NEXT: uzyskać zaufany lockfile i instalację zależności, uruchomić
+`npm --prefix shared test`, `npm --prefix backend run check`,
+`npm --prefix backend test` oraz Firestore Admin Emulator; następnie
+manualne IAM/billing/TTL/monitoring, kontrolowany deploy i odbiór
+klientów. WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — tekst pozornie niepusty, lecz niewidoczny (2026-10-25)
 
 **WP-07: PARTIAL.** Nowy prompt, tytuł lub instrukcja mogły zawierać

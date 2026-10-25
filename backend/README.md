@@ -1,3 +1,26 @@
+## WP-07: invisible-alias blueprint and prompt dedup (PARTIAL, 2026-10-25)
+
+The Gemini planner and trusted backend core now identify slots consistently
+after removing Unicode default-ignorable characters in skill/mechanism labels.
+The generator also uses the existing answer-choice canonicalization for
+deduplicating generated student-visible prompts. Previous behaviour accepted
+two otherwise identical tasks differing only by a zero-width mark. The new
+quality guard rejects them before the independent billable verifier or private
+key persistence; it does not rewrite the public prompt text or historical
+PublicTest v1 data. Literal pipe separators in different tuple components
+still identify distinct legitimate slots.
+
+Verified with Node.js 22.16.0: **8/8 PASS** targeted native tests on
+byte-matched standalone source files (Git blob SHA checked), plus syntax
+checks. Actual core logic was exercised in isolated V8 with replacement
+ports/protocol: prior main returned an `ok` duplicate paper and invoked the
+verifier; the updated branch returned `GENERATION_FAILED` without any
+verifier call or private-key write. These are **not** full native integrated
+backend tests. Dedicated regression cases were added to backend tests but
+were not run natively. Backend npm registry DNS still fails (`EAI_AGAIN`);
+no verified lockfile, full SDK/Firestore emulator, live provider, App Check,
+device acceptance, deployment or GitHub Actions evidence. WP-07 stays PARTIAL.
+
 ## WP-07: reject invisible-only generated public text (PARTIAL, 2026-10-25)
 
 A newly generated prompt, title or instruction consisting exclusively of

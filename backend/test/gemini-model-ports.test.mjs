@@ -526,3 +526,21 @@ test('verifier checks all public prompts before any paid model call', async () =
   }
   assert.equal(modelCalls, 0);
 });
+
+test('planner and writer reject Unicode-invisible duplicate slot labels', async () => {
+  const planWithAliases = {slots: [
+    {skill: 'Dodawanie', mechanism: 'Liczby', formatId: 'numeric', difficulty: 1},
+    {skill: 'Doda\u200bwanie', mechanism: 'Liczby', formatId: 'numeric', difficulty: 2}
+  ]};
+  const expandedPolicy = {...policy(), questionCount: 2, points: [1, 1], maxPoints: 2};
+  const planned = harness([planWithAliases]);
+  await assert.rejects(planned.ports.planner.plan({
+    request: request(), profile: profile(), policy: expandedPolicy, attempt: 1
+  }), /Invalid model payload/);
+  assert.equal(planned.calls.length, 1);
+  const written = harness([]);
+  await assert.rejects(written.ports.writer.generate({
+    request: request(), profile: profile(), blueprint: planWithAliases, attempt: 1
+  }), /Invalid model payload/);
+  assert.equal(written.calls.length, 0, 'reject before a second paid model call');
+});

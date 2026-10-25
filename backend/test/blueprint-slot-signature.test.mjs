@@ -32,3 +32,19 @@ test('tuple order and format remain semantically distinct', () => {
   assert.notEqual(blueprintSlotSignature(first), blueprintSlotSignature(slot('algebra', 'reasoning', 'short_text')));
 });
 
+test('invisible Unicode must not distinguish identical planner slot labels', () => {
+  const original = slot('Dodawanie', 'Liczby');
+  for (const hidden of ['\u200b', '\u2060', '\u00ad', '\u200d', '\ufe0f']) {
+    assert.equal(
+      blueprintSlotSignature(original),
+      blueprintSlotSignature(slot('Doda' + hidden + 'wanie', 'Liczby')),
+      'skill mark U+' + hidden.codePointAt(0).toString(16)
+    );
+    assert.equal(
+      blueprintSlotSignature(original),
+      blueprintSlotSignature(slot('Dodawanie', 'Li' + hidden + 'czby')),
+      'mechanism mark U+' + hidden.codePointAt(0).toString(16)
+    );
+  }
+  assert.notEqual(blueprintSlotSignature(original), blueprintSlotSignature(slot('Odejmowanie', 'Liczby')));
+});

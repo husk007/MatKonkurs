@@ -1,6 +1,6 @@
 import {createHash, randomUUID} from 'node:crypto';
 import {blueprintSlotSignature as slotSignature} from './blueprint-slot-signature.mjs';
-import {hasDistinctChoiceTexts, hasSafeStudentVisibleText} from './visible-choice-guard.mjs';
+import {hasDistinctChoiceTexts, hasSafeStudentVisibleText, studentVisibleTextSignature} from './visible-choice-guard.mjs';
 import {hasConsistentScoringPolicy} from './scoring-policy.mjs';
 import {hasValidReferenceFeatures} from './reference-features.mjs';
 import {assertGeneratorRequest, assertGeneratorResponse, assertPrivateAnswerKey, canonicalGeneratorRequest, makeGeneratorError, makeGeneratorSuccess, isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
@@ -134,7 +134,7 @@ function build(r,p,policy,plan,data,id,time){
        !hasDistinctChoiceTexts(q.statements)||!(q.visual===null||object(q.visual))||
        !(a.rubric===null||text(a.rubric))||!object(a.distractorReasons)) throw Error('invalid');
     const m=slotSignature(slot),
-      prompt=normalized(q.prompt);
+      prompt=studentVisibleTextSignature(q.prompt);
     if(mechanisms.has(m)||prompts.has(prompt)) throw Error('duplicate');
     mechanisms.add(m);prompts.add(prompt);
     const qid='q'+(i+1);
