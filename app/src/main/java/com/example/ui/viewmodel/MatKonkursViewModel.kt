@@ -15,6 +15,7 @@ import com.example.data.local.MatKonkursDatabase
 import com.example.data.local.ReferenceSheetEntity
 import com.example.data.local.SkillStatEntity
 import com.example.data.model.*
+import com.example.diagnostics.DiagnosticContext
 import com.example.diagnostics.DiagnosticEvent
 import com.example.diagnostics.LocalDiagnostics
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -204,6 +205,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 contestType = state.selectedContest, grade = state.selectedGrade, mode = state.selectedMode.id,
                 submodeOrStage = state.selectedStage, quickCount = state.quickQuestionCount,
                 referenceText = referenceContext, referenceUrls = emptyList(), difficultyLevel = state.difficultyLevel,
+                diagnostics = diagnosticContext,
                 onProgressUpdate = { step, total, message -> publish {
                     val elapsed = (_currentScreen.value as? Screen.Generating)?.elapsedSeconds ?: 0
                     _currentScreen.value = Screen.Generating(step, total, message, elapsed)
@@ -384,7 +386,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         _uiState.update { it.copy(isGenerating = true) }
         _currentScreen.value = Screen.Generating(message = "Przygotowuj\u0119 zadania offline...")
         startGeneratingTimer()
-        launchGeneration {
+        launchGeneration(offline = true) {
             val test = withContext(Dispatchers.Default) {
                 OfflineQuestionBank.generateOfflineTest(contestType = state.selectedContest, grade = state.selectedGrade,
                     mode = state.selectedMode.id, submodeOrStage = state.selectedStage,
@@ -397,7 +399,22 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             }
         }
     }
-    private fun launchGeneration(block: suspend GenerationTaskRunner.Request.() -> Unit) {
+    private fun launchGeneration(
+        offline: Boolean = false, requestedCount: Int? = null,
+        block: suspend GenerationTaskRunner.Request.() -> Unit
+    ) {
+        val state = _uiState.value
+        val profile = ContestRegistry.getProfile(state.selectedContest, state.selectedGrade, state.selectedStage)
+        val questions = GenerationRules.questionCount(profile, state.selectedMode.id, requestedCount ?: state.quickQuestionCount)
+        val details = DiagnosticContext(
+            source = if (offline) "offline" else "ai",
+            contest = state.selectedContest.id,
+            grade = state.selectedGrade,
+            stage = profile.stageName,
+            mode = state.selectedMode.id,
+            difficulty = state.difficultyLevel.name.lowercase(java.util.Locale.ROOT),
+            questions = questions
+        )
         generationTasks.start(onFailure = { error ->
             Log.e("MatKonkursGeneration", "Generation failed: ${error.javaClass.simpleName}")
             _currentScreen.value = Screen.Home
@@ -411,7 +428,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         }, onFinished = {
             stopGeneratingTimer()
             _uiState.update { it.copy(isGenerating = false) }
-        }, block = block)
+        }, diagnostics = details, block = block)
     }
     private fun startGeneratingTimer() {
         generatingTimerJob?.cancel()
@@ -431,7 +448,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         _uiState.update { it.copy(studentName = currentName, isGenerating = true, selectedMode = TestMode.MISTAKE_TRAINING) }
         _currentScreen.value = Screen.Generating(step = 1, totalSteps = 4, message = "Analizuj\u0119 wcze\u015bniejsze b\u0142\u0119dy i s\u0142absze tematy...", elapsedSeconds = 0)
         startGeneratingTimer()
-        launchGeneration {
+        launchGeneration(requestedCount = 8) {
             val studentNorm = currentName.trim().lowercase()
             val weak = dao.getWeakSkills(studentNorm, state.selectedContest.id, state.selectedGrade)
             val weakSkillNames = weak.map { it.skillName }.joinToString(", ")
@@ -440,6 +457,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             val test = GeminiExamService.generateExam(contestType = state.selectedContest, grade = state.selectedGrade,
                 mode = "mistake_training", submodeOrStage = state.selectedStage, quickCount = 8,
                 referenceText = referenceContext, referenceUrls = emptyList(), difficultyLevel = state.difficultyLevel,
+                diagnostics = diagnosticContext,
                 onProgressUpdate = { step, total, message -> publish {
                     val elapsed = (_currentScreen.value as? Screen.Generating)?.elapsedSeconds ?: 0
                     _currentScreen.value = Screen.Generating(step, total, message, elapsed)
@@ -453,11 +471,12 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         _uiState.update { it.copy(isGenerating = true, selectedMode = TestMode.PRACTICE) }
         _currentScreen.value = Screen.Generating(step = 1, totalSteps = 3, message = "Generuj\u0119 3 zadania do umiej\u0119tno\u015bci: $skillName...", elapsedSeconds = 0)
         startGeneratingTimer()
-        launchGeneration {
+        launchGeneration(requestedCount = 3) {
             val referenceContext = buildReferenceContext(state, "Wygeneruj dok\u0142adnie 3 zadania \u0107wicz\u0105ce umiej\u0119tno\u015b\u0107: $skillName")
             val test = GeminiExamService.generateExam(contestType = state.selectedContest, grade = state.selectedGrade,
                 mode = "practice", submodeOrStage = state.selectedStage, quickCount = 3, referenceText = referenceContext,
                 referenceUrls = emptyList(), difficultyLevel = state.difficultyLevel,
+                diagnostics = diagnosticContext,
                 onProgressUpdate = { step, total, message -> publish {
                     val elapsed = (_currentScreen.value as? Screen.Generating)?.elapsedSeconds ?: 0
                     _currentScreen.value = Screen.Generating(step, total, message, elapsed)

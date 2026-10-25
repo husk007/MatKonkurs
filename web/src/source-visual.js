@@ -14,13 +14,53 @@ export function scaledVisualTarget(contestId,grade,stage,count,fullCount){if(cou
 const nums=s=>[...String(s||'').matchAll(/-?\d+(?:[.,]\d+)?/g)].map(m=>Number(m[0].replace(',','.'))).filter(Number.isFinite).slice(0,8);
 const clean=n=>Number.isInteger(n)?String(n):String(n);
 export function sourceVisual(contestId,family,values={},prompt=''){const kind=visualKind(family);if(!kind)return null;const ns=nums(prompt),vs=Object.values(values||{}).filter(Number.isFinite).map(Number),title='Autorski schemat do zadania';
- if(kind==='clock'){const m=String(prompt).match(/(\d{1,2}):(\d{2})/);return{type:'clock',title,hours:m?Number(m[1]):Number(values.a??values.start??9),minutes:m?Number(m[2]):0}}
- if(kind==='number_line'){const all=[...new Set([...vs,...ns])].slice(0,6),lo=Math.floor(Math.min(...(all.length?all:[0]))-1),hi=Math.ceil(Math.max(...(all.length?all:[10]))+1);return{type:'number_line',title,min:lo,max:hi<=lo?lo+10:hi,step:1,points:Object.fromEntries(all.slice(0,4).map((v,i)=>[String.fromCharCode(65+i),v]))}}
- if(kind==='grid'){const pick=(...keys)=>keys.map(k=>Number(values?.[k])).find(Number.isInteger),rows=Math.max(2,Math.min(8,pick('r','rows','a')||Math.trunc(ns[0])||4)),cols=Math.max(2,Math.min(8,pick('col','cols','c2','b')||Math.trunc(ns[1])||rows)),filled=[];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)if((r+c)%2===0&&filled.length<32)filled.push([r,c]);return{type:'grid',title,rows,cols,filledCells:filled}}
- if(kind==='polygon'){const f=String(family),shape=f.includes('triangle')||f.includes('iso')||f.includes('pythag')?'triangle':f.includes('square')?'square':'rectangle',labels={};if(ns[0]!=null)labels.top=clean(ns[0]);if(ns[1]!=null)labels.left=clean(ns[1]);return{type:'polygon',title,shape,labels}}
- if(kind==='cube_net'){const base=ns.slice(0,3).map(clean),labels=base.length?Array.from({length:6},(_,i)=>base[i%base.length]):['1','2','3','4','5','6'];return{type:'cube_net',title,faceLabels:labels}};
- if(kind==='bar_chart'){const vals=(ns.length?ns:[2,4,3]).slice(0,6).map(Math.abs);return{type:'bar_chart',title,categories:vals.map((_,i)=>String.fromCharCode(65+i)),values:vals,yMax:Math.max(1,...vals)}}
+ if(kind==='clock'){
+  const m=String(prompt).match(/(\d{1,2}):(\d{2})/);
+  if(m)return{type:'clock',title:'Godzina podana w zadaniu',hours:Number(m[1]),minutes:Number(m[2])};
+  if(family==='clock-offset'&&ns.length>=2)return{type:'table',title:'Odchylenia obu zegarów',headers:['Zegar','Odchylenie'],rows:[['Pierwszy','+'+clean(ns[0])+' min'],['Drugi','-'+clean(ns[1])+' min']]};
+  return{type:'polygon',title:'Symbol zegara bez wymyślonej godziny',shape:'circle',labels:{}};
+}
+ if(kind==='number_line'){
+  const all=[...new Set([...vs,...ns])].slice(0,6);
+  const lo=Math.floor(Math.min(...(all.length?all:[0]))-1),hi=Math.ceil(Math.max(...(all.length?all:[10]))+1);
+  const start=String(prompt).match(/(?:zaczynamy w punkcie|stoi na liczbie|od liczby)\s*(-?\d+(?:[.,]\d+)?)/iu);
+  const n=start?Number(start[1].replace(',','.')):null;
+  return{type:'number_line',title:'Oś liczbowa',min:lo,max:hi<=lo?lo+10:hi,step:1,
+    points:n!==null&&n>=lo&&n<=hi?{start:n}:{}};
+}
+ if(kind==='grid'){
+  const pick=(...keys)=>keys.map(k=>Number(values?.[k])).find(Number.isInteger);
+  const bound=n=>Math.max(2,Math.min(8,n||4));
+  const rows=family==='growing-rectangle'?3:family==='grid-complement'?
+    bound(pick('n')):bound(pick('r','rows','a')||Math.trunc(ns[0]));
+  const cols=family==='growing-rectangle'?4:family==='grid-complement'||family==='triangular-rows'?
+    rows:bound(pick('col','cols','c2','b')||Math.trunc(ns[1])||rows);
+  const filled=[];
+  for(let r=0;r<rows;r++)for(let k=0;k<cols;k++){
+    const show=family==='grid-border'?(r===0||k===0||r===rows-1||k===cols-1):
+      family==='growing-rectangle'?true:family==='triangular-rows'?k<=r:false;
+    if(show)filled.push([r,k]);
+  }
+  const caption=family==='grid-complement'?'Plansza przed usunięciem pól':
+    family==='grid-border'?'Pola na brzegu planszy':
+    family==='growing-rectangle'?'Trzeci przykład: 3 rzędy po 4 pola':
+    family==='triangular-rows'?'Układ trójkątny':'Siatka pomocnicza bez zaznaczonych pól';
+  return{type:'grid',title:caption,rows,cols,filledCells:filled};
+}
+ if(kind==='polygon'){
+  const f=String(family),shape=f.includes('triangle')||f.includes('iso')||f.includes('pythag')?'triangle':
+    f.includes('square')?'square':'rectangle',labels={};
+  if(f==='rectangle-perimeter'){if(ns.length)labels.top=clean(ns[0])+' cm';labels.left='? cm';}
+  else if(f==='rectangle-cut'){if(ns[0]!=null)labels.top=clean(ns[0])+' cm';if(ns[1]!=null)labels.left=clean(ns[1])+' cm';}
+  return{type:'polygon',title,shape,labels};
+}
+ if(kind==='cube_net')return{type:'cube_net',title:'Pomocnicza siatka sześcianu',faceLabels:['','','','','','']};
+ if(kind==='bar_chart'){if(!ns.length)return null;const vals=ns.slice(0,6).map(Math.abs);return{type:'bar_chart',title,categories:vals.map((_,i)=>String.fromCharCode(65+i)),values:vals,yMax:Math.max(1,...vals)}}
  if(kind==='matchsticks')return{type:'matchsticks',title,text:String(prompt||'□ □ □').slice(0,100)};
- const rows=Object.entries(values||{}).filter(([,v])=>Number.isFinite(Number(v))).slice(0,6).map(([k,v])=>[String(k).toUpperCase(),String(v)]);
- return{type:'table',title,headers:['Dane','Wartość'],rows:rows.length?rows:ns.slice(0,6).map((v,i)=>['D'+(i+1),clean(v)])};
+ if(family==='overlap-count'&&Number.isInteger(Number(values.first))&&Number.isInteger(Number(values.second))&&Number.isInteger(Number(values.both))&&/plastyczn/i.test(prompt)&&/teatraln/i.test(prompt)){
+  return{type:'table',title:'Liczebność kół zainteresowań',headers:['Koło','Liczba osób'],
+    rows:[['Plastyczne',String(values.first)],['Teatralne',String(values.second)],['Oba koła',String(values.both)]]};
+ }
+ const rows=[...new Set(ns)].slice(0,6).map((v,i)=>['Liczba z treści '+(i+1),clean(v)]);
+ return rows.length?{type:'table',title:'Liczby podane w treści',headers:['Dane','Wartość'],rows}:null;
 }

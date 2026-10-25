@@ -5,6 +5,7 @@ WORK="$(mktemp -d)"
 trap 'rm -rf -- "$WORK"' EXIT
 kotlinc "$ROOT/tests/generation-stubs/Models.kt" "$ROOT/tests/generation-stubs/Dependencies.kt" \
  "$ROOT/app/src/main/java/com/example/data/generator/GenerationDiversity.kt" \
+ "$ROOT/app/src/main/java/com/example/diagnostics/DiagnosticContext.kt" \
  "$ROOT/app/src/main/java/com/example/data/generator/GenerationQuality.kt" \
  "$ROOT/app/src/main/java/com/example/data/generator/PuchaczQuestions.kt" \
  "$ROOT/app/src/main/java/com/example/data/generator/OfflineQuestionBank.kt" \

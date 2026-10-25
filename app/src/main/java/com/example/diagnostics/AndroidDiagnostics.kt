@@ -52,7 +52,7 @@ object AndroidDiagnostics {
     fun report(context: Context): String {
         install(context.applicationContext)
         return buildString {
-            appendLine("MatKonkurs diagnostic export v2")
+            appendLine("MatKonkurs diagnostic export v3")
             appendLine("App: ${safe(BuildConfig.VERSION_NAME)} (${BuildConfig.VERSION_CODE}), ${safe(BuildConfig.BUILD_TYPE)}")
             appendLine("Android API: ${Build.VERSION.SDK_INT}; device: ${safe(Build.MANUFACTURER)} ${safe(Build.MODEL)}")
             appendLine("This header describes the currently installed version; older events can precede an update.")

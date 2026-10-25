@@ -12,11 +12,13 @@ import java.util.TimeZone
 enum class DiagnosticEvent {
     APP_STARTED, FIREBASE_READY, FIREBASE_MISSING, APP_CHECK_INSTALLED,
     GENERATION_STARTED, GENERATION_FINISHED, GENERATION_CANCELLED, GENERATION_FAILED,
+    AI_REQUEST_STARTED, AI_REQUEST_FINISHED, AI_REQUEST_FAILED, GENERATION_QUALITY_REJECTED,
     STAGE_PLAN, STAGE_GENERATE, STAGE_VERIFY, STAGE_READY, OFFLINE_FALLBACK,
     SCREEN_HOME, SCREEN_EXAM, SCREEN_RESULT, SCREEN_HISTORY, SCREEN_RANKING,
     SCREEN_STATS, SCREEN_SOURCES, SCREEN_SETTINGS, SCREEN_PRINT,
     SYNC_STARTED, SYNC_FINISHED, SYNC_FAILED, IMPORT_STARTED, IMPORT_FINISHED, IMPORT_FAILED,
     REVIEW_STARTED, REVIEW_FINISHED, REVIEW_CANCELLED, REVIEW_FAILED,
+    REVIEW_BATCH_STARTED, REVIEW_BATCH_FINISHED,
     DIAGNOSTIC_SELF_TEST, EXPORT_PREPARED, EXPORT_WRITTEN, EXPORT_FAILED,
     UNCAUGHT_EXCEPTION
 }
@@ -61,12 +63,14 @@ class DiagnosticJournal(
         File(directory, "last-crash.tmp").delete()
     }
     @Synchronized
-    fun write(event: DiagnosticEvent, error: Throwable? = null, fatal: Boolean = false) {
+    fun write(event: DiagnosticEvent, error: Throwable? = null, fatal: Boolean = false, context: DiagnosticContext? = null) {
         prepare()
         val timestamp = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT)
             .apply { timeZone = TimeZone.getTimeZone("UTC") }.format(clock())
         val entry = buildString {
-            append(timestamp).append(' ').appendLine(event.name)
+            append(timestamp).append(' ').append(event.name)
+            context?.safeFields()?.takeIf { it.isNotEmpty() }?.let { append(' ').append(it) }
+            appendLine()
             if (error != null) append(SafeDiagnosticTrace.format(error))
         }.toByteArray(Charsets.UTF_8).let { it.copyOf(minOf(it.size, maxBytes / 2)) }
         if (fatal) {
@@ -88,7 +92,7 @@ class DiagnosticJournal(
     fun report(): String {
         prepare()
         return buildString {
-            appendLine("MatKonkurs local diagnostics v2 (UTC)")
+            appendLine("MatKonkurs local diagnostics v3 (UTC)")
             appendLine("No automatic upload. No exception messages, answers, account IDs or tokens.")
             if (crash.isFile) { appendLine("\n=== LAST UNCAUGHT EXCEPTION ==="); append(readBounded(crash)) }
             appendLine("\n=== RECENT EVENTS ===")

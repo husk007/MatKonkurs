@@ -7,6 +7,7 @@ COROUTINES="${COROUTINES_JAR:-$BIN/../lib/kotlinx-coroutines-core-jvm.jar}"
 WORK="$(mktemp -d)"
 trap 'rm -rf -- "$WORK"' EXIT
 kotlinc -cp "$COROUTINES" \
+  "$ROOT/app/src/main/java/com/example/diagnostics/DiagnosticContext.kt" \
   "$ROOT/app/src/main/java/com/example/diagnostics/DiagnosticJournal.kt" \
   "$ROOT/app/src/main/java/com/example/diagnostics/LocalDiagnostics.kt" \
   "$ROOT/app/src/main/java/com/example/ui/viewmodel/GenerationTaskRunner.kt" \
