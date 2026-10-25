@@ -7,6 +7,7 @@ import {hasReadablePrivateAnswer} from './private-answer-text-guard.mjs';
 import {hasAsciiVisualKeys} from './visual-key-guard.mjs';
 import {independentAnswersAgree} from './answer-equivalence.mjs';
 import {readTransientGeneratorCode} from './provider-error-classifier.mjs';
+import {createGenerationWorkBudget} from './generation-work-budget.mjs';
 import {hasValidReferenceFeatures} from './reference-features.mjs';
 import {assertGeneratorRequest, assertGeneratorResponse, assertPrivateAnswerKey, canonicalGeneratorRequest, makeGeneratorError, makeGeneratorSuccess, isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
 
@@ -204,6 +205,11 @@ export function createGeneratorService(ports){
       catch{return error(request,'TEMPORARILY_UNAVAILABLE',15)}
     }
     if(claim?.state!=='claimed') return error(request,'TEMPORARILY_UNAVAILABLE',15);
+    // Never initiate more billable model calls after the Callable's safety
+    // window. The absolute 120s timeout is enforced separately by Firebase.
+    let withinBudget;
+    try {withinBudget = createGenerationWorkBudget(ports.monotonicNowMs);}
+    catch {return error(request,'TEMPORARILY_UNAVAILABLE',15);}
     // Slow Gemini stages can outlive a 90-second claim. All renewal failures
     // fail closed: a stale worker may not persist its generated answer key.
     let renewInFlight = null, renewFailed = false, stopRenewals = () => {};
@@ -234,11 +240,14 @@ export function createGeneratorService(ports){
     // Re-read the authoritative Firestore lease before EVERY paid model call
     // (including each verifier batch), failing closed on lookup errors.
     const leaseHealthy = async () => {
+      if (!withinBudget()) return false;
       if (renewInFlight) await renewInFlight;
-      if (renewFailed) return false;
-      if (typeof ports.jobs.isActive !== 'function') return true;
+      if (renewFailed || !withinBudget()) return false;
+      if (typeof ports.jobs.isActive !== 'function') return withinBudget();
       try {
-        return await ports.jobs.isActive({...job, leaseId: claim.leaseId}) === true;
+        const active = await ports.jobs.isActive({...job, leaseId: claim.leaseId}) === true;
+        // An authoritative Firestore probe itself may consume the time left.
+        return active && withinBudget();
       } catch {
         return false;
       }

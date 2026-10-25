@@ -49,7 +49,7 @@ function setup(changes = {}) {
     }}
   };
   for(const [group, updates] of Object.entries(changes)) {
-    if(group === 'scheduleHeartbeat') ports.scheduleHeartbeat = updates;
+    if(group === 'scheduleHeartbeat' || group === 'monotonicNowMs') ports[group] = updates;
     else Object.assign(ports[group], updates);
   }
   const service = createGeneratorService(ports);
@@ -1119,4 +1119,56 @@ test('trusted generator forwards authoritative lease probe into writer batch exe
   assert.equal(response.status, 'ok');
   assert.equal(writerProbeChecks, 1);
   assert.equal(h.writes.length, 1);
+});
+
+
+test('generation work budget stops a late writer before another paid model call', async () => {
+  let elapsed = 0, writerCalls = 0;
+  const h = setup({
+    monotonicNowMs: () => elapsed,
+    planner: {plan: async () => {
+      elapsed = 100_000;
+      return planned();
+    }},
+    writer: {generate: async () => {writerCalls++; return generated();}}
+  });
+  const result = await h.invoke();
+  assert.equal(result.status, 'error');
+  assert.equal(result.error.code, 'TEMPORARILY_UNAVAILABLE');
+  assert.equal(writerCalls, 0);
+  assert.equal(h.writes.length, 0, 'transient job must remain reclaimable');
+});
+
+test('generation work budget blocks verification after an overlong writer', async () => {
+  let elapsed = 0, verifierCalls = 0;
+  const h = setup({
+    monotonicNowMs: () => elapsed,
+    writer: {generate: async () => {
+      elapsed = 100_001;
+      return generated();
+    }},
+    verifier: {verify: async () => {verifierCalls++; return verification();}}
+  });
+  const result = await h.invoke();
+  assert.equal(result.status, 'error');
+  assert.equal(result.error.code, 'TEMPORARILY_UNAVAILABLE');
+  assert.equal(verifierCalls, 0);
+  assert.equal(h.writes.length, 0);
+});
+
+test('time budget is rechecked after an asynchronous Firestore lease probe', async () => {
+  let elapsed = 0, plannerCalls = 0;
+  const h = setup({
+    monotonicNowMs: () => elapsed,
+    jobs: {isActive: async () => {
+      elapsed = 100_000;
+      return true;
+    }},
+    planner: {plan: async () => {plannerCalls++; return planned();}}
+  });
+  const result = await h.invoke();
+  assert.equal(result.status, 'error');
+  assert.equal(result.error.code, 'TEMPORARILY_UNAVAILABLE');
+  assert.equal(plannerCalls, 0);
+  assert.equal(h.writes.length, 0);
 });
