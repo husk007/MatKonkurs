@@ -460,3 +460,20 @@ pozostają prawidłowe; istniejące dokumenty Firestore/Room nie są
 przepisywane. To dodatkowa bramka jakości/prywatności obok kontroli
 pól prywatnych, nie zamiennik Auth/App Check, Firestore Rules ani
 testów prawdziwego modelu.
+
+## WP-07 — shared PublicTest: nazwy pól grafik tylko ASCII (2026-10-25)
+
+Kontrola po stronie backendowego adaptera Gemini nie wystarcza jako
+ostatnia granica ochrony aktywnego testu: inny producent PublicTest mógł
+przekazać metadane `visual` z cyrylickim/greckim homoglifem w nazwie
+prywatnego pola. Wspólny walidator `shared/generator-protocol.mjs` wymaga
+teraz drukowalnych nazw kluczy ASCII na każdej głębokości, niezależnie
+od pochodzenia arkusza. Wartości (polskie opisy, znaki matematyczne,
+emoji) pozostają Unicode. Działa też istniejący zakaz pól typu
+`correctAnswer`, `solution` i `rubric`.
+
+Nie przepisuje to starych rekordów ani schematu Firestore/Room. Historyczny
+payload z kluczami Unicode należy ręcznie przejrzeć, a nie automatycznie
+zmieniać. Filtr nie rozpoznaje odpowiedzi ukrytej w zwykłej wartości
+`label`; potrzebny pozostaje audyt jakości i rzeczywiste testy Firebase,
+Auth/App Check oraz modelu AI.
