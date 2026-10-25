@@ -60,3 +60,34 @@ test('telemetry transport failure does not affect rejection or response', async 
   assert.equal(result.error.code, 'TEMPORARILY_UNAVAILABLE');
   await assert.rejects(handler(event({invalid:'UNTRUSTED'})), e => e.code==='invalid-argument');
 });
+
+
+test('throwing SDK metadata never bypasses sanitized Callable error and telemetry', async () => {
+  const entries = [], handler = fixture(x => entries.push(x));
+  const failure = Object.defineProperty(new Error('SECRET_SDK_ERROR'), 'code', {
+    get() { throw new Error('SECRET_THROWING_CODE_GETTER'); }
+  });
+  const input = event(validRequest());
+  input.auth = Object.defineProperty({}, 'uid', {
+    get() { throw failure; }
+  });
+  await assert.rejects(handler(input), error =>
+    error.code === 'internal' &&
+    error.message === 'Generation service temporarily unavailable');
+  assert.deepEqual(entries.map(x => x.reason), ['INTERNAL']);
+  assert.equal(JSON.stringify(entries).includes('SECRET'), false);
+});
+
+test('revoked Proxy SDK error never escapes Firebase Callable masking', async () => {
+  const entries = [], handler = fixture(x => entries.push(x));
+  const pair = Proxy.revocable(new Error('SECRET_PROXY'), {});
+  pair.revoke();
+  const input = event(validRequest());
+  input.auth = Object.defineProperty({}, 'uid', {
+    get() { throw pair.proxy; }
+  });
+  await assert.rejects(handler(input), error =>
+    error.code === 'internal' &&
+    error.message === 'Generation service temporarily unavailable');
+  assert.deepEqual(entries.map(x => x.reason), ['INTERNAL']);
+});
