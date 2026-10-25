@@ -4,6 +4,7 @@ import com.example.data.model.GeneratedTest
 import com.example.data.model.OpenEvaluationResult
 import com.example.data.model.Question
 import com.example.data.model.VisualSpec
+import com.example.diagnostics.DiagnosticContext
 import com.example.diagnostics.DiagnosticEvent
 import com.example.diagnostics.LocalDiagnostics
 import com.google.firebase.Firebase
@@ -16,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.TimeoutCancellationException
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.coroutines.coroutineContext
@@ -31,19 +33,36 @@ object DescriptiveAnswerReviewer {
                 !answers[it.id].isNullOrBlank() && !answers[it.id].equals("BRAK", true) }
             if (questions.isEmpty()) return@withContext emptyMap()
             require(questions.size <= 40)
-            LocalDiagnostics.event(DiagnosticEvent.REVIEW_STARTED)
+            val totalBatches = (questions.size + 4) / 5
+            val timeoutMs = minOf(180_000L, 65_000L + (totalBatches - 1) * 60_000L)
+            val run = java.util.UUID.randomUUID().toString().take(8)
+            val telemetry = DiagnosticContext(run = run, source = "review",
+                contest = test.contestId, grade = test.grade, stage = test.stage,
+                mode = test.mode, questions = test.questions.size,
+                reviewQuestions = questions.size, model = MODEL, batches = totalBatches)
+            var activeContext = telemetry.copy(phase = "prepare")
+            val overallStart = System.nanoTime()
+            LocalDiagnostics.event(DiagnosticEvent.REVIEW_STARTED, context = activeContext)
             try {
-                withTimeout(180_000) {
+                withTimeout(timeoutMs) {
                     val model = Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
                         modelName = MODEL,
                         generationConfig = generationConfig { responseMimeType = "application/json" }
                     )
                     val accepted = mutableMapOf<String, OpenEvaluationResult>()
                     // Small batches bound response size; no pupil/account identifiers are sent.
-                    for (batch in questions.chunked(5)) {
+                    for ((index, batch) in questions.chunked(5).withIndex()) {
                         coroutineContext.ensureActive()
+                        val numbered = telemetry.copy(batch = index + 1)
                         val payload = payload(batch, answers, test.grade)
-                        val first = parse(model.generateContent(prompt(payload, false)).text, batch.size)
+                        activeContext = numbered.copy(phase = "review_key")
+                        var batchStart = System.nanoTime()
+                        LocalDiagnostics.event(DiagnosticEvent.REVIEW_BATCH_STARTED, context = activeContext)
+                        val first = parse(withTimeout(30_000L) {
+                            model.generateContent(prompt(payload, false)).text
+                        }, batch.size)
+                        LocalDiagnostics.event(DiagnosticEvent.REVIEW_BATCH_FINISHED,
+                            context = activeContext.copy(elapsedMs = (System.nanoTime() - batchStart) / 1_000_000))
                         coroutineContext.ensureActive()
                         val independent = JSONObject(payload.toString())
                         for (i in 0 until batch.size) {
@@ -51,20 +70,36 @@ object DescriptiveAnswerReviewer {
                                 remove("referenceAnswer"); remove("referenceSolution")
                             }
                         }
-                        val second = parse(model.generateContent(prompt(independent, true)).text, batch.size)
+                        activeContext = numbered.copy(phase = "review_blind")
+                        batchStart = System.nanoTime()
+                        LocalDiagnostics.event(DiagnosticEvent.REVIEW_BATCH_STARTED, context = activeContext)
+                        val second = parse(withTimeout(30_000L) {
+                            model.generateContent(prompt(independent, true)).text
+                        }, batch.size)
+                        LocalDiagnostics.event(DiagnosticEvent.REVIEW_BATCH_FINISHED,
+                            context = activeContext.copy(elapsedMs = (System.nanoTime() - batchStart) / 1_000_000))
                         coroutineContext.ensureActive()
-                        batch.forEachIndexed { index, q ->
-                            accepted[q.id] = AnswerReviewPolicy.combine(q.type, q.points, first.getValue(index), second.getValue(index), test.scoringModel)
+                        batch.forEachIndexed { item, q ->
+                            accepted[q.id] = AnswerReviewPolicy.combine(q.type, q.points,
+                                first.getValue(item), second.getValue(item), test.scoringModel)
                         }
                     }
-                    LocalDiagnostics.event(DiagnosticEvent.REVIEW_FINISHED)
+                    LocalDiagnostics.event(DiagnosticEvent.REVIEW_FINISHED,
+                        context = telemetry.copy(elapsedMs = (System.nanoTime() - overallStart) / 1_000_000))
                     accepted
                 }
+            } catch (timeout: TimeoutCancellationException) {
+                LocalDiagnostics.event(DiagnosticEvent.REVIEW_FAILED, timeout,
+                    activeContext.copy(elapsedMs = (System.nanoTime() - overallStart) / 1_000_000,
+                        errorCode = "timeout"))
+                throw timeout
             } catch (cancelled: CancellationException) {
-                LocalDiagnostics.event(DiagnosticEvent.REVIEW_CANCELLED)
+                LocalDiagnostics.event(DiagnosticEvent.REVIEW_CANCELLED,
+                    context = activeContext.copy(elapsedMs = (System.nanoTime() - overallStart) / 1_000_000))
                 throw cancelled
             } catch (error: Exception) {
-                LocalDiagnostics.event(DiagnosticEvent.REVIEW_FAILED, error)
+                LocalDiagnostics.event(DiagnosticEvent.REVIEW_FAILED, error,
+                    activeContext.copy(elapsedMs = (System.nanoTime() - overallStart) / 1_000_000))
                 throw error
             }
         }
