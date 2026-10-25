@@ -99,7 +99,15 @@ object DescriptiveAnswerReviewer {
                 throw cancelled
             } catch (error: Exception) {
                 LocalDiagnostics.event(DiagnosticEvent.REVIEW_FAILED, error,
-                    activeContext.copy(elapsedMs = (System.nanoTime() - overallStart) / 1_000_000))
+                    activeContext.copy(elapsedMs = (System.nanoTime() - overallStart) / 1_000_000,
+                        errorCode = when (error) {
+                            is ReviewNotReadyException -> "review-disagreement"
+                            is com.google.firebase.ai.type.QuotaExceededException -> "quota"
+                            is com.google.firebase.ai.type.APINotConfiguredException -> "configuration"
+                            is com.google.firebase.ai.type.ServerException -> "server"
+                            is java.net.UnknownHostException -> "network"
+                            else -> "provider"
+                        }))
                 throw error
             }
         }
