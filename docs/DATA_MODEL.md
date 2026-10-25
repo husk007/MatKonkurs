@@ -293,3 +293,13 @@ keys are rejected. Failed validation does not persist a test or key and does
 not permanently finalize the generation job. This is stricter enforcement of
 the existing schema, not a change in version or data layout; existing
 `privateAnswerKeys` documents have **not** been scanned or migrated.
+
+
+### WP-07 — ograniczenie niejednoznacznych widocznych pól PublicTest
+
+Runtime `PublicTest v1` odrzuca obecnie niewidoczne lub sterujące znaki
+w tekście widocznym dla ucznia oraz nieodróżnialne ID/teksty opcji
+i stwierdzeń po normalizacji porównawczej. Nie zapisuje ani nie zmienia
+tekstu odpowiedzi; nie zmienia `schemaVersion`, kontraktów Firestore,
+Room v3 ani klucza prywatnych odpowiedzi. Historycznych rekordów nie
+należy automatycznie przepisywać ani usuwać; niezgodne wymagają przeglądu.
