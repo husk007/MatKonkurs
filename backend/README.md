@@ -1,3 +1,23 @@
+## WP-07: fail-closed Callable SDK exception metadata (PARTIAL, 2026-10-25)
+
+Firebase Functions v2's final `catch` no longer dereferences untrusted
+`error.code` directly. `src/callable-error-code.mjs` protects the
+`invalid-argument` distinction against throwing SDK getters and revoked
+Proxies; unknown/unreadable codes become sanitized `internal` errors
+with only an anonymous `INTERNAL` telemetry outcome. This does not
+alter Auth/App Check enforcement or expose raw provider exceptions.
+
+Native Node 22.16.0 unit suite `node --test
+backend/test/callable-error-code.test.mjs`: **6/6 PASS**; two syntax
+checks PASS, baseline getter crash reproduced. Two Callable adapter
+integration regressions committed but **not executed natively**.
+No `npm ci`, full backend/shared test suite, Firebase Emulator,
+live Firebase SDK/Vertex, deployment or device E2E evidence (npm DNS
+`EAI_AGAIN`, no trusted backend lockfile). Actions intentionally skipped.
+WP-07 remains PARTIAL.
+
+---
+
 ## WP-07: match registry tarballs to lockfile packages (PARTIAL, 2026-10-25)
 
 The offline `check:lockfile` preflight now binds each `packages` entry to
