@@ -1,3 +1,37 @@
+## WP-07 — zgodność prywatnego klucza z formatem odpowiedzi (2026-10-25)
+
+**Cały WP-07: PARTIAL.** Wspólny `assertPrivateAnswerKey` weryfikował
+czytelność i powiązanie identyfikatorów pytań, ale mógł zaakceptować nowy
+klucz single-choice `Z` przy opcjach A/B, zestaw wielokrotnego wyboru
+`A,Z` lub niepełny zapis a/b/c w OMJ. Była to luka na wspólnej granicy
+w razie zapisów spoza zaufanego generatora. Dodano bez-zależnościowy
+`shared/private-answer-shape-guard.mjs` i kontrolę przed przyjęciem
+`PrivateAnswerKey v1`: jeden jednoznaczny ID lub tekst opcji, unikalny
+podzbiór A–E, wyjątkowe `NONE` tylko dla czterech A–D w Olimpus,
+komplet trzech decyzji a/b/c. Numeric/short_text/open_reasoning nie są
+w ten sposób uznawane za matematycznie zweryfikowane. Istniejące testy
+zgodności backendu pozostają osobną bramką. Brak zmian formatu v1,
+bazy Room/Firestore, praw, zależności i prywatnych Sources/PDF; to
+zaostrzenie walidacji **nowych** zapisów, bez automatycznej migracji.
+
+**Wykonane kontrole:** Node.js 22.16.0: 4/4 ukierunkowane testy
+niezależnego helpera PASS oraz 2/2 `node --check` PASS.
+Izolowany V8 na rzeczywistym module kontraktu z brancha (z zastępczym
+TextEncoder): 16/16 przypadków PASS; nie jest to pełne natywne Node.
+Regresje wspólnego kontraktu dopisano, ale całej suity
+`npm --prefix shared test` ani `npm --prefix backend test` nie uruchomiono.
+Firebase Admin Emulator, rzeczywiste Auth/App Check, Vertex/Gemini i
+Android/WWW pozostają niezweryfikowane. Rejestr npm jest niedostępny
+(DNS `EAI_AGAIN`), nadal brak zweryfikowanego
+`backend/package-lock.json`. GitHub Actions pominięto (limit).
+
+**NEXT:** uzyskać zweryfikowane zależności i lockfile, uruchomić pełne
+natywne testy shared/backend i Firestore Admin Emulator, następnie manualne
+IAM/billing/TTL/monitoring, live Auth/App Check/Vertex i odbiór klientów.
+Nie oznaczać WP-07 DONE przed wszystkimi bramkami.
+
+---
+
 ## WP-07 — czytelność prywatnych odpowiedzi na wspólnej granicy kontraktu (2026-10-25)
 
 **Cały WP-07: PARTIAL.** Ochrona czytelnych odpowiedzi działała przy

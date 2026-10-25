@@ -227,6 +227,20 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 ## WP-07 — Backend generowania z Firebase AI Logic / Gemini
 
+Checkpoint 2026-10-25 (shared PrivateAnswerKey scorer shape):
+The shared private-key validator now binds newly persisted answers to their
+public choice/statement formats, even if a writer bypasses the trusted backend
+preflight. Single-choice must uniquely resolve to an ID or text, multi-select
+must select unique existing A-E IDs (Olimpus NONE only with A-D), and OMJ
+requires one T/N decision per a/b/c. Numeric and open reasoning still need
+independent mathematical verification. No schema v1, persisted history,
+Firestore/Room, Rules, dependency or private-source migration. Focused native
+Node 22 guard tests 4/4 PASS, isolated V8 full contract 16/16 PASS; the full
+native suites/Emulator, verified npm lockfile, Auth/App Check/Vertex, IAM,
+billing, TTL, monitoring and client acceptance remain open. Actions skipped.
+Entire WP-07: PARTIAL.
+
+
 Checkpoint 2026-10-25 (shared PrivateAnswerKey readable fields):
 The final shared `assertPrivateAnswerKey` guard now rejects invisible-only
 correctAnswer/solution/rubric and unreadable or bidi-controlled distractor

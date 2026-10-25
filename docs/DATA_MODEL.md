@@ -325,3 +325,16 @@ checks PASS. A V8 check reproduced acceptance of invalid IDs on previous
 main, and patched shared contract accepted 2 valid / rejected 2 invalid
 cases (4/4 PASS). Complete shared/backend native suites, Firebase emulator,
 live Auth/App Check/Vertex and device testing were not run; Actions skipped.
+
+### WP-07 — nowy PrivateAnswerKey zgodny z widocznym typem zadania
+
+Oprócz zgodności `testId`, `questionId` i `profileVersion`, nowy
+`PrivateAnswerKey v1` musi przejść wspólną kontrolę sensowności
+`correctAnswer` dla swojego pytania: `single_choice` wskazuje
+jednoznaczną widoczną opcję (ID lub tekst), `multiple_choice` tylko
+istniejące i niepowtórzone litery A–E (`NONE` wyłącznie Olimpus A–D),
+a OMJ `true_false_statements` zawiera trzy różne a/b/c z T/N.
+Nie zastępuje to niezależnego sprawdzenia rozwiązania matematycznego.
+Kontrola obowiązuje przy zapisie nowego klucza. Nie zmieniono JSON
+v1 ani istniejących dokumentów Firestore, Room i uprawnień; dane
+historyczne wymagają osobnej oceny, nie destrukcyjnego przepisania.

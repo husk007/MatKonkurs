@@ -422,3 +422,22 @@ natywnych testów nowego helpera; 25 callbacków całej suity wykonano
 w izolowanym V8 z zastępczymi implementacjami Node. Nie traktuj tego jako
 pełnego natywnego uruchomienia. Backend SDK, Firebase Emulator, prawdziwy
 Auth/App Check i Vertex nadal wymagają osobnego evidence.
+
+## WP-07 — kontrola zgodności nowego klucza z typem pytania (2026-10-25)
+
+Helper `shared/private-answer-shape-guard.mjs` jest niezależny od SDK.
+Regresje lokalne można wykonać bez instalowania npm:
+
+```bash
+node --check shared/private-answer-shape-guard.mjs
+node --check shared/private-answer-shape-guard.test.mjs
+node --test shared/private-answer-shape-guard.test.mjs
+```
+
+W tym podpakiecie wykonano natywnie 4/4 PASS i obie kontrole składni;
+16/16 dodatkowych kontroli granicy `assertPrivateAnswerKey` wykonano w
+izolowanym V8 z zastępczym `TextEncoder`. Dopisany test
+`shared/generator-protocol.test.mjs` wymaga jeszcze natywnego
+`npm --prefix shared test` na pełnym checkout. Backend z Firestore Admin
+SDK wymaga weryfikacji zależności/lockfile i osobnego emulatora.
+Nie uruchomiono Actions ani live usług Firebase/Vertex.
