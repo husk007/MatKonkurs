@@ -193,3 +193,23 @@ protected by the Firestore transaction. Read volume, latency and price must
 be assessed before deployment. Isolated V8 mock checks passed; native Node
 and real Admin SDK/Firestore Emulator tests have **not** run in this
 subpackage. WP-07 remains PARTIAL.
+
+
+## Koszt i lease wielu wywołań writer (WP-07, 2026-10-25)
+
+Jedno nowe zadanie generowania nadal zajmuje **jeden** slot limitu
+`generationQuotaHours` niezależnie od liczby żądań do dostawcy AI.
+Writer może teraz wykonać do 10 płatnych wywołań na jedną próbę, maksymalnie
+5 pytań w partii. Rdzeń ma maksymalnie 2 próby; ten limit użytkownika
+**nie** jest limitem kosztu dostawcy. Preflight rozmiaru wszystkich partii
+następuje przed pierwszą opłatą, a kontrola aktywnego Firestore lease przed
+każdą kolejną opłatą. Niepełna generacja, nieprawidłowa partia lub utrata
+lease nie zapisuje fragmentarycznego PublicTest ani prywatnego klucza.
+
+Wymagane przed zatwierdzeniem produkcji: rzeczywisty koszt i czas generowania
+arkuszy 1/5/15/30/50 pytań, maksymalna liczba tokenów wyjściowych,
+zgodność z 120-sekundowym timeoutem Firebase Callable oraz efekt kolejnych
+ponowień po błędzie w środkowej partii. Nie dokonano takich testów live,
+nie włączano monitoringu ani billingu. Potrzebna pełna suita backend/shared,
+Firestore Admin Emulator, Auth/App Check i live Vertex/Gemini. Nie wykonywano
+deploymentu ani GitHub Actions (limit).

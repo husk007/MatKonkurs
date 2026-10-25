@@ -227,6 +227,22 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 ## WP-07 — Backend generowania z Firebase AI Logic / Gemini
 
+Checkpoint 2026-10-25 (bounded Gemini writer batches): Up to 50 blueprint
+slots are preflighted as at most ten sequential writer calls of five questions
+each (and <=40k input characters per call). Writer rejects malformed batches,
+never exposes a partial paper, preserves ordering, and checks authoritative
+Firestore lease before each paid chunk. Independent verifier remains mandatory.
+No schema/DB/rules/Room/SDK migration. Focused standalone native Node 22 tests
+6/6 PASS; isolated V8 model adapter 12 questions in chunks 5+5+2 and stale-lease
+check PASS. Added integrated regressions are not native test evidence. More
+provider calls per generation may breach existing 120-second Callable budget:
+manual latency/cost acceptance is required. Full native suites, audited backend
+lockfile, SDK/Firestore Emulator, Vertex/IAM/billing, Auth/App Check, TTL,
+monitoring, deployment and Android/WWW E2E are still open. Actions skipped.
+Entire WP-07: PARTIAL.
+
+
+
 Checkpoint 2026-10-25 (shared PrivateAnswerKey scorer shape):
 The shared private-key validator now binds newly persisted answers to their
 public choice/statement formats, even if a writer bypasses the trusted backend
