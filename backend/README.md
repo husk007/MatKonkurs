@@ -1,3 +1,22 @@
+## WP-07: reject invisible-only generated public text (PARTIAL, 2026-10-25)
+
+A newly generated prompt, title or instruction consisting exclusively of
+Unicode `Default_Ignorable_Code_Point` characters could satisfy the old
+`trim()` check while rendering empty to a student. The common
+`hasSafeStudentVisibleText` gate now requires nonempty text after the same
+canonicalization already used for answer choices. Gemini and the trusted
+generator core use this gate; ordinary multiline Polish text and emoji
+ZWJ sequences still work. This is a generation-time quality guard only,
+not a persisted PublicTest v1 migration.
+
+Native Node.js 22.16.0 on SHA-matched reconstructed branch files:
+`node --test test/visible-choice-guard.test.mjs` **13/13 PASS**,
+`node --check` on source and test PASS. Previous behavior was reproduced
+on the exact main module in isolated V8. The full backend/shared suite,
+verified lockfile/npm installation, Firebase Admin SDK emulator, live
+Auth/App Check, Vertex, Android/WWW and deployment were not performed.
+GitHub Actions intentionally skipped due to quota. WP-07 remains PARTIAL.
+
 ## WP-07: non-rendering generated-choice controls (PARTIAL, 2026-10-25)
 
 Generated alternatives were still accepting C0/C1 and DEL non-printing
