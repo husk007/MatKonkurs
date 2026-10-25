@@ -1,6 +1,6 @@
 import {createHash, randomUUID} from 'node:crypto';
 import {blueprintSlotSignature as slotSignature} from './blueprint-slot-signature.mjs';
-import {hasDistinctChoiceTexts, hasSafeStudentVisibleText, studentVisibleTextSignature} from './visible-choice-guard.mjs';
+import {hasDistinctChoiceIds, hasDistinctChoiceTexts, hasSafeStudentVisibleText, studentVisibleTextSignature} from './visible-choice-guard.mjs';
 import {hasConsistentScoringPolicy} from './scoring-policy.mjs';
 import {hasUnambiguousSingleChoiceAnswer} from './single-choice-answer-guard.mjs';
 import {hasValidReferenceFeatures} from './reference-features.mjs';
@@ -131,6 +131,7 @@ function build(r,p,policy,plan,data,id,time){
        slot.difficulty<1||slot.difficulty>5||!text(q.prompt)||!hasSafeStudentVisibleText(q.prompt)||!text(a.correctAnswer)||
        !text(a.solution)||!Array.isArray(q.options)||!Array.isArray(q.statements)||
        !Array.isArray(q.subskills)||!q.subskills.every(hasSafeStudentVisibleText)||
+       !hasDistinctChoiceIds(q.options)||!hasDistinctChoiceIds(q.statements)||
        !hasDistinctChoiceTexts(q.options)||
        !hasDistinctChoiceTexts(q.statements)||
        !hasUnambiguousSingleChoiceAnswer(slot.formatId,q.options,a.correctAnswer)||

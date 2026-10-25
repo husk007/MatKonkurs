@@ -1,6 +1,6 @@
 import {isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
 import {blueprintSlotSignature as slotSignature} from './blueprint-slot-signature.mjs';
-import {hasDistinctChoiceTexts, hasSafeStudentVisibleText} from './visible-choice-guard.mjs';
+import {hasDistinctChoiceIds, hasDistinctChoiceTexts, hasSafeStudentVisibleText} from './visible-choice-guard.mjs';
 import {sanitizeProviderFailure} from './provider-error-classifier.mjs';
 import {hasUnambiguousSingleChoiceAnswer} from './single-choice-answer-guard.mjs';
 // Server-only, injected Google GenAI transport. No Firebase client keys or Sources PDFs.
@@ -107,7 +107,7 @@ function assertSlots(value, count, profile) {
 function optionsValid(values) {
   return Array.isArray(values) && values.length <= 20 &&
     values.every(v => own(v, ['id', 'text']) && word(v.id, 64) && word(v.text, 2048)) &&
-    new Set(values.map(v => v.id)).size === values.length &&
+    hasDistinctChoiceIds(values) &&
     hasDistinctChoiceTexts(values);
 }
 function assertQuestions(value, blueprint) {

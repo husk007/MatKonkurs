@@ -1,3 +1,15 @@
+## WP-07 — jednoznaczność identyfikatorów odpowiedzi (2026-10-25)
+
+Generowane opcje i stwierdzenia nie mogą używać identyfikatorów, które
+różnią się jedynie wielkością liter, spacjami na końcach albo zgodnymi
+znakami Unicode (NFKC). Niedozwolone są też znaki niewidoczne
+i sterujące w identyfikatorze. Weryfikują to niezależnie adapter Gemini
+oraz zaufany rdzeń generatora przed niezależną weryfikacją arkusza.
+Kontrola jakości dotyczy nowych arkuszy: nie zmienia historycznych
+odpowiedzi, punktacji, uprawnień Firebase, danych dzieci ani prywatnych
+materiałów źródłowych. Nie zastępuje testu Firebase Emulator i
+rzeczywistego Auth/App Check.
+
 ## WP-07 — wyjątki rzucane przez gettery SDK (2026-10-25)
 
 Obiekt wyjątku dostawcy jest niezaufany, również gdy pochodzi

@@ -227,6 +227,17 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 ## WP-07 — Backend generowania z Firebase AI Logic / Gemini
 
+Checkpoint 2026-10-25 (canonical option/statement IDs):
+Both trusted core and Gemini now reject new alternatives whose IDs collide
+under NFKC/trim/case normalization or carry hidden/control marks, before paid
+independent verification. Applies to choices and true/false statements only
+during new generation; no persisted schema, Room or Firestore Rules migration.
+Node 22 native focused guard tests 4/4 PASS; full backend/SDK/Emulator and
+integration regressions still require execution. Verified backend lockfile,
+Auth/App Check, Vertex IAM/billing, TTL, monitoring and client acceptance
+remain open. WP-07 PARTIAL; Actions intentionally skipped.
+
+
 Checkpoint 2026-10-25 (single-choice answer-key coherence): Gemini and trusted
 core now require a newly generated single-choice private answer to match exactly
 one public option ID or visible text. Invalid/ambiguous answers are rejected

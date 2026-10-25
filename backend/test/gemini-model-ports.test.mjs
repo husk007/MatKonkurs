@@ -599,3 +599,22 @@ test('writer refuses unresolved or ambiguous single-choice keys', async () => {
   });
   assert.equal(result.questions[0].answer.correctAnswer,'B');
 });
+
+test('Gemini rejects visually equivalent choice and statement IDs before independent verification', async () => {
+  for (const [formatId, field] of [
+    ['multiple_choice', 'options'], ['true_false_statements', 'statements']
+  ]) {
+    for (const alias of [' a ', 'Ａ', 'A\u200b']) {
+      const question = generated();
+      question.questions[0][field] = [{id:'A',text:'4'}, {id:alias,text:'5'}];
+      const h = harness([question]);
+      await assert.rejects(h.ports.writer.generate({
+        request: request(),
+        profile: {...profile(), questionFormats:[formatId]},
+        blueprint: {slots:[{...plan().slots[0], formatId}]},
+        attempt: 1
+      }), /Invalid model payload/, formatId + ' ' + alias);
+      assert.equal(h.calls.length, 1, formatId);
+    }
+  }
+});
