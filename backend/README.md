@@ -1,3 +1,26 @@
+## WP-07: reject Unicode-spoofed visual field names (PARTIAL, 2026-10-25)
+
+Model-generated visual metadata is student-visible during an active test.
+A non-ASCII homoglyph key such as Greek-omicron cοrrectAnswer could look
+like a private correctAnswer field while bypassing the ASCII-normalized
+forbidden-field check. Both the Gemini adapter and trusted generator core
+now reject non-ASCII **field names** anywhere in a newly generated visual
+before independent verification. Polish text, emoji and other Unicode in
+diagram VALUES remain unchanged. Stored PublicTest v1, private keys,
+Firebase/Room, JSON schemas, sources and SDK versions are not migrated.
+The existing shared canonical forbidden-field check is still enforced.
+
+Native Node.js 22.16.0: visual-key-guard 3/3 PASS and node --check on
+the new helper and test PASS. Existing adapter accepted the spoofed
+field in an isolated V8 baseline; regression cases are added to
+Gemini/core tests but have not been run natively in this run.
+Full backend/shared, Firebase Admin Emulator, Auth/App Check,
+Vertex and device acceptance remain outstanding, as does a
+verified backend/package-lock.json (npm registry DNS EAI_AGAIN).
+Actions intentionally not run (quota). WP-07 remains PARTIAL.
+
+---
+
 ## WP-07: readable post-test private explanations (PARTIAL, 2026-10-25)
 
 The newly generated private answer fields (`correctAnswer`, `solution`,
