@@ -2,7 +2,7 @@ import {createHash, randomUUID} from 'node:crypto';
 import {blueprintSlotSignature as slotSignature} from './blueprint-slot-signature.mjs';
 import {hasDistinctChoiceIds, hasDistinctChoiceTexts, hasSafeStudentVisibleText, studentVisibleTextSignature} from './visible-choice-guard.mjs';
 import {hasConsistentScoringPolicy} from './scoring-policy.mjs';
-import {hasUnambiguousSingleChoiceAnswer} from './single-choice-answer-guard.mjs';
+import {hasValidStructuredAnswer} from './single-choice-answer-guard.mjs';
 import {hasValidReferenceFeatures} from './reference-features.mjs';
 import {assertGeneratorRequest, assertGeneratorResponse, assertPrivateAnswerKey, canonicalGeneratorRequest, makeGeneratorError, makeGeneratorSuccess, isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
 
@@ -134,7 +134,7 @@ function build(r,p,policy,plan,data,id,time){
        !hasDistinctChoiceIds(q.options)||!hasDistinctChoiceIds(q.statements)||
        !hasDistinctChoiceTexts(q.options)||
        !hasDistinctChoiceTexts(q.statements)||
-       !hasUnambiguousSingleChoiceAnswer(slot.formatId,q.options,a.correctAnswer)||
+       !hasValidStructuredAnswer(slot.formatId,q.options,q.statements,a.correctAnswer,p.scoringModel)||
        !(q.visual===null||object(q.visual))||
        !(a.rubric===null||text(a.rubric))||!object(a.distractorReasons)) throw Error('invalid');
     const m=slotSignature(slot),

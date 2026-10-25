@@ -2,7 +2,7 @@ import {isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
 import {blueprintSlotSignature as slotSignature} from './blueprint-slot-signature.mjs';
 import {hasDistinctChoiceIds, hasDistinctChoiceTexts, hasSafeStudentVisibleText} from './visible-choice-guard.mjs';
 import {sanitizeProviderFailure} from './provider-error-classifier.mjs';
-import {hasUnambiguousSingleChoiceAnswer} from './single-choice-answer-guard.mjs';
+import {hasValidStructuredAnswer} from './single-choice-answer-guard.mjs';
 // Server-only, injected Google GenAI transport. No Firebase client keys or Sources PDFs.
 const LITE = 'gemini-3.5-flash-lite';
 const FLASH = 'gemini-3.8-flash';
@@ -110,7 +110,7 @@ function optionsValid(values) {
     hasDistinctChoiceIds(values) &&
     hasDistinctChoiceTexts(values);
 }
-function assertQuestions(value, blueprint) {
+function assertQuestions(value, blueprint, scoringModel) {
   if (!own(value, ['questions']) || !Array.isArray(value.questions) ||
       value.questions.length !== blueprint.slots.length) fail();
   for (const [i, q] of value.questions.entries()) {
@@ -130,7 +130,7 @@ function assertQuestions(value, blueprint) {
     // metadata as untrusted output, not just the incoming model prompt.
     if (q.visual !== null) assertSafeInput(q.visual);
     const fmt = blueprint.slots[i].formatId;
-    if (!hasUnambiguousSingleChoiceAnswer(fmt, q.options, q.answer.correctAnswer)) fail();
+    if (!hasValidStructuredAnswer(fmt, q.options, q.statements, q.answer.correctAnswer, scoringModel)) fail();
     if (['single_choice', 'multiple_choice'].includes(fmt) ? q.options.length < 2 : q.options.length !== 0) fail();
     if (fmt === 'true_false_statements' ? q.statements.length === 0 : q.statements.length !== 0) fail();
   }
@@ -222,7 +222,7 @@ export function createGeminiModelPorts({ai, routes = DEFAULT_MODEL_ROUTES} = {})
       if (!object(blueprint) || !Array.isArray(blueprint.slots) || ![1, 2].includes(attempt)) fail();
       const slots = assertSlots(blueprint, blueprint.slots.length, profile);
       return assertQuestions(await invoke('writer', {request, profile, blueprint: slots, attempt}, request),
-        slots);
+        slots, profile.scoringModel);
     }}),
     verifier: Object.freeze({verify: async ({request, profile, publicTest, attempt, leaseHealthy}) => {
       if (leaseHealthy !== undefined && typeof leaseHealthy !== 'function') fail();
