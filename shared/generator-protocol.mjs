@@ -166,7 +166,7 @@ const PRIVATE_ANSWER_FIELDS = ['questionId', 'correctAnswer', 'solution',
 // Headroom under Firestore's 1 MiB single-document limit.
 const PRIVATE_KEY_MAX_UTF8_BYTES = 600_000;
 const boundedReasons = v => rec(v) && Object.keys(v).length <= 20 &&
-  Object.entries(v).every(([k, reason]) => str(k, 64) && prose(reason, 2048));
+  Object.entries(v).every(([k, reason]) => str(k, 64) && prose(reason, 2048) && hasSafePublicText(reason));
 
 /** Validate the backend-only v1 key AND bind it to its public paper. */
 export function assertPrivateAnswerKey(publicTest, answerKey) {
@@ -183,9 +183,9 @@ export function assertPrivateAnswerKey(publicTest, answerKey) {
   for (const [index, answer] of answerKey.answers.entries()) {
     if (!keys(answer, PRIVATE_ANSWER_FIELDS, PRIVATE_ANSWER_FIELDS) ||
         answer.questionId !== publicTest.questions[index]?.id ||
-        !prose(answer.correctAnswer, 2048) ||
-        !prose(answer.solution, 8192) ||
-        !(answer.rubric === null || prose(answer.rubric, 4096)) ||
+        !prose(answer.correctAnswer, 2048) || !hasSafePublicText(answer.correctAnswer) ||
+        !prose(answer.solution, 8192) || !hasSafePublicText(answer.solution) ||
+        !(answer.rubric === null || (prose(answer.rubric, 4096) && hasSafePublicText(answer.rubric))) ||
         !boundedReasons(answer.distractorReasons)) fail();
   }
   // UTF-8 byte length, not JavaScript code-unit count (emoji are multibyte).

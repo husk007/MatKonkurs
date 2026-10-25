@@ -227,6 +227,20 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 ## WP-07 — Backend generowania z Firebase AI Logic / Gemini
 
+Checkpoint 2026-10-25 (shared PrivateAnswerKey readable fields):
+The final shared `assertPrivateAnswerKey` guard now rejects invisible-only
+correctAnswer/solution/rubric and unreadable or bidi-controlled distractor
+explanations before a backend writer can persist them. This matches the
+existing dependency-free shared visible-text policy while keeping post-test
+solutions separate from active PublicTest. No v1 schema/Firestore/Room/Rules,
+SDK dependencies or Sources are changed. Baseline acceptance was reproduced;
+six focused candidate cases in isolated V8 PASS; native shared guard focus
+2/2 PASS on a SHA-matched file. New shared integrated regression tests are
+committed but not run natively. Full shared/backend npm tests, trusted
+lockfile, Firebase Admin Emulator, IAM/billing/TTL/monitoring, Auth/App
+Check/Vertex, controlled deploy and clients remain open; Actions skipped.
+Entire WP-07: PARTIAL.
+
 Checkpoint 2026-10-25 (readable blind-verifier reasoning):
 Both Gemini's verifier adapter and the trusted core now require readable
 independent `reasoning`, rejecting invisible-only or control/bidi-marked
