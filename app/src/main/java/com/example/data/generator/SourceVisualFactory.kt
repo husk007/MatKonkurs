@@ -27,8 +27,8 @@ object SourceVisualFactory {
                         )
                     ))
                 } else {
-                    // No time of day was supplied: an arbitrary 09:00 would be false data.
-                    VisualSpec("polygon", "Zegar - symbol bez wskazania godziny", polygon = PolygonSpec("circle"))
+                    // A blank clock would imply a diagram that is not in the task.
+                    null
                 }
             }
             "number_line" -> {
@@ -45,10 +45,19 @@ object SourceVisualFactory {
                 VisualSpec("number_line", "Oś liczbowa (wartości na podziałce)", numberLine = NumberLineSpec(lo, hi, 1.0, points))
             }
             "grid" -> {
-                val rows = if (family == "growing-rectangle") 3 else
-                    bounded(intValue("r","rows","a"), nums.getOrNull(0)?.toInt()?.coerceIn(2,8) ?: 4)
-                val cols = if (family == "growing-rectangle") 4 else if (family == "triangular-rows") rows else
-                    bounded(intValue("col","cols","c2","b"), nums.getOrNull(1)?.toInt()?.coerceIn(2,8) ?: rows)
+                // In grid-complement, a is an intermediate parameter (n = a + 2).
+                // Reading a as the row count produced a false 2x5 board for a 4x4 task.
+                val rows = when (family) {
+                    "growing-rectangle" -> 3
+                    "grid-complement" -> bounded(intValue("n"))
+                    else -> bounded(intValue("r", "rows", "a"), nums.getOrNull(0)?.toInt() ?: 4)
+                }
+                val cols = when (family) {
+                    "growing-rectangle" -> 4
+                    "grid-complement" -> rows // The source explicitly says a square board.
+                    "triangular-rows" -> rows
+                    else -> bounded(intValue("col", "cols", "c2", "b"), nums.getOrNull(1)?.toInt() ?: rows)
+                }
                 val filled = buildList {
                     for (r in 0 until rows) for (c in 0 until cols) {
                         val show = when (family) {
@@ -94,15 +103,33 @@ object SourceVisualFactory {
                 VisualSpec("cube_net", "Pomocnicza siatka sześcianu", cubeNet = CubeNetSpec(List(6) { "" }))
             }
             "bar_chart" -> {
-                val vals = if (nums.isEmpty()) listOf(2f,4f,3f) else nums.take(6).map { kotlin.math.abs(it).toFloat() }
-                VisualSpec("bar_chart", title, barChart = BarChartSpec(categories = vals.indices.map { ('A'+it).toString() }, values = vals, yMax = (vals.maxOrNull() ?: 1f).coerceAtLeast(1f)))
+                if (nums.isEmpty()) null else {
+                    val vals = nums.take(6).map { kotlin.math.abs(it).toFloat() }
+                    VisualSpec("bar_chart", title, barChart = BarChartSpec(categories = vals.indices.map { ('A'+it).toString() }, values = vals, yMax = (vals.maxOrNull() ?: 1f).coerceAtLeast(1f)))
+                }
             }
             "matchsticks" -> VisualSpec("matchsticks", title, matchsticks = MatchsticksSpec(prompt.take(100).ifBlank { "□ □ □" }, "Schemat z patyczków"))
             "table" -> {
-                val vals = (values.entries.map { it.key.uppercase() to it.value.toString() } +
-                    nums.mapIndexed { i, v -> ("D" + (i + 1)) to clean(v) }).distinctBy { it.first }.take(6)
-                val rows = if (vals.isEmpty()) listOf(listOf("A","B")) else vals.map { listOf(it.first,it.second) }
-                VisualSpec("table", title, table = TableSpec(listOf("Dane","Wartość"), rows))
+                if (family == "overlap-count" && intValue("first") != null &&
+                    intValue("second") != null && intValue("both") != null &&
+                    prompt.contains("plastyczn", ignoreCase = true) &&
+                    prompt.contains("teatraln", ignoreCase = true)) {
+                    VisualSpec("table", "Liczebność kół zainteresowań",
+                        table = TableSpec(listOf("Koło", "Liczba osób"), listOf(
+                            listOf("Plastyczne", intValue("first").toString()),
+                            listOf("Teatralne", intValue("second").toString()),
+                            listOf("Oba koła", intValue("both").toString())
+                        )))
+                } else {
+                    // Never print internal A/B/C, calculated ans/total or fabricated rows.
+                    // Only literal numbers visible in the pupil's task may enter a fallback.
+                    val rows = nums.distinct().take(6).mapIndexed { i, value ->
+                        listOf("Liczba z treści ${i + 1}", clean(value))
+                    }
+                    if (rows.isEmpty()) null else VisualSpec(
+                        "table", "Liczby wymienione w treści zadania",
+                        table = TableSpec(listOf("Dane", "Wartość"), rows))
+                }
             }
             else -> null
         }
