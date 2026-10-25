@@ -171,7 +171,7 @@ function blindVerify(result,key,publicTest){
     const v=result.answers.find(x=>x.questionId===a.questionId);
     const question=questions.get(a.questionId);
     if(!v||!question||unique.has(a.questionId)||v.mathChecked!==true||
-       v.visualGrounded!==true||!text(v.reasoning)||!text(v.correctAnswer)) return false;
+       v.visualGrounded!==true||!hasSafeStudentVisibleText(v.reasoning)||!text(v.correctAnswer)) return false;
     unique.add(a.questionId);
     // Compare resolved public alternatives, never pass private keys to verifier.
     return independentAnswersAgree(question,a.correctAnswer,v.correctAnswer,key.scoringModel);
