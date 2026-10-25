@@ -1,3 +1,39 @@
+## WP-07 — spójność widocznych odpowiedzi w wspólnym PublicTest (2026-10-25)
+
+**WP-07: PARTIAL.** Wspólny walidator `PublicTest v1` sprawdzał dotąd dokładne
+ID odpowiedzi, ale akceptował dwa ID wyglądające identycznie po
+normalizacji (np. `A` / ` a `), identyczne wizualnie opcje
+(`12` / `１２`), niewidoczne jedyne treści oraz znaki sterujące bidi.
+To pozwalało na zaakceptowanie niejednoznacznego arkusza przez innego
+producenta payloadu niż serwerowy adapter Gemini. Potwierdzono na
+poprzednim `main` siedem przykładowych akceptacji.
+
+Dodano bez-zależnościowy `shared/public-visible-text-guard.mjs` i
+podłączono go do wspólnego `PublicTest` dla tytułu, instrukcji, pytań,
+umiejętności, podumiejętności oraz tekstów/ID opcji i stwierdzeń.
+Kontrola odrzuca nieczytelne/podstępne ciągi i powtórzenia po porównawczej
+normalizacji NFKC/case/whitespace/default-ignorables. Nie zmienia treści
+wysyłanej uczniowi, zachowuje polski Unicode, emoji i prawidłowe łamanie
+wierszy. Nie zmieniono numeru `PublicTest v1`, schematów, Firestore,
+Room, reguł, zależności ani prywatnych Sources; nie przeprowadzono
+automatycznej migracji starszych rekordów.
+
+**Weryfikacja:** lokalny Node.js 22.16.0: nowy helper 4/4 testy PASS oraz
+2/2 `node --check`; rzeczywisty kod kontraktu i jego testy z brancha
+wykonane w izolowanym V8: 25/25 callbacków PASS z atrapami Node/fixture.
+Dodatkowo 16/16 przypadków pośredniej walidacji pełnego modułu PASS w V8.
+Pełnego natywnego `npm --prefix shared test`, backend suite, Firebase
+Emulator i testów urządzeń **nie wykonano**. `npm ping` zwrócił
+`EAI_AGAIN`; brak zweryfikowanego `backend/package-lock.json`.
+Actions celowo nie uruchamiano.
+
+**NEXT:** przywrócić dostęp do npm i odtworzyć weryfikowalny lockfile,
+uruchomić pełne natywne testy shared/backend oraz Firestore Admin Emulator;
+potem manualne IAM/billing/TTL, Auth/App Check/Vertex, monitoring, deploy
+i odbiór Android/WWW. WP-07 pozostaje PARTIAL do spełnienia tych bramek.
+
+---
+
 ## WP-07 — wspólna granica PublicTest dla Unicode-homoglifów w grafikach (2026-10-25)
 
 **WP-07: PARTIAL.** Ochrona `backend/src/visual-key-guard.mjs` blokowała
