@@ -23,6 +23,23 @@ export function hasSafeStudentVisibleText(text) {
     !forbiddenControls.test(text);
 }
 
+// Answer IDs must remain unambiguous after Unicode compatibility and case
+// normalization. Reject invisible ID marks; never rewrite published option IDs.
+export function hasDistinctChoiceIds(options) {
+  if (!Array.isArray(options)) return false;
+  const seen = new Set();
+  for (const option of options) {
+    const id = option?.id;
+    if (!hasSafeStudentVisibleText(id) ||
+        /[\u0000-\u001f\u007f-\u009f]/u.test(id) ||
+        /\p{Default_Ignorable_Code_Point}/u.test(id)) return false;
+    const canonical = id.normalize('NFKC').trim().toUpperCase();
+    if (seen.has(canonical)) return false;
+    seen.add(canonical);
+  }
+  return true;
+}
+
 export function hasDistinctChoiceTexts(options) {
   if (!Array.isArray(options)) return false;
   const seen = new Set();
