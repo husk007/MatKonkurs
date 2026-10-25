@@ -1,12 +1,15 @@
 name: release - GitHub
 
-# GitHub-hosted releases from main and manual dispatch only.
+# Releases are explicitly requested: manual Actions dispatch or a request-file commit.
+# Ordinary pushes/merges into main MUST NOT build/publish GitHub Releases.
 # Never generate or rotate a signing keystore in CI.
 on:
+  workflow_dispatch:
   push:
     branches:
       - main
-  workflow_dispatch:
+    paths:
+      - ".github/release-requests/**"
 
 permissions:
   contents: write
