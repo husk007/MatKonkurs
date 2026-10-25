@@ -701,3 +701,15 @@ test('Gemini writer rejects Unicode-homoglyph answer field names nested in visua
     assert.equal(h.calls.length, 1);
   }
 });
+
+test('independent Gemini verifier rejects invisible-only and bidi-controlled reasoning', async () => {
+  for (const reasoning of ['\u200b', '\u2060', 'Proof\u202e', 'Proof\u0000']) {
+    const result = verification();
+    result.answers[0].reasoning = reasoning;
+    const h = harness([result]);
+    await assert.rejects(h.ports.verifier.verify({
+      request: request(), profile: profile(), publicTest: publicTest(), attempt: 1
+    }), /Invalid model payload/);
+    assert.equal(h.calls.length, 1);
+  }
+});
