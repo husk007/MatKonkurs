@@ -836,3 +836,28 @@ test('alternate writer cannot publish bidirectional prompts or control-marked su
     assert.equal(h.writes[0].privateAnswerKey, null, label);
   }
 });
+
+test('two visually identical prompts cannot reach independent paid verification', async () => {
+  const record = profile();
+  record.policy.questionCount = 2;
+  record.policy.points = [3, 3];
+  record.policy.maxPoints = 6;
+  let verificationCalls = 0;
+  const h = setup({
+    profiles: {resolve: async () => record},
+    planner: {plan: async () => ({slots: [
+      {skill: 'Dodawanie', mechanism: 'Liczby', formatId: 'numeric', difficulty: 1},
+      {skill: 'Odejmowanie', mechanism: 'Liczby', formatId: 'numeric', difficulty: 2}
+    ]})},
+    writer: {generate: async () => ({questions: [
+      {...generated().questions[0], prompt: 'Oblicz 2 + 3.'},
+      {...generated().questions[0], prompt: 'Oblicz 2 +\u200b 3.'}
+    ]})},
+    verifier: {verify: async () => { verificationCalls++; throw Error('must not verify aliases'); }}
+  });
+  const result = await h.invoke();
+  assert.equal(result.error.code, 'GENERATION_FAILED');
+  assert.equal(verificationCalls, 0, 'no paid verifier call on duplicated student-visible text');
+  assert.equal(h.writes.length, 1);
+  assert.equal(h.writes[0].privateAnswerKey, null);
+});
