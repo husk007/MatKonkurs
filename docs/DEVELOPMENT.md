@@ -335,3 +335,23 @@ Testy integracyjne adaptera i rdzenia należy uruchomić razem z
 `npm --prefix shared test` po instalacji zweryfikowanych zależności.
 Osobno wymagany jest Firebase Admin Emulator i manualny odbiór
 Auth/App Check, Vertex/Gemini oraz klientów.
+
+## WP-07 — spójność klucza odpowiedzi wielokrotnego wyboru / OMJ (2026-10-25)
+
+Dla nowego serwerowego generatora backend/src/single-choice-answer-guard.mjs
+sprawdza teraz również multiple_choice i true_false_statements.
+Wielo-wybór dopuszcza pojedyncze, rozłączne litery opcji rozdzielone
+przecinkami (A,C); NONE jest wyjątkiem Olimpus dla dokładnie A–D.
+Tryb OMJ akceptuje pełny klucz a:T,b:N,c:T. Obie warstwy — Gemini
+i niezależny rdzeń — odrzucają niedopasowane klucze przed weryfikacją
+przez model. Nie zmienia to kontraktu ani starszych wyników.
+
+Komendy kontrolne:
+  node --test backend/test/structured-answer-guard.test.mjs
+  npm --prefix backend run check
+  npm --prefix backend test
+
+Pierwszy test nie wymaga zewnętrznych pakietów. Pozostałe komendy oraz
+Firebase Emulator należy rzeczywiście uruchomić po instalacji zależności;
+nie wolno traktować dodania testów lub kontroli składni jako wykonania
+pełnego testu integracyjnego.
