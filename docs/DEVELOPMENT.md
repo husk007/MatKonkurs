@@ -375,3 +375,15 @@ nonrendering/control-marked private explanations. Run full
 `npm --prefix shared test` and the separate Firestore Admin Emulator
 after verified dependency installation; newly committed Gemini/core
 integration cases are not a substitute for executed tests.
+
+
+## WP-07 — nazwy pól grafik generowanych przez AI (2026-10-25)
+
+Uruchom node --test backend/test/visual-key-guard.test.mjs oraz
+node --check backend/src/visual-key-guard.mjs.
+Generator dopuszcza Unicode w wartościach/etykietach grafiki, lecz
+w nazwach pól wymaga drukowalnego ASCII — także w obiektach
+zagnieżdżonych. To bramka dla **nowych** testów, nie migracja
+historycznych PublicTest v1. Osobno uruchom pełne testy Gemini/core
+i Firebase Emulator po instalacji zweryfikowanych zależności;
+dopisana regresja integracyjna nie jest dowodem jej wykonania.
