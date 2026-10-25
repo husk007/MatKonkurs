@@ -908,3 +908,68 @@ test('trusted core rejects duplicate normalized option and statement IDs before 
     assert.equal(h.writes[0].privateAnswerKey, null, formatId);
   }
 });
+
+test('core prevents incoherent multi-select and T/N private keys before paid verification', async () => {
+  const cases = [
+    {format: 'multiple_choice', answer: 'A,Z',
+      options: [{id:'A',text:'one'}, {id:'B',text:'two'}, {id:'C',text:'three'}],
+      statements: []},
+    {format: 'multiple_choice', answer: 'A,A',
+      options: [{id:'A',text:'one'}, {id:'B',text:'two'}], statements: []},
+    {format: 'multiple_choice', answer: 'NONE',
+      options: [{id:'A',text:'one'}, {id:'B',text:'two'}], statements: []},
+    {format: 'true_false_statements', answer: 'a:T,b:N,b:T',
+      options: [], statements: [{id:'a',text:'First'}, {id:'b',text:'Second'}, {id:'c',text:'Third'}]}
+  ];
+  for (const c of cases) {
+    const approved = profile();
+    approved.profile.questionFormats = [c.format];
+    const blueprint = planned();
+    blueprint.slots[0].formatId = c.format;
+    const data = generated();
+    Object.assign(data.questions[0], {options:c.options, statements:c.statements});
+    data.questions[0].answer.correctAnswer = c.answer;
+    let verifyCalls = 0;
+    const h = setup({
+      profiles: {resolve: async () => approved},
+      planner: {plan: async () => blueprint},
+      writer: {generate: async () => data},
+      verifier: {verify: async () => {verifyCalls++; return verification();}}
+    });
+    const result = await h.invoke();
+    assert.equal(result.error.code, 'GENERATION_FAILED', c.format + ': ' + c.answer);
+    assert.equal(verifyCalls, 0, c.format + ': ' + c.answer);
+    assert.equal(h.writes[0].privateAnswerKey, null);
+  }
+});
+
+test('core retains valid multi-select and T/N public/private separation', async () => {
+  const cases = [
+    {format: 'multiple_choice', answer: 'A,C',
+      options: [{id:'A',text:'one'}, {id:'B',text:'two'}, {id:'C',text:'three'}],
+      statements: []},
+    {format: 'true_false_statements', answer: 'a:T,b:N,c:T',
+      options: [], statements: [{id:'a',text:'First'}, {id:'b',text:'Second'}, {id:'c',text:'Third'}]}
+  ];
+  for (const c of cases) {
+    const approved = profile();
+    approved.profile.questionFormats = [c.format];
+    const blueprint = planned();
+    blueprint.slots[0].formatId = c.format;
+    const data = generated();
+    Object.assign(data.questions[0], {options:c.options, statements:c.statements});
+    data.questions[0].answer.correctAnswer = c.answer;
+    const verified = verification();
+    verified.answers[0].correctAnswer = c.answer;
+    const h = setup({
+      profiles: {resolve: async () => approved},
+      planner: {plan: async () => blueprint},
+      writer: {generate: async () => data},
+      verifier: {verify: async () => verified}
+    });
+    const result = await h.invoke();
+    assert.equal(result.status, 'ok', c.format);
+    assert.equal(JSON.stringify(result).includes('correctAnswer'), false, c.format);
+    assert.equal(h.writes[0].privateAnswerKey.answers[0].correctAnswer, c.answer);
+  }
+});
