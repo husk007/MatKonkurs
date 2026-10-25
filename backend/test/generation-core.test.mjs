@@ -1046,3 +1046,19 @@ test('trusted core never verifies or persists unreadable post-test explanations'
     assert.equal(h.writes[0].privateAnswerKey, null);
   }
 });
+
+test('trusted core rejects deceptive visual keys before independent verification', async () => {
+  const data = generated();
+  data.questions[0].visual = {type:'table', rows:[{'c\u03bfrrectAnswer':'5'}]};
+  let verifierCalls = 0;
+  const h = setup({
+    writer: {generate: async () => structuredClone(data)},
+    verifier: {verify: async () => {verifierCalls++; return verification();}}
+  });
+  const res = await h.invoke();
+  assert.equal(res.status, 'error');
+  assert.equal(res.error.code, 'GENERATION_FAILED');
+  assert.equal(verifierCalls, 0);
+  assert.equal(h.writes.length, 1);
+  assert.equal(h.writes[0].privateAnswerKey, null);
+});

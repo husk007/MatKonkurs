@@ -1,3 +1,34 @@
+## WP-07 — ochrona nazw pól grafik przed homoglifami Unicode (2026-10-25)
+
+**WP-07: PARTIAL.** Grafika visual nowego arkusza jest widoczna w
+aktywnym teście. Klucz metadanych z grecką lub cyrylicką literą
+(np. cοrrectAnswer) mógł ominąć ASCII-owy filtr nazw pól prywatnych,
+chociaż wizualnie przypominał correctAnswer. Potwierdzono to na
+rzeczywistym adapterze Gemini w izolowanym V8: poprzedni kod zaakceptował
+takie pole w wyniku modelu.
+
+Nowy bez-zależnościowy visual-key-guard.mjs wymaga drukowalnych ASCII
+wyłącznie w **nazwach kluczy** zagnieżdżonej grafiki generowanej przez
+model, zarówno w adapterze Gemini, jak i zaufanym rdzeniu, przed płatnym
+weryfikatorem. Polskie napisy, inne alfabety i emoji w **wartościach**
+pozostają dopuszczalne. Utrzymano niezależne sprawdzenie nazw prywatnych
+i granic rozmiaru. Nie ma migracji zapisanych PublicTest/PrivateAnswerKey
+v1, Room, Firestore ani zmian rules, zależności czy prywatnych PDF/Sources.
+
+Wykonano lokalnie w Node.js 22.16.0: **3/3 PASS** testów nowego
+helpera i **2/2 PASS** node --check dla helpera i testu.
+Regresje adaptera i rdzenia dodano, ale nie uruchomiono ich natywnie.
+Nie wykonywano pełnej suity backend/shared, Firebase Emulator,
+Auth/App Check, Vertex/Gemini, Android/WWW ani deploy.
+Brak zweryfikowanego backend/package-lock.json: DNS registry npm
+niedostępny (EAI_AGAIN). GitHub Actions pominięto (limit).
+
+**NEXT:** lockfile i pełne testy backend/shared/Firestore Admin Emulator,
+potem manualne IAM/billing/TTL, monitoring, live Auth/App Check/Vertex,
+kontrolowany deploy i odbiór klientów. WP-07 nadal PARTIAL.
+
+---
+
 ## WP-07 — czytelne prywatne odpowiedzi i wyjaśnienia po zakończeniu próby (2026-10-25)
 
 **WP-07: PARTIAL.** Nowy backendowy generator mógł zaakceptować poprawny kształt
