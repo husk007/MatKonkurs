@@ -1013,3 +1013,19 @@ Three native Node regressions added but not run. Full Node suite, verified npm
 lockfile, Firebase Emulator, real SDK, Auth/App Check, Vertex cost and IAM,
 TTL/monitoring, deployment and Android/WWW acceptance remain outstanding.
 Actions intentionally skipped due to quota.
+
+## WP-07 checkpoint — readable private answer explanations (2026-10-25)
+
+Status: **PARTIAL**. Generation-only protection now rejects private answer
+keys with invisible-only or direction-control-tainted answer/solution/rubric/
+distractor explanation in both the Gemini adapter and the trusted generator
+core. This ensures explanations shown after completion are readable, without
+leaking them during an active test or changing historical v1 keys.
+
+Executed: native Node.js 22.16.0 focused test 2/2 PASS, 2 syntax checks
+PASS, with the existing visible-choice guard matched to its GitHub blob SHA.
+Adapter/core regression tests added but not executed natively. Full installed
+backend/shared tests and Firestore Admin Emulator remain blocked by npm DNS
+`EAI_AGAIN`; IAM/billing/Vertex, TTL, monitoring, App Check, deploy and
+client evidence remain manual. GitHub Actions intentionally skipped.
+NEXT: resolve verified dependencies and execute full tests before deployment.
