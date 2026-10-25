@@ -883,3 +883,28 @@ test('trusted core rejects single-choice key absent from public options before v
   assert.equal(h.writes.length, 1);
   assert.equal(h.writes[0].privateAnswerKey, null);
 });
+
+test('trusted core rejects duplicate normalized option and statement IDs before paid verifier', async () => {
+  for (const [formatId, field] of [
+    ['multiple_choice','options'], ['true_false_statements','statements']
+  ]) {
+    const approved = profile();
+    approved.profile.questionFormats = [formatId];
+    const blueprint = planned();
+    blueprint.slots[0].formatId = formatId;
+    const invalid = generated();
+    invalid.questions[0][field] = [{id:'A',text:'4'}, {id:' a ',text:'5'}];
+    let paidVerifications = 0;
+    const h = setup({
+      profiles: {resolve: async () => approved},
+      planner: {plan: async () => blueprint},
+      writer: {generate: async () => structuredClone(invalid)},
+      verifier: {verify: async () => {paidVerifications++; return verification();}}
+    });
+    const response = await h.invoke();
+    assert.equal(response.error.code, 'GENERATION_FAILED', formatId);
+    assert.equal(paidVerifications, 0, formatId);
+    assert.equal(h.writes.length, 1, formatId);
+    assert.equal(h.writes[0].privateAnswerKey, null, formatId);
+  }
+});
