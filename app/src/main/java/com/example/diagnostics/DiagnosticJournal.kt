@@ -61,12 +61,14 @@ class DiagnosticJournal(
         File(directory, "last-crash.tmp").delete()
     }
     @Synchronized
-    fun write(event: DiagnosticEvent, error: Throwable? = null, fatal: Boolean = false) {
+    fun write(event: DiagnosticEvent, error: Throwable? = null, fatal: Boolean = false, context: DiagnosticContext? = null) {
         prepare()
         val timestamp = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT)
             .apply { timeZone = TimeZone.getTimeZone("UTC") }.format(clock())
         val entry = buildString {
-            append(timestamp).append(' ').appendLine(event.name)
+            append(timestamp).append(' ').append(event.name)
+            context?.safeFields()?.takeIf { it.isNotEmpty() }?.let { append(' ').append(it) }
+            appendLine()
             if (error != null) append(SafeDiagnosticTrace.format(error))
         }.toByteArray(Charsets.UTF_8).let { it.copyOf(minOf(it.size, maxBytes / 2)) }
         if (fatal) {
