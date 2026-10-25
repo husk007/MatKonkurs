@@ -117,3 +117,23 @@ Regression: `node --test shared/generator-protocol.test.mjs` and
 verified with 8/8 V8 runtime checks, including 6 rejected Unicode keys and
 2 accepted ASCII-key examples; the full native Node suite, Firebase
 Emulator and live integrations remain unverified in this change.
+
+
+## WP-07 — czytelność PublicTest i rozróżnialność odpowiedzi
+
+Shared `makeGeneratorSuccess`/`assertGeneratorResponse` odrzucają teraz
+nieczytelne tytuły, instrukcje, treść pytania oraz etykiety umiejętności.
+`options` i `statements` muszą mieć widoczne treści, odrębne ID po
+NFKC/trim/case i odrębne wyświetlane odpowiedzi po NFKC/trim/case/
+normalizacji białych znaków i pominięciu niewidocznych znaków Unicode.
+Sterujące znaki bidi/C1 są niedozwolone. Wartości nie są normalizowane
+przed przekazaniem klientowi; polskie znaki, emoji i nowe wiersze działają.
+Puste listy pozostają dozwolone dla formatów bez opcji/stwierdzeń.
+
+To dodatkowa bramka runtime dla istniejącego formatu v1, nie nowa wersja
+wire/Firestore. Stare zapisane payloady z niezgodnymi odpowiedziami
+wymagają kontroli i ewentualnego ponownego wygenerowania bez usuwania
+danych; brak automatycznej migracji. Uruchom `npm --prefix shared test`
+albo zakres `node --test shared/public-visible-text-guard.test.mjs`.
+Weryfikacja na brancha: nowy test natywny 4/4, pełne callbacki protokołu
+25/25 tylko w izolowanym V8 z atrapami Node. Bez App Check/Gemini/emulatora.

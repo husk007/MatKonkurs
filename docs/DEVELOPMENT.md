@@ -405,3 +405,20 @@ kodzie kandydackim w V8. Powyższych natywnych komend Node oraz Firebase
 Emulator nie uznano za wykonane. Nadal potrzebne są zweryfikowane
 zależności backendu, rzeczywisty Auth/App Check, Vertex, odbiór klientów
 i wdrożenie.
+
+
+## WP-07 — shared PublicTest visible-answer guard
+
+`shared/public-visible-text-guard.mjs` nie ma zależności zewnętrznych.
+Szybka natywna regresja (Node.js 22+) to:
+```bash
+node --check shared/public-visible-text-guard.mjs
+node --test shared/public-visible-text-guard.test.mjs
+```
+`npm --prefix shared test` obejmuje obecnie wszystkie `*.test.mjs`
+oraz `validate-contracts.mjs`; uruchom ją na pełnym checkout przed
+przyjęciem rozwiązania. W środowisku przygotowania wykonano tylko 4/4
+natywnych testów nowego helpera; 25 callbacków całej suity wykonano
+w izolowanym V8 z zastępczymi implementacjami Node. Nie traktuj tego jako
+pełnego natywnego uruchomienia. Backend SDK, Firebase Emulator, prawdziwy
+Auth/App Check i Vertex nadal wymagają osobnego evidence.

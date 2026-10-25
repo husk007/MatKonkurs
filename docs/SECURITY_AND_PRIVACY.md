@@ -477,3 +477,19 @@ payload z kluczami Unicode należy ręcznie przejrzeć, a nie automatycznie
 zmieniać. Filtr nie rozpoznaje odpowiedzi ukrytej w zwykłej wartości
 `label`; potrzebny pozostaje audyt jakości i rzeczywiste testy Firebase,
 Auth/App Check oraz modelu AI.
+
+
+## WP-07 — druga granica czytelności odpowiedzi w PublicTest (2026-10-25)
+
+Walidacja `shared/generator-protocol.mjs` odrzuca teraz niewidoczne tytuły,
+instrukcje, polecenia i opcje, niebezpieczne znaki sterujące oraz wizualnie
+identyczne ID/treści odpowiedzi po normalizacji porównawczej. Zabezpiecza
+aktywny `PublicTest` także wtedy, gdy producentem nie jest adapter Gemini.
+Nie ujawnia, nie oblicza ani nie dołącza poprawnej odpowiedzi; prywatny
+`PrivateAnswerKey` pozostaje odrębny i niedostępny klientowi.
+
+To bezpiecznik runtime bez zmiany schematu v1 ani bazy. Historyczne
+nieczytelne payloady mogą nie przejść ponownej walidacji i wymagają
+przeglądu zamiast niejawnego czyszczenia/niszczenia danych. Natywne
+testy nowego helpera wykonano (4/4); testy całego protokołu w V8
+(25/25) nie zastępują pełnej suity Node, emulatora i live Auth/App Check.

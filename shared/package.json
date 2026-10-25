@@ -4,6 +4,6 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "test": "node validate-contracts.mjs && node --test generator-protocol.test.mjs"
+    "test": "node validate-contracts.mjs && node --test *.test.mjs"
   }
 }

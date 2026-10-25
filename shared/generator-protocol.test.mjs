@@ -317,3 +317,33 @@ test('client-visible visual metadata cannot contain answer/correct-choice aliase
   };
   assert.equal(assertGeneratorResponse(request(), safePaper), safePaper);
 });
+
+test('WP-07 shared PublicTest rejects ambiguous IDs, unreadable text and bidi controls', () => {
+  const cases = [
+    response => { response.publicTest.questions[0].options[1].id = ' a '; },
+    response => { response.publicTest.questions[0].options[1].id = '\uff21'; },
+    response => { response.publicTest.questions[0].options[1].id = 'B\u200b'; },
+    response => { response.publicTest.questions[0].options[1].text = '\uff11\uff12'; },
+    response => { response.publicTest.questions[0].options[1].text = ' 12 '; },
+    response => { response.publicTest.questions[0].options[1].text = '\u200b'; },
+    response => { response.publicTest.questions[0].options[1].text = 'x\u202e'; },
+    response => { response.publicTest.questions[0].prompt = '\u200b'; },
+    response => { response.publicTest.title = '\u200b'; },
+    response => { response.publicTest.instructions = ['\u200b']; },
+    response => { response.publicTest.questions[0].skill = '\u200b'; },
+    response => { response.publicTest.questions[0].subskills = ['\u200b']; },
+    response => {
+      const q = response.publicTest.questions[0];
+      q.formatId = 'true_false_statements';
+      q.options = [];
+      q.statements = [{id: 'a', text: 'Zdanie'}, {id: 'b', text: ' zdanie '}];
+    }
+  ];
+  for (const mutate of cases) rejects(mutate);
+
+  const valid = success();
+  valid.publicTest.title = 'K\u0105t i \u0142uk 45\u00b0';
+  valid.publicTest.questions[0].prompt = 'Pierwsza linia\nDruga linia \ud83e\uddee';
+  valid.publicTest.questions[0].options[1].text = 'Dwadzie\u015bcia jeden';
+  assert.equal(assertGeneratorResponse(request(), valid), valid);
+});
