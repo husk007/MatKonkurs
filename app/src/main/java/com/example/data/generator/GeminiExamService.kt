@@ -108,7 +108,14 @@ object GeminiExamService {
                     } catch (error: Exception) {
                         LocalDiagnostics.event(DiagnosticEvent.AI_REQUEST_FAILED, error,
                             callContext.copy(elapsedMs = (System.nanoTime() - began) / 1_000_000,
-                                errorCode = (error as? GenerationQualityException)?.code))
+                                errorCode = (error as? GenerationQualityException)?.code ?: when (error) {
+                                    is com.google.firebase.ai.type.QuotaExceededException -> "quota"
+                                    is com.google.firebase.ai.type.APINotConfiguredException -> "configuration"
+                                    is com.google.firebase.ai.type.ServerException -> "server"
+                                    is com.google.firebase.ai.type.ResponseStoppedException -> "stopped"
+                                    is java.net.UnknownHostException -> "network"
+                                    else -> "provider"
+                                }))
                         throw error
                     }
                 }
