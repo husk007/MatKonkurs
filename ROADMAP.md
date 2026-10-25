@@ -1,3 +1,32 @@
+## WP-07 — tekst pozornie niepusty, lecz niewidoczny (2026-10-25)
+
+**WP-07: PARTIAL.** Nowy prompt, tytuł lub instrukcja mogły zawierać
+wyłącznie znaki `Default_Ignorable_Code_Point`, np. U+200B lub U+2060.
+Po wcześniejszym zabezpieczeniu przed C0/C1 i bidi
+`hasSafeStudentVisibleText` nadal akceptował te wartości na podstawie
+samego `trim()`. Teraz wymaga przynajmniej jednego widocznego znaku
+po kanonizacji używanej już dla opcji. Zarówno Gemini, jak i rdzeń
+generatora korzystają z tej wspólnej bramki. Poprawne polskie teksty,
+znaki CJK, formatowanie wielowierszowe i emoji z ZWJ pozostają dozwolone.
+
+Wykonano natywnie Node.js 22.16.0: **13/13 PASS**
+(`node --test test/visible-choice-guard.test.mjs`) i dwa `node --check`.
+Odtworzono poprzednią akceptację niewidocznych-only ciągów w JS V8.
+Testy wykonano na lokalnych plikach o SHA zgodnych z blobami
+gałęzi GitHub; nie są to pełne testy backendu.
+Nie uruchomiono `npm ci`, pełnych natywnych testów backend/shared,
+Firebase Emulator, Auth/App Check, Vertex ani Android/WWW.
+`backend/package-lock.json` wciąż nie istnieje, a środowisko ma
+blokadę DNS do npm. GitHub Actions celowo pominięto (limit).
+Nie zmieniono schematów, reguł Firebase, Room, zależności,
+sekretów ani prywatnych Sources/PDF.
+
+NEXT: zweryfikowany lockfile i komplet natywnych testów backend/shared
+oraz Admin SDK/Firestore Emulator w środowisku z siecią;
+następnie manualne IAM/billing/TTL/monitoring, wdrożenie i odbiór klientów.
+
+---
+
 ## WP-07 — kontrola tekstu widocznego dla ucznia (2026-10-25)
 
 **WP-07: PARTIAL.** Dotąd kontrola niedrukowalnych znaków C0/C1/DEL
