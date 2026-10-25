@@ -763,7 +763,7 @@ Actions intentionally skipped (quota).
 Dla **nowo generowanych** arkuszy generator i adapter Gemini korzystają z jednej
 bramki hasValidStructuredAnswer (backend/src/single-choice-answer-guard.mjs).
 Multiple_choice wymaga co najmniej jednego, niepowtórzonego identyfikatora
-ASCII z widocznych opcji, w zapisie A,C (kolejność nie ma znaczenia).
+ASCII A–E z widocznych opcji, w zapisie A,C (kolejność nie ma znaczenia).
 Zapis NONE oznacza brak prawidłowych opcji **wyłącznie** przy
 scoringModel=olimpus i dokładnie czterech wariantach A–D.
 True_false_statements wymaga trzech stwierdzeń o ID a,b,c, każdego
