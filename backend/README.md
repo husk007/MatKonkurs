@@ -1,3 +1,21 @@
+## WP-07: fail-closed provider error code in generator core (PARTIAL, 2026-10-25)
+
+The trusted generator used to inspect `e?.code` directly in the catch
+of planner, writer and verifier. A throwing SDK getter or revoked Proxy could
+escape that catch instead of returning a protocol-safe response. The new
+`readTransientGeneratorCode` only reads `code` once inside a guard, accepts
+two known sanitized retry codes and otherwise preserves the existing bounded
+retry and `GENERATION_FAILED` behavior. No provider diagnostics are returned.
+
+Native Node 22.16.0: 10/10 tests PASS (3 new + 7 existing provider
+classifier tests), 3/3 syntax checks PASS, Git blob SHAs match the tested
+sources; original failure reproduced. Six generator-core integration regressions
+committed but **not run**. No full suite, npm install, Firebase SDK/Emulator,
+live Auth/App Check/Vertex, Android/WWW, deployment, or lockfile acceptance
+(npm DNS `EAI_AGAIN`). Actions intentionally skipped. WP-07 PARTIAL.
+
+---
+
 ## WP-07: fail-closed Callable SDK exception metadata (PARTIAL, 2026-10-25)
 
 Firebase Functions v2's final `catch` no longer dereferences untrusted

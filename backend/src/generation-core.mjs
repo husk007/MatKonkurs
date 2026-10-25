@@ -6,6 +6,7 @@ import {hasValidStructuredAnswer} from './single-choice-answer-guard.mjs';
 import {hasReadablePrivateAnswer} from './private-answer-text-guard.mjs';
 import {hasAsciiVisualKeys} from './visual-key-guard.mjs';
 import {independentAnswersAgree} from './answer-equivalence.mjs';
+import {readTransientGeneratorCode} from './provider-error-classifier.mjs';
 import {hasValidReferenceFeatures} from './reference-features.mjs';
 import {assertGeneratorRequest, assertGeneratorResponse, assertPrivateAnswerKey, canonicalGeneratorRequest, makeGeneratorError, makeGeneratorSuccess, isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
 
@@ -279,8 +280,9 @@ export function createGeneratorService(ports){
       }catch(e){
         // Provider throttling is transient: do not persist a terminal job result.
         // The same requestId can reclaim the expired lease without a second quota charge.
-        if(e?.code==='RATE_LIMITED') return error(request,'RATE_LIMITED',90);
-        if(e?.code==='TEMPORARILY_UNAVAILABLE') return error(request,'TEMPORARILY_UNAVAILABLE',30);
+        const transientCode = readTransientGeneratorCode(e);
+        if(transientCode==='RATE_LIMITED') return error(request,'RATE_LIMITED',90);
+        if(transientCode==='TEMPORARILY_UNAVAILABLE') return error(request,'TEMPORARILY_UNAVAILABLE',30);
       }
     }
     return await save(error(request,'GENERATION_FAILED'));

@@ -386,6 +386,28 @@ test('provider throttling never stores a terminal idempotency result', async () 
   }
 });
 
+test('hostile model-port error metadata remains a sanitized generation response', async () => {
+  const methods = {planner: 'plan', writer: 'generate', verifier: 'verify'};
+  for (const stage of Object.keys(methods)) {
+    for (const kind of ['throwing-getter', 'revoked-proxy']) {
+      const sensitive = new Error('PRIVATE_PROVIDER_TOKEN');
+      const revoked = Proxy.revocable({code: 'RATE_LIMITED'}, {});
+      revoked.revoke();
+      const failure = kind === 'throwing-getter'
+        ? {get code() {throw sensitive;}} : revoked.proxy;
+      let calls = 0;
+      const h = setup({[stage]: {[methods[stage]]: async () => {calls++; throw failure;}}});
+      const response = await h.invoke();
+      assert.equal(response.status, 'error');
+      assert.equal(response.error.code, 'GENERATION_FAILED');
+      assert.equal(calls, 2, 'the existing retry budget remains bounded');
+      assert.equal(h.writes.length, 1);
+      assert.equal(h.writes[0].privateAnswerKey, null);
+      assert.equal(JSON.stringify(response).includes('PRIVATE_PROVIDER_TOKEN'), false);
+    }
+  }
+});
+
 test('an expired lease can retry after provider throttling with the same request ID', async () => {
   let claims = 0, plans = 0;
   const h = setup({
