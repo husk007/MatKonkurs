@@ -264,7 +264,8 @@ export function createGeneratorService(ports){
         if (!(await leaseHealthy())) return error(request,'TEMPORARILY_UNAVAILABLE',15);
         const plan=pinBlueprint(await ports.planner.plan({request:copy(request),profile:copy(context),policy:copy(policy),attempt}),p,policy);
         if (!(await leaseHealthy())) return error(request,'TEMPORARILY_UNAVAILABLE',15);
-        const data=await ports.writer.generate({request:copy(request),profile:copy(context),blueprint:copy(plan),attempt});
+        const data=await ports.writer.generate({request:copy(request),profile:copy(context),
+          blueprint:copy(plan),attempt,leaseHealthy});
         if (!(await leaseHealthy())) return error(request,'TEMPORARILY_UNAVAILABLE',15);
         const paper=build(request,p,policy,plan,data,id(),now());
         // Reject malformed private material before another paid model call.

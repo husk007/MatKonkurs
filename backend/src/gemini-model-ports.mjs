@@ -1,4 +1,5 @@
 import {isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
+import {planWriterBatches} from './writer-batches.mjs';
 import {blueprintSlotSignature as slotSignature} from './blueprint-slot-signature.mjs';
 import {hasDistinctChoiceIds, hasDistinctChoiceTexts, hasSafeStudentVisibleText} from './visible-choice-guard.mjs';
 import {sanitizeProviderFailure} from './provider-error-classifier.mjs';
@@ -224,11 +225,37 @@ export function createGeminiModelPorts({ai, routes = DEFAULT_MODEL_ROUTES} = {})
       return assertSlots(await invoke('planner', {request, profile, policy, attempt}, request),
         policy.questionCount, profile);
     }}),
-    writer: Object.freeze({generate: async ({request, profile, blueprint, attempt}) => {
-      if (!object(blueprint) || !Array.isArray(blueprint.slots) || ![1, 2].includes(attempt)) fail();
+    writer: Object.freeze({generate: async ({request, profile, blueprint, attempt, leaseHealthy}) => {
+      if (!object(blueprint) || !Array.isArray(blueprint.slots) || ![1, 2].includes(attempt) ||
+          (leaseHealthy !== undefined && typeof leaseHealthy !== 'function')) fail();
       const slots = assertSlots(blueprint, blueprint.slots.length, profile);
-      return assertQuestions(await invoke('writer', {request, profile, blueprint: slots, attempt}, request),
-        slots, profile.scoringModel);
+      // Preflight every potential paid writer batch before the first model call.
+      const batches = planWriterBatches(slots.slots, candidate => {
+        try {
+          const input = {request, profile, blueprint: {slots: candidate}, attempt};
+          assertSafeInput(input);
+          return JSON.stringify({task: 'writer', input}).length <= 40000;
+        } catch { return false; }
+      });
+      const questions = [];
+      for (const partSlots of batches) {
+        // Every paid chunk requires an authoritative lease check, like verifier.
+        if (leaseHealthy) {
+          let active = false;
+          try { active = await leaseHealthy() === true; } catch { /* fail closed */ }
+          if (!active) {
+            const interrupted = new Error('Writer lease no longer active');
+            interrupted.code = 'TEMPORARILY_UNAVAILABLE';
+            throw interrupted;
+          }
+        }
+        const part = {slots: partSlots};
+        const written = assertQuestions(await invoke('writer',
+          {request, profile, blueprint: part, attempt}, request), part, profile.scoringModel);
+        questions.push(...written.questions);
+      }
+      // The caller receives either the complete validated paper or no result.
+      return assertQuestions({questions}, slots, profile.scoringModel);
     }}),
     verifier: Object.freeze({verify: async ({request, profile, publicTest, attempt, leaseHealthy}) => {
       if (leaseHealthy !== undefined && typeof leaseHealthy !== 'function') fail();

@@ -1,3 +1,45 @@
+## WP-07 — kontrolowane partie serwerowego Gemini writer (2026-10-25)
+
+**Cały WP-07: PARTIAL.** Jedno wywołanie writer próbowało zwracać do 50
+pytań wraz z prywatnymi rozwiązaniami, mimo sztywnego limitu tokenów wyjścia
+i 40 000 znaków wejścia. Nowy `backend/src/writer-batches.mjs` dzieli
+plan na maksymalnie dziesięć kolejnych partii po najwyżej pięć pytań.
+Przed **pierwszym płatnym wywołaniem** sprawdza, czy wszystkie partie
+mieszczą się w limicie wejścia. Każdą partię waliduje osobno, zachowuje
+kolejność i składa kompletny arkusz dopiero po zakończeniu wszystkich
+partii. Błąd którejkolwiek części nie zwraca częściowego arkusza.
+Rdzeń przekazuje writerowi autorytatywną sondę lease; przed każdą płatną
+partią sprawdzana jest aktualna dzierżawa. Utrata lease kończy próbę bez
+kolejnych wywołań modelu i bez zapisu prywatnego klucza.
+
+To **nie** jest gwarancja poprawności matematycznej ani jakości modelu:
+niezależny verifier nadal musi rozwiązać cały publiczny arkusz.
+Nie zmieniono kontraktów v1, Firestore/Room, reguł Firebase, danych dzieci,
+zależności SDK, sekretów ani prywatnych PDF/Sources. Potencjalnie rosną
+koszt i opóźnienie: do dziesięciu płatnych writer calls na próbę generacji;
+przed wdrożeniem konieczny test rzeczywistej latencji w limicie
+Callable 120 sekund oraz akceptacja budżetu.
+
+**Faktyczne kontrole:** natywny lokalny Node.js 22.16.0: 6/6
+ukierunkowanych testów bez SDK i dwa `node --check` PASS (odtworzona
+implementacja helpera). Izolowany V8 z rzeczywistym kodem adaptera
+i atrapami zależności: arkusz 12-zadaniowy powstał z partii
+5+5+2, trzy sondy lease; utrata lease zatrzymała następną partię.
+Nowe regresje integracyjne zapisano w repo, ale nie wykonano ich
+natywnie. Pełne `npm --prefix backend test` i
+`npm --prefix shared test`, Firebase Admin Emulator, live Vertex/Gemini,
+Auth/App Check, Android/WWW i deploy **nie zostały wykonane**.
+Brak zweryfikowanego `backend/package-lock.json` (poprzednio npm
+DNS `EAI_AGAIN`). Actions świadomie pominięto (limit).
+
+**NEXT:** sprawdzić dostęp do zaufanego npm i wygenerować/zweryfikować
+lockfile, uruchomić natywną pełną suitę backend/shared oraz Firestore
+Admin Emulator, następnie IAM/billing/TTL/monitoring, realne Auth/
+App Check/Vertex, test latencji/kosztu i odbiór Android/WWW.
+Nie oznaczać WP-07 DONE przed spełnieniem wszystkich bramek.
+
+---
+
 ## WP-07 — zgodność prywatnego klucza z formatem odpowiedzi (2026-10-25)
 
 **Cały WP-07: PARTIAL.** Wspólny `assertPrivateAnswerKey` weryfikował

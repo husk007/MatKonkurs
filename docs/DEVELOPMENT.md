@@ -441,3 +441,33 @@ izolowanym V8 z zastępczym `TextEncoder`. Dopisany test
 `npm --prefix shared test` na pełnym checkout. Backend z Firestore Admin
 SDK wymaga weryfikacji zależności/lockfile i osobnego emulatora.
 Nie uruchomiono Actions ani live usług Firebase/Vertex.
+
+
+## WP-07 — wielopartiowe generowanie pytań przez backendowy Gemini writer (2026-10-25)
+
+Zaufany adapter dzieli writer na partie po najwyżej 5 pytań, łącznie do 10
+wywołań na jedną próbę (przy maksymalnie 50 pytaniach). Najpierw waliduje
+rozmiar **wszystkich** wejść, następnie sprawdza autorytatywny Firestore
+lease przed każdą płatną partią. Nie zwraca częściowego arkusza;
+niezależny weryfikator nadal sprawdza całe publiczne zadania, bez
+otrzymania prywatnego klucza. Taki podział może zwiększyć koszt i czas
+działania. Limit Firebase Callable 120 sekund oraz koszty wielu wywołań
+wymagają osobnego realnego testu i zgody operatora.
+
+Kontrole po pobraniu repo (Node.js 22+):
+
+```bash
+node --test backend/test/writer-batches.test.mjs
+node --test backend/test/gemini-model-ports.test.mjs backend/test/generation-core.test.mjs
+npm --prefix shared test
+npm --prefix backend run check
+npm --prefix backend test
+```
+
+Nowe testy integracyjne są zapisane, ale ich natywny przebieg **nie jest
+potwierdzony**. Nie traktuj testów z podstawionym transportem AI jako testów
+prawdziwego Gemini, Firestore Admin SDK ani App Check. Przed wdrożeniem
+odtwórz zweryfikowany `backend/package-lock.json` w zaufanej sieci,
+wykonaj Firebase Emulator zgodnie z `backend/EMULATOR_WP07.md`,
+przegląd kosztów/IAM i realne testy end-to-end. Nie używaj wyczerpanego
+GitHub Actions.
