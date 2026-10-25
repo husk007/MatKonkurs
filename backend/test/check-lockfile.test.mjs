@@ -71,8 +71,35 @@ test('scoped and unscoped nested registry dependencies are accepted', () => {
     'node_modules/firebase-admin/node_modules/@google-cloud/firestore',
     'node_modules/@scope/one/node_modules/two'
   ]) {
+    const segments = path.split('/');
+    const name = segments.at(-2).startsWith('@') ?
+      `${segments.at(-2)}/${segments.at(-1)}` : segments.at(-1);
     lock.packages[path] = {version:'1.2.3',
-      resolved:'https://registry.npmjs.org/two/-/two-1.2.3.tgz', integrity};
+      resolved:`https://registry.npmjs.org/${name}/-/${name.split('/').at(-1)}-1.2.3.tgz`, integrity};
   }
   assert.equal(validateBackendLockfile(pkg, lock).lockedPackages, 6);
+});
+
+test('registry tarball must refer to the package and version in each lock entry', () => {
+  for (const resolved of [
+    'https://registry.npmjs.org/unrelated/-/unrelated-14.5.0.tgz',
+    'https://registry.npmjs.org/firebase-admin/-/firebase-admin-13.0.0.tgz',
+    'https://registry.npmjs.org/firebase-admin/-/other-14.5.0.tgz',
+    'https://registry.npmjs.org/firebase-admin/-/firebase-admin-14.5.0.tgz/extra'
+  ]) {
+    const lock = valid(); lock.packages['node_modules/firebase-admin'].resolved = resolved;
+    assert.throws(() => validateBackendLockfile(pkg, lock), /Untrusted/);
+  }
+});
+
+test('scoped canonical npm registry URL permits encoded scope slash', () => {
+  const lock = valid();
+  lock.packages['node_modules/@google/genai'].resolved =
+    'https://registry.npmjs.org/@google%2fgenai/-/genai-2.30.0.tgz';
+  assert.equal(validateBackendLockfile(pkg, lock).lockedPackages, 3);
+});
+
+test('lock metadata cannot alias a different tarball package name', () => {
+  const lock = valid(); lock.packages['node_modules/firebase-admin'].name = 'unrelated';
+  assert.throws(() => validateBackendLockfile(pkg, lock), /Untrusted/);
 });
