@@ -568,3 +568,34 @@ test('planner and writer reject Unicode-invisible duplicate slot labels', async 
   }), /Invalid model payload/);
   assert.equal(written.calls.length, 0, 'reject before a second paid model call');
 });
+
+test('writer refuses unresolved or ambiguous single-choice keys', async () => {
+  const one = {slots:[{...plan().slots[0],formatId:'single_choice'}]};
+  const supported = {...profile(), questionFormats:['single_choice']};
+  const choices = [{id:'A',text:'4'}, {id:'B',text:'5'}];
+  for (const invalid of ['Z','A,B']) {
+    const data = generated();
+    data.questions[0].options = choices;
+    data.questions[0].answer.correctAnswer = invalid;
+    const h = harness([data]);
+    await assert.rejects(h.ports.writer.generate({
+      request:request(),profile:supported,blueprint:one,attempt:1
+    }), /Invalid model payload/);
+    assert.equal(h.calls.length,1);
+  }
+  const ambiguous = generated();
+  ambiguous.questions[0].options = [{id:'A',text:'4'}, {id:'B',text:'A'}];
+  ambiguous.questions[0].answer.correctAnswer = 'A';
+  const rejected = harness([ambiguous]);
+  await assert.rejects(rejected.ports.writer.generate({
+    request:request(),profile:supported,blueprint:one,attempt:1
+  }), /Invalid model payload/);
+  const valid = generated();
+  valid.questions[0].options = choices;
+  valid.questions[0].answer.correctAnswer = 'B';
+  const accepted = harness([valid]);
+  const result = await accepted.ports.writer.generate({
+    request:request(),profile:supported,blueprint:one,attempt:1
+  });
+  assert.equal(result.questions[0].answer.correctAnswer,'B');
+});

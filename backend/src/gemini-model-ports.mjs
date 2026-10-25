@@ -2,6 +2,7 @@ import {isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
 import {blueprintSlotSignature as slotSignature} from './blueprint-slot-signature.mjs';
 import {hasDistinctChoiceTexts, hasSafeStudentVisibleText} from './visible-choice-guard.mjs';
 import {sanitizeProviderFailure} from './provider-error-classifier.mjs';
+import {hasUnambiguousSingleChoiceAnswer} from './single-choice-answer-guard.mjs';
 // Server-only, injected Google GenAI transport. No Firebase client keys or Sources PDFs.
 const LITE = 'gemini-3.5-flash-lite';
 const FLASH = 'gemini-3.8-flash';
@@ -129,6 +130,7 @@ function assertQuestions(value, blueprint) {
     // metadata as untrusted output, not just the incoming model prompt.
     if (q.visual !== null) assertSafeInput(q.visual);
     const fmt = blueprint.slots[i].formatId;
+    if (!hasUnambiguousSingleChoiceAnswer(fmt, q.options, q.answer.correctAnswer)) fail();
     if (['single_choice', 'multiple_choice'].includes(fmt) ? q.options.length < 2 : q.options.length !== 0) fail();
     if (fmt === 'true_false_statements' ? q.statements.length === 0 : q.statements.length !== 0) fail();
   }

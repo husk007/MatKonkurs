@@ -227,6 +227,17 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 ## WP-07 — Backend generowania z Firebase AI Logic / Gemini
 
+Checkpoint 2026-10-25 (single-choice answer-key coherence): Gemini and trusted
+core now require a newly generated single-choice private answer to match exactly
+one public option ID or visible text. Invalid/ambiguous answers are rejected
+before independent billable verification; other formats and historical v1 keys
+remain unchanged. Native isolated helper tests: 7/7 PASS on Node 22.16.0;
+integration regressions added but not run natively. npm registry EAI_AGAIN,
+verified backend lockfile, full backend/shared, Firebase Emulator/SDK, live
+Auth/App Check/Vertex, deployment and Android/WWW evidence remain open.
+WP-07 stays PARTIAL; Actions intentionally skipped (exhausted quota).
+
+
 Checkpoint 2026-10-25 (invisible-only public headings/prompts):
 `hasSafeStudentVisibleText` now rejects generated public strings whose
 only non-whitespace characters are Unicode default-ignorables, e.g. U+200B.

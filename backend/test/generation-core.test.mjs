@@ -861,3 +861,25 @@ test('two visually identical prompts cannot reach independent paid verification'
   assert.equal(h.writes.length, 1);
   assert.equal(h.writes[0].privateAnswerKey, null);
 });
+
+test('trusted core rejects single-choice key absent from public options before verifier', async () => {
+  const approved = profile();
+  approved.profile.questionFormats = ['single_choice'];
+  const blueprint = planned();
+  blueprint.slots[0].formatId = 'single_choice';
+  const wrong = generated();
+  wrong.questions[0].options = [{id:'A',text:'4'}, {id:'B',text:'5'}];
+  wrong.questions[0].answer.correctAnswer = 'Z';
+  let paidVerifications = 0;
+  const h = setup({
+    profiles: {resolve: async () => approved},
+    planner: {plan: async () => blueprint},
+    writer: {generate: async () => wrong},
+    verifier: {verify: async () => {paidVerifications++; return verification();}}
+  });
+  const response = await h.invoke();
+  assert.equal(response.error.code, 'GENERATION_FAILED');
+  assert.equal(paidVerifications, 0);
+  assert.equal(h.writes.length, 1);
+  assert.equal(h.writes[0].privateAnswerKey, null);
+});
