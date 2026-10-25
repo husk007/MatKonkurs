@@ -9,7 +9,7 @@ test('multiple-choice allows scorer-compatible A-E identifiers in any order', ()
 });
 
 test('multiple-choice rejects unknown, ambiguous or non-ASCII identifiers', () => {
-  for (const ids of [['A','Z'], ['A','a'], ['A',' A '], ['A','\\uff21'], ['A','A\\u200b'], ['A'], ['A','B','C','D','E','F']]) {
+  for (const ids of [['A','Z'], ['A','a'], ['A',' A '], ['A','\uff21'], ['A','A\u200b'], ['A'], ['A','B','C','D','E','F']]) {
     assert.equal(check('multiple_choice', ids.map(choice), []), false, ids.join(','));
   }
 });
