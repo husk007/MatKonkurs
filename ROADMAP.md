@@ -1,3 +1,34 @@
+## WP-07 — czytelność prywatnych odpowiedzi na wspólnej granicy kontraktu (2026-10-25)
+
+**Cały WP-07: PARTIAL.** Ochrona czytelnych odpowiedzi działała przy
+generowaniu, ale wspólny `assertPrivateAnswerKey` przepuszczał samodzielnie
+wytworzony klucz zawierający wyłącznie niewidoczne `correctAnswer`,
+`solution` lub `rubric`, a także bidi/control w objaśnieniu dystraktora.
+Odtworzono akceptację na aktualnym poprzednim `main`. Wspólny kontrakt
+`PrivateAnswerKey v1` egzekwuje teraz czytelność wszystkich tych pól
+przed zapisem, niezależnie od producenta; prawidłowe polskie teksty, nowe
+wiersze i emoji pozostają dozwolone. Nie zmieniono formatu ani wersji v1,
+Firestore/Room, Security Rules, zależności czy prywatnych Sources/PDF.
+Nie migrowano starych dokumentów ani nie publikowano prywatnych odpowiedzi.
+
+**Faktyczne kontrole:** sześć ukierunkowanych przypadków na rzeczywistym
+zmienionym module w izolowanym V8: PASS (cztery błędy odrzucone, dwie
+poprawne odpowiedzi przyjęte); na poprzedniej wersji cztery błędne
+przypadki były akceptowane. Natywny Node.js 22.16.0: dwie próby helpera
+widocznego tekstu 2/2 PASS i `node --check` PASS; SHA helpera zgodne
+z GitHub. Testy regresyjne wspólnego kontraktu dopisano, ale natywnie
+na pełnym checkout ich nie uruchomiono. Pełna suita shared/backend,
+Firebase Admin Emulator, live Auth/App Check/Vertex, Android/WWW
+i deploy nie zostały wykonane; npm registry `EAI_AGAIN`, nadal brak
+zweryfikowanego `backend/package-lock.json`. GitHub Actions pominięte.
+
+**NEXT:** odtworzenie zweryfikowanego lockfile, pełne natywne testy
+shared/backend i Firestore Admin Emulator; następnie manualne
+IAM/billing, TTL/monitoring, Auth/App Check/Vertex, kontrolowany
+deploy i odbiór Android/WWW. Nie oznaczać WP-07 DONE.
+
+---
+
 ## WP-07 — zgodność identyfikatorów PublicTest z ocenianiem (2026-10-25)
 
 **WP-07 nadal PARTIAL.** Granica wspólnego `PublicTest v1` dotąd akceptowała

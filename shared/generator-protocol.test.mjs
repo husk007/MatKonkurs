@@ -371,3 +371,34 @@ test('shared PublicTest enforces scorer-compatible multi-choice and T/N IDs', ()
     assert.equal(assertGeneratorResponse(request(), r), r);
   }
 });
+
+test('PrivateAnswerKey shared boundary rejects unreadable post-attempt answer fields', () => {
+  const paper = read('public-test.json');
+  const valid = read('private-answer-key.json');
+  assert.equal(assertPrivateAnswerKey(paper, valid), valid);
+  const invalid = [
+    x => { x.correctAnswer = '\u200b'; },
+    x => { x.correctAnswer = '\u2060'; },
+    x => { x.solution = '\u200b'; },
+    x => { x.solution = '\u0007Sterowanie'; },
+    x => { x.rubric = '\u200b'; },
+    x => { x.rubric = '\u202eBidi'; },
+    x => { x.distractorReasons.A = '\u200b'; },
+    x => { x.distractorReasons.A = '\u202eBidi'; }
+  ];
+  for (const mutate of invalid) {
+    const key = structuredClone(valid);
+    mutate(key.answers[0]);
+    assert.throws(() => assertPrivateAnswerKey(paper, key), TypeError);
+  }
+});
+
+test('PrivateAnswerKey shared boundary preserves readable Polish, multiline text and emoji', () => {
+  const paper = read('public-test.json');
+  const key = read('private-answer-key.json');
+  key.answers[0].correctAnswer = '0';
+  key.answers[0].solution = 'Obliczenie 1\nObliczenie 2 👍';
+  key.answers[0].rubric = 'Za poprawne rozumowanie: 1 pkt.\nZa wynik: 1 pkt.';
+  key.answers[0].distractorReasons.A = 'Zachowano polskie znaki: ąęśćżź 🧩';
+  assert.equal(assertPrivateAnswerKey(paper, key), key);
+});

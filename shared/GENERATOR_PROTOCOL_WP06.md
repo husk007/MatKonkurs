@@ -159,3 +159,29 @@ checks PASS. A V8 check reproduced acceptance of invalid IDs on previous
 main, and patched shared contract accepted 2 valid / rejected 2 invalid
 cases (4/4 PASS). Complete shared/backend native suites, Firebase emulator,
 live Auth/App Check/Vertex and device testing were not run; Actions skipped.
+
+
+## WP-07 — private post-test text integrity at shared contract boundary (2026-10-25)
+
+The backend's model-side readability check is not the only writer of a
+`PrivateAnswerKey v1`. The shared `assertPrivateAnswerKey` check used before
+the trusted Firestore write now rejects a `correctAnswer`, `solution`,
+non-null `rubric`, or distractor explanation that renders as empty or
+contains non-printable/bidirectional control characters. This uses the
+existing dependency-free shared text guard; legitimate Polish, multiline
+mathematics, emoji, nullable rubric and empty distractor-reason map still work.
+
+This is a stricter runtime validation of the existing v1 payload, not a new
+schema version or an automatic migration. Existing invalid private keys must
+be reviewed rather than modified/deleted automatically. Active `PublicTest`
+remains separate; no private answer is returned during an active attempt.
+No Room/Firestore schema, Security Rules, dependency or source-PDF change.
+
+Verification: before the fix, the current shared guard accepted invisible
+answer/solution/rubric values and bidi distractor descriptions. After the
+patch, focused full-module checks in isolated V8 reject these cases and
+accept valid Polish/emoji examples. Native Node.js 22.16.0 ran the identical
+GitHub-blob shared `public-visible-text-guard.mjs` helper's focused test
+(2/2 PASS; SHA confirmed); the complete shared/backend suite, emulator,
+live SDK/Auth/App Check and device testing were NOT performed. GitHub Actions
+were not started due to exhausted account quota. WP-07 remains PARTIAL.
