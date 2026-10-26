@@ -1,10 +1,10 @@
+## WP-07 — provenance wszystkich root npm tarballi (2026-10-26)
+
 **Dodatkowa weryfikacja natywna:** Node.js 22.16.0 na lokalnie
 odtworzonych dwoch zmienionych plikach o blob SHA identycznych
 z GitHub: `node --test tools/check-root-install-surface.test.mjs`
 **7/7 PASS**, `node --check` obu plikow **2/2 PASS**.
 Nie jest to pelny checkout ani test zainstalowanych SDK.
-
-## WP-07 — provenance wszystkich root npm tarballi (2026-10-26)
 
 `node tools/check-root-install-surface.mjs` waliduje teraz nie tylko
 bezposrednie wersje, ale 762 wpisy root lockfile z kanonicznym URL tarballa,
