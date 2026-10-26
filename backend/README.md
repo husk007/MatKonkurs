@@ -1,3 +1,20 @@
+## WP-07 — jawny pakiet testów offline (PARTIAL, 2026-10-26)
+
+Z katalogu głównego: `node tools/run-offline-tests.mjs` albo
+`npm run test:offline` (Node >= 22, bez instalacji npm). Narzędzie
+wykonuje sześć osobnych kontroli: shared schema, shared unit, backend
+unit, source importer unit, statyczny model reguł i regresje runnera.
+Brak wymaganych testów, timeout lub proces zakończony błędem powodują
+niezerowy wynik; testy emulatora i usług live nie są podmieniane
+przez atrapy. Przed wydaniem nadal niezbędne są prawdziwy zaufany lockfile,
+`npm ci`, pełne SDK/Emulator i odbiór manualny.
+
+W bieżącym przebiegu wykonano tylko testy samego runnera na sztucznym
+repo (Node 22.16.0: 5/5 PASS, 2/2 syntax PASS), nie pełną suitę
+rzeczywistego checkoutu. npm registry nadal nie było dostępne; nie
+wygenerowano lockfile ani nie uruchomiono Actions. WP-07 PARTIAL.
+
+---
 ## WP-07: npm resolution and alternate-lock preflight (PARTIAL, 2026-10-26)
 
 The backend structural lockfile check now rejects a sibling
