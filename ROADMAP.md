@@ -1,3 +1,34 @@
+## WP-07 — lokalna macierz regresji bez zależności npm (2026-10-26)
+
+**Cały WP-07: PARTIAL.** Przy niedostępnym registry wcześniejsze
+przebiegi testowały tylko pojedyncze helpery, mimo istnienia szerszych
+testów Node niezależnych od SDK. Dodano `tools/run-offline-tests.mjs`
+i `npm run test:offline` jako jawny, powtarzalny punkt wejścia.
+Uruchamia osobno sześć zestawów: walidację shared, shared unit,
+backend unit, importer Sources unit, statyczny model Firestore i
+regresje runnera. Pusta/missing suite, błąd testu, brak procesu i
+timeout są FAIL; nie uruchamia się automatycznie Firebase Emulator
+ani GitHub Actions. Narzędzie nie deklaruje zielonego SDK/CI.
+
+**Wykonane lokalnie:** Node.js 22.16.0:
+`node --test tools/run-offline-tests.test.mjs` — 5/5 PASS
+w izolowanym syntetycznym drzewie; `node --check` obu nowych
+plików — 2/2 PASS. Git blob SHA obu plików zgodne z testowanym
+kandydatem. **Nie wykonywano na rzeczywistym checkoutcie**
+pełnego `node tools/run-offline-tests.mjs` ani `npm ci`;
+npm registry i prywatny checkout są niedostępne w lokalnym runtime.
+Nie ma zweryfikowanego `backend/package-lock.json`.
+Bez zmian bibliotek, backend runtime, kontraktów, Firestore/Room,
+reguł, prywatnych Sources/PDF lub sekretów.
+
+**NEXT:** na pełnym checkoutcie uruchomić macierz offline oraz
+przywrócić zaufany dostęp do npm, wygenerować/przejrzeć lockfile,
+wykonać `check:lockfile`, `npm ci`, pełne backend/shared,
+Firebase Admin Emulator, a następnie manualne IAM/billing/TTL,
+monitoring, Auth/App Check, Vertex/Gemini i odbiór Android/WWW.
+Nie oznaczaj WP-07 jako DONE bez bramek.
+
+---
 ## WP-07 — ochrona faktycznego drzewa instalacji npm (2026-10-26)
 
 **Cały WP-07: PARTIAL.** Przegląd strukturalny `backend/package-lock.json` mógł
