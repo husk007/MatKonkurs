@@ -27,7 +27,7 @@ Przed uruchomieniem przejrzyj i zatwierdź oba lockfile, w szczególności
 `backend/package-lock.json`. W bieżącym `main` brakuje backendowego
 lockfile; nie wolno tworzyć zastępczego JSON ani używać flagi potwierdzenia
 bez faktycznego przeglądu. W zaufanym środowisku sieciowym można
-przygotować kandydat poleceniem:
+przygotować kandydata poleceniem:
 
 ```sh
 npm --prefix backend install --package-lock-only --ignore-scripts
