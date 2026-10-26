@@ -1,3 +1,15 @@
+### WP-07: root transitive npm selector provenance (2026-10-26)
+
+**PARTIAL.** The root install preflight now rejects malformed transitive npm
+package names and selectors for local files, git, workspaces, remote URLs and
+nested/malicious aliases across dependencies/optionalDependencies/peerDependencies.
+Ordinary registry ranges/tags and four reviewed npm aliases remain supported.
+The checked-in lock (762 packages, 1396 selectors) passed isolated V8 checks;
+14 focused old/new mutation probes passed. Native tests on the complete
+checkout, a trusted backend lockfile, npm ci, SDK/emulators and manual
+cloud/device acceptance remain outstanding. Actions intentionally skipped.
+Details: `backend/ROOT_INSTALL_PREFLIGHT_WP07.md`.
+
 ### WP-07: root npm lock transitive registry provenance (2026-10-26)
 
 **Dodatkowa weryfikacja natywna:** Node.js 22.16.0 na lokalnie
