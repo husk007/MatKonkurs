@@ -4,6 +4,7 @@
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
+import {assertBackendInstallSurface} from './lockfile-install-surface.mjs';
 
 const exactVersion = /^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/;
 const sha512 = /^sha512-([A-Za-z0-9+/]+={0,2})$/;
@@ -54,6 +55,7 @@ export function validateBackendLockfile(manifest, lock) {
     throw new TypeError('Backend lockfile v3 or root package mismatch');
   }
   const root = lock.packages[''];
+  assertBackendInstallSurface(manifest, root);
   if (root.name !== manifest.name || root.version !== manifest.version ||
       !safeObject(root.dependencies) ||
       sortedKeys(root.dependencies) !== sortedKeys(manifest.dependencies)) {
