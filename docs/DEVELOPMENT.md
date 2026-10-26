@@ -728,3 +728,16 @@ integralność pobranych pakietów sprawdza `npm ci`, a ocena podatności,
 licencji i konfiguracji wdrożenia pozostaje oddzielna. Po instalacji
 uruchom Firebase Admin Emulator zgodnie z `backend/EMULATOR_WP07.md`.
 Nie publikuj sekretów ani danych uczniów.
+
+
+## WP-07 — sprawdzenie niejednoznacznych opcji single_choice
+
+Dwie osobne regresje sprawdzają, czy `5` / `5 cm`, równoważne liczby
+z różnym zapisem oraz synonimy jednostek nie mogą być alternatywami
+jednej nowo wygenerowanej odpowiedzi w Androidzie. Tylko format
+`single_choice` ma tę ochronę; `multiple_choice` nadal porównuje ID.
+Po pobraniu pełnego repo uruchom `node --test
+backend/test/single-choice-answer-guard.test.mjs
+backend/test/structured-answer-guard.test.mjs`. Pełne testy backend/shared,
+Firestore Emulator i integracja klientów pozostają osobnymi bramkami.
+Szczegóły: `backend/SINGLE_CHOICE_SCORER_PARITY_WP07.md`.

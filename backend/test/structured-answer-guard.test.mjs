@@ -46,3 +46,9 @@ test('single choice retains existing text/ID behaviour; scalar formats unaffecte
   assert.equal(accepts('numeric', [], [], '3,14'), true);
   assert.equal(accepts('open_reasoning', [], [], 'wyjaśnienie'), true);
 });
+
+test('numeric scorer collisions affect single-choice only, not ID-scored multi-select', () => {
+  const choices = [{id: 'A', text: '5'}, {id: 'B', text: '5 cm'}];
+  assert.equal(accepts('single_choice', choices, [], 'A', 'kangur'), false);
+  assert.equal(accepts('multiple_choice', choices, [], 'A', 'kangur'), true);
+});

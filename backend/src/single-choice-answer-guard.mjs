@@ -1,3 +1,4 @@
+import {equivalentClientNumericAnswers} from './numeric-answer-equivalence.mjs';
 import { hasDistinctChoiceTexts, hasSafeStudentVisibleText, studentVisibleTextSignature } from './visible-choice-guard.mjs';
 
 // Generation-time quality gate only. Do not reinterpret historical answer keys.
@@ -10,6 +11,14 @@ export function hasUnambiguousSingleChoiceAnswer(formatId, options, correctAnswe
   if (formatId !== 'single_choice') return true;
   if (!Array.isArray(options) || options.length < 2 ||
       !hasDistinctChoiceTexts(options) || typeof correctAnswer !== 'string') return false;
+  // Existing Android equivalentScalar can score visually different answers
+  // as identical (e.g. 5, 5 cm, 5.0 or 5 zł / 5 PLN). Reject ambiguous
+  // alternatives before publishing a NEW single-choice paper.
+  for (let i = 0; i < options.length; i++) {
+    for (let j = i + 1; j < options.length; j++) {
+      if (equivalentClientNumericAnswers(options[i].text, options[j].text)) return false;
+    }
+  }
   const answerId = optionId(correctAnswer);
   const answerText = studentVisibleTextSignature(correctAnswer);
   // The clients do not universally remove default-ignorables or apply NFKC
