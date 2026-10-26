@@ -1,3 +1,18 @@
+## WP-07 — root npm ci preflight (PARTIAL, 2026-10-26)
+
+Przed root `npm ci` narzędzie `tools/verify-wp07-local.mjs`
+wykonuje teraz `node tools/check-root-install-surface.mjs`:
+porównuje bezpośrednie root devDependencies z lockfile v3 i odmawia
+shadow `npm-shrinkwrap.json`/`.npmrc`, niezatwierdzonych polityk i
+skryptów lifecycle. Nie zastępuje osobnego backend lockfile ani audytu
+paczek. Zmiany zostały uruchomione w odtworzonym podzbiorze:
+Node 22.16.0, **19/19 PASS** tool tests, **6/6 PASS** składnia.
+Nie uruchomiono pełnego checkoutu, npm ci, emulatora lub usług live.
+WP-07 **PARTIAL**, Actions pominięte.
+Szczegóły: [ROOT_INSTALL_PREFLIGHT_WP07.md](ROOT_INSTALL_PREFLIGHT_WP07.md).
+
+---
+
 ## WP-07 — powtarzalny lokalny odbiór (PARTIAL, 2026-10-26)
 
 Pełna instrukcja: [LOCAL_ACCEPTANCE_WP07.md](LOCAL_ACCEPTANCE_WP07.md).
