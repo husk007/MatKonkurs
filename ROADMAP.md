@@ -1,3 +1,35 @@
+## WP-07 — lokalne bramki weryfikacji offline/SDK (2026-10-26)
+
+**WP-07: PARTIAL.** Nowe `tools/verify-wp07-local.mjs` zbiera
+powtarzalny odbiór w dwóch jawnych trybach: `--offline` wykorzystuje
+sześć istniejących suite Node bez registry, a `--full --reviewed-lockfiles`
+wymaga potwierdzenia ręcznego audytu dwóch plików blokady i obecności
+`backend/package-lock.json`. Pełny tryb fail-fast sprawdza
+`check:lockfile`, wykonuje oddzielne `npm ci` w root i backendzie,
+offline matrix, backend/shared check+test, rzeczywisty Firestore Admin
+Emulator i osobny emulator klientowych Security Rules. Emulatory używają
+wyłącznie jawnych projektów demo i odizolowanego środowiska. Żadnych
+uruchomień Actions, deploy ani płatnego API. Dokumentacja:
+`backend/LOCAL_ACCEPTANCE_WP07.md`.
+
+**Faktycznie wykonane:** Node.js 22.16.0, **6/6 PASS** na syntetycznych
+testach nowego runnera, **2/2 PASS** `node --check`; blob SHA dwóch
+testowanych plików potwierdzono z gałęzią. **Nie wykonano** macierzy
+offline na rzeczywistym pełnym checkoutcie ani trybu pełnego,
+`npm ci`, Firebase Emulator lub live SDK. Nadal brak zatwierdzonego
+`backend/package-lock.json` i połączenia z zaufanym registry npm.
+Manualne IAM, billing, TTL, monitoring, Auth/App Check/Vertex,
+latencja/koszt, bezpieczny deploy oraz Android/WWW pozostają otwarte.
+GitHub Actions celowo pominięte. Nie oznaczać WP-07 jako DONE.
+
+**NEXT:** na pełnym checkoutcie uruchomić
+`node tools/verify-wp07-local.mjs --offline`; w zaufanej sieci
+wygenerować i zrecenzować backend lockfile, potem uruchomić
+`node tools/verify-wp07-local.mjs --full --reviewed-lockfiles`
+i zgromadzić oddzielne ręczne evidence produkcyjne.
+
+---
+
 ## WP-07 — identyfikatory pakietów w lockfile npm (2026-10-26)
 
 **WP-07: PARTIAL.** Dotychczasowy preflight sprawdzał składnię wersji

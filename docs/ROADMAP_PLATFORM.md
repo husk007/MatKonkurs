@@ -227,6 +227,22 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 ## WP-07 — Backend generowania z Firebase AI Logic / Gemini
 
+### WP-07: reproducible local acceptance gate (2026-10-26)
+
+**PARTIAL.** `tools/verify-wp07-local.mjs` explicitly separates dependency-free
+offline suites from a fail-fast local SDK/Firestore emulator and client Rules
+acceptance procedure. The latter demands an operator-reviewed root and backend
+lockfile, starts with the backend lock preflight, then separate root/backend
+`npm ci`, Node suites, Admin emulator and Security Rules emulator restricted
+to local demo projects. Nothing deploys or starts Actions.
+Local runner unit tests passed 6/6 on Node 22.16.0; two syntax checks passed;
+only synthetic fixtures were executed, **not the full checkout suites**.
+No trusted backend lockfile or live SDK/emulator/cloud evidence exists yet.
+Manual IAM/billing/TTL/monitoring, Auth/App Check/Vertex, performance,
+deployment and Android/WWW testing stay open. See
+`backend/LOCAL_ACCEPTANCE_WP07.md` and `ROADMAP.md`.
+
+
 ### WP-07: validation of registry dependency names in npm lock (2026-10-26)
 
 Status: **PARTIAL**. The offline preflight now rejects path-like or malformed
