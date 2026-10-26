@@ -1,3 +1,23 @@
+## WP-07 — nieufne odczyty terminów lease (2026-10-26)
+
+`jobs.isActive`, `jobs.renew` i `jobs.finish` odrzucają aktualnie
+`leaseUntil` w przyszłości przekraczający maksymalne 300 sekund od
+bieżącego czasu. `jobs.claim` nie zwraca dla takiego stanu bezterminowego
+`pending` — odmawia operacji do wyjaśnienia nieprawidłowego rekordu.
+Historyczne poprawne, wygasłe daty nadal nadają się do odzyskania.
+Pomaga to ochronić kosztowne wywołania Gemini i prywatne answer keys, nie
+zmieniając schematu, uprawnień ani czasu lease w poprawnych rekordach.
+
+Testy czystego helpera: Node 22.16.0 10/10 PASS; dwa node --check PASS.
+Test rzeczywistego kodu portu w izolowanym V8 z atrapą DB odtworzył
+problem poprzedniego main i potwierdził odmowę po poprawce.
+Nowe testy `backend/test/firestore-ports.test.mjs` wymagają natywnego
+wykonania. Nie uruchomiono realnego Admin SDK ani Firestore Emulator;
+brak zweryfikowanego backend lockfile i DNS do npm. Wymagane pozostają
+Auth/App Check, Vertex, IAM/billing, TTL, monitoring i odbiór klientów.
+
+---
+
 # WP-07: real Firestore Admin emulator checks (NOT production evidence)
 
 This is a dedicated integration suite for the trusted backend Firestore port in
