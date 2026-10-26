@@ -12,6 +12,14 @@ const safeObject = value => value !== null && typeof value === 'object' &&
   !Array.isArray(value);
 const sortedKeys = value => Object.keys(value).sort().join('\u0000');
 
+// Validate registry package identifiers independently of version selectors.
+// Legacy uppercase package names remain valid; paths and aliases do not.
+const REGISTRY_PACKAGE_NAME = /^(?:@[A-Za-z0-9][A-Za-z0-9._-]*\/)?[A-Za-z0-9][A-Za-z0-9._-]*$/;
+function validRegistryPackageName(name) {
+  return typeof name === 'string' && name.length <= 214 &&
+    REGISTRY_PACKAGE_NAME.test(name);
+}
+
 // npm v3 stores transitive selectors as well as canonical resolved tarballs.
 // Prevent local paths, workspaces, Git URLs and npm aliases from escaping the
 // registry-only installation policy. Nonstandard selectors need review.
@@ -23,7 +31,8 @@ function assertRegistryDependencySelectors(entry, path) {
       throw new TypeError(`Invalid backend lock dependency metadata: ${path} / ${group}`);
     }
     for (const [name, selector] of Object.entries(entry[group])) {
-      if (typeof selector !== 'string' || !selector.trim() || selector.length > 256 ||
+      if (!validRegistryPackageName(name) ||
+          typeof selector !== 'string' || !selector.trim() || selector.length > 256 ||
           !SAFE_REGISTRY_SELECTOR.test(selector)) {
         throw new TypeError(`Non-registry backend lock dependency selector: ${path} / ${group} / ${name}`);
       }
@@ -40,9 +49,8 @@ function validPackagePath(path) {
   while (index < segments.length) {
     if (segments[index++] !== 'node_modules') return false;
     const scope = segments[index]?.startsWith('@') ? segments[index++] : null;
-    if (scope !== null && (!/^@[^/\\]+$/.test(scope) || scope === '@.')) return false;
     const name = segments[index++];
-    if (!name || name === '.' || name === '..' || name.includes('\\')) return false;
+    if (!validRegistryPackageName(scope === null ? name : `${scope}/${name}`)) return false;
   }
   return true;
 }
@@ -82,7 +90,8 @@ export function validateBackendLockfile(manifest, lock) {
     throw new TypeError('Backend direct dependency set differs from package.json');
   }
   for (const [name, version] of Object.entries(manifest.dependencies)) {
-    if (!exactVersion.test(version) || root.dependencies[name] !== version) {
+    if (!validRegistryPackageName(name) || !exactVersion.test(version) ||
+        root.dependencies[name] !== version) {
       throw new TypeError(`Backend direct dependency is not exactly pinned: ${name}`);
     }
     const installed = lock.packages[`node_modules/${name}`];

@@ -1,3 +1,19 @@
+## WP-07 — walidacja nazw zależności npm (PARTIAL, 2026-10-26)
+
+Preflight `scripts/check-lockfile.mjs` sprawdza teraz także poprawność
+nazw paczek w zależnościach tranzytywnych, direct manifest i ścieżkach
+`node_modules`, nie tylko bezpieczne selektory wersji oraz kanoniczne
+adresy tarballi. Niedozwolone są względne/absolutne ścieżki, wielokrotne
+ukośniki, kodowane separatory i niepoprawne nazwy `@scope/name`.
+Zwykłe paczki i historyczne wielkie litery zachowują zgodność.
+Testy: 14/14 scenariuszy V8 na rzeczywistej zawartości modułu/testu
+(z atrapami API Node), 3/3 natywne Node na odtworzonym helperze,
+nie na pełnym checkoutcie. `npm ci`/backend SDK/Emulator pozostają
+nieprzetestowane; brak zweryfikowanego lockfile i dostępu do npm.
+Szczegóły i NEXT: `ROADMAP.md`. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — jawny pakiet testów offline (PARTIAL, 2026-10-26)
 
 Z katalogu głównego: `node tools/run-offline-tests.mjs` albo

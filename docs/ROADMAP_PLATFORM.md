@@ -227,6 +227,19 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 ## WP-07 — Backend generowania z Firebase AI Logic / Gemini
 
+### WP-07: validation of registry dependency names in npm lock (2026-10-26)
+
+Status: **PARTIAL**. The offline preflight now rejects path-like or malformed
+dependency identifiers in transitive selectors, root manifest dependencies and
+installed `node_modules` paths. Legacy mixed-case and valid scoped npm names
+remain supported; no dependency or schema migration. Real source/test content
+passed 14/14 isolated V8 scenarios with Node API stubs; 3/3 native Node tests
+covered only a copied helper, not the full checkout. npm lockfile/install,
+full backend/shared and emulator suites, Vertex/Auth/App Check, IAM/billing,
+TTL/monitoring/deploy and Android/WWW manual evidence remain open. Actions
+intentionally skipped. Details and next steps: `ROADMAP.md`.
+
+
 ### WP-07: blind single-choice verifier / Android scalar parity (2026-10-26)
 
 The backend independent verifier previously compared single-choice

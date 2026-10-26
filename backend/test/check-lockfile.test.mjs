@@ -140,3 +140,49 @@ test('ordinary bounded transitive ranges and dependency tags remain allowed', ()
   assert.throws(() => validateBackendLockfile(pkg, nonString),
     /Non-registry backend lock dependency selector/);
 });
+
+
+test('registry dependency names must not represent paths or malformed npm package ids', () => {
+  for (const key of [
+    '../escape', './local', '@scope/../escape', '@scope/', '@/bad',
+    'nested/name', 'a b', 'name%2Fescape', 'a\\\\b', '.hidden'
+  ]) {
+    for (const group of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
+      const lock = valid();
+      lock.packages['node_modules/firebase-admin'][group] = {[key]: '^1.0.0'};
+      assert.throws(() => validateBackendLockfile(pkg, lock),
+        /Non-registry backend lock dependency selector/, key + ': ' + group);
+    }
+  }
+});
+
+test('installed paths and direct manifest names are validated as registry package ids', () => {
+  for (const path of [
+    'node_modules/name with spaces', 'node_modules/@scope/.hidden',
+    'node_modules/name%2Ftrick', 'node_modules/@scope/pkg/extra',
+    'node_modules/pkg:alias'
+  ]) {
+    const lock = valid();
+    lock.packages[path] = {version: '1.0.0',
+      resolved: 'https://registry.npmjs.org/example/-/example-1.0.0.tgz', integrity};
+    assert.throws(() => validateBackendLockfile(pkg, lock),
+      /Invalid backend lock entry/, path);
+  }
+  const poisonedManifest = structuredClone(pkg);
+  poisonedManifest.dependencies['../unexpected'] = '1.0.0';
+  const poisonedLock = valid();
+  poisonedLock.packages[''].dependencies['../unexpected'] = '1.0.0';
+  assert.throws(() => validateBackendLockfile(poisonedManifest, poisonedLock),
+    /Non-registry backend lock dependency selector/);
+});
+
+test('valid registry package names support scoped and historical mixed-case paths', () => {
+  const lock = valid();
+  lock.packages['node_modules/JSONStream'] = {version: '1.0.0',
+    resolved: 'https://registry.npmjs.org/JSONStream/-/JSONStream-1.0.0.tgz',
+    integrity};
+  lock.packages['node_modules/JSONStream'].dependencies = {
+    '@types/node': '^22.0.0', 'readable-stream': '>=2.0.0 <5.0.0'
+  };
+  assert.equal(validateBackendLockfile(pkg, lock).lockedPackages, 4);
+});
