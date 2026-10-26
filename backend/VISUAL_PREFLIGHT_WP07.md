@@ -32,7 +32,13 @@ akceptowanie czterech niepoprawnych klas danych. W izolowanym
 JavaScript V8 poprawiona funkcja z autentyczną implementacją
 isForbiddenGeneratorField z shared/generator-protocol.mjs przeszła
 14/14 prób (polskie etykiety, zagnieżdżenia, aliasy, NaN/Infinity,
-limity i cykle). Nie są to natywne testy całego repozytorium,
+limity i cykle). Dodatkowo lokalny Node.js 22.16.0: 5/5 testów
+z plików produkcyjnych i testowych o identycznych Git blob SHA
+(9af48f0 i 500d541) — PASS, dwie kontrole node --check — PASS.
+Uruchomienie nastąpiło na odtworzonym podzbiorze, z minimalnym
+zamiennikiem modułu shared zawierającym identyczną listę i logikę
+kanonizacji prywatnych nazw; autentyczny helper z GitHub sprawdzono
+niezależnie w V8. Nie jest to pełny checkout, pełna macierz,
 emulator ani żywy Firebase.
 
 Na pełnym checkoutcie należy uruchomić
