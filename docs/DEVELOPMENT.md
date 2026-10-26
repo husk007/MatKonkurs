@@ -1,3 +1,34 @@
+## WP-07 — zależności tranzytywne w lockfile backendu (2026-10-26)
+
+Dotychczas strukturalny audyt `backend/package-lock.json` sprawdzał
+kanoniczne URL tarballi, ale nie kontrolował specyfikatorów zapisanych
+w `dependencies`, `optionalDependencies` i `peerDependencies`
+poszczególnych pakietów. Sekwencja `file:`, `git+ssh:`,
+`workspace:`, `npm:` lub zewnętrzny URL mogły przejść audyt
+metadanych, mimo że wychodzą poza założony model registry-only.
+Walidator odrzuca teraz te ścieżki i niepoprawny typ metadanych.
+Zwykłe zakresy semver, złożone zakresy `||` i tagi pozostają dozwolone.
+To filtr leksykalny, nie pełny parser npm semver: uzasadniona nietypowa
+specyfikacja wymaga przeglądu polityki, a nie pominięcia walidacji.
+
+Przed `npm ci` wykonaj `npm --prefix backend run check:lockfile`,
+a regresje bez zewnętrznych pakietów:
+```sh
+node --test backend/test/check-lockfile.test.mjs
+node --check backend/scripts/check-lockfile.mjs
+node --check backend/test/check-lockfile.test.mjs
+```
+W cyklu 2026-10-26 sprawdzono dziesięć scenariuszy starej/nowej
+walidacji w izolowanym silniku JS V8, w tym niepoprawne źródła
+tranzytywne. Natywnych testów Node całego pliku nie uruchomiono;
+pełnego checkoutu, `npm ci`, SDK i Firebase Emulator nie wykonano.
+Brak zweryfikowanego `backend/package-lock.json` (DNS npm niedostępny).
+Przed wydaniem wymagany jest rzeczywisty przegląd całego lockfile,
+`npm ci`, testy backend/shared i bramki Firebase/Vertex/klientów.
+GitHub Actions nie uruchamiano ze względu na limit.
+
+---
+
 ## WP-07 — zgodność blind-verifier `single_choice` z oceną Androida (2026-10-26)
 
 Zaufany `backend/src/answer-equivalence.mjs` rozpoznaje teraz

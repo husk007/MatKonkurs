@@ -1,3 +1,34 @@
+## WP-07 — odmowa nierejestrowych specyfikatorów zależności tranzytywnych (2026-10-26)
+
+**WP-07: PARTIAL.** Walidator backend lockfile sprawdzał jedynie
+`resolved` i `integrity` wpisów, bez kontroli zagnieżdżonych
+`dependencies`, `optionalDependencies`, `peerDependencies`.
+Dopisano defensywny filtr deklarowanych źródeł: odrzuca specyfikatory
+`file:`, `link:`, `workspace:`, `git+`, URL, npm-aliasy, ścieżki
+lokalne oraz nieprawidłowe typy; dopuszcza zwykłe zakresy semver,
+alternatywy i tagi. Celem jest wykrywanie rozbieżności pomiędzy
+rejestrowym tarballem a deklaracją zależności wewnątrz lockfile.
+Nie jest to audyt rzeczywistych paczek ani `npm ci`; nietypowe
+uprawnione deklaracje trzeba osobno ocenić zamiast wyłączać kontrolę.
+Nie zmieniono zależności, Firestore/Room, kontraktów, danych dzieci,
+Auth/App Check ani prywatnych Sources/PDF.
+
+**Weryfikacja:** w izolowanym V8 na oryginalnym źródle check-lockfile
+i kandydacie 10/10 scenariuszy PASS. Testy regresji Node dopisano, ale
+natywnej suity nie wykonano ze względu na brak pełnego checkoutu.
+Nie wykonano `npm ci`, SDK, Firebase Admin Emulator, Gemini/Vertex,
+Auth/App Check, Android/WWW ani deploy. Brakuje zweryfikowanego
+`backend/package-lock.json`; registry/GitHub przez DNS niedostępne.
+Actions celowo pominięto.
+
+**NEXT:** na pełnym checkoutcie `node tools/run-offline-tests.mjs`,
+zaufany lockfile i `check:lockfile`, `npm ci`, pełne testy Node
+i Firebase Admin Emulator, następnie manualne IAM, billing, TTL,
+monitoring, Auth/App Check, Vertex/Gemini, latencja/koszt,
+kontrolowany odbiór Android/WWW. Nie oznaczać WP-07 DONE.
+
+---
+
 ## WP-07 — zgodność prywatnego klucza single_choice z klientem i blind verifier (2026-10-26)
 
 **Cały WP-07: PARTIAL.** Serwerowy `hasUnambiguousSingleChoiceAnswer`

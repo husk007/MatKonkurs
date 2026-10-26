@@ -103,3 +103,40 @@ test('lock metadata cannot alias a different tarball package name', () => {
   const lock = valid(); lock.packages['node_modules/firebase-admin'].name = 'unrelated';
   assert.throws(() => validateBackendLockfile(pkg, lock), /Untrusted/);
 });
+
+
+test('transitive lockfile specs must not switch npm ci to local, Git, URL or npm alias sources', () => {
+  const bad = [
+    'file:../../payload', 'link:../other', 'workspace:*',
+    'git+ssh://git.example/hostile', 'https://elsewhere.example/hostile.tgz',
+    'github:attacker/project', 'npm:replacement@1.2.3', '../neighbor',
+    '/tmp/outside', '\\tmp\\outside', '', '  '
+  ];
+  for (const group of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
+    for (const selector of bad) {
+      const lock = valid();
+      lock.packages['node_modules/firebase-admin'][group] = {hostile: selector};
+      assert.throws(() => validateBackendLockfile(pkg, lock),
+        /Non-registry backend lock dependency selector/, group + ': ' + selector);
+    }
+    const malformed = valid();
+    malformed.packages['node_modules/firebase-admin'][group] = [];
+    assert.throws(() => validateBackendLockfile(pkg, malformed),
+      /Invalid backend lock dependency metadata/);
+  }
+});
+
+test('ordinary bounded transitive ranges and dependency tags remain allowed', () => {
+  const lock = valid();
+  lock.packages['node_modules/firebase-admin'].dependencies = {
+    '@google-cloud/firestore': '^7.1.0 || ~8.0.0',
+    'node-fetch': '>=2.0.0 <4.0.0'
+  };
+  lock.packages['node_modules/firebase-admin'].optionalDependencies = {'feature': '*'};
+  lock.packages['node_modules/firebase-admin'].peerDependencies = {'tool': 'next'};
+  assert.equal(validateBackendLockfile(pkg, lock).lockedPackages, 3);
+  const nonString = valid();
+  nonString.packages['node_modules/firebase-admin'].dependencies = {'bad': null};
+  assert.throws(() => validateBackendLockfile(pkg, nonString),
+    /Non-registry backend lock dependency selector/);
+});
