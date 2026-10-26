@@ -1,3 +1,32 @@
+## WP-07 — sprawdzanie transytywnych selektorów root npm (2026-10-26)
+
+**WP-07: PARTIAL.** Uzupełniono `tools/check-root-install-surface.mjs` o kontrolę
+nazw i źródeł zależności pośrednich w `dependencies`, `optionalDependencies`
+i `peerDependencies` dla wszystkich rekordów root `package-lock.json`.
+Odrzucane są źródła `file:`, `link:`, `workspace:`, Git, URL i ścieżki
+lokalne, niepoprawne identyfikatory paczek oraz aliasy `npm:` ze
+złośliwym lub zagnieżdżonym selektorem. Prawidłowe zakresy semver,
+tagi i jawne aliasy registry pozostają akceptowane.
+
+**Faktyczna kontrola:** analizą rzeczywistego root lockfile objęto
+762 paczki / 1396 deklaracji zależności (1392 zwykłe i 4 aliasy):
+**PASS** w izolowanym V8. Czternaście celowanych sond porównawczych
+odtworzyło akceptowanie błędnych selektorów przez poprzedni kod i ich
+odmowę po zmianie; dwa poprawne przypadki nadal przechodzą.
+Nowe regresje `node:test` zapisano, ale **nie uruchomiono natywnie na
+pełnym checkoutcie**. Nie wykonano `npm ci`, Firebase Emulator,
+SDK ani testów Android/WWW. Bez zmian wersji pakietów, lockfile,
+Firestore/Room, kontraktów, sekretów i prywatnych Sources/PDF.
+GitHub Actions celowo pominięte.
+
+**NEXT:** pełna macierz offline na rzeczywistym checkoutcie, zaufany
+`backend/package-lock.json` (nadal brak), przegląd obu lockfile,
+root/backend `npm ci`, testy Firebase Emulator; następnie manualny
+odbiór IAM, billing, TTL, monitoring, Auth/App Check, Vertex/Gemini
+oraz Android/WWW. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — weryfikacja pochodzenia paczek root npm (2026-10-26)
 
 **Dodatkowa weryfikacja natywna:** Node.js 22.16.0 na lokalnie
