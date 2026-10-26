@@ -88,3 +88,21 @@ Still required: trusted npm registry, verified backend/package-lock.json,
 npm ci, full shared/backend tests and dedicated emulator tests; then
 manual Auth/App Check, Vertex, IAM/billing, TTL, monitoring and client review.
 GitHub Actions deliberately not run (quota exhausted).
+
+## WP-07 — bound the end of the Firestore lease (2026-10-26)
+
+`jobs.claim` and `jobs.renew` now reject a valid `now` timestamp
+when adding `leaseMs` would exceed the accepted JavaScript Date limit.
+This affects only lease calculation and prevents a transaction from
+persisting an unrepresentable deadline. No collection names, documents
+or ownership checks were changed.
+
+Local Node 22.16.0 unit suite: 7/7 PASS for the clock module;
+2/2 Node syntax checks PASS. Three scenarios were checked against
+the actual updated Firestore port code in an isolated V8 harness with
+mocked crypto, contract validation and transaction storage: overflow
+on expired claim, overflow on renew, and an ordinary successful renew.
+A separate in-memory integration regression was added to
+`backend/test/firestore-ports.test.mjs` but was NOT run natively.
+A real Firebase Admin SDK/Firestore emulator test remains required
+before acceptance or deployment. Do not count V8 as an SDK test.
