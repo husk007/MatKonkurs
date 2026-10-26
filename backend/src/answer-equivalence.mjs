@@ -12,7 +12,12 @@ function selectedOption(options, answer) {
   const matches = [];
   for (const option of options) {
     if (typeof option?.id !== 'string' || typeof option?.text !== 'string') return null;
-    if (optionId(option.id) === id || scorerText(option.text) === text)
+    // A blind verifier may spell a displayed numeric option differently than
+    // the writer (e.g. 5 cm / 5cm or 5 zł / 5 PLN). Match only what the
+    // existing Android scalar scorer accepts, and require one unique option.
+    // This also fails closed for old papers with score-equivalent choices.
+    if (optionId(option.id) === id || scorerText(option.text) === text ||
+        equivalentClientNumericAnswers(option.text, answer))
       matches.push(optionId(option.id));
   }
   return matches.length === 1 ? matches[0] : null;
