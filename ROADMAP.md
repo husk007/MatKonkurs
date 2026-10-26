@@ -1,3 +1,38 @@
+## WP-07 — ograniczenie końcowego terminu lease Firestore (2026-10-26)
+
+**WP-07: PARTIAL.** Poprzednia poprawka sprawdzała, czy zegar `now` jest
+skończoną, nieujemną liczbą całkowitą w zakresie `Date`. Mimo tego
+`now + leaseMs` mogło przekroczyć górną granicę już po walidacji zegara.
+W `jobs.claim` (odzyskiwanie wygasłego lease i starego retry) oraz
+`jobs.renew` mogło to pozostawić niereprezentowalny deadline.
+Wszystkie cztery miejsca tworzące lease w porcie Firestore używają teraz
+`boundedLeaseUntil(now, leaseMs)`; przy przepełnieniu transakcja
+odmawia zapisu. Bez zmiany czasu trwania lease, schematów, baz danych,
+reguł, SDK, kluczy, danych dzieci lub Sources/PDF.
+
+**Faktyczne sprawdzenie:** Node.js 22.16.0:
+`node --test backend/test/firestore-clock.test.mjs` **7/7 PASS**,
+`node --check` modułu i testu **2/2 PASS**. Git blob SHA tych
+dwóch plików porównano z kodem przetestowanym lokalnie. W izolowanym V8
+uruchomiono aktualny kod portu z podstawionym generatorem identyfikatorów,
+walidatorem payloadu i transakcją w pamięci: odrzucony odzysk wygasłego
+lease, odrzucone przedłużenie aktywnego lease bez zapisu oraz pozytywna
+kontrola zwykłego odnowienia — **3/3 scenariusze**. Do istniejącego testu
+portu dopisano regresję integracyjną, **nie uruchomiono jej natywnie**.
+To nie jest dowód działania Firestore Admin SDK ani emulatora.
+
+**Otwarte:** realny `backend/package-lock.json`, `npm ci`,
+pełne testy backend/shared i Firestore Admin Emulator; w tej instancji
+DNS `registry.npmjs.org` nadal nie działa. Manualne: IAM/billing/TTL,
+monitoring, Auth/App Check, Vertex/Gemini i odbiór Android/WWW.
+GitHub Actions celowo nieuruchomione ze względu na limit.
+
+**NEXT:** zweryfikować lockfile z zaufanego npm, uruchomić `npm ci`,
+pełną natywną suitę i emulator; dopiero potem manualne bramki wdrożenia.
+WP-07 nie jest DONE.
+
+---
+
 ## WP-07 — fail-closed zegar w transakcji Firestore finish (2026-10-26)
 
 **WP-07: PARTIAL.** `jobs.finish` nie sprawdzał czy zegar zwraca nieujemne,
