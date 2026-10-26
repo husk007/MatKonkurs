@@ -30,6 +30,13 @@ function validateRootRegistryPackages(lock) {
   const declaredAliases = new Set();
   for (const [path, pkg] of Object.entries(lock.packages)) {
     if (!object(pkg)) throw new TypeError('Invalid root lock package record');
+    // Lockfile link/bundle flags can select an install source other than the
+    // inspected registry tarball even when resolved/integrity look canonical.
+    // Require explicit policy review; do not silently trust those markers.
+    if (Object.hasOwn(pkg, 'link') || Object.hasOwn(pkg, 'inBundle') ||
+        Object.hasOwn(pkg, 'bundled')) {
+      throw new TypeError('Unreviewed root lock link or bundled metadata: ' + (path || '<root>'));
+    }
     for (const group of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
       if (pkg[group] === undefined) continue;
       if (!object(pkg[group])) throw new TypeError('Invalid root lock dependency group');
