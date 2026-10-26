@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createFirestorePorts, approvedProfileId, generatorJobId, generationQuotaId} from '../src/firestore-ports.mjs';
+import {MAX_FIRESTORE_TIMESTAMP_MS} from '../src/firestore-clock.mjs';
 import {makeGeneratorSuccess, makeGeneratorError} from '../../shared/generator-protocol.mjs';
 
 function memoryFirestore() {
@@ -423,4 +424,24 @@ test('invalid completion clock never persists a test or private answer key', asy
     assert.equal(docs.get('generationJobs/' +
       generatorJobId(job.ownerUid, job.requestId)).status, 'working');
   }
+});
+
+
+test('claim and renew fail closed when a valid clock cannot extend the lease', async () => {
+  const now = MAX_FIRESTORE_TIMESTAMP_MS - 20;
+  const {db, docs} = memoryFirestore();
+  const {jobs} = createFirestorePorts({db, clock: () => now, leaseMs: 30_000});
+  const path = `generationJobs/${generatorJobId(job.ownerUid, job.requestId)}`;
+  const record = {
+    ...job, status: 'working', leaseId: 'old-worker', leaseUntil: now - 1
+  };
+  docs.set(path, structuredClone(record));
+  await assert.rejects(jobs.claim(job), /Invalid Firestore lease deadline/);
+  assert.deepEqual(docs.get(path), record, 'claim must not stage a new lease');
+  docs.get(path).leaseUntil = now + 10;
+  const current = structuredClone(docs.get(path));
+  await assert.rejects(jobs.renew({...job, leaseId: 'old-worker'}),
+    /Invalid Firestore lease deadline/);
+  assert.deepEqual(docs.get(path), current, 'renew must not extend an invalid lease');
+  assert.equal([...docs.keys()].some(key => key.startsWith('privateAnswerKeys/')), false);
 });

@@ -1,7 +1,7 @@
 import {createHash, randomUUID} from 'node:crypto';
 import {assertGeneratorResponse, assertPrivateAnswerKey} from '../../shared/generator-protocol.mjs';
 import {quotaExpiresAt} from './quota-retention.mjs';
-import {assertValidFirestoreNow} from './firestore-clock.mjs';
+import {assertValidFirestoreNow, boundedLeaseUntil} from './firestore-clock.mjs';
 
 const digest = value => createHash('sha256').update(value).digest('hex');
 const isString = value => typeof value === 'string' && value.length > 0;
@@ -61,7 +61,7 @@ export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000, 
               !Number.isSafeInteger(state.leaseUntil) || state.leaseUntil <= now) {
             throw Error('Stale job lease');
           }
-          tx.update(jobRef, {leaseUntil: now + leaseMs, updatedAt: new Date(now).toISOString()});
+          tx.update(jobRef, {leaseUntil: boundedLeaseUntil(now, leaseMs), updatedAt: new Date(now).toISOString()});
         });
       },
       async claim({ownerUid, requestId, fingerprint}) {
@@ -90,14 +90,14 @@ export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000, 
               if (now - completedAt < leaseMs) return {state:'pending'};
               const leaseId = randomUUID();
               tx.update(jobRef, {status:'working', response:null, leaseId,
-                leaseUntil:now+leaseMs, updatedAt:new Date(now).toISOString()});
+                leaseUntil:boundedLeaseUntil(now, leaseMs), updatedAt:new Date(now).toISOString()});
               return {state:'claimed', leaseId};
             }
             if (state.status !== 'working') throw Error('Invalid existing job state');
             if (!Number.isSafeInteger(state.leaseUntil)) throw Error('Invalid lease');
             if (state.leaseUntil > now) return {state:'pending'};
             const leaseId = randomUUID();
-            tx.update(jobRef, {leaseId, leaseUntil:now+leaseMs, updatedAt:new Date(now).toISOString()});
+            tx.update(jobRef, {leaseId, leaseUntil:boundedLeaseUntil(now, leaseMs), updatedAt:new Date(now).toISOString()});
             return {state:'claimed', leaseId};
           }
           // Charge only when a NEW job is created. Both writes share one transaction.
@@ -122,7 +122,7 @@ export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000, 
           if (quota) tx.update(quotaRef, {count:quota.count + 1, updatedAt, expiresAt});
           else tx.create(quotaRef, {ownerUid, hour, count:1, createdAt:updatedAt, updatedAt, expiresAt});
           tx.create(jobRef, {ownerUid, requestId, fingerprint, status:'working',
-            leaseId, leaseUntil:now+leaseMs, createdAt:updatedAt,
+            leaseId, leaseUntil:boundedLeaseUntil(now, leaseMs), createdAt:updatedAt,
             updatedAt});
           return {state:'claimed', leaseId};
         });
