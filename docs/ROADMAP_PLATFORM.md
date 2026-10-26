@@ -227,6 +227,27 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 ## WP-07 — Backend generowania z Firebase AI Logic / Gemini
 
+### WP-07: blind single-choice verifier / Android scalar parity (2026-10-26)
+
+The backend independent verifier previously compared single-choice
+answer text literally, rejecting Android-equivalent numeric spellings
+(e.g. `5 cm` vs `5cm`). Option resolution now reuses the
+existing conservative client numeric comparator, but accepts a match
+only when exactly one displayed option resolves. Different explicit
+units, Unicode lookalikes, expressions and legacy colliding options
+still fail closed. The verifier still sees PublicTest only; private
+keys remain server-side. New generation only: no v1 schema,
+persisted Firestore/Room, security rules, SDK packages or Sources
+are changed.
+
+Native Node.js 22 focused tests on SHA-matched reconstructed source:
+baseline regression 5/6 (expected prior failure), candidate 10/10
+PASS with 3 syntax checks PASS. Full checkout offline matrix,
+trusted npm lockfile/npm ci, backend/shared/Firestore Emulator,
+live Auth/App Check/Vertex, IAM/billing/TTL, monitoring, deploy
+and Android/WWW acceptance remain outstanding. DNS npm EAI_AGAIN;
+Actions skipped under quota. Entire WP-07 remains PARTIAL.
+
 ### WP-07: one authoritative npm lockfile and reviewed root resolution (2026-10-26)
 
 The offline backend lock audit now rejects a shadowing `npm-shrinkwrap.json`

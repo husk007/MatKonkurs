@@ -1,3 +1,24 @@
+## WP-07 — zgodność blind-verifier `single_choice` z oceną Androida (2026-10-26)
+
+Zaufany `backend/src/answer-equivalence.mjs` rozpoznaje teraz
+jedną widoczną opcję także wtedy, gdy niezależny weryfikator zwróci
+numerycznie równoważny zapis jednostki (`5 cm` / `5cm`,
+`5 zł` / `5 PLN`). Ponad jedno dopasowanie — także w starszym,
+niejednoznacznym pytaniu — oznacza FAIL, a `privateAnswerKey`
+nie jest przekazywany modelowi. Używamy istniejącej implementacji
+`equivalentClientNumericAnswers`, bez nowych zależności.
+
+Natywny Node 22.16.0 na odtworzonym, zweryfikowanym SHA podzbiorze:
+pierwotne 4/4 PASS, regresja na starym kodzie 5/6 PASS (oczekiwany
+FAIL), po poprawce 10/10 PASS i 3/3 kontrole składni PASS.
+Pełnego checkoutu ani `node tools/run-offline-tests.mjs`, `npm ci`,
+emulatora i integracji urządzeń nie uruchomiono. Brakuje
+`backend/package-lock.json` (DNS npm `EAI_AGAIN`).
+Komendy i szczegóły: `backend/SINGLE_CHOICE_VERIFIER_SCORER_PARITY_WP07.md`.
+Actions świadomie pominięto. WP-07 nadal PARTIAL.
+
+---
+
 ## WP-07 — dowód rzeczywistego wykonania macierzy Node offline (2026-10-26)
 
 `node tools/run-offline-tests.mjs` zachowuje sześć dotychczasowych
