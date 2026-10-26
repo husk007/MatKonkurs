@@ -1,3 +1,14 @@
+## Kontrole Node bez npm registry
+
+Gdy zaufany rejestr npm jest niedostępny, uruchom na pełnym lokalnym
+checkoutcie `node tools/run-offline-tests.mjs` (Node >= 22).
+Skrypt uruchamia istniejące testy shared, backend, importera i statycznego
+modelu bezpieczeństwa oraz własne regresje. Nie używaj jego wyniku jako
+dowodu `npm ci`, Firebase Emulator, usług live lub pełnego odbioru
+Android/WWW. Raportuj osobno każdy faktycznie uruchomiony zakres.
+Nie pomijaj `backend/package-lock.json` ani manualnych bramek WP-07.
+
+---
 # AGENTS.md
 
 ## Cel
