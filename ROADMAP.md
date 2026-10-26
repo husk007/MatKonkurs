@@ -11,8 +11,10 @@ zależności, sekretów i prywatnych Sources/PDF.
 **Kontrola przed PR:** na rzeczywistej poprzedniej funkcji odtworzono
 przepuszczenie czterech niepoprawnych klas danych; kandydat przeszedł
 14/14 sond w izolowanym V8 z prawdziwą kanonizacją
-isForbiddenGeneratorField. Dodano testy regresyjne node:test, lecz
-nie wykonano natywnej pełnej macierzy, npm ci, SDK/emulatora ani
+isForbiddenGeneratorField. Natywny Node.js 22.16.0 na odtworzonym
+podzbiorze zgodnym z Git blob SHA: 5/5 node:test i dwie kontrole
+node --check PASS (wąski stub shared, nie kompletny moduł).
+Nie wykonano pełnej macierzy checkoutu, npm ci, SDK/emulatora ani
 odbioru Android/WWW. GitHub Actions pominięto. Szczegóły:
 backend/VISUAL_PREFLIGHT_WP07.md.
 
