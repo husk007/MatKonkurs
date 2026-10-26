@@ -1,3 +1,20 @@
+## WP-07 — powtarzalny lokalny odbiór (PARTIAL, 2026-10-26)
+
+Pełna instrukcja: [LOCAL_ACCEPTANCE_WP07.md](LOCAL_ACCEPTANCE_WP07.md).
+Na checkoutcie `main` użyj `node tools/verify-wp07-local.mjs --offline`;
+uruchamia istniejącą macierz Node bez zewnętrznych paczek. Tryb
+`node tools/verify-wp07-local.mjs --full --reviewed-lockfiles`
+wolno uruchomić **dopiero po rzeczywistym przeglądzie** root i backend
+lockfile; kontroluje `npm ci`, testy shared/backend, Firebase Admin Emulator
+i reguły Firestore wyłącznie w lokalnych projektach demo. Nie wdraża
+chmury i nie zastępuje manualnych bramek. W tym podpakiecie uruchomiono
+tylko 6/6 natywnych testów samego nowego runnera i 2/2 kontrole składni
+(Node 22.16.0), nie macierz na pełnym checkoutcie. Brak zatwierdzonego
+backend lockfile, `npm ci` i emulatorowego evidence. Actions pominięto.
+WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — walidacja nazw zależności npm (PARTIAL, 2026-10-26)
 
 Preflight `scripts/check-lockfile.mjs` sprawdza teraz także poprawność
