@@ -1,3 +1,23 @@
+### WP-07: reject backend npmrc registry/install overrides (2026-10-26)
+
+**PARTIAL.** The backend `check:lockfile` gate now rejects a local
+`backend/.npmrc`, including an empty file, before `npm ci`.
+Previously only `npm-shrinkwrap.json` was rejected at this filesystem
+boundary. This closes the backend-specific gap left after the root
+`.npmrc` protection. No package, version, schema, client, Firebase
+rule, private source or secret changes.
+
+Native Node.js 22.16.0 on two SHA-matched reconstructed files:
+the old behavior failed both new tests (4/6 PASS), then **6/6 PASS**
+with the fix; syntax **2/2 PASS**. Not a full checkout or a
+complete backend test suite. A reviewed backend lockfile, trusted npm
+registry, `npm ci`, Firebase Emulators, production/cloud and
+Android/WWW acceptance remain outstanding. User/global/environment
+npm configuration still requires separate review. Actions skipped
+under exhausted quota; WP-07 remains PARTIAL.
+
+---
+
 ### WP-07: backend npm lock source markers (2026-10-26)
 
 **PARTIAL.** Backend lockfile v3 validator now rejects any `link`,
