@@ -17,18 +17,18 @@ const sortedKeys = value => Object.keys(value).sort().join('\u0000');
 // registry-only installation policy. Nonstandard selectors need review.
 const SAFE_REGISTRY_SELECTOR = /^[A-Za-z0-9*^~<>=.|+_ -]+$/;
 function assertRegistryDependencySelectors(entry, path) {
-for (const group of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
-if (!Object.hasOwn(entry, group)) continue;
-if (!safeObject(entry[group])) {
-throw new TypeError(`Invalid backend lock dependency metadata: ${path} / ${group}`);
-}
-for (const [name, selector] of Object.entries(entry[group])) {
-if (typeof selector !== 'string' || !selector.trim() || selector.length > 256 ||
-!SAFE_REGISTRY_SELECTOR.test(selector)) {
-throw new TypeError(`Non-registry backend lock dependency selector: ${path} / ${group} / ${name}`);
-}
-}
-}
+  for (const group of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
+    if (!Object.hasOwn(entry, group)) continue;
+    if (!safeObject(entry[group])) {
+      throw new TypeError(`Invalid backend lock dependency metadata: ${path} / ${group}`);
+    }
+    for (const [name, selector] of Object.entries(entry[group])) {
+      if (typeof selector !== 'string' || !selector.trim() || selector.length > 256 ||
+          !SAFE_REGISTRY_SELECTOR.test(selector)) {
+        throw new TypeError(`Non-registry backend lock dependency selector: ${path} / ${group} / ${name}`);
+      }
+    }
+  }
 }
 
 // npm v3 paths may nest scoped *or* unscoped packages under node_modules.
