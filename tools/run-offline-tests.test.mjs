@@ -19,6 +19,8 @@ function fixture(t) {
   put('tools/source-importer/test/one.test.mjs');
   put('tests/security-model.static.test.cjs', 'const {test}=require("node:test");test("ok",()=>{});\n');
   put('tools/run-offline-tests.test.mjs');
+  put('tools/verify-wp07-local.test.mjs');
+  put('tools/check-root-install-surface.test.mjs');
   return {root, put};
 }
 
@@ -35,6 +37,7 @@ test('collects only the six explicit dependency-free suites', t => {
   ]);
   assert.equal(plan[1].args.length, 3);
   assert.equal(plan[2].args.length, 2);
+  assert.equal(plan[5].args.length, 4);
   assert.ok(plan.every(s => !s.args.some(arg => arg.includes('emulator-tests') || arg.includes('firestore.rules.test.cjs'))));
 });
 
