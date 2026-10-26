@@ -10,12 +10,23 @@ export function createGenerationWorkBudget(readMs = () => performance.now()) {
   const started = readMs();
   if (typeof started !== 'number' || !Number.isFinite(started))
     throw new TypeError('Invalid monotonic clock');
+  let last = started, expired = false;
   return () => {
+    // A budget cannot be reopened after expiry, a clock fault or time reversal.
+    // Otherwise a faulty injected clock could initiate more paid AI calls.
+    if (expired) return false;
     try {
       const current = readMs();
-      if (typeof current !== 'number' || !Number.isFinite(current)) return false;
-      const elapsed = current - started;
-      return elapsed >= 0 && elapsed < MAX_GENERATION_WORK_MS;
-    } catch { return false; }
+      if (typeof current !== 'number' || !Number.isFinite(current) ||
+          current < last || current - started >= MAX_GENERATION_WORK_MS) {
+        expired = true;
+        return false;
+      }
+      last = current;
+      return true;
+    } catch {
+      expired = true;
+      return false;
+    }
   };
 }

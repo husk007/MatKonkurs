@@ -1,3 +1,30 @@
+## WP-07 — budżet także podczas claim Firestore (2026-10-26)
+
+**Cały WP-07: PARTIAL.** Poprzednio monotoniczny limit 100 s startował dopiero
+po `jobs.claim`. Długa transakcja mogła więc rozpocząć kolejny płatny etap
+Gemini tuż przed faktycznym timeoutem Firebase Callable 120 s. Teraz
+budżet powstaje po podstawowej kontroli żądania, ale **przed** liczeniem
+fingerprint, `jobs.claim` i odczytem zatwierdzonego profilu. Po
+przekroczeniu limitu, cofnięciu zegara, błędnym odczycie lub wyjątku
+budżet pozostaje zamknięty — nie wznowi wywołań modelu. Lease Firestore
+nadal musi być aktualny. Nie przerywamy wywołań AI już trwających,
+więc nie gwarantujemy odpowiedzi przed 120 s.
+
+**Faktyczne testy:** Node 22.16.0 `node --test
+backend/test/generation-work-budget.test.mjs`: **8/8 PASS** na
+zweryfikowanym lokalnym kandydacie, `node --check` modułu i testu:
+**2/2 PASS**. Dopisano 2 testy rdzenia dla opóźnionego claim i profilu,
+**niewykonane natywnie**. Npm `EAI_AGAIN`: nadal brak zweryfikowanego
+`backend/package-lock.json`, `npm ci`, pełnej suity backend/shared
+oraz prawdziwego Firebase Admin Emulator. Actions celowo pominięto.
+Bez zmian kontraktów, Firestore/Room/Rules, SDK, sekretów, danych dzieci
+czy prywatnych Sources/PDF.
+
+**NEXT:** działający zaufany npm i lockfile, `npm ci`, pełne testy
+backend/shared, emulator Firestore, rzeczywisty pomiar czasu/kosztów
+Gemini, Auth/App Check, IAM/billing/TTL/monitoring i odbiór klientów.
+
+---
 ## WP-07 — budżet czasu przed kolejnymi wywołaniami AI (2026-10-26)
 
 **Cały WP-07: PARTIAL.** Callable v2 ma timeout 120 s, a duży arkusz
