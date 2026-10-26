@@ -405,3 +405,22 @@ test('Firestore lease probe fails closed when the clock or document is corrupt',
   now = NaN;
   await assert.rejects(jobs.isActive(identity), TypeError);
 });
+
+test('invalid completion clock never persists a test or private answer key', async () => {
+  for (const bad of [-1, 1.5, '100', Number.MAX_SAFE_INTEGER]) {
+    const {db, docs} = memoryFirestore();
+    let now = 100;
+    const {jobs} = createFirestorePorts({db, clock: () => now});
+    const claim = await jobs.claim(job);
+    now = bad;
+    await assert.rejects(
+      jobs.finish({...job, leaseId: claim.leaseId, request, response,
+        privateAnswerKey: key}),
+      /Invalid Firestore clock/
+    );
+    assert.equal(docs.has('tests/' + publicTest.testId), false);
+    assert.equal(docs.has('privateAnswerKeys/' + publicTest.testId), false);
+    assert.equal(docs.get('generationJobs/' +
+      generatorJobId(job.ownerUid, job.requestId)).status, 'working');
+  }
+});
