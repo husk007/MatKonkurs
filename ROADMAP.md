@@ -1,3 +1,28 @@
+## WP-07 — wczesny preflight prywatnych pól w grafice (2026-10-26)
+
+**WP-07: PARTIAL.** Backendowy strażnik visual odrzuca teraz jeszcze
+przed walidacją końcowego PublicTest kanoniczne aliasy pól prywatnych
+(answer, correct-answer, full_solution itd.), NaN/Infinity oraz
+przekroczenia budżetu zagnieżdżonych danych. Nie jest to dowód
+wcześniejszego wycieku: współdzielony kontrakt PublicTest miał już
+niezależną kontrolę. Bez zmian kontraktów v1, Firestore, Room,
+zależności, sekretów i prywatnych Sources/PDF.
+
+**Kontrola przed PR:** na rzeczywistej poprzedniej funkcji odtworzono
+przepuszczenie czterech niepoprawnych klas danych; kandydat przeszedł
+14/14 sond w izolowanym V8 z prawdziwą kanonizacją
+isForbiddenGeneratorField. Dodano testy regresyjne node:test, lecz
+nie wykonano natywnej pełnej macierzy, npm ci, SDK/emulatora ani
+odbioru Android/WWW. GitHub Actions pominięto. Szczegóły:
+backend/VISUAL_PREFLIGHT_WP07.md.
+
+**NEXT:** testy na pełnym checkoutcie, zaufany backend lockfile,
+kontrolowane instalacje root/backend, testy Firebase Emulator i
+ręczne IAM/billing/TTL/monitoring/Auth/App Check/Vertex/Gemini oraz
+Android/WWW. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — sprawdzanie transytywnych selektorów root npm (2026-10-26)
 
 **WP-07: PARTIAL.** Uzupełniono `tools/check-root-install-surface.mjs` o kontrolę
