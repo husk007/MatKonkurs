@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync, mkdirSync, writeFileSync, rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join, dirname} from 'node:path';
+import {collectOfflineSuites, executeOfflineSuites} from './run-offline-tests.mjs';
+
+function fixture(t) {
+  const root = mkdtempSync(join(tmpdir(), 'matkonkurs-offline-'));
+  t.after(() => rmSync(root, {recursive: true, force: true}));
+  const put = (path, contents = 'import test from "node:test"; test("ok",()=>{});\n') => {
+    const full = join(root, path);
+    mkdirSync(dirname(full), {recursive: true});
+    writeFileSync(full, contents);
+  };
+  put('shared/validate-contracts.mjs', 'process.exitCode = 0;\n');
+  put('shared/one.test.mjs');
+  put('backend/test/one.test.mjs');
+  put('tools/source-importer/test/one.test.mjs');
+  put('tests/security-model.static.test.cjs', 'const {test}=require("node:test");test("ok",()=>{});\n');
+  put('tools/run-offline-tests.test.mjs');
+  return {root, put};
+}
+
+test('collects only the six explicit dependency-free suites', t => {
+  const {root, put} = fixture(t);
+  put('shared/two.test.mjs');
+  put('backend/emulator-tests/should-not-run.test.mjs', 'throw Error("emulator");');
+  put('tests/firestore.rules.test.cjs', 'throw Error("SDK");');
+  const plan = collectOfflineSuites(root);
+  assert.deepEqual(plan.map(s => s.name), [
+    'shared schema validation', 'shared unit tests', 'backend unit tests',
+    'source importer unit tests', 'Firestore security model static tests',
+    'offline runner regression tests'
+  ]);
+  assert.equal(plan[1].args.length, 3);
+  assert.equal(plan[2].args.length, 2);
+  assert.ok(plan.every(s => !s.args.some(arg => arg.includes('emulator-tests') || arg.includes('firestore.rules.test.cjs'))));
+});
+
+test('missing file or empty test directory fails closed before any suite runs', t => {
+  const {root} = fixture(t);
+  rmSync(join(root, 'shared/validate-contracts.mjs'));
+  assert.throws(() => collectOfflineSuites(root), /Missing required offline test file/);
+  writeFileSync(join(root, 'shared/validate-contracts.mjs'), '');
+  rmSync(join(root, 'backend/test/one.test.mjs'));
+  assert.throws(() => collectOfflineSuites(root), /Empty required offline test suite/);
+});
+
+test('real Node child processes run every suite and report actual pass state', t => {
+  const {root} = fixture(t);
+  const logs = [];
+  const result = executeOfflineSuites(collectOfflineSuites(root), {root, log: line => logs.push(line)});
+  assert.deepEqual(result, {passed: 6, failed: 0, total: 6});
+  assert.match(logs.at(-1), /6\/6 suites passed/);
+});
+
+test('a single failing test is never reported as green, and other suites still run', t => {
+  const {root, put} = fixture(t);
+  put('backend/test/failure.test.mjs', 'import test from "node:test"; test("failure",()=>{throw Error("broken")});\n');
+  const logs = [];
+  const result = executeOfflineSuites(collectOfflineSuites(root), {root, log: line => logs.push(line)});
+  assert.deepEqual(result, {passed: 5, failed: 1, total: 6});
+  assert.match(logs.at(-1), /5\/6 suites passed/);
+  assert.ok(logs.some(s => s.includes('FAIL: backend unit tests')));
+});
+
+test('process startup exceptions are counted as failures', () => {
+  const plan = [{name: 'test startup', args: ['--test', 'missing.test.mjs']}];
+  const result = executeOfflineSuites(plan, {
+    spawn: () => {throw Error('process denied');}, log: () => {}
+  });
+  assert.deepEqual(result, {passed: 0, failed: 1, total: 1});
+});
