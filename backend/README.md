@@ -1108,3 +1108,12 @@ npm --prefix shared test, npm --prefix backend run check,
 npm --prefix backend test, a następnie bezpieczny Firebase Admin Emulator
 z EMULATOR_WP07.md. Skuteczność prawdziwego Gemini, Auth/App Check,
 klientów Android/WWW i wdrożenia nadal wymaga oddzielnej weryfikacji.
+
+
+**Dodatkowa weryfikacja natywna:** lokalnie odtworzono dokladnie dwa
+zmienione pliki o Git blob SHA `c1f6935045ab0e1462817b33db344a2c05247978`
+i `dd7308930b2b5c98c7462d0c240ac7ba58eae8d2`.
+Node.js 22.16.0: `node --test tools/check-root-install-surface.test.mjs`
+**7/7 PASS**, `node --check` **2/2 PASS**. Testy korzystaly z
+syntetycznych fixture'ow, nie z pelnego checkoutu projektu, SDK ani
+Firebase Emulator.
