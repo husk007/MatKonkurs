@@ -22,6 +22,8 @@ export function planWp07Checks({full = false, reviewedLockfiles = false} = {}) {
       ['backend/scripts/check-lockfile.mjs']),
     step('root npm install surface preflight', process.execPath,
       ['tools/check-root-install-surface.mjs']),
+    step('npm execution environment preflight', process.execPath,
+      ['tools/npm-execution-guard.mjs']),
     step('root npm ci', 'npm', ['ci']),
     step('backend npm ci', 'npm', ['--prefix', 'backend', 'ci']),
     offline,
@@ -41,7 +43,8 @@ export function assertWp07Checkout(root, {full = false} = {}) {
   const required = ['AGENTS.md', 'ROADMAP.md', 'tools/run-offline-tests.mjs'];
   if (full) required.push('package.json', 'package-lock.json',
     'tools/check-root-install-surface.mjs', 'backend/package-lock.json',
-    'backend/package.json', 'backend/scripts/check-lockfile.mjs', 'firebase.json');
+    'backend/package.json', 'backend/scripts/check-lockfile.mjs', 'firebase.json',
+    'tools/npm-execution-guard.mjs');
   for (const path of required) {
     if (!statSync(join(root, path), {throwIfNoEntry: false})?.isFile()) {
       throw new Error(`Required checkout file missing: ${path}`);

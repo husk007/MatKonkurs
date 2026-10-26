@@ -1,3 +1,37 @@
+## WP-07 — npm execution environment preflight (2026-10-27)
+
+**WP-07: PARTIAL.** The local `--full --reviewed-lockfiles` acceptance plan now runs
+`tools/npm-execution-guard.mjs` after the reviewed backend/root lock
+preflights and **before either** root or backend `npm ci`. This closes a
+documented gap: environment `npm_config_*` (any casing), nonempty
+`NODE_OPTIONS`, `NODE_EXTRA_CA_CERTS`, `NODE_TLS_REJECT_UNAUTHORIZED`,
+and default user/global `.npmrc` can change installs independently of
+reviewed repository files. The fail-closed check never logs secret values,
+does not modify configuration and does not authorize a bypass. Intentional
+local settings require review and a clean execution environment.
+
+**Actual checks:** Node.js 22.16.0 on a SHA-matched local reconstruction of
+the three modified tool files and test files plus the two new guard files:
+`node --test tools/npm-execution-guard.test.mjs
+tools/verify-wp07-local.test.mjs tools/run-offline-tests.test.mjs`
+**24/24 PASS**; six `node --check` validations PASS. The guard CLI
+correctly failed in the inherited runtime because `NODE_EXTRA_CA_CERTS`
+was configured; it passed in a sanitized test invocation. No file or
+credential values were disclosed.
+
+**Not verified:** a full repository checkout/offline matrix, trusted
+`backend/package-lock.json`, `npm ci`, downloaded tarball integrity,
+Firebase Admin/Rules Emulator, live Auth/App Check/Vertex/Gemini and
+IAM/billing/TTL/monitoring, Android/WWW/PWA or deployment. User/global
+config outside the standard paths, OS trust roots, proxies, executable
+provenance and package scripts still require human review. GitHub Actions
+were deliberately skipped (quota). No SDK versions, Firestore/Room,
+contracts, private Sources/PDF or secrets were changed. **NEXT:**
+complete checkout offline suite, audited backend lockfile and dependency
+installation, then emulators and manual gates. WP-07 remains PARTIAL.
+
+---
+
 ## WP-07 — backend .npmrc wymaga przeglądu przed npm ci (2026-10-26)
 
 **WP-07: PARTIAL.** Preflight backendu odrzuca teraz również obecność

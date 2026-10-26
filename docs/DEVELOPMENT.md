@@ -1,3 +1,22 @@
+## WP-07 — lokalny preflight konfiguracji npm (2026-10-27)
+
+Przed `npm ci` root i backendu pełny runner wykonuje
+`node tools/npm-execution-guard.mjs`. Kontroluje zmienne
+`npm_config_*` niezależnie od wielkości liter, `NODE_OPTIONS`,
+`NODE_EXTRA_CA_CERTS`, `NODE_TLS_REJECT_UNAUTHORIZED` oraz domyślne
+user/global `.npmrc` poza repo. Zatrzymuje wykonanie bez odczytu lub
+logowania wartości konfiguracji. Ustawienia firmowej sieci i zaufania TLS
+muszą być zatwierdzone przez operatora; uruchomienie Node z nieznanym
+własnym certyfikatem nie jest samo w sobie dowodem bezpieczeństwa.
+Ta bramka nie obejmuje wszystkich systemowych profili npm, zmiennych
+proxy, skryptów pakietów ani pochodzenia binarki `npm`.
+Nie zastępuje przeglądu obu lockfile i faktycznego `npm ci`.
+
+Sprawdzono Node.js 22.16.0: 24/24 natywnych testów nowych i zmienionych
+narzędzi, 6/6 `node --check` PASS na lokalnej rekonstrukcji odpowiadającej
+blobom GitHub. Pełny checkout, rzeczywisty `npm ci`, emulatory i
+ręczne bramki Firebase nadal niewykonane; Actions pominięto.
+
 ## WP-07 — kontrola backend .npmrc (2026-10-26)
 
 Przed zaakceptowaniem zależności backendu sprawdź brak

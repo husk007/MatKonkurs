@@ -1,3 +1,24 @@
+## WP-07 — npm environment outside the repository (2026-10-27)
+
+After root and backend lockfile checks, the full acceptance procedure
+invokes a separate `tools/npm-execution-guard.mjs` gate before `npm ci`
+in either package. It fails closed on any `npm_config_*` override,
+nonempty Node code/TLS overrides or default user/global npmrc files.
+It does not print values, read config file contents or mutate the host.
+A reviewed lockfile cannot compensate for a different registry, script
+shell or TLS configuration. Existing root/backend `.npmrc` checks stay
+unchanged.
+
+The new guard and updated two runner suites passed **24/24** focused
+Node 22.16.0 tests and six syntax checks on locally reconstructed
+SHA-matched files. The inherited `NODE_EXTRA_CA_CERTS` was detected;
+a sanitized CLI smoke passed. Not tested: full repository checkout,
+`npm ci`, real tarballs, Firebase Admin/Rules Emulator or live APIs.
+Additional default/system npm paths, proxy settings, executable origin
+and OS trust store require operator review. WP-07 remains PARTIAL.
+
+---
+
 ## WP-07 — reject root npm lock links and bundled-source markers (2026-10-26)
 
 **WP-07: PARTIAL.** The root npm lock v3 preflight now refuses `link`,

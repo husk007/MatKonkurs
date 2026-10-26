@@ -166,3 +166,24 @@ Brak pełnego checkoutu, zweryfikowanego `backend/package-lock.json`,
 `npm ci`, pełnych testów backend/shared i emulatorów; manualny odbiór
 chmury i klientów nadal otwarty. GitHub Actions nie uruchamiano.
 **WP-07: PARTIAL.**
+
+## Npm execution environment preflight (2026-10-27)
+
+The full runner now contains **11 ordered checks**. Before the first
+`npm ci`, after both repository lock/install-surface audits, it runs
+`node tools/npm-execution-guard.mjs`. This rejects `npm_config_*`
+(overrides of registry, scripts, resolution paths and install settings)
+regardless of case; nonempty Node code/TLS overrides; and default
+`~/.npmrc` / Node-prefix `etc/npmrc`. No env values or file contents
+are logged. Review and clean intentional corporate configuration before
+rerunning; never disable TLS checks merely to get a green result.
+
+Node 22.16.0: 24/24 focused native tests PASS, six syntax checks PASS.
+In the actual isolated runtime `NODE_EXTRA_CA_CERTS` was inherited, so
+an unmodified CLI invocation correctly failed. The same CLI returned PASS
+with that environment variable absent as a **synthetic** clean invocation.
+Other npm profiles, proxy/trust-store configuration, binary provenance,
+actual tarball contents and scripts remain outside this structural gate.
+Verified backend lockfile, npm ci, full checkout, Firebase emulator and
+manual IAM/billing/App Check/Vertex/Android/WWW checks remain incomplete.
+WP-07: PARTIAL.
