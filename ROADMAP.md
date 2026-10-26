@@ -1,3 +1,28 @@
+## WP-07 — backend .npmrc wymaga przeglądu przed npm ci (2026-10-26)
+
+**WP-07: PARTIAL.** Preflight backendu odrzuca teraz również obecność
+`backend/.npmrc`, która mogłaby przekierować rejestr npm lub zmienić
+politykę instalacji mimo zgodnego `backend/package-lock.json`. Dotychczas
+blokowany był tylko `npm-shrinkwrap.json`. Weryfikacja nie modyfikuje
+kontraktów, zależności, Firestore/Room, danych dzieci ani prywatnych Sources.
+
+**Faktycznie wykonano:** Node.js 22.16.0 na dwóch odtworzonych
+plikach odpowiadających Git blob SHA repo: stare zachowanie nie przeszło
+2 nowych regresji (4/6 PASS); po poprawce **6/6 PASS** oraz
+**2/2 PASS** `node --check`. Nie było pełnego checkoutu,
+`backend/package-lock.json`, `npm ci`, pełnej macierzy Node,
+Firebase Emulator ani odbioru Android/WWW. GitHub Actions celowo
+pominięto. Kontrola lokalnych plików nie sprawdza globalnych ani
+środowiskowych ustawień npm; wymagają recenzji przed instalacją.
+Dokumentacja: `backend/LOCAL_ACCEPTANCE_WP07.md`.
+
+**NEXT:** pełny checkout i macierz offline, wygenerowanie i zatwierdzenie
+prawdziwego backend lockfile w zaufanym registry, kontrola npm config,
+`npm ci`, Firebase Emulator i manualne IAM, billing, TTL, monitoring,
+Auth/App Check, Vertex/Gemini oraz E2E Android/WWW. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — backend lockfile odrzuca link i bundled-source metadata (2026-10-26)
 
 **WP-07: PARTIAL.** W `backend/scripts/check-lockfile.mjs` zamknięto

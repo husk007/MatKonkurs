@@ -17,13 +17,15 @@ const record = value => value !== null && typeof value === 'object' &&
   !Array.isArray(value);
 
 // npm-shrinkwrap.json takes precedence over package-lock.json during npm ci.
-// A reviewed lockfile is not an installation guard if a second root lock can
-// silently select a different transitive graph.
+// A backend .npmrc can also redirect the registry or alter install policy.
+// Both must be reviewed explicitly instead of silently overriding the lock.
 export function assertNoAlternateBackendLockfile(backendDir) {
   if (typeof backendDir !== 'string' || backendDir.length === 0)
     throw new TypeError('Invalid backend installation directory');
   if (existsSync(join(backendDir, 'npm-shrinkwrap.json')))
     throw new TypeError('Unreviewed npm-shrinkwrap.json overrides backend package-lock.json');
+  if (existsSync(join(backendDir, '.npmrc')))
+    throw new TypeError('Unreviewed backend .npmrc can alter npm ci resolution');
   return true;
 }
 

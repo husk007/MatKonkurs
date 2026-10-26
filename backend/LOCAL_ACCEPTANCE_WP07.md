@@ -144,3 +144,25 @@ Brak zweryfikowanego backend lockfile, zaufanego npm registry,
 `npm ci`, Firebase Admin/Rules Emulator, manualnego IAM/billing/TTL/
 monitoringu/Auth/App Check/Vertex/Gemini oraz Android/WWW/PWA.
 GitHub Actions świadomie pominięto z powodu limitu. **WP-07 PARTIAL.**
+
+
+## Backend .npmrc jako dodatkowa powierzchnia instalacji (2026-10-26)
+
+Przed `npm --prefix backend ci` bramka
+`node backend/scripts/check-lockfile.mjs` odmawia działania również
+przy istnieniu `backend/.npmrc`, nawet pustego. Taki plik może
+nadpisać rejestr npm lub politykę instalacji poza zatwierdzonym
+`package-lock.json`. Wcześniej backend odrzucał
+`npm-shrinkwrap.json`, a root analogicznie sprawdzał root `.npmrc`.
+Celowa konfiguracja wymaga odrębnego przeglądu; nie omijaj preflight.
+Konfigurację npm przekazaną przez środowisko, użytkownika i system
+należy sprawdzić osobno przed faktycznym `npm ci`.
+
+W odtworzonym zestawie 2 plików o blob SHA zgodnych z gałęzią
+uruchomiono `node --test backend/test/lockfile-resolution-policy.test.mjs`
+(**6/6 PASS**) i dwie kontrole `node --check` (**2/2 PASS**)
+na Node.js 22.16.0. Dwie nowe regresje wykazały brak odmowy w starym kodzie.
+Brak pełnego checkoutu, zweryfikowanego `backend/package-lock.json`,
+`npm ci`, pełnych testów backend/shared i emulatorów; manualny odbiór
+chmury i klientów nadal otwarty. GitHub Actions nie uruchamiano.
+**WP-07: PARTIAL.**

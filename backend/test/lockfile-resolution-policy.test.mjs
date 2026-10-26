@@ -41,3 +41,25 @@ test('invalid backend directory is rejected instead of checking arbitrary workin
   for (const directory of [null, undefined, {}, '', 42])
     assert.throws(() => assertNoAlternateBackendLockfile(directory), /Invalid backend installation directory/);
 });
+
+
+test('backend .npmrc cannot override the reviewed registry or install policy', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mk-backend-npmrc-'));
+  try {
+    assert.equal(assertNoAlternateBackendLockfile(dir), true);
+    writeFileSync(join(dir, '.npmrc'), 'registry=https://mirror.example.invalid/\n');
+    assert.throws(() => assertNoAlternateBackendLockfile(dir), /\.npmrc/);
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
+
+test('even empty backend .npmrc needs explicit review', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'mk-backend-npmrc-empty-'));
+  try {
+    writeFileSync(join(dir, '.npmrc'), '');
+    assert.throws(() => assertNoAlternateBackendLockfile(dir), /\.npmrc/);
+  } finally {
+    rmSync(dir, {recursive: true, force: true});
+  }
+});
