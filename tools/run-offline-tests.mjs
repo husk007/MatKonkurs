@@ -34,7 +34,10 @@ export function collectOfflineSuites(root = repoRoot) {
     {name: 'backend unit tests', args: ['--test', ...requireTests(root, 'backend/test')]},
     {name: 'source importer unit tests', args: ['--test', ...requireTests(root, 'tools/source-importer/test')]},
     {name: 'Firestore security model static tests', args: ['--test', requireFile(root, 'tests/security-model.static.test.cjs')]},
-    {name: 'offline runner regression tests', args: ['--test', requireFile(root, 'tools/run-offline-tests.test.mjs')]}
+    {name: 'offline runner regression tests', args: ['--test',
+      requireFile(root, 'tools/run-offline-tests.test.mjs'),
+      requireFile(root, 'tools/verify-wp07-local.test.mjs'),
+      requireFile(root, 'tools/check-root-install-surface.test.mjs')]}
   ];
 }
 
