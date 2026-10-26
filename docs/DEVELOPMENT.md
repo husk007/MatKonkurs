@@ -1,3 +1,20 @@
+## WP-07 — kontrola backend .npmrc (2026-10-26)
+
+Przed zaakceptowaniem zależności backendu sprawdź brak
+`backend/.npmrc`: lokalna konfiguracja npm może przekierować
+instalację mimo poprawnego lockfile. `backend/scripts/check-lockfile.mjs`
+odrzuca taki plik oraz `backend/npm-shrinkwrap.json`.
+Regresja bez instalacji pakietów:
+`node --test backend/test/lockfile-resolution-policy.test.mjs`.
+Wykonano lokalnie na dwóch plikach zgodnych z Git blob SHA:
+Node 22.16.0 **6/6 PASS**, składnia **2/2 PASS**.
+Konfiguracja globalna/środowiskowa npm, pełny checkout,
+zaufany `backend/package-lock.json`, `npm ci`, Firebase Emulator
+i manualne IAM/TTL/App Check/Vertex/klienci pozostają poza zakresem.
+GitHub Actions celowo pominięte. WP-07 nadal PARTIAL.
+
+---
+
 ## WP-07 — provenance wszystkich root npm tarballi (2026-10-26)
 
 **Dodatkowa weryfikacja natywna:** Node.js 22.16.0 na lokalnie
