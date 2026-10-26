@@ -43,3 +43,12 @@ checkout. This structural metadata check is **not** a verification of actual
 package bytes, trusted registry reachability or complete npm installation.
 The backend lockfile, npm ci, emulator and cloud/manual acceptance gates are
 still outstanding. GitHub Actions intentionally skipped.
+
+
+**Dodatkowa weryfikacja natywna:** lokalnie odtworzono dokladnie dwa
+zmienione pliki o Git blob SHA `c1f6935045ab0e1462817b33db344a2c05247978`
+i `dd7308930b2b5c98c7462d0c240ac7ba58eae8d2`.
+Node.js 22.16.0: `node --test tools/check-root-install-surface.test.mjs`
+**7/7 PASS**, `node --check` **2/2 PASS**. Testy korzystaly z
+syntetycznych fixture'ow, nie z pelnego checkoutu projektu, SDK ani
+Firebase Emulator.
