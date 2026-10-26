@@ -1,3 +1,33 @@
+## WP-07 — weryfikacja root npm przed instalacją (2026-10-26)
+
+**Cały WP-07: PARTIAL.** Strukturalny audyt przyszłego `backend/package-lock.json`
+odrzuca teraz dodatkowe root grupy zależności (`devDependencies`,
+`optionalDependencies`, `peerDependencies`, `bundleDependencies` i
+`bundledDependencies`) w `package.json` oraz w root lockfile. Odrzuca też
+backendowe lifecycle scripts wykonywane podczas instalacji/pakowania.
+To jawna polityka tylko dla obecnego backendu z trzema przypiętymi
+zależnościami runtime. Dodanie legalnej grupy wymaga osobnego przeglądu
+i zmiany polityki; nie ignorujemy jej po cichu.
+
+**Weryfikacja:** oryginalny checker zaakceptował syntetyczny
+`preinstall`; po zmianie został on odrzucony. Natywnie Node 22.16.0:
+`node --test backend/test/check-lockfile.test.mjs`
+`backend/test/lockfile-install-surface.test.mjs` — **15/15 PASS**
+(9 dotychczasowych regresji i 6 nowych, w tym dwie integracje)
+oraz cztery `node --check` — **4/4 PASS** na lokalnym kandydacie;
+blob SHA oryginalnego testu i trzech testowanych plików jest zgodny z GitHub.
+Nie wygenerowano lockfile ani nie wykonano `npm ci`, pełnej suity
+backend/shared, Firebase Emulator, live Auth/App Check/Vertex ani
+manualnego IAM, billing, TTL, monitoringu, wdrożenia i odbioru klientów.
+Rejestr npm z tego środowiska nadal niedostępny (DNS). Actions pominięte.
+Bez zmian bibliotek, schematów, Firestore/Room/Rules, sekretów i Sources/PDF.
+
+**NEXT:** zaufany npm, prawdziwy zweryfikowany lockfile, `npm ci`,
+pełne testy backend/shared i Firestore Admin Emulator, później
+manualne IAM/billing/TTL/monitoring/Auth/App Check/Vertex/Android/WWW.
+
+---
+
 ## WP-07 — budżet także podczas claim Firestore (2026-10-26)
 
 **Cały WP-07: PARTIAL.** Poprzednio monotoniczny limit 100 s startował dopiero

@@ -227,6 +227,21 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 ## WP-07 — Backend generowania z Firebase AI Logic / Gemini
 
+### WP-07: root dependency/lifecycle allowlist before installing (2026-10-26)
+
+Checkpoint **PARTIAL**. Offline backend lock audit also rejects
+unreviewed root dev/optional/peer/bundled dependency sections in either
+package.json or lockfile root, and rejects backend root install/package
+lifecycle scripts. No versions or backend runtime behavior change.
+Dependency-free native Node 22 tests: 15/15 PASS (nine earlier
+regressions, six new); four syntax checks PASS.
+This is not a transitive lifecycle-script audit, real npm install,
+tarball verification or emulator evidence. npm registry DNS remains
+unavailable. Remaining: trusted lockfile, npm ci, full tests, Firebase
+Admin Emulator, live Auth/App Check/Vertex and manual deployment gates.
+Actions skipped under quota.
+
+
 Checkpoint 2026-10-26 (work budget includes Firestore claim): The
 100-second monotonic paid-work limit now begins at trusted request entry
 before the request fingerprint, Firestore claim and profile lookup.

@@ -1,3 +1,25 @@
+## WP-07 — kontrola root skryptów i grup zależności przed `npm ci` (2026-10-26)
+
+Przed instalacją uruchom `npm --prefix backend run check:lockfile`.
+Offline check wymaga teraz nie tylko kanonicznych artefaktów registry,
+ale też braku niezaplanowanych root grup dev/optional/peer/bundle w
+backend manifest oraz w root lockfile i braku root lifecycle hooks
+(`preinstall`, `install`, `postinstall`, `prepare` itd.). Legalną
+zmianę takiej polityki trzeba rozpatrzyć osobno, a nie wyłączać walidatora.
+To zabezpiecza tylko root backendu: zależności przechodnie mogą zawierać
+skrypty; samo sprawdzenie metadanych nie weryfikuje tarballi ani ich
+rzeczywistej integralności.
+
+Test bez SDK: `node --test backend/test/check-lockfile.test.mjs backend/test/lockfile-install-surface.test.mjs`.
+Dodatkowa kontrola składni w `npm --prefix backend run check` obejmuje
+oba skrypty kontroli lockfile. W tej zmianie natywnie wykonano 15/15 testów
+i 4/4 `node --check` na zweryfikowanym lokalnym kandydacie.
+Wciąż brak rzeczywistego backend lockfile, `npm ci`, pełnej suity
+backend/shared i Firebase Admin Emulator; brak DNS npm.
+GitHub Actions nie uruchamiano z powodu limitu.
+
+---
+
 ## WP-07 — test ochrony rdzenia przed niebezpiecznym odczytem code (2026-10-25)
 
 Do wykonania bez pakietów npm:
