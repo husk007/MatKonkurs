@@ -1,3 +1,40 @@
+## WP-07 — potwierdzanie wykonywania testów w macierzy offline (2026-10-26)
+
+**Cały WP-07: PARTIAL.** Dotychczas `tools/run-offline-tests.mjs`
+traktował `node --test` z kodem wyjścia 0 jako PASS, chociaż Node 22
+zwraca kod 0 także dla pliku `.test.mjs`, w którym nie ma żadnego
+`node:test` (syntetyczny jeden „zaliczony” subtest), a także dla
+zestawów zawierających wyłącznie `skip` / `todo`.
+To mogło generować fałszywe zielone potwierdzenie pokrycia.
+
+Macierz teraz uruchamia testy z raporterem TAP, sprawdza pojedyncze,
+pełne podsumowanie liczb `tests/pass/fail/cancelled/skipped/todo`,
+wymaga wszystkich testów zaliczonych bez pominięć oraz odrzuca
+syntetyczne subtesty będące samą nazwą pliku. Zachowuje diagnostykę
+z procesów potomnych; osobny skrypt `shared/validate-contracts.mjs`
+pozostaje kontrolowany kodem wyjścia. Nie zmieniono listy sześciu
+zestawów, granic czasu, schematów danych, zależności ani sekretów.
+
+**Rzeczywista weryfikacja:** Node.js 22.16.0 na lokalnej kopii dokładnie
+tych dwóch plików (Git blob SHA `be4b56a2662b886f1b1ea7645e79385e31fd44a7`
+i `cb8fdcf253f8b5a2baad7211873e3cf05deb444c`):
+`node --test tools/run-offline-tests.test.mjs` — **8/8 PASS**,
+dwa `node --check` — **PASS**. Odtworzono w rzeczywistych procesach
+Node zarówno pozornie zaliczony pusty plik, jak i przypadki skip/TODO;
+po zmianie cała właściwa suita jest oznaczana FAIL. **Nie wykonano**
+kompletnej macierzy na pełnym checkoutcie, `npm ci`, pełnej suity
+backend/shared ani Firebase Admin Emulator.
+
+**NEXT:** uruchomić `node tools/run-offline-tests.mjs` na pełnym
+checkoutcie; w środowisku z zaufanym rejestrem npm przygotować i
+zrecenzować `backend/package-lock.json`, wykonać `check:lockfile`,
+`npm ci`, pełne backend/shared i Admin Emulator. Nadal manualne:
+IAM, billing, TTL, monitoring, Auth/App Check, Vertex/Gemini,
+wdrożenie i Android/WWW. Actions pominięto (limit). Nie oznaczać
+WP-07 jako DONE bez brakujących bramek.
+
+---
+
 ## WP-07 — lokalna macierz regresji bez zależności npm (2026-10-26)
 
 **Cały WP-07: PARTIAL.** Przy niedostępnym registry wcześniejsze

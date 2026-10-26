@@ -38,6 +38,33 @@ export function collectOfflineSuites(root = repoRoot) {
   ];
 }
 
+// A successful node --test process can contain only skipped/TODO tests or a
+// synthetic passing subtest for a file that never registered a node:test case.
+// Its exit status alone is not evidence that the regression suite actually ran.
+function tapEvidenceFailure(output, testFiles) {
+  const lines = output.split(/\r?\n/);
+  const fields = ['tests', 'pass', 'fail', 'cancelled', 'skipped', 'todo'];
+  const counts = new Map();
+  for (const line of lines) {
+    const match = /^# (tests|pass|fail|cancelled|skipped|todo) (\d+)$/.exec(line);
+    if (!match) continue;
+    if (counts.has(match[1])) return 'ambiguous TAP summary';
+    counts.set(match[1], Number(match[2]));
+  }
+  if (fields.some(field => !counts.has(field))) return 'missing Node TAP summary';
+  if (counts.get('tests') < 1) return 'zero tests reported';
+  if (counts.get('skipped') || counts.get('todo')) return 'skipped or TODO tests';
+  if (counts.get('fail') || counts.get('cancelled') || counts.get('pass') !== counts.get('tests')) {
+    return 'TAP counts are not all passing';
+  }
+  for (const file of testFiles) {
+    if (lines.includes(`# Subtest: ${file}`)) {
+      return `no registered node:test cases in ${file}`;
+    }
+  }
+  return null;
+}
+
 export function executeOfflineSuites(suites, {root = repoRoot, spawn = spawnSync, log = console.log} = {}) {
   let passed = 0;
   // A runner invoked from node:test must not pass its own child-test marker
@@ -46,17 +73,28 @@ export function executeOfflineSuites(suites, {root = repoRoot, spawn = spawnSync
   delete env.NODE_TEST_CONTEXT;
   for (const suite of suites) {
     log(`\n[offline] ${suite.name}`);
+    const isNodeTest = suite.args.includes('--test');
+    const testFiles = isNodeTest ? suite.args.filter(arg => /\.test\.[cm]js$/.test(arg)) : [];
     let result;
     try {
-      result = spawn(process.execPath, suite.args, {cwd: root, stdio: 'inherit', env, timeout: 120_000});
+      result = spawn(process.execPath,
+        isNodeTest ? ['--test-reporter=tap', ...suite.args] : suite.args,
+        {cwd: root, stdio: isNodeTest ? ['ignore', 'pipe', 'pipe'] : 'inherit',
+          encoding: isNodeTest ? 'utf8' : undefined, maxBuffer: 32 * 1024 * 1024,
+          env, timeout: 120_000});
     } catch (e) {
       result = {error: e};
     }
-    if (!result?.error && result?.status === 0) {
+    // Preserve the real test diagnostics while inspecting the TAP summary.
+    if (result?.stdout) process.stdout.write(result.stdout);
+    if (result?.stderr) process.stderr.write(result.stderr);
+    const evidenceFailure = isNodeTest && !result?.error && result?.status === 0
+      ? tapEvidenceFailure(result.stdout ?? '', testFiles) : null;
+    if (!result?.error && result?.status === 0 && !evidenceFailure) {
       passed += 1;
       log(`[offline] PASS: ${suite.name}`);
     } else {
-      log(`[offline] FAIL: ${suite.name} (${result?.error?.message ?? `exit ${result?.status ?? 'unknown'}`})`);
+      log(`[offline] FAIL: ${suite.name} (${result?.error?.message ?? evidenceFailure ?? `exit ${result?.status ?? 'unknown'}`})`);
     }
   }
   log(`\n[offline] ${passed}/${suites.length} suites passed; no npm ci, emulator or live-service checks performed.`);

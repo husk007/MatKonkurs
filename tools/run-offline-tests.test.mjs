@@ -72,3 +72,34 @@ test('process startup exceptions are counted as failures', () => {
   });
   assert.deepEqual(result, {passed: 0, failed: 1, total: 1});
 });
+
+
+test('a successful process with zero registered node:test cases is not green', t => {
+  const {root, put} = fixture(t);
+  // Node reports an otherwise empty .test.mjs as one synthetic passing test.
+  put('backend/test/one.test.mjs', 'process.exitCode = 0;\n');
+  const logs = [];
+  const result = executeOfflineSuites(collectOfflineSuites(root), {root, log: line => logs.push(line)});
+  assert.deepEqual(result, {passed: 5, failed: 1, total: 6});
+  assert.ok(logs.some(s => s.includes('no registered node:test cases')));
+});
+
+test('skipped-only and TODO-only suites cannot pass as executed regressions', t => {
+  const {root, put} = fixture(t);
+  for (const type of ['skip', 'todo']) {
+    put('backend/test/one.test.mjs', `import test from 'node:test'; test.${type}('not executed', () => {});\n`);
+    const logs = [];
+    const result = executeOfflineSuites(collectOfflineSuites(root), {root, log: line => logs.push(line)});
+    assert.deepEqual(result, {passed: 5, failed: 1, total: 6});
+    assert.ok(logs.some(s => s.includes('skipped or TODO tests')));
+  }
+});
+
+test('a zero-exit child without TAP evidence is not considered green', () => {
+  const logs = [];
+  const result = executeOfflineSuites([{name: 'missing evidence', args: ['--test', 'one.test.mjs']}], {
+    spawn: () => ({status: 0, stdout: '', stderr: ''}), log: line => logs.push(line)
+  });
+  assert.deepEqual(result, {passed: 0, failed: 1, total: 1});
+  assert.ok(logs.some(s => s.includes('missing Node TAP summary')));
+});
