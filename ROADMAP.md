@@ -1,3 +1,31 @@
+## WP-07 — odrzucanie równoważnych opcji single_choice (2026-10-26)
+
+**WP-07: PARTIAL.** Walidator nowo generowanych pytań `single_choice`
+przepuszczał np. `5` / `5 cm` lub `5 PLN` / `5 zł` w różnych
+opcjach A/B, chociaż aktualny Android `DeterministicScorer` punktuje je
+jako równoważne. Zwiększało to ryzyko niejednoznacznej prawidłowej
+odpowiedzi. Teraz serwerowy guard sprawdza parami równoważność
+`equivalentClientNumericAnswers` przed przyjęciem nowego arkusza,
+zarówno w adapterze Gemini, jak i w zaufanym rdzeniu. Nie dotyczy
+historycznych kluczy, wielokrotnego wyboru (tam oceniamy ID), schematów
+v1, profili, Firestore/Room, reguł, zależności, sekretów ani Sources.
+
+Faktycznie wykonano **14/14** testów/kallbacków w izolowanym JS V8
+na źródłach z GitHub i kandydacie; wcześniej odtworzono błąd.
+**Nie wykonano** natywnej pełnej suity Node.js, `npm ci`, Firebase
+Admin Emulator, prawdziwego Gemini, Auth/App Check ani klientów.
+GitHub Actions pominięto. Dokumentacja i dalsze kroki:
+`backend/SINGLE_CHOICE_SCORER_PARITY_WP07.md`.
+
+**NEXT:** na pełnym checkoutcie `node tools/run-offline-tests.mjs`;
+w zaufanej sieci utworzyć/zrecenzować `backend/package-lock.json`,
+wykonać `check:lockfile`, `npm ci`, pełne backend/shared
+i Firestore Admin Emulator; następnie manualne IAM, billing, TTL,
+monitoring, Auth/App Check, Vertex/Gemini oraz odbiór Android/WWW.
+Bez tych bramek nie oznaczać WP-07 jako DONE.
+
+---
+
 ## WP-07 — zgodność numerycznych odpowiedzi z Androidem (2026-10-26)
 
 **Cały WP-07: PARTIAL.** Niezależny weryfikator odpowiedzi w formacie

@@ -46,3 +46,20 @@ test('other question formats preserve the existing answer protocol', () => {
     assert.equal(accepts(format, [], 'uninterpreted answer'), true);
   }
 });
+
+test('new single-choice alternatives must be distinct under Android scalar scoring', () => {
+  for (const [left, right] of [
+    ['5', '5 cm'], ['5.0', '5,00'], ['5 PLN', '5 zł'],
+    ['5', '5.'], ['5 minut', '5 min'], ['Kot', 'Kot.']
+  ]) {
+    const choices = [{id: 'A', text: left}, {id: 'B', text: right}];
+    assert.equal(accepts('single_choice', choices, 'A'), false, left + ' / ' + right);
+    assert.equal(accepts('single_choice', choices, 'B'), false, right + ' / ' + left);
+  }
+  for (const [left, right] of [
+    ['5 cm', '5 m'], ['5 cm²', '5 cm³'], ['5', '6'], ['Kot', 'Pies']
+  ]) {
+    assert.equal(accepts('single_choice',
+      [{id: 'A', text: left}, {id: 'B', text: right}], 'A'), true);
+  }
+});
