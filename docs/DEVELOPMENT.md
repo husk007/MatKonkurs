@@ -1,3 +1,26 @@
+## WP-07 — dowód rzeczywistego wykonania macierzy Node offline (2026-10-26)
+
+`node tools/run-offline-tests.mjs` zachowuje sześć dotychczasowych
+zestawów, ale nie uznaje samego kodu wyjścia 0 za wykonanie testów.
+Dla `node --test` wymusza TAP i odrzuca brak/niejednoznaczność podsumowania,
+zerową liczbę testów, niezaliczone, anulowane, pominięte (skip) lub TODO
+przypadki, a także syntetyczny sukces pliku `.test.mjs`/`.test.cjs`
+bez zarejestrowanego `node:test`. Logi procesu są nadal wypisywane.
+Walidator kontraktów shared, uruchamiany jako skrypt (nie `node --test`),
+nadal jest oceniany po rzeczywistym kodzie wyjścia.
+
+Natywnie na Node.js 22.16.0 wykonano
+`node --test tools/run-offline-tests.test.mjs` — **8/8 PASS**
+na syntetycznych drzewach oraz dwa `node --check` — **PASS**.
+Testowany kod i test mają Git blob SHA zgodne z gałęzią.
+Nie uruchomiono całej macierzy na pełnym checkoutcie, `npm ci`,
+Firebase Admin Emulator ani rzeczywistych usług. Brakuje
+zweryfikowanego `backend/package-lock.json`; GitHub Actions nie
+uruchamiano z powodu limitu. Żadnych zmian kontraktów, zależności,
+Room/Firestore, bezpieczeństwa danych i prywatnych Sources.
+
+---
+
 ## WP-07 — testy regresyjne bez pobierania pakietów npm (2026-10-26)
 
 W środowisku z Node.js >= 22, nawet bez dostępu do registry, uruchom
