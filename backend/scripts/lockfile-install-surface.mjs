@@ -1,9 +1,13 @@
 // Offline preflight for backend root install-time attack surface. This does
 // NOT audit transitive package scripts; npm ci and review remain mandatory.
+import {existsSync} from 'node:fs';
+import {join} from 'node:path';
+
 const UNREVIEWED_GROUPS = [
   'devDependencies', 'optionalDependencies', 'peerDependencies',
   'bundleDependencies', 'bundledDependencies'
 ];
+const UNREVIEWED_RESOLUTION = ['overrides', 'workspaces', 'packageExtensions'];
 const INSTALL_LIFECYCLE = new Set([
   'prepublish', 'preprepare', 'prepare', 'postprepare',
   'preinstall', 'install', 'postinstall',
@@ -12,6 +16,17 @@ const INSTALL_LIFECYCLE = new Set([
 const record = value => value !== null && typeof value === 'object' &&
   !Array.isArray(value);
 
+// npm-shrinkwrap.json takes precedence over package-lock.json during npm ci.
+// A reviewed lockfile is not an installation guard if a second root lock can
+// silently select a different transitive graph.
+export function assertNoAlternateBackendLockfile(backendDir) {
+  if (typeof backendDir !== 'string' || backendDir.length === 0)
+    throw new TypeError('Invalid backend installation directory');
+  if (existsSync(join(backendDir, 'npm-shrinkwrap.json')))
+    throw new TypeError('Unreviewed npm-shrinkwrap.json overrides backend package-lock.json');
+  return true;
+}
+
 export function assertBackendInstallSurface(manifest, lockRoot) {
   if (!record(manifest) || !record(lockRoot))
     throw new TypeError('Invalid backend root install metadata');
@@ -19,6 +34,10 @@ export function assertBackendInstallSurface(manifest, lockRoot) {
     for (const group of UNREVIEWED_GROUPS) {
       if (Object.hasOwn(root, group))
         throw new TypeError(`Unreviewed backend ${label} dependency group: ${group}`);
+    }
+    for (const field of UNREVIEWED_RESOLUTION) {
+      if (Object.hasOwn(root, field))
+        throw new TypeError(`Unreviewed backend ${label} resolution policy: ${field}`);
     }
   }
   if (manifest.scripts !== undefined) {
