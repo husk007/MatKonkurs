@@ -33,3 +33,25 @@ test('rejects unsupported values, cycles and excessive nesting without throwing'
   assert.equal(valid(deep), false);
   assert.equal(valid({rows: Array.from({length:101},(_,i)=>i)}), false);
 });
+
+test('rejects canonical private-answer field aliases before the shared validator', () => {
+  for (const key of ['answer', 'correct-answer', 'full_solution',
+    'correctOptionId', 'scoring-rubric', 'source_pdf', 'ownerUid',
+    'constructor', '__proto__']) {
+    const entry = Object.fromEntries([[key, 'B']]);
+    assert.equal(valid(entry), false, key);
+    assert.equal(valid({rows:[{data:entry}]}), false, 'nested: ' + key);
+  }
+});
+
+test('rejects nonfinite numbers and over-budget strings at the visual boundary', () => {
+  for (const number of [NaN, Infinity, -Infinity]) {
+    assert.equal(valid({axis:{value:number}}), false);
+  }
+  assert.equal(valid({label:'x'.repeat(8193)}), false);
+  const excessive = Object.fromEntries(
+    Array.from({length:21}, (_,index) => ['cell' + index, 'x'.repeat(1000)]));
+  assert.equal(valid(excessive), false);
+  assert.equal(valid({label:'x'.repeat(8192)}), true);
+  assert.equal(valid({axis:{value:3.5}, title:'Zażółć gęślą jaźń'}), true);
+});
