@@ -233,7 +233,8 @@ Checkpoint **PARTIAL**. Offline backend lock audit also rejects
 unreviewed root dev/optional/peer/bundled dependency sections in either
 package.json or lockfile root, and rejects backend root install/package
 lifecycle scripts. No versions or backend runtime behavior change.
-Dependency-free native Node 22 tests: 6/6 PASS; three syntax checks PASS.
+Dependency-free native Node 22 tests: 15/15 PASS (nine earlier
+regressions, six new); four syntax checks PASS.
 This is not a transitive lifecycle-script audit, real npm install,
 tarball verification or emulator evidence. npm registry DNS remains
 unavailable. Remaining: trusted lockfile, npm ci, full tests, Firebase

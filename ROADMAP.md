@@ -11,9 +11,11 @@ i zmiany polityki; nie ignorujemy jej po cichu.
 
 **Weryfikacja:** oryginalny checker zaakceptował syntetyczny
 `preinstall`; po zmianie został on odrzucony. Natywnie Node 22.16.0:
-`node --test backend/test/lockfile-install-surface.test.mjs` — **6/6 PASS**
-(w tym dwie integracje rzeczywistego checkera) oraz 3 kontrole
-`node --check` — **PASS** na lokalnym kandydacie.
+`node --test backend/test/check-lockfile.test.mjs`
+`backend/test/lockfile-install-surface.test.mjs` — **15/15 PASS**
+(9 dotychczasowych regresji i 6 nowych, w tym dwie integracje)
+oraz cztery `node --check` — **4/4 PASS** na lokalnym kandydacie;
+blob SHA oryginalnego testu i trzech testowanych plików jest zgodny z GitHub.
 Nie wygenerowano lockfile ani nie wykonano `npm ci`, pełnej suity
 backend/shared, Firebase Emulator, live Auth/App Check/Vertex ani
 manualnego IAM, billing, TTL, monitoringu, wdrożenia i odbioru klientów.
