@@ -1,3 +1,31 @@
+## WP-07 — weryfikacja pochodzenia paczek root npm (2026-10-26)
+
+**WP-07: PARTIAL.** Rozszerzono `tools/check-root-install-surface.mjs`:
+po kontroli wersji i bezposrednich zaleznosci skanuje takze **762**
+transytywne wpisy aktualnego root `package-lock.json`. Wymagane sa
+zgodne sciezki `node_modules`, kanoniczny tarball `registry.npmjs.org`
+i metadata `sha512`. Cztery rzeczywiste aliasy npm narzedzi Firebase sa
+akceptowane wylacznie z jawna deklaracja w zaleznosciach lockfile.
+Nie zmieniono paczek, root/backend lockfile, Firestore, Room, kontraktow,
+sekretow ani prywatnych Sources/PDF.
+
+**Faktycznie sprawdzono:** pelny root lockfile pobrany z aktualnego main
+(762/762 wpisy zaakceptowane), 7/7 skoncentrowanych sond w izolowanym
+silniku JS V8: podstawienie hosta i URL tarballa, brak SRI, traversal,
+niezadeklarowany alias i usuniecie deklaracji prawidlowego aliasu.
+Nowe testy Node zapisano, lecz **nie uruchomiono natywnie na pelnym
+checkoutcie**. Nie wykonano `npm ci`, emulacji Firestore ani SDK live.
+GitHub Actions swiadomie pominiete; to jest statyczny preflight metadanych,
+nie dowod pobrania lub autentycznosci paczek.
+
+**NEXT:** pelny checkout i offline matrix, zaufane
+`backend/package-lock.json` (nadal brak), osobna recenzja obu lockfile,
+root/backend `npm ci`, SDK + Firebase Emulator; nastepnie manualne
+IAM, billing, TTL, monitoring, Auth/App Check, Vertex/Gemini, koszty,
+latencja, Android/WWW i kontrolowany deploy. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — kontrola root npm install surface przed `npm ci` (2026-10-26)
 
 **WP-07: PARTIAL.** Dotychczas root `npm ci` w bramce odbioru nie miał
