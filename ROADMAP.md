@@ -1,3 +1,40 @@
+## WP-07 — identyfikatory pakietów w lockfile npm (2026-10-26)
+
+**WP-07: PARTIAL.** Dotychczasowy preflight sprawdzał składnię wersji
+zagnieżdżonych selektorów, lecz nie sprawdzał *nazw* zależności
+w `dependencies`, `optionalDependencies` i `peerDependencies`.
+Dopuszczał np. `../escape`, mimo że pochodzenie pakietu jest ograniczone
+do registry. Teraz nazwy w deklaracjach transitive, manifestowych
+direct dependencies i ścieżkach `node_modules` muszą mieć ograniczoną,
+jednoznaczną postać nazwy paczki npm (także `@scope/name`).
+Pozostawiono historyczne nazwy z wielkimi literami i zwykłe zakresy
+semver; nietypowy wyjątek wymaga przeglądu zamiast wyłączenia reguły.
+Nie zmienia to paczek, `package-lock.json`, kontraktów, schematów
+Firebase/Room, reguł, prywatnych Sources/PDF ani sekretów.
+
+**Weryfikacja rzeczywiście wykonana:** izolowana suite JS V8
+na aktualnych treściach produkcyjnego pliku i testów z GitHub:
+**14/14 PASS**, z podstawionymi funkcjami Buffer/URL oraz root
+install-surface. Stara implementacja przepuszczała nazwę
+`../escape`. Natywny Node 22.16.0: **3/3 PASS** oraz **2/2
+kontrole składni** na lokalnie odtworzonym helperze, nie na pełnym
+checkoutcie. Nowe testy regresyjne zapisano do
+`backend/test/check-lockfile.test.mjs`, lecz **nie uruchomiono ich
+natywnie na pełnym repozytorium**. Nie wykonano `npm ci`, pełnej
+macierzy backend/shared, Firebase Admin Emulator, Gemini/Vertex,
+Auth/App Check ani testów Android/WWW. GitHub Actions nie uruchamiano
+z powodu limitu. Nadal brak zaufanego `backend/package-lock.json`
+i DNS GitHub/npm w lokalnym środowisku.
+
+**NEXT:** na pełnym checkoutcie wykonać
+`node tools/run-offline-tests.mjs`; w sieci z zaufanym registry
+wygenerować/zweryfikować lockfile, `check:lockfile`, `npm ci`,
+pełne testy backend/shared i Firebase Admin Emulator. Wymagane
+manualne IAM, billing, TTL, monitoring, live Auth/App Check/Vertex,
+deploy oraz odbiór Android/WWW. Nie oznaczać WP-07 DONE.
+
+---
+
 ## WP-07 — odmowa nierejestrowych specyfikatorów zależności tranzytywnych (2026-10-26)
 
 **WP-07: PARTIAL.** Walidator backend lockfile sprawdzał jedynie
