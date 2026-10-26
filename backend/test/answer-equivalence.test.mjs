@@ -40,3 +40,27 @@ test('scalar answers keep strict text comparison and reject missing responses', 
   assert.equal(agree(numeric, '2', null, 'kangur'), false);
   assert.equal(agree(null, '2', '2', 'kangur'), false);
 });
+
+test('single-choice independent verification resolves Android-equivalent scalar text', () => {
+  const cm = {formatId:'single_choice', options:[{id:'A',text:'5 cm'}, {id:'B',text:'6 cm'}]};
+  for (const value of ['5cm', '5,0 cm', '5', '5 cm.']) {
+    assert.equal(agree(cm, 'A', value, 'kangur'), true, `5 cm versus ${value}`);
+    assert.equal(agree(cm, value, 'A', 'kangur'), true, `${value} versus 5 cm`);
+  }
+  const money = {formatId:'single_choice', options:[{id:'A',text:'5 zł'}, {id:'B',text:'7 zł'}]};
+  assert.equal(agree(money, 'A', '5 PLN', 'kangur'), true);
+  const metres = {formatId:'single_choice', options:[{id:'A',text:'1,50 m'}, {id:'B',text:'2 m'}]};
+  assert.equal(agree(metres, 'A', '1.5m', 'kangur'), true);
+});
+
+test('single-choice scalar matching fails closed for ambiguous or unsafe answers', () => {
+  const cm = {formatId:'single_choice', options:[{id:'A',text:'5 cm'}, {id:'B',text:'6 cm'}]};
+  for (const value of ['5 m', '6cm', '５cm', '5+0cm'])
+    assert.equal(agree(cm, 'A', value, 'kangur'), false, value);
+  const missingUnitIsAmbiguous = {formatId:'single_choice',
+    options:[{id:'A',text:'5 cm'}, {id:'B',text:'5 m'}]};
+  assert.equal(agree(missingUnitIsAmbiguous, 'A', '5', 'kangur'), false);
+  const legacyCollidingOptions = {formatId:'single_choice',
+    options:[{id:'A',text:'5'}, {id:'B',text:'5 cm'}]};
+  assert.equal(agree(legacyCollidingOptions, 'A', '5cm', 'kangur'), false);
+});
