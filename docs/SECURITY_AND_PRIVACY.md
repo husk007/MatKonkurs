@@ -1,3 +1,18 @@
+## WP-07 — ochrona przed nienaturalnie długim Firestore lease (2026-10-26)
+
+Dane odczytane z `generationJobs` są sprawdzane także wtedy, gdy zostały
+zapisane wcześniej przez backend: `leaseUntil` musi być reprezentowalną
+datą, a aktywna dzierżawa nie może wybiegać o więcej niż pięć minut.
+Uszkodzony daleki termin nie pozwala wykonać następnego płatnego
+etapu Gemini, przedłużyć lease, odzyskać go jako wieczne `pending`
+ani zatwierdzić publicznego testu i prywatnego answer key.
+Nie zmieniono Firestore Security Rules, kontraktów, danych dzieci
+ani przechowywania prywatnych Sources/PDF. Ujemnych lub uszkodzonych
+rekordów nie naprawiamy samoczynnie; wymagają kontrolowanej diagnostyki.
+Testy lokalne i symulacja nie zastępują realnego Firestore Emulator.
+
+---
+
 ## WP-07 — obsługa metadanych błędów w rdzeniu generatora (2026-10-25)
 
 Również wewnętrzny `generation-core` nie może zakładać, że `error.code`

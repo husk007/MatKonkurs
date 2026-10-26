@@ -1,7 +1,8 @@
 import {createHash, randomUUID} from 'node:crypto';
 import {assertGeneratorResponse, assertPrivateAnswerKey} from '../../shared/generator-protocol.mjs';
 import {quotaExpiresAt} from './quota-retention.mjs';
-import {assertValidFirestoreNow, boundedLeaseUntil} from './firestore-clock.mjs';
+import {assertValidFirestoreNow, boundedLeaseUntil, MAX_FIRESTORE_LEASE_MS,
+  isRepresentableFirestoreLease, isActiveFirestoreLease} from './firestore-clock.mjs';
 
 const digest = value => createHash('sha256').update(value).digest('hex');
 const isString = value => typeof value === 'string' && value.length > 0;
@@ -13,7 +14,7 @@ export const generationQuotaId = (ownerUid, hour) => digest(JSON.stringify([owne
 // Accepts a trusted Firebase Admin Firestore instance. No untrusted client SDK is allowed.
 export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000, maxJobsPerHour=8}={}) {
   if (!db || typeof db.runTransaction !== 'function' || typeof db.collection !== 'function' ||
-      !Number.isSafeInteger(leaseMs) || leaseMs < 30_000 || leaseMs > 300_000 ||
+      !Number.isSafeInteger(leaseMs) || leaseMs < 30_000 || leaseMs > MAX_FIRESTORE_LEASE_MS ||
       !Number.isSafeInteger(maxJobsPerHour) || maxJobsPerHour < 1 || maxJobsPerHour > 240) {
     throw new TypeError('Trusted Firestore Admin SDK and bounded lease required');
   }
@@ -42,8 +43,7 @@ export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000, 
         const state = snapshot.data();
         return state?.ownerUid === ownerUid && state.requestId === requestId &&
           state.fingerprint === fingerprint && state.leaseId === leaseId &&
-          state.status === 'working' && Number.isSafeInteger(state.leaseUntil) &&
-          state.leaseUntil > now;
+          state.status === 'working' && isActiveFirestoreLease(state.leaseUntil, now);
       },
       // Renew while a model call is pending, well ahead of lease expiry.
       leaseHeartbeatMs: Math.floor(leaseMs / 3),
@@ -58,7 +58,7 @@ export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000, 
           if (!state || state.ownerUid !== ownerUid ||
               state.requestId !== requestId || state.fingerprint !== fingerprint ||
               state.status !== 'working' || state.leaseId !== leaseId ||
-              !Number.isSafeInteger(state.leaseUntil) || state.leaseUntil <= now) {
+              !isActiveFirestoreLease(state.leaseUntil, now)) {
             throw Error('Stale job lease');
           }
           tx.update(jobRef, {leaseUntil: boundedLeaseUntil(now, leaseMs), updatedAt: new Date(now).toISOString()});
@@ -94,8 +94,13 @@ export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000, 
               return {state:'claimed', leaseId};
             }
             if (state.status !== 'working') throw Error('Invalid existing job state');
-            if (!Number.isSafeInteger(state.leaseUntil)) throw Error('Invalid lease');
-            if (state.leaseUntil > now) return {state:'pending'};
+            if (!isRepresentableFirestoreLease(state.leaseUntil)) throw Error('Invalid lease');
+            if (state.leaseUntil > now) {
+              // Corrupt or artificially inflated future leases must not fence a
+              // request indefinitely or authorize expensive model work.
+              if (!isActiveFirestoreLease(state.leaseUntil, now)) throw Error('Invalid lease');
+              return {state:'pending'};
+            }
             const leaseId = randomUUID();
             tx.update(jobRef, {leaseId, leaseUntil:boundedLeaseUntil(now, leaseMs), updatedAt:new Date(now).toISOString()});
             return {state:'claimed', leaseId};
@@ -144,8 +149,7 @@ export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000, 
           const now=assertValidFirestoreNow(clock());
           if (!record || record.ownerUid!==ownerUid || record.fingerprint!==fingerprint ||
               record.requestId!==requestId || record.status!=='working' ||
-              record.leaseId!==leaseId || !Number.isSafeInteger(record.leaseUntil) ||
-              record.leaseUntil<=now) throw Error('Stale job lease');
+              record.leaseId!==leaseId || !isActiveFirestoreLease(record.leaseUntil, now)) throw Error('Stale job lease');
           if (response.status === 'ok') {
             const testId=response.publicTest.testId;
             tx.create(ref('tests',testId), {ownerUserId:ownerUid, payload:response.publicTest,

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createFirestorePorts, approvedProfileId, generatorJobId, generationQuotaId} from '../src/firestore-ports.mjs';
-import {MAX_FIRESTORE_TIMESTAMP_MS} from '../src/firestore-clock.mjs';
+import {MAX_FIRESTORE_TIMESTAMP_MS, MAX_FIRESTORE_LEASE_MS} from '../src/firestore-clock.mjs';
 import {makeGeneratorSuccess, makeGeneratorError} from '../../shared/generator-protocol.mjs';
 
 function memoryFirestore() {
@@ -444,4 +444,44 @@ test('claim and renew fail closed when a valid clock cannot extend the lease', a
     /Invalid Firestore lease deadline/);
   assert.deepEqual(docs.get(path), current, 'renew must not extend an invalid lease');
   assert.equal([...docs.keys()].some(key => key.startsWith('privateAnswerKeys/')), false);
+});
+
+test('inflated future lease is not usable for model work or answer-key persistence', async () => {
+  const now = 100_000;
+  for (const deadline of [now + MAX_FIRESTORE_LEASE_MS + 1,
+    MAX_FIRESTORE_TIMESTAMP_MS + 1]) {
+    const {db, docs} = memoryFirestore();
+    const {jobs} = createFirestorePorts({db, clock: () => now, leaseMs: 30_000});
+    const lease = await jobs.claim(job);
+    const identity = {...job, leaseId: lease.leaseId};
+    const path = `generationJobs/${generatorJobId(job.ownerUid, job.requestId)}`;
+    docs.get(path).leaseUntil = deadline;
+    assert.equal(await jobs.isActive(identity), false, 'cannot start another paid model stage');
+    await assert.rejects(jobs.renew(identity), /Stale job lease/);
+    await assert.rejects(jobs.claim(job), /Invalid lease/,
+      'an inflated stored deadline must not cause perpetual pending');
+    await assert.rejects(jobs.finish({...identity, request, response,
+      privateAnswerKey: key}), /Stale job lease/);
+    assert.equal(docs.has(`tests/${publicTest.testId}`), false);
+    assert.equal(docs.has(`privateAnswerKeys/${publicTest.testId}`), false);
+    assert.equal(docs.get(path).status, 'working');
+    assert.equal(docs.get(path).leaseUntil, deadline, 'corrupt records require review, not silent rewrite');
+  }
+});
+
+test('maximum valid lease still expires and can be reclaimed without new quota', async () => {
+  const {db, docs} = memoryFirestore();
+  let now = 100_000;
+  const {jobs} = createFirestorePorts({db, clock: () => now,
+    leaseMs: MAX_FIRESTORE_LEASE_MS, maxJobsPerHour: 1});
+  const first = await jobs.claim(job);
+  const identity = {...job, leaseId: first.leaseId};
+  assert.equal(await jobs.isActive(identity), true);
+  assert.equal((await jobs.claim(job)).state, 'pending');
+  now += MAX_FIRESTORE_LEASE_MS;
+  assert.equal(await jobs.isActive(identity), false);
+  const second = await jobs.claim(job);
+  assert.equal(second.state, 'claimed');
+  assert.notEqual(first.leaseId, second.leaseId);
+  assert.equal(docs.get(`generationQuotaHours/${generationQuotaId(job.ownerUid, 0)}`).count, 1);
 });

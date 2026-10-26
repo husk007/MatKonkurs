@@ -1,3 +1,34 @@
+## WP-07 — granice odczytanego Firestore lease (2026-10-26)
+
+Po zapisaniu joba kontrola nie może ufać każdemu dodatniemu `leaseUntil`.
+`isRepresentableFirestoreLease` dopuszcza tylko całkowite milisekundy
+w zakresie `Date`, a `isActiveFirestoreLease` dodatkowo wymaga przyszłego
+terminu nie dalszego niż 300 s. Jest to maksymalny dozwolony czas lease
+portu, niezależny od ewentualnej starszej konfiguracji krótszego workera.
+Zaufany port stosuje te granice przy `claim`, `renew`, `isActive` i `finish`.
+Nienaturalnie daleki termin oznacza uszkodzony rekord, nie wieczne `pending`;
+nie modyfikuj takich danych automatycznie.
+
+Bez zewnętrznych pakietów uruchom:
+```sh
+node --test backend/test/firestore-clock.test.mjs
+node --check backend/src/firestore-clock.mjs
+node --check backend/test/firestore-clock.test.mjs
+```
+
+Kontrola tej zmiany: Node 22.16.0 **10/10 PASS**, 2/2 składnia PASS;
+Git blob SHA obu plików identyczny z lokalnie testowanymi bajtami.
+Dodatkowo w izolowanym V8 wykonano rzeczywisty kod portu z atrapami
+transakcji i protokołu: poprzedni kod dopuścił daleki termin i zapisał
+test oraz privateAnswerKey; nowy odmówił odczytu aktywnego lease, renew,
+finish oraz uznał uszkodzony claim za błąd. To **nie jest** Firebase
+Admin SDK, pełna suita Node ani emulator. Regresje w
+`backend/test/firestore-ports.test.mjs` są zapisane, ale nieuruchomione
+natywnie. Bez zaufanego npm/lockfile i `npm ci` nie wykonano pozostałych
+testów. GitHub Actions pominięto z powodu limitu.
+
+---
+
 ## WP-07 — walidacja terminu zakończenia Firestore lease (2026-10-26)
 
 `backend/src/firestore-clock.mjs` eksportuje `boundedLeaseUntil(now, leaseMs)`.
