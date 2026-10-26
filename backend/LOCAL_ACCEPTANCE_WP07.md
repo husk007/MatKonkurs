@@ -108,3 +108,12 @@ udokumentowane aliasy npm z zaleznosci Firebase CLI. W izolowanym V8
 sprawdzono rzeczywisty root lockfile i siedem sond (7/7 PASS). To nie jest
 instalacja ani audyt pobranych tarballi. Natywny test pelnego checkoutu,
 backend lockfile, `npm ci`, emulatory i produkcyjny odbior sa nadal otwarte.
+
+
+**Dodatkowa weryfikacja natywna:** lokalnie odtworzono dokladnie dwa
+zmienione pliki o Git blob SHA `c1f6935045ab0e1462817b33db344a2c05247978`
+i `dd7308930b2b5c98c7462d0c240ac7ba58eae8d2`.
+Node.js 22.16.0: `node --test tools/check-root-install-surface.test.mjs`
+**7/7 PASS**, `node --check` **2/2 PASS**. Testy korzystaly z
+syntetycznych fixture'ow, nie z pelnego checkoutu projektu, SDK ani
+Firebase Emulator.
