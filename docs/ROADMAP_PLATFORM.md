@@ -1,3 +1,14 @@
+### WP-07: root npm lock transitive registry provenance (2026-10-26)
+
+**PARTIAL.** The root Firebase test-tool dependency preflight now checks
+all 762 lockfile entries for registry.npmjs.org tarball/version provenance,
+sha512 integrity metadata, valid nested node_modules paths and explicitly
+declared npm aliases. The actual current lockfile passed in isolated V8,
+including seven focused mutation scenarios; full native checkout tests,
+verified backend lockfile/npm ci, Firebase Emulator and IAM/billing/TTL/
+monitoring/App Check/Vertex/Android/WWW evidence remain outstanding.
+Actions deliberately skipped. See `backend/ROOT_INSTALL_PREFLIGHT_WP07.md`.
+
 ### WP-07: root npm install-surface preflight (2026-10-26)
 
 **PARTIAL.** Root Firestore test-tooling now has an independent
