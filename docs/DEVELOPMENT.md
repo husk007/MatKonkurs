@@ -1,3 +1,21 @@
+## WP-07 — lokalna kolejność walidacji backendu (2026-10-26)
+
+Przed produkcyjnym odbiorem generatora użyj
+[`backend/LOCAL_ACCEPTANCE_WP07.md`](../backend/LOCAL_ACCEPTANCE_WP07.md):
+`node tools/verify-wp07-local.mjs --offline` uruchamia testy bez registry
+npm na pełnym checkoutcie. Tryb `--full --reviewed-lockfiles`
+wymaga ręcznej recenzji obu lockfile; następnie fail-fast wykonuje
+preflight struktury zależności, oba `npm ci`, testy backend/shared oraz
+lokalne emulatory Admin Firestore i klientowych reguł. Projekty emulacyjne
+są na stałe ustawione jako demo i nie wykonują wdrożenia.
+Samo 6/6 PASS na syntetycznych testach tego narzędzia i 2/2
+`node --check` nie potwierdza pełnego testu aplikacji.
+Do odbioru produkcyjnego nadal potrzeba live IAM/billing, Auth/App Check,
+Vertex, TTL, monitoringu, ręcznej kontroli Android/WWW i kosztów.
+GitHub Actions celowo nie uruchamiaj przy obecnym limicie.
+
+---
+
 ## WP-07 — zależności tranzytywne w lockfile backendu (2026-10-26)
 
 Dotychczas strukturalny audyt `backend/package-lock.json` sprawdzał
