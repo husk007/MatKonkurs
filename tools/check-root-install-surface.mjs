@@ -14,6 +14,46 @@ const forbiddenPolicy = ['overrides', 'workspaces', 'packageExtensions'];
 const lifecycle = new Set(['prepublish', 'preprepare', 'prepare', 'postprepare',
   'preinstall', 'install', 'postinstall', 'prepublishOnly', 'prepack', 'postpack']);
 
+
+// A reviewed root Firebase toolchain lockfile must identify registry tarballs
+// without unreviewed mirrors, links or missing sha512 digests. Alias install
+// paths are legitimate only with an explicit npm: declaration.
+const sha512Integrity = /^sha512-[A-Za-z0-9+/]{86}==$/;
+const npmAlias = /^npm:((?:@[A-Za-z0-9][A-Za-z0-9._-]*\/)?[A-Za-z0-9][A-Za-z0-9._-]*)@.+$/;
+function validateRootRegistryPackages(lock) {
+  const declaredAliases = new Set();
+  for (const pkg of Object.values(lock.packages)) {
+    if (!object(pkg)) throw new TypeError('Invalid root lock package record');
+    for (const group of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
+      if (pkg[group] === undefined) continue;
+      if (!object(pkg[group])) throw new TypeError('Invalid root lock dependency group');
+      for (const [alias, selector] of Object.entries(pkg[group])) {
+        const match = typeof selector === 'string' ? npmAlias.exec(selector) : null;
+        if (match) declaredAliases.add(alias + '\0' + match[1]);
+      }
+    }
+  }
+  for (const [path, pkg] of Object.entries(lock.packages)) {
+    if (path === '') continue;
+    if (!path.startsWith('node_modules/'))
+      throw new TypeError('Non-registry root package path: ' + path);
+    const installedNames = path.slice('node_modules/'.length).split('/node_modules/');
+    if (installedNames.some(name => !packageName.test(name) || name.length > 214))
+      throw new TypeError('Invalid root package path: ' + path);
+    const installedName = installedNames[installedNames.length - 1];
+    const realName = pkg.name === undefined ? installedName : pkg.name;
+    if (typeof realName !== 'string' || !packageName.test(realName) || realName.length > 214 ||
+        (realName !== installedName && !declaredAliases.has(installedName + '\0' + realName)) ||
+        typeof pkg.version !== 'string' || !exactVersion.test(pkg.version))
+      throw new TypeError('Unreviewed root package identity or alias: ' + path);
+    const tarball = 'https://registry.npmjs.org/' + realName + '/-/' +
+      realName.split('/').pop() + '-' + pkg.version + '.tgz';
+    if (pkg.resolved !== tarball || typeof pkg.integrity !== 'string' ||
+        !sha512Integrity.test(pkg.integrity))
+      throw new TypeError('Untrusted root package resolution or integrity: ' + path);
+  }
+}
+
 export function validateRootInstallSurface(manifest, lock) {
   if (!object(manifest) || !object(lock) || manifest.name !== 'matkonkurs-firestore-tests' ||
       lock.name !== manifest.name || lock.lockfileVersion !== 3 || !object(lock.packages) ||
@@ -51,6 +91,7 @@ export function validateRootInstallSurface(manifest, lock) {
       throw new TypeError('Root direct dependency missing or not pinned: ' + name);
     }
   }
+  validateRootRegistryPackages(lock);
   return {directDependencies: Object.keys(manifest.devDependencies).length};
 }
 
