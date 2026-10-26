@@ -1,3 +1,15 @@
+## WP-07 — provenance wszystkich root npm tarballi (2026-10-26)
+
+`node tools/check-root-install-surface.mjs` waliduje teraz nie tylko
+bezposrednie wersje, ale 762 wpisy root lockfile z kanonicznym URL tarballa,
+`sha512`, zagniezdzonymi sciezkami i deklaracjami aliasow npm.
+Na biezacym root lockfile i siedmiu mutacjach: 7/7 PASS w izolowanym V8;
+brak natywnego uruchomienia pelnego checkoutu. Nie potwierdza to pobrania
+paczek ani `npm ci`. Pozostaja backend lockfile, testy SDK/emulatora,
+odbior live/manual i kontrolowany deploy. Actions pominiete.
+
+---
+
 ## WP-07 — kontrola root npm ci przed instalacją (2026-10-26)
 
 Na pełnym checkoutcie najpierw uruchom
