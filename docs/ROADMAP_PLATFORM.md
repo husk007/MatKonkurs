@@ -239,8 +239,6 @@ Emulator has been completed (npm DNS EAI_AGAIN). IAM, billing, TTL, live
 Auth/App Check/Vertex, monitoring, deploy and Android/WWW remain manual.
 Actions skipped due quota; **entire WP-07 remains PARTIAL**.
 
-
-
 ### WP-07: root dependency/lifecycle allowlist before installing (2026-10-26)
 
 Checkpoint **PARTIAL**. Offline backend lock audit also rejects
