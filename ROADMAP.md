@@ -1,3 +1,38 @@
+## WP-07 — zgodność prywatnego klucza single_choice z klientem i blind verifier (2026-10-26)
+
+**Cały WP-07: PARTIAL.** Serwerowy `hasUnambiguousSingleChoiceAnswer`
+uznawał klucz autora tylko wtedy, gdy odpowiadał ID albo dosłownemu
+tekstowi widocznej opcji. Tymczasem obecny Android i niedawno poprawiony
+niezależny weryfikator uznają np. `5 cm`/`5cm`,
+`5 zł`/`5 PLN`, `1,50 m`/`1.5m`.
+Zaufany guard nowo generowanych arkuszy wykorzystuje teraz
+`equivalentClientNumericAnswers` do wybrania opcji przez klucz autora.
+Wymaga dokładnie jednego dopasowania, zachowuje odmowę przy
+równoważnych opcjach, niebezpiecznych znakach i rozbieżnych jednostkach.
+Bez zmian kontraktów v1, Firestore/Room, Security Rules, zależności,
+sekretów, prywatnych Sources/PDF czy historycznych rekordów.
+Weryfikator nadal otrzymuje wyłącznie PublicTest.
+
+**Kontrole rzeczywiście wykonane:** Node.js 22.16.0 na odtworzonym,
+zweryfikowanym SHA podzbiorze: istniejące 9/9 PASS;
+nowe regresje na starym guardzie 10/11 PASS (oczekiwany FAIL);
+po naprawie **12/12 PASS** i **5/5** kontroli składni PASS.
+Git blob SHA zmienionego guardu i testu odpowiada gałęzi.
+Nie wykonano pełnego checkoutu ani `node tools/run-offline-tests.mjs`,
+`npm ci`, pełnej suity SDK, Firebase Admin Emulator, prawdziwego
+Gemini/Vertex, Auth/App Check, testów urządzeń i wdrożenia.
+GitHub Actions świadomie pominięte (limit).
+Dokumentacja: `backend/SINGLE_CHOICE_VERIFIER_SCORER_PARITY_WP07.md`.
+
+**NEXT:** na rzeczywistym pełnym checkoutcie uruchomić macierz offline;
+w zaufanej sieci wygenerować i sprawdzić `backend/package-lock.json`,
+wykonać `check:lockfile`, `npm ci`, komplet backend/shared oraz
+Firestore Admin Emulator; następnie manualny przegląd IAM, billing, TTL,
+monitoringu, live Auth/App Check/Vertex i integracji Android/WWW.
+Nie oznaczać WP-07 DONE bez spełnienia wszystkich kryteriów.
+
+---
+
 ## WP-07 — zgodność blind-verifier single_choice z punktacją Androida (2026-10-26)
 
 **WP-07: PARTIAL.** Dotąd niezależny weryfikator odrzucał poprawne

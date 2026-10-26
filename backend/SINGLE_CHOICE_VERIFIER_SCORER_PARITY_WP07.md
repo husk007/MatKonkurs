@@ -66,3 +66,40 @@ Firestore Admin Emulator. Nadal potrzebny manualny odbiór
 IAM, billing, TTL, monitoringu, Auth/App Check, Vertex/Gemini,
 latencji/kosztów, integracji Android/WWW i wdrożenia.
 WP-07 pozostaje PARTIAL; nie oznaczać DONE bez tych dowodów.
+
+## Uzupełnienie: odpowiedź autora zapisana równoważnym skalarem (2026-10-26)
+
+Niezależny weryfikator i istniejący Android rozpoznawały `5cm` jako
+to samo, co widoczna odpowiedź `5 cm`, ale wcześniejszy guard
+`hasUnambiguousSingleChoiceAnswer` wymagał od **klucza autora** dokładnie
+ID lub prawie dosłownego tekstu opcji. Takie prawidłowe zadania były
+odrzucane przed weryfikacją i mogły ponawiać płatną generację.
+
+Dla nowych arkuszy `single_choice` guard używa teraz tego samego,
+istniejącego `equivalentClientNumericAnswers` przy wskazywaniu widocznej
+opcji przez klucz autora. Dopasowanie musi być **jednoznaczne** dla
+całej listy opcji. Pozostaje wcześniejsza kontrola kolidujących opcji:
+`5` i `5 cm` nie mogą występować jednocześnie w nowym pytaniu;
+`5 cm` i `5 m` nie mogą otrzymać wspólnego klucza `5`.
+Jawnie różne jednostki, cyfry Unicode-homoglify i wyrażenia
+matematyczne nie otrzymują nowych wyjątków. Klient i prywatny klucz
+pozostają oddzielone; model weryfikujący nadal nie widzi odpowiedzi autora.
+
+**Weryfikacja faktycznie wykonana:** natywny Node.js 22.16.0 na
+lokalnie odtworzonych oryginalnych plikach GitHub z potwierdzonymi
+Git blob SHA: stare testy 9/9 PASS; po dopisaniu regresji do starej
+implementacji 10/11 PASS (reprodukcja odrzucenia `5cm`);
+po zmianie **12/12 PASS**, pięć kontroli `node --check` PASS.
+SHA dwóch zmienionych plików zgodne z blobami gałęzi.
+Nie był to pełny checkout ani oryginalny build Androida.
+
+W pełnym checkoutcie uruchom:
+```sh
+node --test backend/test/single-choice-answer-guard.test.mjs
+node tools/run-offline-tests.mjs
+```
+Wciąż wymagane: zweryfikowany backend lockfile, `npm ci`,
+pełne testy backend/shared, Firestore Admin Emulator oraz manualne
+Auth/App Check, Vertex/Gemini, IAM, billing, TTL, monitoring,
+latencja/koszt i odbiór Android/WWW. GitHub Actions pominięto
+z powodu limitu. Status całego WP-07 pozostaje **PARTIAL**.

@@ -30,8 +30,12 @@ export function hasUnambiguousSingleChoiceAnswer(formatId, options, correctAnswe
     if (typeof option?.id !== 'string' || typeof option?.text !== 'string') return false;
     const id = optionId(option.id);
     if (!id) return false;
+    // Apply the same numeric/unit equivalence as the independent verifier.
+    // It must still identify exactly one option: a unitless key can otherwise
+    // alias two choices carrying different explicit units.
     if (id === answerId || (studentVisibleTextSignature(option.text) === answerText &&
-        scorerText(option.text) === scorerText(correctAnswer))) {
+        scorerText(option.text) === scorerText(correctAnswer)) ||
+        equivalentClientNumericAnswers(option.text, correctAnswer)) {
       matches++;
       if (matches > 1) return false;
     }
