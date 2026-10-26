@@ -173,7 +173,7 @@ test('installed paths and direct manifest names are validated as registry packag
   const poisonedLock = valid();
   poisonedLock.packages[''].dependencies['../unexpected'] = '1.0.0';
   assert.throws(() => validateBackendLockfile(poisonedManifest, poisonedLock),
-    /not exactly pinned/);
+    /Non-registry backend lock dependency selector/);
 });
 
 test('valid registry package names support scoped and historical mixed-case paths', () => {
