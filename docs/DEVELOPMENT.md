@@ -1,3 +1,26 @@
+## WP-07 — preflight instalacji backendu npm (2026-10-26)
+
+`npm --prefix backend run check:lockfile` musi poprzedzać `npm ci`.
+Kontrola odrzuca alternatywny `backend/npm-shrinkwrap.json`, który może
+przesłonić sprawdzany `package-lock.json`, oraz niezrecenzowane pola
+`overrides`, `workspaces` i `packageExtensions` w root manifeście
+lub metadanych lockfile. Nie próbuj naprawiać konfliktu przez wyłączenie
+walidacji; zmiana polityki wymaga przeglądu.
+
+Lokalne testy bez instalacji zależności:
+```sh
+node --test backend/test/lockfile-resolution-policy.test.mjs
+node --check backend/scripts/lockfile-install-surface.mjs
+node --check backend/test/lockfile-resolution-policy.test.mjs
+```
+W przebiegu 2026-10-26 wykonano 4/4 PASS i 2/2 syntax PASS.
+To nie jest pełny audyt łańcucha zależności ani integralności paczek.
+Dalej konieczne są autentyczny lockfile z zaufanego registry, `npm ci`,
+pełne testy backend/shared, Firebase Admin Emulator i manualny odbiór
+Firebase/Vertex/klientów. GitHub Actions pominięto ze względu na limit.
+
+---
+
 ## WP-07 — granice odczytanego Firestore lease (2026-10-26)
 
 Po zapisaniu joba kontrola nie może ufać każdemu dodatniemu `leaseUntil`.

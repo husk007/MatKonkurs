@@ -227,6 +227,18 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 ## WP-07 — Backend generowania z Firebase AI Logic / Gemini
 
+### WP-07: one authoritative npm lockfile and reviewed root resolution (2026-10-26)
+
+The offline backend lock audit now rejects a shadowing `npm-shrinkwrap.json`
+and root `overrides`, `workspaces`, `packageExtensions` in both package
+manifest and lock metadata. This prevents a reviewed `package-lock.json`
+from silently diverging from npm's chosen resolution inputs. Scoped tests:
+4/4 Node.js PASS and 2/2 syntax PASS on committed source/test blobs.
+No verified backend lockfile or npm ci/full backend/shared suite/Firestore
+Emulator has been completed (npm DNS EAI_AGAIN). IAM, billing, TTL, live
+Auth/App Check/Vertex, monitoring, deploy and Android/WWW remain manual.
+Actions skipped due quota; **entire WP-07 remains PARTIAL**.
+
 ### WP-07: root dependency/lifecycle allowlist before installing (2026-10-26)
 
 Checkpoint **PARTIAL**. Offline backend lock audit also rejects

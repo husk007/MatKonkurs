@@ -1,3 +1,34 @@
+## WP-07 — ochrona faktycznego drzewa instalacji npm (2026-10-26)
+
+**Cały WP-07: PARTIAL.** Przegląd strukturalny `backend/package-lock.json` mógł
+sprawdzać zatwierdzony lockfile, podczas gdy `npm ci` użyłby nadrzędnego
+`npm-shrinkwrap.json`. Z kolei niezrecenzowane root `overrides` lub
+`workspaces` w manifeście mogłyby zmieniać pochodzenie i rozwiązywanie
+zależności pomimo dotychczasowej kontroli root skryptów.
+
+Offline `check:lockfile` odrzuca teraz obecność `backend/npm-shrinkwrap.json`
+zanim odczyta lockfile. Wspólna bramka odrzuca root `overrides`,
+`workspaces` i `packageExtensions` w manifeście i metadanych lock root.
+To doprecyzowanie polityki instalacji; legalne zmiany wymagają osobnego
+przeglądu. Nie zmieniono zależności, Firestore/Room, kontraktów, reguł,
+sekretów ani Sources/PDF.
+
+Kontrole rzeczywiście wykonane: Node.js 22.16.0 — **4/4 PASS** testów
+`backend/test/lockfile-resolution-policy.test.mjs`, 2/2 PASS `node --check`
+dla modułu i testu; oba testowane bloby identyczne z zapisanymi na GitHub.
+Pełna suita backend/shared, natywne testy istniejącego skryptu CLI,
+`npm ci` i Firebase Emulator **nie były wykonane**. Nadal brak zaufanego
+`backend/package-lock.json` (npm registry niedostępny, DNS `EAI_AGAIN`).
+GitHub Actions celowo pominięto.
+
+**NEXT:** uzyskać dostęp do zaufanego npm, wygenerować i zrecenzować
+`backend/package-lock.json`, wykonać `check:lockfile`, `npm ci`,
+pełne testy backend/shared i Firestore Admin Emulator, a następnie manualne
+IAM/billing/TTL/monitoring, Auth/App Check, Vertex/Gemini, deploy i Android/WWW.
+Bez tych bramek WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — walidacja odczytanego terminu Firestore lease (2026-10-26)
 
 **Cały WP-07: PARTIAL.** Dotychczasowe kontrole zabezpieczały zegar i

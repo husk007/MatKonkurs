@@ -1,3 +1,24 @@
+## WP-07: npm resolution and alternate-lock preflight (PARTIAL, 2026-10-26)
+
+The backend structural lockfile check now rejects a sibling
+`npm-shrinkwrap.json` before auditing `package-lock.json`; npm ci may
+otherwise use the alternate root lock instead of the reviewed one.
+Root `overrides`, `workspaces` and `packageExtensions` are explicitly
+unreviewed resolution policies and are rejected from both package.json
+and root lock metadata. Future policy changes require independent review.
+
+Dependency-free Node 22.16.0 regressions: 4/4 PASS; 2/2 syntax checks
+PASS; tested module and test blobs match GitHub SHAs. These checks do
+not prove registry authenticity, transitive script safety or actual
+package contents. The backend lockfile does not yet exist; npm registry
+DNS EAI_AGAIN prevents trusted `npm ci` and full installed-dependency tests.
+The existing CLI script itself and full backend/shared suite were not
+run natively. Firebase Emulator, live Vertex/Auth/App Check, IAM/billing,
+TTL, monitoring, deployment and Android/WWW acceptance remain outstanding.
+GitHub Actions intentionally skipped due to account limits. WP-07 PARTIAL.
+
+---
+
 ## WP-07: account for Firestore claim time (PARTIAL, 2026-10-26)
 
 The trusted generator starts its 100-second monotonic work budget at
