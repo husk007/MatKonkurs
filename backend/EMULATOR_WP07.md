@@ -64,3 +64,27 @@ TTL configuration/backfill review, monitoring/alert acceptance and an Android/WW
 end-to-end review. GitHub Actions remain intentionally unused while the project
 quota is exhausted. No private Sources, student data or credentials belong in
 fixtures or logs.
+
+## WP-07 — fail-closed Firestore clock in transaction completion (2026-10-26)
+
+The Firestore Admin port previously validated nonnegative integer UTC
+milliseconds in claim, renew and isActive, but **not** in jobs.finish.
+A negative injected clock could pass the lease comparison and commit a
+PublicTest plus PrivateAnswerKey with a timestamp before 1970.
+All four operations now share an explicit bounded timestamp guard.
+This is a validation change, not a migration or a change to the lease duration.
+
+Evidence at this checkpoint: before the change, an isolated V8 execution of
+the actual Firestore port accepted -1 and wrote a private answer key.
+After the change, four malformed clocks (-1, fractional, string and an
+out-of-range integer) were rejected without a private-key write in the
+same isolated in-memory transaction harness. Native Node.js 22.16.0 ran
+3/3 tests for the dependency-free clock guard and 2/2 syntax checks.
+An additional integration regression is present in
+`backend/test/firestore-ports.test.mjs`, but **was not run natively**.
+
+This does NOT provide Firebase Admin SDK or Firestore emulator evidence.
+Still required: trusted npm registry, verified backend/package-lock.json,
+npm ci, full shared/backend tests and dedicated emulator tests; then
+manual Auth/App Check, Vertex, IAM/billing, TTL, monitoring and client review.
+GitHub Actions deliberately not run (quota exhausted).

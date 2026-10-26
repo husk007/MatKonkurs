@@ -1,6 +1,7 @@
 import {createHash, randomUUID} from 'node:crypto';
 import {assertGeneratorResponse, assertPrivateAnswerKey} from '../../shared/generator-protocol.mjs';
 import {quotaExpiresAt} from './quota-retention.mjs';
+import {assertValidFirestoreNow} from './firestore-clock.mjs';
 
 const digest = value => createHash('sha256').update(value).digest('hex');
 const isString = value => typeof value === 'string' && value.length > 0;
@@ -36,8 +37,7 @@ export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000, 
         if (![ownerUid, requestId, fingerprint, leaseId].every(isString))
           throw TypeError('Invalid job identity');
         const snapshot = await ref('generationJobs', generatorJobId(ownerUid, requestId)).get();
-        const now = clock();
-        if (!Number.isSafeInteger(now) || now < 0) throw TypeError('Invalid clock');
+        const now = assertValidFirestoreNow(clock());
         if (!snapshot.exists) return false;
         const state = snapshot.data();
         return state?.ownerUid === ownerUid && state.requestId === requestId &&
@@ -54,8 +54,7 @@ export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000, 
         return db.runTransaction(async tx => {
           const snapshot = await tx.get(jobRef);
           const state = snapshot.exists ? snapshot.data() : null;
-          const now = clock();
-          if (!Number.isSafeInteger(now) || now < 0) throw TypeError('Invalid clock');
+          const now = assertValidFirestoreNow(clock());
           if (!state || state.ownerUid !== ownerUid ||
               state.requestId !== requestId || state.fingerprint !== fingerprint ||
               state.status !== 'working' || state.leaseId !== leaseId ||
@@ -70,8 +69,7 @@ export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000, 
         const jobRef = ref('generationJobs', generatorJobId(ownerUid, requestId));
         return db.runTransaction(async tx => {
           const snapshot = await tx.get(jobRef);
-          const now = clock();
-          if (!Number.isSafeInteger(now) || now < 0) throw TypeError('Invalid clock');
+          const now = assertValidFirestoreNow(clock());
           if (snapshot.exists) {
             const state = snapshot.data();
             if (state.ownerUid !== ownerUid || state.requestId !== requestId ||
@@ -143,7 +141,7 @@ export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000, 
         return db.runTransaction(async tx=>{
           const snapshot = await tx.get(jobRef);
           const record = snapshot.exists ? snapshot.data() : null;
-          const now=clock();
+          const now=assertValidFirestoreNow(clock());
           if (!record || record.ownerUid!==ownerUid || record.fingerprint!==fingerprint ||
               record.requestId!==requestId || record.status!=='working' ||
               record.leaseId!==leaseId || !Number.isSafeInteger(record.leaseUntil) ||

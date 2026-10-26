@@ -1,3 +1,28 @@
+## WP-07 — fail-closed zegar w transakcji Firestore finish (2026-10-26)
+
+**WP-07: PARTIAL.** `jobs.finish` nie sprawdzał czy zegar zwraca nieujemne,
+całkowite milisekundy UTC. Przy błędnym wskazaniu `-1` można było przejść
+warunek ważności lease i zatwierdzić publiczny arkusz razem z prywatnym
+kluczem odpowiedzi; odtworzono ten problem w izolowanym V8 z rzeczywistym
+kodem portu i atrapą transakcji Firestore. Ujednolicono walidację czasu
+w `claim`, `renew`, `isActive` i `finish` przez pomocniczy moduł bez SDK,
+z limitem reprezentowalnego czasu `Date`. Bez zmian schematów, migracji,
+Firestore/Room/Rules, sekretów i prywatnych Sources/PDF.
+
+**Wykonane:** natywny Node.js 22.16.0, 3/3 testy modułu PASS,
+2/2 kontrole składni PASS; izolowany V8 sprawdził 4/4 nieprawidłowe
+wskazania czasu bez zapisu privateAnswerKeys po poprawce. Dodano regresję
+integracyjną Firestore portu, **niewykonaną natywnie**. Brak pełnej suity
+backend/shared, prawdziwego Firestore Emulator i `npm ci`, ponieważ nadal
+brakuje zweryfikowanego `backend/package-lock.json`, a registry npm
+zwraca `EAI_AGAIN`. GitHub Actions świadomie pominięto.
+
+**NEXT:** prawdziwy lockfile z zaufanego npm, `npm ci`, pełne testy
+shared/backend i Firestore Admin Emulator; manualne IAM/billing/TTL,
+monitoring, Auth/App Check, live Gemini/Vertex i odbiór Android/WWW.
+
+---
+
 ## WP-07 — weryfikacja root npm przed instalacją (2026-10-26)
 
 **Cały WP-07: PARTIAL.** Strukturalny audyt przyszłego `backend/package-lock.json`
