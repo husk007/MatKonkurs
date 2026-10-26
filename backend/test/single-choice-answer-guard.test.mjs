@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {independentAnswersAgree} from '../src/answer-equivalence.mjs';
 import {hasUnambiguousSingleChoiceAnswer as accepts}
   from '../src/single-choice-answer-guard.mjs';
 
@@ -61,5 +62,43 @@ test('new single-choice alternatives must be distinct under Android scalar scori
   ]) {
     assert.equal(accepts('single_choice',
       [{id: 'A', text: left}, {id: 'B', text: right}], 'A'), true);
+  }
+});
+
+test('new private key accepts the single visible option under Android numeric scoring', () => {
+  const lengths = [{id:'A', text:'5 cm'}, {id:'B', text:'6 cm'}];
+  for (const answer of ['5cm', '5,0 cm', '5', '5 cm.']) {
+    assert.equal(accepts('single_choice', lengths, answer), true, answer);
+  }
+  const money = [{id:'A', text:'5 zł'}, {id:'B', text:'7 zł'}];
+  assert.equal(accepts('single_choice', money, '5 PLN'), true);
+  const metres = [{id:'A', text:'1,50 m'}, {id:'B', text:'2 m'}];
+  assert.equal(accepts('single_choice', metres, '1.5m'), true);
+});
+
+test('private key scalar equivalence cannot select a wrong or ambiguous option', () => {
+  const lengths = [{id:'A', text:'5 cm'}, {id:'B', text:'6 cm'}];
+  for (const answer of ['5 m', '５cm', '5+0cm', '7cm', 'A,B']) {
+    assert.equal(accepts('single_choice', lengths, answer), false, answer);
+  }
+  // Explicit units differ, but a unitless key would identify both options.
+  const missingUnitAmbiguous = [{id:'A', text:'5 cm'}, {id:'B', text:'5 m'}];
+  assert.equal(accepts('single_choice', missingUnitAmbiguous, '5'), false);
+  // Prior persisted paper is invalid for new generation: alternatives collide.
+  const collidingChoices = [{id:'A', text:'5'}, {id:'B', text:'5 cm'}];
+  assert.equal(accepts('single_choice', collidingChoices, '5cm'), false);
+});
+
+
+test('writer key and blind verifier resolve the same scalar single-choice option', () => {
+  const choices = [{id:'A', text:'5 cm'}, {id:'B', text:'6 cm'}];
+  const question = {formatId:'single_choice', options:choices};
+  for (const answer of ['5cm', '5,0 cm', '5', '5 cm.']) {
+    assert.equal(accepts('single_choice', choices, answer), true, answer);
+    assert.equal(independentAnswersAgree(question, answer, 'A', 'kangur'), true, answer);
+  }
+  for (const answer of ['5 m', '５cm', '5+0cm']) {
+    assert.equal(accepts('single_choice', choices, answer), false, answer);
+    assert.equal(independentAnswersAgree(question, answer, 'A', 'kangur'), false, answer);
   }
 });
