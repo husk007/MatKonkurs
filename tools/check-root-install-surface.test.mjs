@@ -133,3 +133,16 @@ test('preserves registry semver ranges and bounded aliases without allowing nest
   named.packages['node_modules/firebase-tools'].dependencies.alias = 'npm:strip-ansi@file:../wrong';
   assert.throws(() => validateRootInstallSurface(manifest(), named), /Non-registry root dependency selector/);
 });
+
+test('rejects link and bundled lockfile metadata despite canonical tarball fields', () => {
+  for (const path of ['', 'node_modules/firebase']) {
+    for (const flag of ['link', 'inBundle', 'bundled']) {
+      for (const value of [true, false]) {
+        const altered = lock();
+        altered.packages[path][flag] = value;
+        assert.throws(() => validateRootInstallSurface(manifest(), altered),
+          /link or bundled metadata/, `${path || '<root>'}: ${flag}=${value}`);
+      }
+    }
+  }
+});

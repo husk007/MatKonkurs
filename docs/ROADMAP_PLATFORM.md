@@ -1,3 +1,15 @@
+### WP-07: root lock link and bundled-source flags (2026-10-26)
+
+**PARTIAL.** Root `package-lock.json` now fails preflight if any package
+record, including the root, declares `link`, `inBundle` or `bundled`.
+The previous validator accepted all three markers alongside canonical
+registry URLs and SRI; 12 mutated cases now fail in isolated V8 while the
+real 762-package lock still passes. The new Node regression was not run on
+a full checkout. Both `npm ci` checks, the missing reviewed backend lockfile,
+Firebase emulator and production IAM/TTL/App Check/Vertex/Android/WWW
+evidence remain outstanding. GitHub Actions intentionally skipped.
+Details: `backend/ROOT_INSTALL_PREFLIGHT_WP07.md`.
+
 ### WP-07: root transitive npm selector provenance (2026-10-26)
 
 **PARTIAL.** The root install preflight now rejects malformed transitive npm

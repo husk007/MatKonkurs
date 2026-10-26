@@ -1,3 +1,25 @@
+## WP-07 — reject root npm lock links and bundled-source markers (2026-10-26)
+
+**WP-07: PARTIAL.** The root npm lock v3 preflight now refuses `link`,
+`inBundle` or `bundled` flags anywhere in `packages`, including the root
+record, even when `resolved` points to a canonical npm tarball and `integrity`
+contains a SHA-512 field. These markers may affect how npm materializes
+dependencies; trusted review is required instead of treating their tarball
+metadata as proof of registry-only installation.
+
+On the exact main validator, all three markers were incorrectly accepted.
+After the change, 12 synthetic true/false mutation cases were rejected in
+isolated JavaScript V8; the actual reviewed root lock (762 package entries)
+still passed. The new `node:test` regression is committed but has **not**
+been run natively on a full checkout. No `npm ci`, Firebase Emulator,
+backend package-lock generation, or live/manual checks were performed;
+Actions were deliberately skipped. No package versions, Firebase rules,
+contracts, private Sources, secrets or Android data were changed.
+**NEXT:** full checkout offline matrix, trusted backend lockfile audit,
+controlled root/backend `npm ci` and Firebase Emulator plus manual gates.
+
+---
+
 ## Root transitive dependency selector guard (2026-10-26)
 
 The root `package-lock.json` preflight validates dependency *declarations* as
