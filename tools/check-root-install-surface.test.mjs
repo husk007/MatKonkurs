@@ -11,7 +11,10 @@ const manifest = () => ({name:'matkonkurs-firestore-tests', scripts:{test:'node 
 const lock = () => ({name:'matkonkurs-firestore-tests',lockfileVersion:3,packages:{
   '':{name:'matkonkurs-firestore-tests',devDependencies:{...manifest().devDependencies}},
   ...Object.fromEntries(Object.entries(manifest().devDependencies).map(([name,version])=>[
-    'node_modules/' + name,{version}
+    'node_modules/' + name,{version,
+      resolved:'https://registry.npmjs.org/' + name + '/-/' +
+        name.split('/').pop() + '-' + version + '.tgz',
+      integrity:'sha512-' + 'A'.repeat(86) + '=='}
   ]))}});
 
 test('accepts the pinned root dev dependency manifest and matching v3 lock',()=>{
@@ -55,4 +58,28 @@ test('local shadow shrinkwrap and npmrc prevent npm ci preflight',()=>{
     writeFileSync(join(root,'.npmrc'),'registry=https://untrusted.example/');
     assert.throws(()=>auditRootInstallFiles(root),/\.npmrc/);
   } finally{rmSync(root,{recursive:true,force:true});}
+});
+
+
+test('rejects untrusted root tarballs, missing SRI and path traversal',()=>{
+  const hostile=lock();hostile.packages['node_modules/firebase'].resolved='https://evil.invalid/file.tgz';
+  assert.throws(()=>validateRootInstallSurface(manifest(),hostile),/resolution or integrity/);
+  const noSri=lock();delete noSri.packages['node_modules/firebase'].integrity;
+  assert.throws(()=>validateRootInstallSurface(manifest(),noSri),/resolution or integrity/);
+  const version=lock();version.packages['node_modules/firebase'].resolved=
+    'https://registry.npmjs.org/firebase/-/firebase-0.0.0.tgz';
+  assert.throws(()=>validateRootInstallSurface(manifest(),version),/resolution or integrity/);
+  const path=lock();path.packages['node_modules/../escape']={...path.packages['node_modules/firebase']};
+  assert.throws(()=>validateRootInstallSurface(manifest(),path),/package path/);
+});
+
+test('accepts declared npm aliases and rejects silent alias redirection',()=>{
+  const named=lock();
+  named.packages['node_modules/firebase-tools'].dependencies={pgliteAlias:'npm:@electric-sql/pglite@^0.2.0'};
+  named.packages['node_modules/pgliteAlias']={name:'@electric-sql/pglite',version:'0.2.17',
+    resolved:'https://registry.npmjs.org/@electric-sql/pglite/-/pglite-0.2.17.tgz',
+    integrity:'sha512-' + 'A'.repeat(86) + '=='};
+  assert.deepEqual(validateRootInstallSurface(manifest(),named),{directDependencies:3});
+  delete named.packages['node_modules/firebase-tools'].dependencies;
+  assert.throws(()=>validateRootInstallSurface(manifest(),named),/identity or alias/);
 });
