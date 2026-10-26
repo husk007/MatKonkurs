@@ -1,3 +1,14 @@
+## WP-07 — rejestrowe pochodzenie root npm lockfile (PARTIAL, 2026-10-26)
+
+Root preflight sprawdza obecnie 762 wpisy zaleznosci Firebase tooling,
+kanoniczne `registry.npmjs.org`, `sha512` i cztery jawne aliasy npm.
+Weryfikacja aktualnego root lockfile oraz 7/7 sond V8 PASS.
+Brak natywnych testow na pelnym checkoutcie, backend lockfile, `npm ci`,
+emulatorow oraz odbioru IAM/billing/TTL/App Check/Vertex/Android/WWW.
+Szczegoly: `ROOT_INSTALL_PREFLIGHT_WP07.md`.
+
+---
+
 ## WP-07 — root npm ci preflight (PARTIAL, 2026-10-26)
 
 Przed root `npm ci` narzędzie `tools/verify-wp07-local.mjs`
