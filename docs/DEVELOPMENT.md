@@ -1,3 +1,29 @@
+## WP-07 — walidacja terminu zakończenia Firestore lease (2026-10-26)
+
+`backend/src/firestore-clock.mjs` eksportuje `boundedLeaseUntil(now, leaseMs)`.
+Oprócz kontroli czasu źródłowego oblicza zakres po dodaniu dodatniego
+`leaseMs`. Port używa tego ograniczenia przy nowym claim, ponownym
+claim oraz przy renew. Nie podwyższa limitu `Date` i nie zmienia
+czasów dzierżawy.
+
+Bez npm można uruchomić:
+
+```sh
+node --test backend/test/firestore-clock.test.mjs
+node --check backend/src/firestore-clock.mjs
+node --check backend/test/firestore-clock.test.mjs
+```
+
+Lokalnie: Node 22.16.0 — **7/7 PASS** i dwie kontrole składni PASS.
+Kod rzeczywistego portu dodatkowo sprawdzono w izolowanym V8 na
+transakcji zastępczej (odmowa claim/renew po przepełnieniu i prawidłowe
+normalne renew). Test `backend/test/firestore-ports.test.mjs` uzupełniono,
+ale nie uruchomiono natywnie w tym przebiegu. Po przywróceniu npm
+obowiązują pełne testy backend/shared, `npm ci` i prawdziwy emulator.
+Nie oznacza to produkcyjnego odbioru Firebase, IAM, App Check ani Gemini.
+
+---
+
 ## WP-07 — kontrola root skryptów i grup zależności przed `npm ci` (2026-10-26)
 
 Przed instalacją uruchom `npm --prefix backend run check:lockfile`.
