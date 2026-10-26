@@ -1,4 +1,4 @@
-import {equivalentPlainDecimals} from './numeric-answer-equivalence.mjs';
+import {equivalentClientNumericAnswers} from './numeric-answer-equivalence.mjs';
 // Independent verification compares what an existing client would score,
 // not the presentation order of a set or the writer's choice of ID vs text.
 // Never expose a private answer key to the verifier to obtain equivalence.
@@ -71,8 +71,7 @@ export function independentAnswersAgree(question, privateAnswer, verifiedAnswer,
       right = statementDecisions(question.statements, verifiedAnswer);
       break;
     case 'numeric':
-      return equivalentPlainDecimals(privateAnswer, verifiedAnswer) ||
-        normalized(privateAnswer) === normalized(verifiedAnswer);
+      return equivalentClientNumericAnswers(privateAnswer, verifiedAnswer);
     default:
       return normalized(privateAnswer) === normalized(verifiedAnswer);
   }
