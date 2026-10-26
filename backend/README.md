@@ -1,3 +1,25 @@
+## WP-07: account for Firestore claim time (PARTIAL, 2026-10-26)
+
+The trusted generator starts its 100-second monotonic work budget at
+authenticated online request entry, **before** fingerprint generation,
+the Firestore job claim and approved profile lookup. Before this fix,
+an unexpectedly slow claim could push subsequent paid Gemini calls
+dangerously close to the Callable 120-second deadline. After expiry,
+a backwards/invalid clock reading or an exception, the budget is
+permanently closed. Existing Firestore lease validation is unchanged.
+The mechanism cannot interrupt already-running model calls or guarantee
+completion below 120 seconds.
+
+Local Node 22.16.0 budget tests: 8/8 PASS; two syntax checks PASS.
+Two integrated generation-core regressions were added, not natively run.
+Npm remains unavailable (DNS EAI_AGAIN), so there is no verified backend
+lockfile, npm ci, full backend/shared suite or real Firebase Emulator
+evidence. Live Auth/App Check, Vertex/Gemini, IAM/billing, TTL,
+monitoring, deployment and Android/WWW acceptance are outstanding.
+Actions skipped due exhausted quota. No SDK/DB/rule migration, child
+data, secrets or private Sources/PDF change.
+
+---
 
 ## WP-07: stop new paid AI stages before Callable timeout (PARTIAL, 2026-10-26)
 

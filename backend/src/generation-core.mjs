@@ -191,6 +191,11 @@ export function createGeneratorService(ports){
     if(!text(ownerUid)) return error(request,'UNAUTHENTICATED');
     if(appCheckVerified!==true) return error(request,'PERMISSION_DENIED');
     if(request.executionMode!=='online') return error(request,'OFFLINE_ONLY');
+    // Count time spent computing the fingerprint and claiming Firestore.
+    // The 120s Callable timeout is enforced separately by Firebase.
+    let withinBudget;
+    try {withinBudget = createGenerationWorkBudget(ports.monotonicNowMs);}
+    catch {return error(request,'TEMPORARILY_UNAVAILABLE',15);}
     const job={ownerUid,requestId:request.requestId,fingerprint:fingerprint(request)};
     let claim;
     try{claim=await ports.jobs.claim(job)}catch{return error(request,'TEMPORARILY_UNAVAILABLE',15)}
@@ -205,11 +210,6 @@ export function createGeneratorService(ports){
       catch{return error(request,'TEMPORARILY_UNAVAILABLE',15)}
     }
     if(claim?.state!=='claimed') return error(request,'TEMPORARILY_UNAVAILABLE',15);
-    // Never initiate more billable model calls after the Callable's safety
-    // window. The absolute 120s timeout is enforced separately by Firebase.
-    let withinBudget;
-    try {withinBudget = createGenerationWorkBudget(ports.monotonicNowMs);}
-    catch {return error(request,'TEMPORARILY_UNAVAILABLE',15);}
     // Slow Gemini stages can outlive a 90-second claim. All renewal failures
     // fail closed: a stale worker may not persist its generated answer key.
     let renewInFlight = null, renewFailed = false, stopRenewals = () => {};

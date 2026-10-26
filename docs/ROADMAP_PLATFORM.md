@@ -227,6 +227,19 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 ## WP-07 — Backend generowania z Firebase AI Logic / Gemini
 
+Checkpoint 2026-10-26 (work budget includes Firestore claim): The
+100-second monotonic paid-work limit now begins at trusted request entry
+before the request fingerprint, Firestore claim and profile lookup.
+Previously slow claims could permit paid model calls near Callable's
+120-second hard timeout. Once the deadline is reached, a clock reading
+is invalid, time goes backwards or the clock throws, the budget latches
+closed. An existing in-flight provider request is not cancelled.
+Focused native Node budget tests 8/8 PASS; two new core regression
+tests committed but not natively executed. A verified npm lockfile,
+`npm ci`, full backend/shared tests, real Emulator/SDK, Gemini latency
+and cost, Auth/App Check, TTL, monitoring, IAM and clients remain open.
+Actions intentionally skipped. WP-07 stays PARTIAL.
+
 Checkpoint 2026-10-26 (monotonic Callable work budget): the trusted core
 stops starting additional paid AI calls at a 100-second elapsed cutoff
 within the existing 120-second Callable deadline. It rechecks after slow

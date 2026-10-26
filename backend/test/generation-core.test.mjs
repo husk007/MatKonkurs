@@ -1172,3 +1172,41 @@ test('time budget is rechecked after an asynchronous Firestore lease probe', asy
   assert.equal(plannerCalls, 0);
   assert.equal(h.writes.length, 0);
 });
+
+test('generation budget counts a slow Firestore claim before the first planner call', async () => {
+  let elapsed = 0, plannerCalls = 0;
+  const h = setup({
+    monotonicNowMs: () => elapsed,
+    jobs: {claim: async () => {
+      elapsed = 100_000;
+      return {state: 'claimed', leaseId: 'slow-claim'};
+    }},
+    planner: {plan: async () => {plannerCalls++; return planned();}}
+  });
+  const result = await h.invoke();
+  assert.equal(result.status, 'error');
+  assert.equal(result.error.code, 'TEMPORARILY_UNAVAILABLE');
+  assert.equal(plannerCalls, 0, 'never bill Gemini after a slow claim');
+  assert.equal(h.writes.length, 0, 'keep the claimed job recoverable');
+});
+
+test('generation budget includes a near-deadline claim and slow profile lookup', async () => {
+  let elapsed = 0, plannerCalls = 0;
+  const h = setup({
+    monotonicNowMs: () => elapsed,
+    jobs: {claim: async () => {
+      elapsed = 99_500;
+      return {state: 'claimed', leaseId: 'late-claim'};
+    }},
+    profiles: {resolve: async () => {
+      elapsed = 100_000;
+      return profile();
+    }},
+    planner: {plan: async () => {plannerCalls++; return planned();}}
+  });
+  const result = await h.invoke();
+  assert.equal(result.status, 'error');
+  assert.equal(result.error.code, 'TEMPORARILY_UNAVAILABLE');
+  assert.equal(plannerCalls, 0);
+  assert.equal(h.writes.length, 0);
+});

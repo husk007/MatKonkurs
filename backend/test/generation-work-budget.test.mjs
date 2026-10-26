@@ -51,3 +51,25 @@ test('uses Node monotonic performance clock when not injected', () => {
   const healthy = createGenerationWorkBudget();
   assert.equal(healthy(), true);
 });
+
+test('never reopens a budget after reaching the deadline', () => {
+  let ms = 0;
+  const healthy = createGenerationWorkBudget(() => ms);
+  ms = MAX_GENERATION_WORK_MS;
+  assert.equal(healthy(), false);
+  ms = 30;
+  assert.equal(healthy(), false);
+});
+
+test('never reopens a budget after a clock fault or rollback', () => {
+  for (const fault of [NaN, undefined, Infinity, 'invalid', -1, 5]) {
+    let ms = 10;
+    const healthy = createGenerationWorkBudget(() => ms);
+    ms = 20;
+    assert.equal(healthy(), true);
+    ms = fault;
+    assert.equal(healthy(), false);
+    ms = 21;
+    assert.equal(healthy(), false);
+  }
+});
