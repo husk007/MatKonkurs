@@ -1,3 +1,52 @@
+## WP-07 — zgodność numerycznych odpowiedzi z Androidem (2026-10-26)
+
+**Cały WP-07: PARTIAL.** Niezależny weryfikator odpowiedzi w formacie
+`numeric` wcześniej przyjmował Unicode NFKC (`５` i `5`) mimo
+braku takiej normalizacji w Android `DeterministicScorer`, a zarazem
+odrzucał poprawne według Androida warianty jednostek (`5 cm`/`5cm`,
+`5 zł`/`5 PLN`, `1,50 m`/`1.5m`). To mogło prowadzić do
+zaakceptowania przez backend zestawu z kluczem, którego Android
+nie punktowałby jednakowo, albo do niepotrzebnej ponownej płatnej
+generacji.
+
+Porównanie niezależnych odpowiedzi `numeric` naśladuje teraz istniejący
+`DeterministicScorer.equivalentScalar`: ograniczony odczyt liczby dziesiętnej,
+opcjonalna jednostka i jawne synonimy, dokładna równość dziesiętna
+bez float oraz brak NFKC w wariancie tekstowym. Wartości z różnymi
+jawnymi jednostkami pozostają niezgodne. Zmiana dotyczy wyłącznie
+oceny zgodności odpowiedzi przez serwer przy nowym generowaniu; nie
+zmienia istniejących rekordów, kluczy, punktacji, wersji profili,
+schematów Firestore/Room, reguł, bibliotek, sekretów ani prywatnych Sources.
+Nie jest to dowód pełnej zgodności WWW.
+
+**Wykonano lokalnie na odtworzonym podzbiorze repo** (pierwotne Git blob
+SHA potwierdzone względem GitHub `main`): dwie nowe regresje najpierw
+FAIL na wcześniejszym kodzie; po poprawce `node --test
+backend/test/*.test.mjs` — **11/11 PASS** (trzy zestawy),
+`node --check` pięciu odpowiednich plików — **5/5 PASS**.
+Porównano dodatkowo przykłady z fragmentem implementacji Kotlin
+`DeterministicScorer` w `kotlinc -script`; nie uruchamiano
+oryginalnych testów ani buildu aplikacji Android. Przetestowane
+bloby JS są identyczne z commitowanymi. Szczegóły:
+`backend/NUMERIC_ANSWER_PARITY_WP07.md`.
+
+**Nie wykonano** pełnej macierzy `node tools/run-offline-tests.mjs` na
+rzeczywistym checkoutcie, pełnej suity backend/shared, `npm ci`,
+Firestore Admin Emulator, Auth/App Check, Vertex/Gemini ani
+integracji Android/WWW. Brak zweryfikowanego
+`backend/package-lock.json`; registry npm zwraca `EAI_AGAIN`.
+GitHub Actions nie uruchamiano (wyczerpany limit).
+Nie oznaczać WP-07 jako DONE bez manualnych bramek.
+
+**NEXT:** pełny checkout i `node tools/run-offline-tests.mjs`,
+w zaufanym środowisku przygotować/zweryfikować
+`backend/package-lock.json`, `check:lockfile`, `npm ci`,
+pełne backend/shared i Firestore Admin Emulator; następnie manualne
+IAM, billing, TTL, monitoring, Auth/App Check, Vertex/Gemini,
+wdrożenie i odbiór Android/WWW.
+
+---
+
 ## WP-07 — potwierdzanie wykonywania testów w macierzy offline (2026-10-26)
 
 **Cały WP-07: PARTIAL.** Dotychczas `tools/run-offline-tests.mjs`

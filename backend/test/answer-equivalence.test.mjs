@@ -35,7 +35,7 @@ test('OMJ true/false statements compare by statement ID rather than list positio
 
 test('scalar answers keep strict text comparison and reject missing responses', () => {
   const numeric = {formatId:'numeric'};
-  assert.equal(agree(numeric, ' ５ ', '5', 'kangur'), true);
+  assert.equal(agree(numeric, ' ５ ', '5', 'kangur'), false); // Android does not NFKC-normalize numeric answers
   assert.equal(agree(numeric, '2', '3', 'kangur'), false);
   assert.equal(agree(numeric, '2', null, 'kangur'), false);
   assert.equal(agree(null, '2', '2', 'kangur'), false);
