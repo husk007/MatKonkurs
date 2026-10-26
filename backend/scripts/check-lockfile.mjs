@@ -12,6 +12,25 @@ const safeObject = value => value !== null && typeof value === 'object' &&
   !Array.isArray(value);
 const sortedKeys = value => Object.keys(value).sort().join('\u0000');
 
+// npm v3 stores transitive selectors as well as canonical resolved tarballs.
+// Prevent local paths, workspaces, Git URLs and npm aliases from escaping the
+// registry-only installation policy. Nonstandard selectors need review.
+const SAFE_REGISTRY_SELECTOR = /^[A-Za-z0-9*^~<>=.|+_ -]+$/;
+function assertRegistryDependencySelectors(entry, path) {
+for (const group of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
+if (!Object.hasOwn(entry, group)) continue;
+if (!safeObject(entry[group])) {
+throw new TypeError(`Invalid backend lock dependency metadata: ${path} / ${group}`);
+}
+for (const [name, selector] of Object.entries(entry[group])) {
+if (typeof selector !== 'string' || !selector.trim() || selector.length > 256 ||
+!SAFE_REGISTRY_SELECTOR.test(selector)) {
+throw new TypeError(`Non-registry backend lock dependency selector: ${path} / ${group} / ${name}`);
+}
+}
+}
+}
+
 // npm v3 paths may nest scoped *or* unscoped packages under node_modules.
 // Check each component instead of assuming an unscoped nested parent.
 function validPackagePath(path) {
@@ -56,6 +75,7 @@ export function validateBackendLockfile(manifest, lock) {
   }
   const root = lock.packages[''];
   assertBackendInstallSurface(manifest, root);
+  assertRegistryDependencySelectors(root, '<root>');
   if (root.name !== manifest.name || root.version !== manifest.version ||
       !safeObject(root.dependencies) ||
       sortedKeys(root.dependencies) !== sortedKeys(manifest.dependencies)) {
@@ -76,6 +96,7 @@ export function validateBackendLockfile(manifest, lock) {
         typeof pkg.version !== 'string' || !exactVersion.test(pkg.version)) {
       throw new TypeError(`Invalid backend lock entry: ${path}`);
     }
+    assertRegistryDependencySelectors(pkg, path);
     let url;
     try { url = new URL(pkg.resolved); } catch {
       throw new TypeError(`Missing/invalid registry URL in backend lock: ${path}`);
