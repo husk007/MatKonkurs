@@ -1,3 +1,25 @@
+## WP-07 — testy regresyjne bez pobierania pakietów npm (2026-10-26)
+
+W środowisku z Node.js >= 22, nawet bez dostępu do registry, uruchom
+`node tools/run-offline-tests.mjs` (lub `npm run test:offline`).
+Skrypt jawnie uruchamia osobno: walidację kontraktów shared, testy jednostkowe
+shared, backend/test, source-importer oraz statyczny model bezpieczeństwa
+Firestore i własne testy runnera. Wykrywa pliki testowe na podstawie nazw,
+a brak wymaganego pliku/pusty zestaw jest błędem. Każdy proces ma limit
+120 sekund; błędny status jednej suity nie jest ukrywany przez wyniki innych.
+Nie wykonuje `npm ci`, Firebase Admin Emulator, testów reguł w emulatorze,
+prawdziwych Firebase SDK/Vertex, Androida ani WWW. Błąd importu SDK w nowym
+teście jest raportowany jako FAIL, nigdy jako ciche pominięcie.
+
+W tym podpakiecie natywnie przetestowano **wyłącznie runner**
+na syntetycznym repo: Node.js 22.16.0, 5/5 testów PASS, dwa
+`node --check` PASS. Skrypt i test porównano z GitHub blob SHA.
+**Pełny zestaw testów rzeczywistego checkoutu nie został wykonany w
+tym przebiegu.** Wciąż obowiązują: zaufany backend/package-lock.json,
+`npm ci`, `npm --prefix backend test`, `npm --prefix shared test`,
+Firebase Admin Emulator i pozostałe manualne bramki.
+
+---
 ## WP-07 — preflight instalacji backendu npm (2026-10-26)
 
 `npm --prefix backend run check:lockfile` musi poprzedzać `npm ci`.

@@ -3,7 +3,8 @@
   "scripts": {
     "test:firestore": "node --test tests/firestore.rules.test.cjs",
     "test:security-model": "node --test tests/security-model.static.test.cjs",
-    "test:source-importer": "node --test tools/source-importer/test/*.test.mjs"
+    "test:source-importer": "node --test tools/source-importer/test/*.test.mjs",
+    "test:offline": "node tools/run-offline-tests.mjs"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "4.0.1",
