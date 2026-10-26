@@ -1,3 +1,15 @@
+### WP-07: npm environment/install preflight before npm ci (2026-10-27)
+
+Status **PARTIAL**. The full local acceptance plan now includes an explicit
+dependency-free environment gate between lockfile audits and npm installation.
+It rejects environment npm_config overrides, Node execution/TLS overrides
+and default user/global npmrc files without logging values. Scope is local
+supply-chain hardening, not trusted npm install or Firebase acceptance.
+Node 22 focused local tests 24/24 PASS and six syntax checks PASS on
+SHA-identical copies; inherited NODE_EXTRA_CA_CERTS was detected.
+No complete checkout/npm ci/SDK/Emulator/live gates; no dependency or data
+changes. Actions skipped. See `backend/LOCAL_ACCEPTANCE_WP07.md`.
+
 ### WP-07: reject backend npmrc registry/install overrides (2026-10-26)
 
 **PARTIAL.** The backend `check:lockfile` gate now rejects a local

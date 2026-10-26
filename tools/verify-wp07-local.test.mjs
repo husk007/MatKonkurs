@@ -15,10 +15,10 @@ test('offline scope never installs packages, deploys or starts emulators', () =>
 test('full checks require explicitly reviewed lockfiles and run them before npm ci', () => {
   assert.throws(() => planWp07Checks({full: true}), /human review/);
   const steps = planWp07Checks({full: true, reviewedLockfiles: true});
-  assert.equal(steps.length, 10);
-  assert.deepEqual(steps.slice(0, 4).map(s => s.name), [
+  assert.equal(steps.length, 11);
+  assert.deepEqual(steps.slice(0, 5).map(s => s.name), [
     'backend lockfile structural preflight', 'root npm install surface preflight',
-    'root npm ci', 'backend npm ci']);
+    'npm execution environment preflight', 'root npm ci', 'backend npm ci']);
   assert.ok(!JSON.stringify(steps).includes('deploy'));
   assert.ok(steps.filter(s => s.project).every(s => s.project.startsWith('demo-')));
   assert.ok(steps.filter(s => s.project).every(s => s.args.includes('--no-install')));
@@ -37,6 +37,7 @@ test('missing backend lockfile aborts preflight instead of fabricating evidence'
     assert.equal(assertWp07Checkout(root), true);
     assert.throws(() => assertWp07Checkout(root, {full: true}), /backend\/package-lock.json/);
     writeFileSync(join(root, 'backend/package-lock.json'), '{}');
+    writeFileSync(join(root, 'tools/npm-execution-guard.mjs'), '');
     assert.equal(assertWp07Checkout(root, {full: true}), true);
   } finally { rmSync(root, {recursive: true, force: true}); }
 });
@@ -45,9 +46,22 @@ test('failure stops immediately, without running later stages', () => {
   const seen = [];
   const steps = planWp07Checks({full: true, reviewedLockfiles: true});
   const result = executeWp07Checks(steps, {root: '/synthetic', log: () => {},
-    run: (cmd, args) => { seen.push([cmd, args]); return {status: seen.length === 3 ? 1 : 0}; }});
-  assert.deepEqual(result, {passed: 2, failed: 'root npm ci', total: 10});
+    run: (cmd, args) => { seen.push([cmd, args]); return {status: seen.length === 4 ? 1 : 0}; }});
+  assert.deepEqual(result, {passed: 3, failed: 'root npm ci', total: 11});
+  assert.equal(seen.length, 4);
+});
+
+test('npm environment preflight failure never starts either npm ci', () => {
+  const seen = [];
+  const steps = planWp07Checks({full: true, reviewedLockfiles: true});
+  const result = executeWp07Checks(steps, {root: '/synthetic', log: () => {},
+    run: (cmd, args) => {
+      seen.push([cmd, args]);
+      return {status: seen.length === 3 ? 1 : 0};
+    }});
+  assert.deepEqual(result, {passed: 2, failed: 'npm execution environment preflight', total: 11});
   assert.equal(seen.length, 3);
+  assert.ok(!seen.some(([, args]) => args.includes('ci')));
 });
 
 test('emulator project env is pinned to demo even if inherited env names disagree', () => {
@@ -56,12 +70,12 @@ test('emulator project env is pinned to demo even if inherited env names disagre
   const result = executeWp07Checks(steps, {log: () => {}, run: (_cmd, _args, opts) => {
     seen.push({env: opts.env, cwd: opts.cwd}); return {status: 0};
   }});
-  assert.deepEqual(result, {passed: 10, failed: null, total: 10});
-  assert.equal(seen[8].env.GCLOUD_PROJECT, 'demo-matkonkurs-backend');
-  assert.equal(seen[8].env.GOOGLE_CLOUD_PROJECT, 'demo-matkonkurs-backend');
-  assert.equal(seen[9].env.GCLOUD_PROJECT, 'demo-matkonkurs-rules');
-  assert.equal(seen[9].env.GOOGLE_CLOUD_PROJECT, 'demo-matkonkurs-rules');
-  for (const index of [8, 9]) {
+  assert.deepEqual(result, {passed: 11, failed: null, total: 11});
+  assert.equal(seen[9].env.GCLOUD_PROJECT, 'demo-matkonkurs-backend');
+  assert.equal(seen[9].env.GOOGLE_CLOUD_PROJECT, 'demo-matkonkurs-backend');
+  assert.equal(seen[10].env.GCLOUD_PROJECT, 'demo-matkonkurs-rules');
+  assert.equal(seen[10].env.GOOGLE_CLOUD_PROJECT, 'demo-matkonkurs-rules');
+  for (const index of [9, 10]) {
     assert.equal(seen[index].env.FIRESTORE_EMULATOR_HOST, undefined);
     assert.equal(seen[index].env.GOOGLE_APPLICATION_CREDENTIALS, undefined);
     assert.equal(seen[index].env.FIREBASE_CONFIG, undefined);
