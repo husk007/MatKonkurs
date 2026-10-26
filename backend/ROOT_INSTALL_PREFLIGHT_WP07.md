@@ -1,3 +1,28 @@
+## Root transitive dependency selector guard (2026-10-26)
+
+The root `package-lock.json` preflight validates dependency *declarations* as
+well as canonical tarball URLs. Every `dependencies`, `optionalDependencies`
+and `peerDependencies` key must be a bounded npm registry package name; the
+selector must be a bounded registry version/range/tag, or an explicit
+`npm:package@range` alias whose target also uses a registry selector.
+The guard rejects local paths, `file:`, `link:`, `workspace:`, Git,
+untrusted URLs, malformed names and nested aliases. This mirrors the
+registry-only backend policy without rejecting the four existing legitimate
+npm aliases in the root lockfile.
+
+Validation performed: the actual checked-in root lock has **762 packages
+and 1396 transitive selectors** (1392 ordinary, four aliases), accepted by
+the updated logic in isolated V8. Fourteen comparative probes confirmed
+that 12 formerly accepted invalid declarations now fail closed while
+two legitimate forms remain accepted. Additional committed `node:test`
+regressions have **not been run natively on the full checkout**.
+No `npm ci`, full test matrix, Firebase emulator or live SDK/cloud
+validation was performed. The backend lockfile remains missing and needs
+trusted generation and review. No dependency, lockfile, Firebase,
+contract, Room, private Sources or secret changes. GitHub Actions skipped.
+
+---
+
 # WP-07 — root npm install surface (PARTIAL)
 
 The root npm installation is used for Firestore Security Rules tests and the Firebase emulator CLI. A reviewed `package-lock.json` must not be bypassed by another npm resolution input during `npm ci`.
