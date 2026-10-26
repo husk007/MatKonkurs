@@ -1,3 +1,44 @@
+## WP-07 — walidacja odczytanego terminu Firestore lease (2026-10-26)
+
+**Cały WP-07: PARTIAL.** Dotychczasowe kontrole zabezpieczały zegar i
+nowo obliczony deadline, lecz ufały już istniejącemu `leaseUntil`, jeśli
+był dodatnią bezpieczną liczbą całkowitą. Rekord z terminem w odległej
+przyszłości (np. `now + 300001`) powodował bezterminowe `pending`,
+autoryzował `jobs.isActive`, pozwalał `renew` i `finish` zapisać
+PublicTest oraz prywatny answer key. Odtworzono to na aktualnym
+wcześniejszym kodzie portu Firestore w izolowanym V8.
+
+`isRepresentableFirestoreLease` sprawdza zakres dat zapisanych,
+a `isActiveFirestoreLease` wymaga dodatniej pozostałej długości
+najwyżej 300 s (maksimum portu, również przy innym starszym workerze).
+Wszystkie ścieżki `claim`, `renew`, `isActive`, `finish` odrzucają
+uszkodzone aktywne lease. Ważne, lecz wygasłe rekordy nadal można
+odzyskać; zniekształconych nie naprawiamy po cichu. Nie zmieniono
+domyślnego lease, reguł, schematów, Room, zależności, sekretów ani Sources.
+
+**Faktyczne kontrole:** Node.js 22.16.0, natywne
+`node --test backend/test/firestore-clock.test.mjs`: **10/10 PASS**,
+`node --check` modułu i testu: **2/2 PASS**, lokalne pliki mają SHA
+zgodne z GitHub. W izolowanym V8 uruchomiono prawdziwą treść starego
+i nowego portu z atrapami Firestore/transakcji/protokołu: poprzedni
+kod zaakceptował sztuczny termin i zapisał privateAnswerKey; nowy
+zatrzymał `isActive`, `renew`, `claim` i `finish` bez zapisu
+testu/klucza. Nowe regresje integracyjne portu zostały zapisane, ale
+**nie były wykonywane natywnie**. Wciąż nie wykonano `npm ci`,
+pełnej suity backend/shared ani prawdziwego Admin Emulator.
+`registry.npmjs.org` nadal ma błąd DNS `Could not resolve host`;
+nie wygenerowano niezweryfikowanego `backend/package-lock.json`.
+GitHub Actions celowo pominięto (wyczerpany limit).
+
+**Otwarte manualnie:** IAM, billing, Firestore TTL, monitoring,
+rzeczywiste Firebase Auth/App Check, Vertex/Gemini, koszty/latencja
+i odbiór integracji Android/WWW. **NEXT:** w zaufanym środowisku npm
+wygenerować/audytować lockfile, wykonać `npm ci`, pełne Node
+backend/shared i Firestore Admin Emulator; dopiero potem manualne
+bramki wdrożenia. WP-07 nie jest DONE.
+
+---
+
 ## WP-07 — ograniczenie końcowego terminu lease Firestore (2026-10-26)
 
 **WP-07: PARTIAL.** Poprzednia poprawka sprawdzała, czy zegar `now` jest
