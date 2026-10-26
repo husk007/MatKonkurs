@@ -1,3 +1,14 @@
+## WP-07 — rejestrowe pochodzenie root npm lockfile (PARTIAL, 2026-10-26)
+
+Root preflight sprawdza obecnie 762 wpisy zaleznosci Firebase tooling,
+kanoniczne `registry.npmjs.org`, `sha512` i cztery jawne aliasy npm.
+Weryfikacja aktualnego root lockfile oraz 7/7 sond V8 PASS.
+Brak natywnych testow na pelnym checkoutcie, backend lockfile, `npm ci`,
+emulatorow oraz odbioru IAM/billing/TTL/App Check/Vertex/Android/WWW.
+Szczegoly: `ROOT_INSTALL_PREFLIGHT_WP07.md`.
+
+---
+
 ## WP-07 — root npm ci preflight (PARTIAL, 2026-10-26)
 
 Przed root `npm ci` narzędzie `tools/verify-wp07-local.mjs`
@@ -1097,3 +1108,12 @@ npm --prefix shared test, npm --prefix backend run check,
 npm --prefix backend test, a następnie bezpieczny Firebase Admin Emulator
 z EMULATOR_WP07.md. Skuteczność prawdziwego Gemini, Auth/App Check,
 klientów Android/WWW i wdrożenia nadal wymaga oddzielnej weryfikacji.
+
+
+**Dodatkowa weryfikacja natywna:** lokalnie odtworzono dokladnie dwa
+zmienione pliki o Git blob SHA `c1f6935045ab0e1462817b33db344a2c05247978`
+i `dd7308930b2b5c98c7462d0c240ac7ba58eae8d2`.
+Node.js 22.16.0: `node --test tools/check-root-install-surface.test.mjs`
+**7/7 PASS**, `node --check` **2/2 PASS**. Testy korzystaly z
+syntetycznych fixture'ow, nie z pelnego checkoutu projektu, SDK ani
+Firebase Emulator.
