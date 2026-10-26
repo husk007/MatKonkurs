@@ -83,3 +83,53 @@ test('accepts declared npm aliases and rejects silent alias redirection',()=>{
   delete named.packages['node_modules/firebase-tools'].dependencies;
   assert.throws(()=>validateRootInstallSurface(manifest(),named),/identity or alias/);
 });
+
+test('rejects unsafe transitive npm selectors in every dependency group', () => {
+  const forbidden = [
+    'file:../payload', 'link:../local', 'workspace:*',
+    'git+ssh://example.invalid/dep', 'https://example.invalid/dep.tgz',
+    'github:unknown/dep', '../neighbor', '/tmp/elsewhere',
+    'npm:strip-ansi@file:../payload', 'npm:strip-ansi@npm:other@1.0.0',
+    'npm:strip-ansi@https://evil.invalid/dep.tgz', '', '  ', null, 42
+  ];
+  for (const group of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
+    for (const selector of forbidden) {
+      const poisoned = lock();
+      poisoned.packages['node_modules/firebase-tools'][group] = {unsafe: selector};
+      assert.throws(() => validateRootInstallSurface(manifest(), poisoned),
+        /Non-registry root dependency selector/, group + ': ' + String(selector));
+    }
+  }
+});
+
+test('rejects malformed names for transitive npm dependencies', () => {
+  for (const name of ['../escape', '@scope/../escape', 'bad/name',
+    'bad%2Fname', 'bad\\name', 'bad name', '.hidden', '@scope/', '@/bad']) {
+    for (const group of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
+      const poisoned = lock();
+      poisoned.packages['node_modules/firebase-tools'][group] = {[name]: '^1.0.0'};
+      assert.throws(() => validateRootInstallSurface(manifest(), poisoned),
+        /Invalid root transitive dependency name/, name + ': ' + group);
+    }
+  }
+});
+
+test('preserves registry semver ranges and bounded aliases without allowing nested aliases', () => {
+  for (const group of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
+    const ordinary = lock();
+    ordinary.packages['node_modules/firebase-tools'][group] = {
+      '@types/node': '>=20.0.0 <24.0.0 || ~25.0.0', sample: 'next'
+    };
+    assert.deepEqual(validateRootInstallSurface(manifest(), ordinary), {directDependencies:3});
+  }
+  const named = lock();
+  named.packages['node_modules/firebase-tools'].dependencies = {
+    alias: 'npm:strip-ansi@^6.0.1'
+  };
+  named.packages['node_modules/alias'] = {name:'strip-ansi',version:'6.0.1',
+    resolved:'https://registry.npmjs.org/strip-ansi/-/strip-ansi-6.0.1.tgz',
+    integrity:'sha512-' + 'A'.repeat(86) + '=='};
+  assert.deepEqual(validateRootInstallSurface(manifest(), named), {directDependencies:3});
+  named.packages['node_modules/firebase-tools'].dependencies.alias = 'npm:strip-ansi@file:../wrong';
+  assert.throws(() => validateRootInstallSurface(manifest(), named), /Non-registry root dependency selector/);
+});
