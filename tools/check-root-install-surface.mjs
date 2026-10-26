@@ -19,17 +19,33 @@ const lifecycle = new Set(['prepublish', 'preprepare', 'prepare', 'postprepare',
 // without unreviewed mirrors, links or missing sha512 digests. Alias install
 // paths are legitimate only with an explicit npm: declaration.
 const sha512Integrity = /^sha512-[A-Za-z0-9+/]{86}==$/;
-const npmAlias = /^npm:((?:@[A-Za-z0-9][A-Za-z0-9._-]*\/)?[A-Za-z0-9][A-Za-z0-9._-]*)@.+$/;
+const npmAlias = /^npm:((?:@[A-Za-z0-9][A-Za-z0-9._-]*\/)?[A-Za-z0-9][A-Za-z0-9._-]*)@(.+)$/;
+// Registry-only pins/ranges/tags; reject local files, Git, URLs and nested aliases.
+const safeRegistrySelector = /^[A-Za-z0-9*^~<>=.|+_ -]+$/;
+function validRegistrySelector(value) {
+  return typeof value === 'string' && value.length <= 256 && value.trim().length > 0 &&
+    safeRegistrySelector.test(value);
+}
 function validateRootRegistryPackages(lock) {
   const declaredAliases = new Set();
-  for (const pkg of Object.values(lock.packages)) {
+  for (const [path, pkg] of Object.entries(lock.packages)) {
     if (!object(pkg)) throw new TypeError('Invalid root lock package record');
     for (const group of ['dependencies', 'optionalDependencies', 'peerDependencies']) {
       if (pkg[group] === undefined) continue;
       if (!object(pkg[group])) throw new TypeError('Invalid root lock dependency group');
       for (const [alias, selector] of Object.entries(pkg[group])) {
+        if (!packageName.test(alias) || alias.length > 214) {
+          throw new TypeError('Invalid root transitive dependency name: ' + alias);
+        }
         const match = typeof selector === 'string' ? npmAlias.exec(selector) : null;
-        if (match) declaredAliases.add(alias + '\0' + match[1]);
+        if (match) {
+          if (!validRegistrySelector(match[2])) {
+            throw new TypeError('Non-registry root dependency selector: ' + path + ' / ' + alias);
+          }
+          declaredAliases.add(alias + '\0' + match[1]);
+        } else if (!validRegistrySelector(selector)) {
+          throw new TypeError('Non-registry root dependency selector: ' + path + ' / ' + alias);
+        }
       }
     }
   }
