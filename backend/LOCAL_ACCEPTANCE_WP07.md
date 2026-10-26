@@ -117,3 +117,30 @@ Node.js 22.16.0: `node --test tools/check-root-install-surface.test.mjs`
 **7/7 PASS**, `node --check` **2/2 PASS**. Testy korzystaly z
 syntetycznych fixture'ow, nie z pelnego checkoutu projektu, SDK ani
 Firebase Emulator.
+
+## Backend lock v3 — źródła link/bundle (2026-10-26)
+
+`backend/scripts/check-lockfile.mjs` odrzuca teraz obecność `link`,
+`inBundle` i `bundled` zarówno w głównym rekordzie `packages['']`,
+jak i w dowolnym wpisie pakietu. Dotyczy to także wartości `false`:
+sama obecność znacznika wymaga osobnego, zaufanego przeglądu źródła
+instalacji; kanoniczny tarball i SHA-512 nie zastępują takiej kontroli.
+Zachowano dotychczasowe reguły wersji, URL, nazw paczek, selektorów
+i niezmieniony kontrakt backendu.
+
+**Faktycznie uruchomiono:** Node.js 22.16.0 na odtworzonym zestawie
+rzeczywistych modułów, o Git blob SHA zgodnych z repozytorium:
+`node --test backend/test/lockfile-source-markers.test.mjs
+backend/test/lockfile-install-surface.test.mjs` — **19/19 PASS**
+(13 nowych scenariuszy, 6 dotychczasowych);
+`node --check` implementacji, helpera i nowego testu — **3/3 PASS**.
+Przed zmianą 12/13 nowych prób nie przechodziło (akceptowane niedozwolone
+znaczniki), a poprawny lock przechodził. Przekazany do GitHub blob
+implementacji i nowego testu jest identyczny z natywnie testowanym.
+To **nie** jest pełny checkout ani zweryfikowany rzeczywisty
+`backend/package-lock.json`; całej suity i emulatora nie uruchomiono.
+
+Brak zweryfikowanego backend lockfile, zaufanego npm registry,
+`npm ci`, Firebase Admin/Rules Emulator, manualnego IAM/billing/TTL/
+monitoringu/Auth/App Check/Vertex/Gemini oraz Android/WWW/PWA.
+GitHub Actions świadomie pominięto z powodu limitu. **WP-07 PARTIAL.**

@@ -12,6 +12,15 @@ const safeObject = value => value !== null && typeof value === 'object' &&
   !Array.isArray(value);
 const sortedKeys = value => Object.keys(value).sort().join('\u0000');
 
+// A link or bundled flag changes the npm installation source even when the
+// lock entry also carries a canonical registry tarball and SHA-512 metadata.
+// Require review for the mere presence of these markers, including false.
+function assertNoUnreviewedSourceMarkers(pkg, path) {
+  if (['link', 'inBundle', 'bundled'].some(field => Object.hasOwn(pkg, field))) {
+    throw new TypeError(`Unreviewed backend lock link or bundled metadata: ${path}`);
+  }
+}
+
 // Validate registry package identifiers independently of version selectors.
 // Legacy uppercase package names remain valid; paths and aliases do not.
 const REGISTRY_PACKAGE_NAME = /^(?:@[A-Za-z0-9][A-Za-z0-9._-]*\/)?[A-Za-z0-9][A-Za-z0-9._-]*$/;
@@ -83,6 +92,7 @@ export function validateBackendLockfile(manifest, lock) {
   }
   const root = lock.packages[''];
   assertBackendInstallSurface(manifest, root);
+  assertNoUnreviewedSourceMarkers(root, '<root>');
   assertRegistryDependencySelectors(root, '<root>');
   if (root.name !== manifest.name || root.version !== manifest.version ||
       !safeObject(root.dependencies) ||
@@ -101,10 +111,11 @@ export function validateBackendLockfile(manifest, lock) {
   }
   for (const [path, pkg] of Object.entries(lock.packages)) {
     if (path === '') continue;
-    if (!validPackagePath(path) || !safeObject(pkg) || pkg.link === true ||
+    if (!validPackagePath(path) || !safeObject(pkg) ||
         typeof pkg.version !== 'string' || !exactVersion.test(pkg.version)) {
       throw new TypeError(`Invalid backend lock entry: ${path}`);
     }
+    assertNoUnreviewedSourceMarkers(pkg, path);
     assertRegistryDependencySelectors(pkg, path);
     let url;
     try { url = new URL(pkg.resolved); } catch {

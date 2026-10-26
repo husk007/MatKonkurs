@@ -1,3 +1,19 @@
+### WP-07: backend npm lock source markers (2026-10-26)
+
+**PARTIAL.** Backend lockfile v3 validator now rejects any `link`,
+`inBundle` or `bundled` key in root or installed package records, even
+when the value is false and tarball/SRI metadata is valid. This closes
+the backend parity gap after root-lock preflight hardening. Native Node
+22.16.0 on a SHA-matched reconstructed subset: **19/19 PASS**
+(13 new marker tests, six existing install-surface tests); three syntax
+checks PASS. Original code accepted 12 invalid cases. No real backend
+lockfile, full checkout, npm ci, Firebase Emulator, live IAM/App Check/
+Gemini, Android or web acceptance; Actions intentionally skipped.
+See `backend/LOCAL_ACCEPTANCE_WP07.md`. **NEXT:** trusted backend
+lockfile and complete offline/full test gates; WP-07 is not DONE.
+
+---
+
 ### WP-07: root lock link and bundled-source flags (2026-10-26)
 
 **PARTIAL.** Root `package-lock.json` now fails preflight if any package

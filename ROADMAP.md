@@ -1,3 +1,33 @@
+## WP-07 — backend lockfile odrzuca link i bundled-source metadata (2026-10-26)
+
+**WP-07: PARTIAL.** W `backend/scripts/check-lockfile.mjs` zamknięto
+lukę analogiczną do wcześniej naprawionej kontroli root npm: obecność
+`link`, `inBundle` lub `bundled` w rekordzie głównym lub pakiecie
+instalowanym zawsze kończy się odmową, nawet gdy ma wartość `false`
+i gdy `resolved`/SHA-512 wyglądają poprawnie. Zatwierdzenie innego
+źródła wymaga osobnego przeglądu, nie obejścia walidacji.
+Bez zmian zależności, kontraktów, Firestore/Room, prywatnych
+Sources/PDF, sekretów i klientów.
+
+**Rzeczywista weryfikacja:** bazowa wersja przepuszczała 12/12
+niedozwolonych mutacji, a prawidłowy lock nadal był akceptowany.
+Node.js 22.16.0 na odtworzonym podzbiorze z SHA równymi GitHub:
+**19/19 PASS** (`node --test` nowej i istniejącej suity) oraz
+**3/3 PASS** (`node --check` dwóch modułów i nowego testu).
+Zweryfikowano zgodność blob SHA wysłanego kodu i testu z lokalnie
+wykonanymi plikami. To nie jest pełna macierz na rzeczywistym
+checkoutcie. Nie wykonano `npm ci`, backend/shared suite,
+Firebase Emulator, SDK live ani Android/WWW. Brak
+zweryfikowanego `backend/package-lock.json` i zaufanego registry;
+IAM, billing, TTL, monitoring, Auth/App Check/Vertex, koszt/latencja
+oraz ręczne testy E2E wciąż wymagają evidence. Actions pominięto.
+
+**NEXT:** pełny checkout i macierz offline, zaufany backend lockfile,
+recenzja root/backend i `npm ci`, emulator Firebase i manualne
+bramki. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — reject root npm lock links and bundled-source markers (2026-10-26)
 
 **WP-07: PARTIAL.** The root npm lock v3 preflight now refuses `link`,
