@@ -99,3 +99,12 @@ oraz **6/6 PASS** `node --check`. Uruchomiono testy na syntetycznych
 danych, **nie** pełną macierz checkoutu, `npm ci` ani emulator.
 Zależności backendu i konfiguracja produkcyjna wymagają odrębnego
 potwierdzenia; WP-07 pozostaje PARTIAL. GitHub Actions pominięte.
+
+## Rozszerzenie preflight root npm (2026-10-26)
+
+Kontrola root lockfile sprawdza teraz wszystkie 762 rekordy paczek, zgodnosc
+adresu `resolved` z rejestrem npm i wersja oraz metadane `sha512`. Dopuszcza
+udokumentowane aliasy npm z zaleznosci Firebase CLI. W izolowanym V8
+sprawdzono rzeczywisty root lockfile i siedem sond (7/7 PASS). To nie jest
+instalacja ani audyt pobranych tarballi. Natywny test pelnego checkoutu,
+backend lockfile, `npm ci`, emulatory i produkcyjny odbior sa nadal otwarte.
