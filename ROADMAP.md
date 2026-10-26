@@ -1,3 +1,37 @@
+## WP-07 — zgodność blind-verifier single_choice z punktacją Androida (2026-10-26)
+
+**WP-07: PARTIAL.** Dotąd niezależny weryfikator odrzucał poprawne
+odpowiedzi, gdy model zapisał numer i jednostkę inaczej niż widoczna
+opcja (`5 cm` / `5cm`, `5 zł` / `5 PLN`), mimo że istniejący
+Android ocenia je jako równoważne. W `backend/src/answer-equivalence.mjs`
+opcja jest teraz odnajdywana również przez istniejący, konserwatywny
+`equivalentClientNumericAnswers`, ale wyłącznie przy **jednym**
+dopasowaniu. Niejednoznaczne historyczne alternatywy, błędne jednostki
+i Unicode-homoglify nadal są odrzucane. Niezależny model nadal widzi
+wyłącznie publiczny test, bez klucza odpowiedzi. Bez zmian
+kontraktów v1, Firestore/Room, reguł, zależności lub prywatnych Sources.
+
+**Weryfikacja:** odtworzone dokładne GitHub pliki na Node 22.16.0;
+pierwotne 4/4 PASS, nowe regresje na starym kodzie 5/6 (oczekiwany
+FAIL dla `5 cm` / `5cm`), po naprawie dwa zestawy
+**10/10 PASS** i trzy kontrole składni PASS. SHA zmienionego
+modułu i testów odpowiadają commitowanym blobom.
+To **nie** jest pełny checkout: `node tools/run-offline-tests.mjs`
+nie wykonano. Brak zweryfikowanego `backend/package-lock.json`
+i `npm ci` (DNS npm `EAI_AGAIN`), pełnych testów SDK,
+Firestore Admin Emulator, live Gemini/Vertex i Auth/App Check,
+Android/WWW oraz wdrożenia. GitHub Actions pominięte (limit).
+Dokumentacja: `backend/SINGLE_CHOICE_VERIFIER_SCORER_PARITY_WP07.md`.
+
+**NEXT:** pełna macierz offline na rzeczywistym checkoutcie,
+zweryfikowany backend lockfile, `check:lockfile`, `npm ci`,
+pełne backend/shared i Firestore Admin Emulator; następnie
+manualne IAM/billing/TTL/monitoring, live Auth/App Check/Vertex,
+latencja/koszty, Android/WWW i odbiór wdrożenia.
+Bez bramek nie oznaczać WP-07 DONE.
+
+---
+
 ## WP-07 — odrzucanie równoważnych opcji single_choice (2026-10-26)
 
 **WP-07: PARTIAL.** Walidator nowo generowanych pytań `single_choice`
