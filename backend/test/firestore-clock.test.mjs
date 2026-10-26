@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {assertValidFirestoreNow, MAX_FIRESTORE_TIMESTAMP_MS, boundedLeaseUntil}
+import {assertValidFirestoreNow, MAX_FIRESTORE_TIMESTAMP_MS, boundedLeaseUntil,
+  MAX_FIRESTORE_LEASE_MS, isRepresentableFirestoreLease, isActiveFirestoreLease}
   from '../src/firestore-clock.mjs';
 
 test('accepts bounded integral UTC milliseconds unchanged', () => {
@@ -40,11 +41,33 @@ test('rejects otherwise valid clocks whose lease extension overflows', () => {
 
 test('refuses invalid lease durations and malformed clocks', () => {
   for (const duration of [0, -1, 1.5, NaN, Infinity, null, '30000', 30000n,
-    Number.MAX_SAFE_INTEGER]) {
+    Number.MAX_SAFE_INTEGER, MAX_FIRESTORE_LEASE_MS + 1]) {
     assert.throws(() => boundedLeaseUntil(10, duration),
       /Invalid Firestore lease deadline/);
   }
   for (const now of [-1, 1.5, MAX_FIRESTORE_TIMESTAMP_MS + 1]) {
     assert.throws(() => boundedLeaseUntil(now, 30_000), /Invalid Firestore clock/);
   }
+});
+
+test('stored lease deadline must be representable, even if it is expired', () => {
+  for (const accepted of [0, 100, MAX_FIRESTORE_TIMESTAMP_MS])
+    assert.equal(isRepresentableFirestoreLease(accepted), true);
+  for (const rejected of [-1, 1.5, NaN, Infinity, '100', null,
+    MAX_FIRESTORE_TIMESTAMP_MS + 1, Number.MAX_SAFE_INTEGER])
+    assert.equal(isRepresentableFirestoreLease(rejected), false);
+});
+
+test('active lease cannot be longer than the maximum configured service lease', () => {
+  const now = 100_000;
+  for (const duration of [1, 30_000, 90_000, MAX_FIRESTORE_LEASE_MS])
+    assert.equal(isActiveFirestoreLease(now + duration, now), true);
+  for (const deadline of [now, now - 1, -1, '100100', 1.5,
+    now + MAX_FIRESTORE_LEASE_MS + 1, MAX_FIRESTORE_TIMESTAMP_MS + 1])
+    assert.equal(isActiveFirestoreLease(deadline, now), false);
+});
+
+test('active lease check never trusts an invalid current clock', () => {
+  for (const now of [-1, NaN, MAX_FIRESTORE_TIMESTAMP_MS + 1])
+    assert.throws(() => isActiveFirestoreLease(1000, now), /Invalid Firestore clock/);
 });
