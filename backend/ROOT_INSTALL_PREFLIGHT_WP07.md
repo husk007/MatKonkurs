@@ -24,3 +24,22 @@ Executed on a SHA-matched local reconstruction of six changed tool files using N
 Missing: a trusted, reviewed `backend/package-lock.json`, trustworthy npm registry access, full native offline+SDK+emulator acceptance, IAM/billing/TTL/monitoring/Auth/App Check/Vertex, latency/cost and client tests. GitHub Actions intentionally skipped due account quota. WP-07 stays **PARTIAL**; do not mark DONE without the actual acceptance evidence.
 
 NEXT: run the complete offline matrix on a full checkout, then produce and review the backend lockfile from a trusted registry, perform both root/backend preflights and `npm ci`, emulator acceptance and explicit manual production checks.
+
+## Root registry provenance extension (2026-10-26)
+
+The root preflight also examines **all 762 installed package entries** in the
+current npm lock v3. Each install path and package identity must be valid, the
+resolved URL must exactly match its versioned registry.npmjs.org tarball and
+its integrity metadata must be a complete sha512 digest. Four actual npm
+aliases used by Firebase tooling are supported only when their alias to real
+package mapping is declared in lock dependencies. Nested paths, undeclared
+aliases and non-registry tarballs fail closed.
+
+The full current root package-lock was checked by the GitHub connector: all
+762 entries passed. Seven focused isolated JavaScript V8 scenarios passed,
+including forged host/URL, missing digest, traversal and alias mutation.
+The committed Node regressions still require native execution on a full
+checkout. This structural metadata check is **not** a verification of actual
+package bytes, trusted registry reachability or complete npm installation.
+The backend lockfile, npm ci, emulator and cloud/manual acceptance gates are
+still outstanding. GitHub Actions intentionally skipped.
