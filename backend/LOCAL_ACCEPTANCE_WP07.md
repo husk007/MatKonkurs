@@ -1,0 +1,87 @@
+# WP-07 — lokalne bramki odbioru backendu (PARTIAL)
+
+To jest instrukcja **lokalnego** powtarzalnego sprawdzenia, a nie automatyczny
+deploy ani zezwolenie na uruchomienie płatnych usług. Kanoniczne wymagania
+pozostają w `AGENTS.md`, `ROADMAP.md`, `docs/ROADMAP_PLATFORM.md`
+i `docs/DEVELOPMENT.md`.
+
+## Dwa jawne tryby
+
+Na **pełnym checkoutcie** `main`, z Node.js >= 22:
+
+```sh
+node --check tools/verify-wp07-local.mjs
+node --test tools/verify-wp07-local.test.mjs
+node tools/verify-wp07-local.mjs --offline
+```
+
+Tryb offline uruchamia istniejące sześć grup z
+`tools/run-offline-tests.mjs`: walidacja shared, testy shared/backend/
+importera, statyczna kontrola reguł oraz testy runnera. Brak pełnego
+checkoutu, błędy i pominięte testy oznaczają FAIL. Nie wymaga instalacji
+npm, ale **nie uruchamia** Firebase Admin SDK ani emulatora.
+
+## Odbiór rozszerzony — dopiero po ręcznym przeglądzie zależności
+
+Przed uruchomieniem przejrzyj i zatwierdź oba lockfile, w szczególności
+`backend/package-lock.json`. W bieżącym `main` brakuje backendowego
+lockfile; nie wolno tworzyć zastępczego JSON ani używać flagi potwierdzenia
+bez faktycznego przeglądu. W zaufanym środowisku sieciowym można
+przygotować kandydat poleceniem:
+
+```sh
+npm --prefix backend install --package-lock-only --ignore-scripts
+```
+
+Sprawdź wersje, pochodzenie i integralność całego grafu pakietów,
+nietypowe selektory oraz zgodność z `backend/package.json`. Wykonaj
+przegląd diff i zatwierdź lockfile do repo w osobnej recenzowanej zmianie.
+Strukturalny walidator nie dowodzi autentyczności tarballi ani skryptów
+instalacyjnych. Bez zatwierdzonych obu lockfile **nie uruchamiaj**
+poniższego trybu:
+
+```sh
+node tools/verify-wp07-local.mjs --full --reviewed-lockfiles
+```
+
+Argument `--reviewed-lockfiles` oznacza **deklarację operatora**,
+nie automatyczną recenzję pakietów. Skrypt fail-fast, w tej kolejności:
+(1) offline `check-lockfile`, (2) root `npm ci`, (3) backend
+`npm ci`, (4) sześć offline suites, (5) składnia backend,
+(6) backend unit, (7) shared test, (8) Firestore Admin SDK
+emulator i (9) Firestore client Security Rules emulator.
+Zatrzymuje się przy pierwszym błędzie i zwraca niezerowy exit code.
+
+Emulatory używają **wyłącznie demo projektów**
+`demo-matkonkurs-backend` i `demo-matkonkurs-rules` oraz lokalnej
+konfiguracji `firebase.json`. Komenda `npx --no-install firebase`
+nie pobiera Firebase CLI przy uruchomieniu (musi już być w root
+`node_modules`); sam emulator może wymagać pobrania binariów przy
+pierwszym uruchomieniu. Skrypt nie uruchamia `firebase deploy`,
+`firebase use`, GitHub Actions ani produkcyjnych API.
+Dla przebiegów emulatorowych nadpisuje identyfikator projektu i usuwa
+odziedziczone konfiguracje ADC/tokenów oraz adres Firestore emulatora;
+Firebase CLI wyznacza własny loopback endpoint. Porty emulacyjne i
+wymagania Java opisano w `backend/EMULATOR_WP07.md`.
+
+## Czego ten wynik nie potwierdza
+
+Nawet komplet PASS nie stanowi odbioru produkcyjnego. Osobnego,
+udokumentowanego dowodu wymagają: konfiguracja IAM, billing i koszty
+Vertex/Gemini, region/model, rzeczywiste Auth i App Check, polityka
+Firestore TTL i backfill, Cloud Monitoring/alerty, poprawność
+matematyczna i limity czasu płatnych generacji, migracje i izolacja
+danych użytkowników oraz testy Android/WWW/PWA na urządzeniach.
+Zachowaj prywatność Sources/PDF i rozdział PublicTest/PrivateAnswerKey.
+
+## Dowody wykonania tego podpakietu
+
+Node.js 22.16.0 na lokalnej kopii **nowych dwóch plików**:
+`node --test tools/verify-wp07-local.test.mjs` — **6/6 PASS**;
+`node --check` obu plików — **2/2 PASS**.
+Testy sprawdzają plan, preflight brakującego lockfile, fail-fast,
+demo-only konfigurację i błąd spawn na syntetycznych danych.
+**Nie wykonano** pełnego `node tools/verify-wp07-local.mjs --offline`
+ani `--full` na checkoutcie repo, `npm ci`, Firebase Emulator,
+SDK live, Android/WWW czy wdrożenia. GitHub Actions pominięto
+zgodnie z limitem. Cały WP-07 pozostaje **PARTIAL**.
