@@ -1,3 +1,36 @@
+## WP-07 — kontrola root npm install surface przed `npm ci` (2026-10-26)
+
+**WP-07: PARTIAL.** Dotychczas root `npm ci` w bramce odbioru nie miał
+osobnego preflight dla `package.json`/`package-lock.json`. Dodano
+`tools/check-root-install-surface.mjs`, który przed instalacją sprawdza
+tożsamość root lock v3, zgodne i sztywno przypięte devDependencies,
+brak niezatwierdzonych grup/polityk i skryptów lifecycle oraz odmawia
+root `npm-shrinkwrap.json` i `.npmrc`. To nie zastępuje osobnego audytu
+lockfile backendu i nie dowodzi pochodzenia ani integralności pakietów.
+`tools/verify-wp07-local.mjs --full --reviewed-lockfiles` ma teraz 10
+bramek; szósta logiczna suite offline zawiera testy obu runnerów i
+nowego preflight. Nie zmieniono pakietów, Firestore/Room, kontraktów,
+kluczy odpowiedzi, sekretów ani Sources/PDF.
+
+**Wykonano:** na lokalnej rekonstrukcji dokładnych sześciu plików
+o blob SHA równych gałęzi, Node.js 22.16.0:
+**19/19 PASS** (`node --test` trzech testów narzędzi),
+**6/6 PASS** (`node --check`). Testy obejmują syntetyczne fixture'y
+i lokalne procesy Node, nie pełne repozytorium. **Nie wykonano**
+pełnej macierzy offline, `npm ci`, Firestore Emulator, rzeczywistych
+SDK/Auth/App Check/Gemini/Vertex, testów Android/WWW ani deploy.
+Brakuje zatwierdzonego `backend/package-lock.json` i dostępu do
+zaufanego npm registry. Manualne IAM/billing/TTL/monitoring,
+koszt/latencja i E2E nadal otwarte. GitHub Actions pominięte.
+Dokumentacja: `backend/ROOT_INSTALL_PREFLIGHT_WP07.md`,
+`backend/LOCAL_ACCEPTANCE_WP07.md`.
+
+**NEXT:** pełna macierz offline na checkoutcie, zweryfikowany backend
+lockfile, osobne preflight i `npm ci` dla root/backend, oba emulatory,
+następnie manualny odbiór produkcyjny. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — lokalne bramki weryfikacji offline/SDK (2026-10-26)
 
 **WP-07: PARTIAL.** Nowe `tools/verify-wp07-local.mjs` zbiera

@@ -20,6 +20,8 @@ export function planWp07Checks({full = false, reviewedLockfiles = false} = {}) {
   return [
     step('backend lockfile structural preflight', process.execPath,
       ['backend/scripts/check-lockfile.mjs']),
+    step('root npm install surface preflight', process.execPath,
+      ['tools/check-root-install-surface.mjs']),
     step('root npm ci', 'npm', ['ci']),
     step('backend npm ci', 'npm', ['--prefix', 'backend', 'ci']),
     offline,
@@ -37,7 +39,8 @@ export function planWp07Checks({full = false, reviewedLockfiles = false} = {}) {
 
 export function assertWp07Checkout(root, {full = false} = {}) {
   const required = ['AGENTS.md', 'ROADMAP.md', 'tools/run-offline-tests.mjs'];
-  if (full) required.push('package-lock.json', 'backend/package-lock.json',
+  if (full) required.push('package.json', 'package-lock.json',
+    'tools/check-root-install-surface.mjs', 'backend/package-lock.json',
     'backend/package.json', 'backend/scripts/check-lockfile.mjs', 'firebase.json');
   for (const path of required) {
     if (!statSync(join(root, path), {throwIfNoEntry: false})?.isFile()) {

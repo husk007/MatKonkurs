@@ -1,3 +1,18 @@
+### WP-07: root npm install-surface preflight (2026-10-26)
+
+**PARTIAL.** Root Firestore test-tooling now has an independent
+dependency-free preflight before its `npm ci`. It detects shadow
+`npm-shrinkwrap.json` and root `.npmrc`, unreviewed npm resolution
+policies and lifecycle scripts, and direct dependency/lockfile drift.
+The local full acceptance workflow now has ten gates; the six offline
+suites incorporate regression checks for the root guard and runner.
+Node 22.16.0 verified **19/19** tool tests and **6/6** syntax checks
+on a SHA-matched reconstructed subset, not the full checkout.
+No package installation or SDK/emulator/live Firebase acceptance occurred.
+Backend lockfile, trusted registry and IAM/billing/TTL/monitoring,
+Auth/App Check/Vertex and Android/WWW evidence remain outstanding.
+GitHub Actions skipped. Details: `backend/ROOT_INSTALL_PREFLIGHT_WP07.md`.
+
 # ROADMAP — MatKonkurs: Android + WWW + shared backend
 
 Roadmapa prowadzi projekt od obecnego Androida i pierwszego WWW do jednej platformy z dwoma klientami, wspólnymi kontraktami i backendem. Dokumentacja implementacyjna może jeszcze opisywać starszy stan lokalny; ten plan wyznacza migrację docelową.

@@ -46,10 +46,13 @@ node tools/verify-wp07-local.mjs --full --reviewed-lockfiles
 
 Argument `--reviewed-lockfiles` oznacza **deklarację operatora**,
 nie automatyczną recenzję pakietów. Skrypt fail-fast, w tej kolejności:
-(1) offline `check-lockfile`, (2) root `npm ci`, (3) backend
-`npm ci`, (4) sześć offline suites, (5) składnia backend,
-(6) backend unit, (7) shared test, (8) Firestore Admin SDK
-emulator i (9) Firestore client Security Rules emulator.
+(1) backend `check-lockfile`, (2) kontrola root npm install surface,
+(3) root `npm ci`, (4) backend `npm ci`, (5) sześć offline suites,
+(6) składnia backend, (7) backend unit, (8) shared test,
+(9) Firestore Admin SDK emulator i (10) Firestore client Security Rules emulator.
+Nowa kontrola root blokuje `npm-shrinkwrap.json`, root `.npmrc`,
+niezatwierdzone policies, lifecycle i dryf bezpośrednich zależności
+przed instalacją. Szczegóły: `ROOT_INSTALL_PREFLIGHT_WP07.md`.
 Zatrzymuje się przy pierwszym błędzie i zwraca niezerowy exit code.
 
 Emulatory używają **wyłącznie demo projektów**
@@ -85,3 +88,14 @@ demo-only konfigurację i błąd spawn na syntetycznych danych.
 ani `--full` na checkoutcie repo, `npm ci`, Firebase Emulator,
 SDK live, Android/WWW czy wdrożenia. GitHub Actions pominięto
 zgodnie z limitem. Cały WP-07 pozostaje **PARTIAL**.
+
+## Aktualizacja bramki root npm (2026-10-26)
+
+Dodatkowo dostępny jest niezależny `node tools/check-root-install-surface.mjs`
+bez instalacji pakietów. Dołączono regresje do ostatniej z sześciu
+logicznych suit offline. W lokalnej rekonstrukcji sześciu plików o SHA
+zgodnych z gałęzią: Node 22.16.0, **19/19 PASS** testów narzędzi
+oraz **6/6 PASS** `node --check`. Uruchomiono testy na syntetycznych
+danych, **nie** pełną macierz checkoutu, `npm ci` ani emulator.
+Zależności backendu i konfiguracja produkcyjna wymagają odrębnego
+potwierdzenia; WP-07 pozostaje PARTIAL. GitHub Actions pominięte.

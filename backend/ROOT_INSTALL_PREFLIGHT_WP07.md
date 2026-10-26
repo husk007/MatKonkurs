@@ -1,0 +1,26 @@
+# WP-07 — root npm install surface (PARTIAL)
+
+The root npm installation is used for Firestore Security Rules tests and the Firebase emulator CLI. A reviewed `package-lock.json` must not be bypassed by another npm resolution input during `npm ci`.
+
+## Local, dependency-free preflight
+
+From the repository root, on a full checkout:
+
+```sh
+node tools/check-root-install-surface.mjs
+node --test tools/check-root-install-surface.test.mjs
+```
+
+The preflight requires `package.json` and `package-lock.json` v3 to identify `matkonkurs-firestore-tests`; checks that direct root `devDependencies` are exactly pinned and agree with the lock root and installed package entries; rejects unreviewed direct dependency groups, workspace/override/extension resolution policies, and root npm lifecycle scripts; and rejects `npm-shrinkwrap.json` and root `.npmrc` that could change the reviewed install graph or registry. It does not delete, rewrite or generate lockfiles. An intentional change of the install policy needs a separate review, not a disabled gate.
+
+The full WP-07 acceptance runner invokes this preflight **after the existing backend lockfile gate and before root `npm ci`**. The offline regression runner retains six logical suites; its final suite also runs the root-preflight and local-acceptance-runner tests.
+
+## Limits and outstanding evidence
+
+This is only structural verification. It does not authenticate tarballs, validate transitive integrity, scripts, user-level/environment npm configuration, vulnerabilities, actual npm installation, Firebase Admin SDK/Firestore emulator behavior, or production Auth/App Check/Vertex access. The existing separate backend lockfile audit remains required. No secret, private Sources/PDF, real Firebase project, data schema, client or Room migration is touched.
+
+Executed on a SHA-matched local reconstruction of six changed tool files using Node.js 22.16.0: `node --test tools/check-root-install-surface.test.mjs tools/verify-wp07-local.test.mjs tools/run-offline-tests.test.mjs` — **19/19 PASS**; `node --check` on all six changed `.mjs` files — **6/6 PASS**. These cover synthetic fixtures and child Node processes, **not** the complete checkout. Full `node tools/verify-wp07-local.mjs --offline`, root or backend `npm ci`, Firebase Emulator, live SDK/Vertex, Android/WWW and production deployment have **not** run.
+
+Missing: a trusted, reviewed `backend/package-lock.json`, trustworthy npm registry access, full native offline+SDK+emulator acceptance, IAM/billing/TTL/monitoring/Auth/App Check/Vertex, latency/cost and client tests. GitHub Actions intentionally skipped due account quota. WP-07 stays **PARTIAL**; do not mark DONE without the actual acceptance evidence.
+
+NEXT: run the complete offline matrix on a full checkout, then produce and review the backend lockfile from a trusted registry, perform both root/backend preflights and `npm ci`, emulator acceptance and explicit manual production checks.

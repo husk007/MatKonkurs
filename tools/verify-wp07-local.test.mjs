@@ -15,9 +15,10 @@ test('offline scope never installs packages, deploys or starts emulators', () =>
 test('full checks require explicitly reviewed lockfiles and run them before npm ci', () => {
   assert.throws(() => planWp07Checks({full: true}), /human review/);
   const steps = planWp07Checks({full: true, reviewedLockfiles: true});
-  assert.equal(steps.length, 9);
-  assert.deepEqual(steps.slice(0, 3).map(s => s.name), [
-    'backend lockfile structural preflight', 'root npm ci', 'backend npm ci']);
+  assert.equal(steps.length, 10);
+  assert.deepEqual(steps.slice(0, 4).map(s => s.name), [
+    'backend lockfile structural preflight', 'root npm install surface preflight',
+    'root npm ci', 'backend npm ci']);
   assert.ok(!JSON.stringify(steps).includes('deploy'));
   assert.ok(steps.filter(s => s.project).every(s => s.project.startsWith('demo-')));
   assert.ok(steps.filter(s => s.project).every(s => s.args.includes('--no-install')));
@@ -27,7 +28,8 @@ test('missing backend lockfile aborts preflight instead of fabricating evidence'
   const root = mkdtempSync(join(tmpdir(), 'matkonkurs-wp07-'));
   try {
     for (const p of ['AGENTS.md', 'ROADMAP.md', 'tools/run-offline-tests.mjs',
-      'package-lock.json', 'backend/package.json', 'backend/scripts/check-lockfile.mjs', 'firebase.json']) {
+      'package.json', 'package-lock.json', 'tools/check-root-install-surface.mjs',
+      'backend/package.json', 'backend/scripts/check-lockfile.mjs', 'firebase.json']) {
       const file = join(root, p);
       mkdirSync(join(file, '..'), {recursive: true});
       writeFileSync(file, '');
@@ -43,9 +45,9 @@ test('failure stops immediately, without running later stages', () => {
   const seen = [];
   const steps = planWp07Checks({full: true, reviewedLockfiles: true});
   const result = executeWp07Checks(steps, {root: '/synthetic', log: () => {},
-    run: (cmd, args) => { seen.push([cmd, args]); return {status: seen.length === 2 ? 1 : 0}; }});
-  assert.deepEqual(result, {passed: 1, failed: 'root npm ci', total: 9});
-  assert.equal(seen.length, 2);
+    run: (cmd, args) => { seen.push([cmd, args]); return {status: seen.length === 3 ? 1 : 0}; }});
+  assert.deepEqual(result, {passed: 2, failed: 'root npm ci', total: 10});
+  assert.equal(seen.length, 3);
 });
 
 test('emulator project env is pinned to demo even if inherited env names disagree', () => {
@@ -54,12 +56,12 @@ test('emulator project env is pinned to demo even if inherited env names disagre
   const result = executeWp07Checks(steps, {log: () => {}, run: (_cmd, _args, opts) => {
     seen.push({env: opts.env, cwd: opts.cwd}); return {status: 0};
   }});
-  assert.deepEqual(result, {passed: 9, failed: null, total: 9});
-  assert.equal(seen[7].env.GCLOUD_PROJECT, 'demo-matkonkurs-backend');
-  assert.equal(seen[7].env.GOOGLE_CLOUD_PROJECT, 'demo-matkonkurs-backend');
-  assert.equal(seen[8].env.GCLOUD_PROJECT, 'demo-matkonkurs-rules');
-  assert.equal(seen[8].env.GOOGLE_CLOUD_PROJECT, 'demo-matkonkurs-rules');
-  for (const index of [7, 8]) {
+  assert.deepEqual(result, {passed: 10, failed: null, total: 10});
+  assert.equal(seen[8].env.GCLOUD_PROJECT, 'demo-matkonkurs-backend');
+  assert.equal(seen[8].env.GOOGLE_CLOUD_PROJECT, 'demo-matkonkurs-backend');
+  assert.equal(seen[9].env.GCLOUD_PROJECT, 'demo-matkonkurs-rules');
+  assert.equal(seen[9].env.GOOGLE_CLOUD_PROJECT, 'demo-matkonkurs-rules');
+  for (const index of [8, 9]) {
     assert.equal(seen[index].env.FIRESTORE_EMULATOR_HOST, undefined);
     assert.equal(seen[index].env.GOOGLE_APPLICATION_CREDENTIALS, undefined);
     assert.equal(seen[index].env.FIREBASE_CONFIG, undefined);

@@ -1,3 +1,22 @@
+## WP-07 — kontrola root npm ci przed instalacją (2026-10-26)
+
+Na pełnym checkoutcie najpierw uruchom
+`node tools/check-root-install-surface.mjs` oraz
+`node tools/verify-wp07-local.mjs --offline`.
+Przegląd root `package-lock.json` nie wystarczy, jeśli w root
+pojawi się `npm-shrinkwrap.json` lub `.npmrc` zmieniający pobieranie.
+Nowa bramka odrzuca również niezrecenzowane pola resolution,
+skrypty lifecycle i rozbieżności przypiętych devDependencies.
+`--full --reviewed-lockfiles` pozostaje zabroniony bez rzeczywistej
+recenzji obu lockfile (backendowego nadal brakuje w `main`).
+Na syntetycznych fixture'ach sześciu zgodnych SHA plików testy
+Node.js 22.16.0 zakończyły się 19/19 PASS, kontrole składni 6/6
+PASS. Pełny checkout, npm ci, emulator i testy live nie zostały wykonane.
+Więcej: `backend/ROOT_INSTALL_PREFLIGHT_WP07.md` i
+`backend/LOCAL_ACCEPTANCE_WP07.md`. WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — lokalna kolejność walidacji backendu (2026-10-26)
 
 Przed produkcyjnym odbiorem generatora użyj
