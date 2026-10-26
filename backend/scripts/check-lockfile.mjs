@@ -4,7 +4,7 @@
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {dirname, join} from 'node:path';
-import {assertBackendInstallSurface} from './lockfile-install-surface.mjs';
+import {assertBackendInstallSurface, assertNoAlternateBackendLockfile} from './lockfile-install-surface.mjs';
 
 const exactVersion = /^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/;
 const sha512 = /^sha512-([A-Za-z0-9+/]+={0,2})$/;
@@ -99,6 +99,7 @@ export function validateBackendLockfile(manifest, lock) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const backend = join(dirname(fileURLToPath(import.meta.url)), '..');
   try {
+    assertNoAlternateBackendLockfile(backend);
     const manifest = JSON.parse(readFileSync(join(backend, 'package.json'), 'utf8'));
     const lock = JSON.parse(readFileSync(join(backend, 'package-lock.json'), 'utf8'));
     const result = validateBackendLockfile(manifest, lock);
