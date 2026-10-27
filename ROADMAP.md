@@ -1,3 +1,35 @@
+## WP-07 — niewidoczne znaki w zatwierdzonych identyfikatorach wersji (2026-10-27)
+
+**Cały WP-07: PARTIAL.** Zatwierdzone pola `profileVersion`,
+`scoringModel` i opcjonalne `rubricVersion` mogą wyznaczać odrębne
+kohorty wyników mimo identycznego wyglądu. Wcześniej `pin()` w
+`generation-core` dopuszczał np. U+200B w nazwie profilu/modelu
+oraz DEL/C1 w wersji rubryki. Nowy `backend/src/approved-identifier-guard.mjs`
+odrzuca C0, DEL, C1 i Unicode Default_Ignorable_Code_Point przed
+wywołaniem płatnego modelu. Dotyczy też sytuacji, w której wersja żądania
+dokładnie odpowiada skażonej wersji w zatwierdzonym profilu. Dozwolone
+widoczne polskie znaki i poprawne dotychczasowe wersje zachowano.
+Brak migracji dokumentów, schematu v1, Room, Firestore Rules, zależności
+lub publikacji prywatnych Sources/PDF.
+
+**Kontrole lokalne:** natywny Node.js 22.16.0 na odtworzonym helperze:
+3/3 testy PASS (w tym 18 odrzucanych znaków), `node --check` 2/2 PASS.
+Do `generation-core.test.mjs` dodano integracyjne regresje odmowy
+przed planowaniem, ale **nie uruchomiono ich** na pełnym checkoutcie.
+Nie uruchomiono GitHub Actions (brak limitu). Nie potwierdzono
+`backend/package-lock.json`, root/backend `npm ci`, pełnych testów
+backend/shared, Firebase Emulator ani wdrożenia/live Gemini/Vertex.
+
+**Manual:** audyt istniejących ReferenceProfile i decyzja administratora
+o poprawie wersji bez nadpisywania pochodzenia historycznych wyników;
+IAM/billing/TTL/monitoring, Auth/App Check, Android/WWW/PWA, emulatory
+i wdrożenie. Dokumentacja: `backend/APPROVED_IDENTIFIERS_WP07.md`.
+**NEXT:** pełny checkout + macierz offline, zatwierdzony backend lockfile,
+kontrolowane instalacje i Firebase Emulator; potem ręczne bramki.
+**WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — kontrola niewidocznych znaków w zatwierdzonym profilu (2026-10-27)
 
 **WP-07 PARTIAL.** Zatwierdzone abstrakcyjne cechy ReferenceProfile
