@@ -1,3 +1,4 @@
+import {parseCompletedModelResponse} from './model-response-gate.mjs';
 import {isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
 import {planWriterBatches} from './writer-batches.mjs';
 import {blueprintSlotSignature as slotSignature} from './blueprint-slot-signature.mjs';
@@ -75,19 +76,6 @@ function validateRoutes(routes) {
       verifier: routes[tier].verifier
     })])
   ));
-}
-
-function parseModelResponse(response) {
-  if (!object(response)) fail();
-  if (response.candidates !== undefined &&
-      (!Array.isArray(response.candidates) || response.candidates.length !== 1 ||
-       response.candidates[0]?.finishReason !== 'STOP')) fail();
-  const value = response.text;
-  if (!word(value, 120000)) fail();
-  let parsed;
-  try { parsed = JSON.parse(value); } catch { fail(); }
-  if (!object(parsed)) fail();
-  return parsed;
 }
 
 function assertSlots(value, count, profile) {
@@ -214,7 +202,7 @@ export function createGeminiModelPorts({ai, routes = DEFAULT_MODEL_ROUTES} = {})
           maxOutputTokens: 16384}
       });
     } catch (error) { throw sanitizeProviderFailure(error); }
-    return parseModelResponse(raw);
+    return parseCompletedModelResponse(raw);
   }
 
   return Object.freeze({
