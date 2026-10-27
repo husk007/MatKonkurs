@@ -6,6 +6,20 @@
 export const hasValidGenerationLeaseId = leaseId =>
   typeof leaseId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(leaseId);
 
+// Only an own lease token from the trusted claim adapter may authorize
+// profile lookup or paid generation. Snapshot once; inherited or throwing
+// getters and revoked proxies must not be treated as a valid claim.
+export function readGenerationClaimLeaseId(claim) {
+  try {
+    if (claim === null || typeof claim !== 'object' ||
+        !Object.hasOwn(claim, 'leaseId')) return null;
+    const leaseId = claim.leaseId;
+    return hasValidGenerationLeaseId(leaseId) ? leaseId : null;
+  } catch {
+    return null;
+  }
+}
+
 // Snapshot claim.state once before deciding an idempotency/lease path.
 // Faulty adapter getters and Proxies must not authorize paid model work.
 const CLAIM_STATES = new Set(['conflict', 'rate_limited', 'pending', 'done', 'claimed']);
