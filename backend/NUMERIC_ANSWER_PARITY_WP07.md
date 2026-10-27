@@ -1,3 +1,9 @@
+## WP-07: conservative text verification (2026-10-27)
+
+`short_text` and `open_reasoning` no longer compare NFKC-folded strings. Mathematically distinct superscripts, exponents and fullwidth digits must not be treated as the same answer during independent verification. Native Node integration tests are committed but not yet run. `numeric` and single-choice numeric-unit comparison are unchanged. Full SDK/emulator and manual gates remain open; WP-07 PARTIAL.
+
+---
+
 # WP-07: independent numeric verifier / Android scoring parity
 
 ## Dlaczego
@@ -29,7 +35,7 @@ W tej funkcji:
 Dotyczy to wyłącznie nowego wyniku weryfikacji `numeric`,
 nie modyfikuje trwałych `PrivateAnswerKey v1`, scoringu Androida,
 reguł Firebase, schematów, profili konkursów, prywatnych PDF ani
-zależności. Pozostałe formaty zachowują poprzednie porównywanie.
+zależności. Pozostałe formaty zostały objęte osobną, późniejszą korektą tekstową (2026-10-27), bez NFKC.
 To ścisła zgodność z aktualną implementacją Androida, a nie zmiana
 polityki punktowania w produkcie. Należy osobno potwierdzić
 parytet WWW, który nie jest w tym pakiecie objęty testem E2E.

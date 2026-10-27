@@ -78,3 +78,18 @@ test('blind verifier accepts Android-wrapped option letters without guessing', (
   for (const answer of ['Odpowiedź: A','Odp. A,B','Ａ'])
     assert.equal(agree(question,'A',answer,'kangur'),false,answer);
 });
+
+test('blind verification never collapses mathematical superscripts or Unicode digits in text answers', () => {
+  for (const formatId of ['short_text', 'open_reasoning']) {
+    const question = {formatId};
+    for (const [writer, verifier] of [
+      ['x²', 'x2'], ['m²', 'm2'], ['5 m³', '5 m3'],
+      ['５', '5'], ['Ⅳ', 'IV'], ['e\u0301', 'é']
+    ]) assert.equal(agree(question, writer, verifier, 'omj'), false,
+      formatId + ' / ' + writer + ' / ' + verifier);
+    // Preserve harmless case/space normalization without collapsing symbols.
+    assert.equal(agree(question, '  x²  ', 'X²', 'omj'), true);
+    assert.equal(agree(question, ' x  + 2 ', 'X + 2', 'omj'), true);
+    assert.equal(agree(question, 'Równanie', 'równanie', 'omj'), true);
+  }
+});

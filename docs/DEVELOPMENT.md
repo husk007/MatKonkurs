@@ -1,3 +1,31 @@
+## WP-07 — niezależna weryfikacja: nie scalać wykładników z cyframi (2026-10-27)
+
+**WP-07 PARTIAL.** Backendowy blind verifier dla `short_text` i
+`open_reasoning` używał Unicode NFKC, przez co uznawał `x²` za `x2`,
+`m²` za `m2`, a `５` za `5`. Takie odpowiedzi matematycznie nie muszą
+być równoważne. Usunięto NFKC z tekstowego porównania używanego wyłącznie
+do przyjęcia nowych wygenerowanych arkuszy. Zachowano tolerancję wielkości
+liter i odstępów. Format `numeric` korzysta nadal z odrębnego,
+konserwatywnego porównania liczbowego. Scoring Android/WWW, istniejące
+PrivateAnswerKey, schemat v1, Firestore, Room, Sources/PDF i zależności bez zmian.
+To bramka zgodności tekstu, **nie** dowód matematyczny ani produkcyjne
+potwierdzenie ocen AI.
+
+**Rzeczywiste kontrole:** 18/18 ukierunkowanych asercji w izolowanym
+JavaScript V8 na pełnym kodzie modułu z naniesioną zmianą; na poprzednim
+`main` 12/12 przypadków rozbieżności z NFKC dawało niebezpieczną
+akceptację. Do repo dodano regresję Node, ale pełnej natywnej suity
+na checkoutcie nie wykonano. GitHub Actions celowo pominięto (limit).
+
+**Niewykonane / manual:** natywna pełna macierz Node, zweryfikowany
+`backend/package-lock.json`, `npm ci`, Firebase Admin/Rules Emulator,
+realne Vertex/Gemini, IAM/billing/TTL/monitoring/Auth/App Check,
+audyt wcześniejszych danych, Android/WWW/PWA oraz wdrożenie.
+**NEXT:** pełny checkout + offline suite, zatwierdzone lockfile i
+instalacja, emulatory i ręczny odbiór. WP-07 nadal **PARTIAL**.
+
+---
+
 ## WP-07 — parytet opakowanych identyfikatorów odpowiedzi (2026-10-27)
 
 Backend i shared korzystają ze wspólnego ograniczonego parsera
