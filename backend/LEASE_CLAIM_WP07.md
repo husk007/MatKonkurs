@@ -30,3 +30,28 @@ Rules Emulator tests, and manual IAM/billing/TTL/monitoring/Vertex,
 historic data audit and device/deployment acceptance. Existing schema
 v1, Firestore Rules, Room, dependencies, child data and private
 Sources/PDF remain unchanged. Whole WP-07 remains PARTIAL.
+
+## WP-07: snapshot Firestore claim state (PARTIAL, 2026-10-27)
+
+The backend snapshots the own `claim.state` property once and uses it
+for all conflict/rate-limit/pending/done/claimed decisions. Missing,
+unknown, inherited, malformed and throwing state accessors fail closed
+with a sanitized temporary error. A state that changes from unknown to
+claimed between reads can no longer authorize paid generation. Valid
+plain-object Firestore Admin adapter returns are unchanged. The separately
+validated leaseId is still pinned for heartbeat, probe and finish.
+
+Executed: Node.js 22.16.0, 4/4 native isolated helper tests PASS and
+2/2 syntax checks PASS. Old five-read dispatch authorized a deliberately
+changing unknown-to-claimed getter. Three integration regression tests
+were added to generation-core.test.mjs but NOT run natively on a complete
+checkout. No full offline matrix, reviewed backend/package-lock.json,
+npm ci, Firebase Emulator, Android/Web, live Gemini or deployment. GitHub
+Actions intentionally skipped due to exhausted quota.
+
+NEXT: full checkout + node tools/run-offline-tests.mjs, trusted generation
+and review of backend/package-lock.json, controlled root/backend npm ci,
+Firebase Admin/Rules Emulator and manual IAM/billing/TTL/monitoring,
+Auth/App Check, Vertex/Gemini, privacy, Android/WWW/PWA and deployment.
+No schema, Rules, Room, dependency, secret or Sources/PDF change.
+Whole WP-07 remains PARTIAL.
