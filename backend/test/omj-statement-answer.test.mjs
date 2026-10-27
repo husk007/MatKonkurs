@@ -19,9 +19,24 @@ test('Android-compatible truth aliases are accepted only when explicitly labelle
 
 test('incomplete, duplicate and ambiguous statements fail closed', () => {
   for (const answer of ['a:T,b:N', 'a:T,b:N,c:?', 'a:T,a:N,c:T',
-    'a:T,b:N,c:T,d:T', 'T,N,T', 'a:T b:N c:T', 'a:T,b:maybe,c:T',
+    'a:T,b:N,c:T,d:T', 'T,N,T', 'a:Tb:Nc:T', 'a:T,b:maybe,c:T',
     'a:T,,b:N,c:T', 'a:T,b:N,c:T extra', 'a:T,b:N,c:T,'.repeat(20),
     'a:T,b:N,c:T\u200b']) {
+    assert.equal(canonical(statements, answer), null, answer);
+  }
+});
+
+test('Android-compatible whitespace separators keep explicit OMJ truth labels', () => {
+  for (const answer of ['a:T b:N c:T', 'c:TAK  a:P  b:NIE',
+    'a:T b:N;c:T', 'a=T\\tb=N\\tc=T']) {
+    assert.equal(canonical(statements, answer), 'T,N,T', answer);
+  }
+});
+
+test('unlabelled, concatenated and extra OMJ verdicts remain invalid', () => {
+  for (const answer of ['a:Tb:Nc:T', 'a:T b:N', 'a:T b:N c:T x',
+    'a:T b:N c:T,', 'a:T b:N b:T', 'a:T b:N c:?',
+    'a:T, ,b:N,c:T', 'a:T ; ;b:N;c:T', 'a:T b:N c:TAKx']) {
     assert.equal(canonical(statements, answer), null, answer);
   }
 });
