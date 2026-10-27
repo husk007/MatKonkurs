@@ -132,3 +132,28 @@ test('option and statement IDs reject canonical duplicates independently of visi
   assert.equal(hasDistinctChoiceIds([{id: 'A'}, {id: 'B'}]), true);
   assert.equal(hasDistinctChoiceIds([{id: 'Ｓ1'}, {id: 'Ｓ2'}]), true);
 });
+
+
+test('math superscripts, subscripts and fractions are not visually duplicate expressions', () => {
+  for (const [left, right] of [
+    ['x²', 'x2'], ['m³', 'm3'], ['H₂O', 'H2O'], ['½', '1/2'],
+    ['xⁿ', 'xn'], ['⁵', '5']
+  ]) {
+    assert.notEqual(studentVisibleTextSignature(left), studentVisibleTextSignature(right));
+    assert.equal(hasDistinctChoiceTexts([option('A', left), option('B', right)]), true,
+      `${left} must remain distinct from ${right}`);
+  }
+});
+
+test('math notation keeps width, canonical Unicode and invisible-duplicate guards', () => {
+  for (const [left, right] of [
+    ['5', '５'], ['a', 'Ａ'], ['x²', 'ｘ²'], ['é', 'e\u0301'],
+    ['5', '5\u200b'], ['pięć', 'PIĘĆ']
+  ]) {
+    assert.equal(hasDistinctChoiceTexts([option('A', left), option('B', right)]), false,
+      `${left} must collide with ${right}`);
+  }
+  assert.equal(hasSafeStudentVisibleText('x²'), true);
+  assert.equal(hasDistinctChoiceIds([option('A', 'x²'), option('Ａ', 'x2')]), false,
+    'answer IDs remain under the stricter NFKC rule');
+});
