@@ -1,3 +1,18 @@
+## WP-07 — nowa odpowiedź procentowa bez fałszywej równoważności (2026-10-27)
+
+Stara punktacja klienta dopuszcza `5%` ≡ `5` na podstawie nieobecnej
+jednostki, dlatego **nowy** backend nie może wykorzystać tej równoważności
+do zatwierdzenia poprawności matematycznej. Bramka serwerowa odrzuca
+procentowy klucz `numeric` i nie mapuje samodzielnego `5` na opcję
+`5%` w `single_choice`; jawny procent i identyfikator opcji nadal
+są akceptowane, jeżeli wskazują jednoznacznie jedną odpowiedź.
+Nie jest to migracja historycznych wyników ani dowód odbioru
+Android/WWW, Auth/App Check i Firebase Emulator. Prywatny answer key
+nie trafia do publicznego testu ani do blind verifier. Patrz
+`backend/PERCENTAGE_SCALAR_GUARD_WP07.md`.
+
+---
+
 ## WP-07 — authoritative lease claim token validation (2026-10-27)
 
 Generation requires a valid, immutable claim leaseId even when a faulty

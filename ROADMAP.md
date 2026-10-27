@@ -1,3 +1,30 @@
+## WP-07 — nie utożsamiać 5% i 5 w nowym generatorze (2026-10-27)
+
+**WP-07 PARTIAL.** Historyczny skorer Android i shared traktuje brak
+jednostki jako dopuszczalny także przy procencie, przez co `5%` jest
+równoważne `5`; matematycznie to różne wartości. Nowa bramka backendu
+odrzuca procentowy klucz w `numeric`, natomiast `single_choice`
+nadal dopuszcza procentowe opcje z jednoznacznym kluczem ID lub zapisem
+procentowym. Weryfikator niezależny nie akceptuje jednostkowego `5`
+zamiast `5%`. Zachowana jest odmowa generowania pary `5` / `5%`
+w jednym single_choice wobec obecnej punktacji klientów.
+Bez zmiany schematów v1, Room, Firestore, zależności, Scores, Sources/PDF
+ani sekretów. Wersjonowanie nowej punktacji klientów pozostaje osobne.
+
+**Rzeczywista weryfikacja:** odtworzenie błędu w starym kodzie,
+3/3 natywne testy Node nowego helpera i 2/2 składnia na lokalnym podzbiorze;
+ukierunkowane próby V8 zmodyfikowanych modułów przeprowadzono izolowanie.
+Nowe regresje integracyjne zapisano, lecz nie uruchomiono na pełnym checkoutcie;
+Actions celowo pominięto (limit).
+
+**NEXT:** pełna macierz offline na checkoutcie, zaufany
+`backend/package-lock.json`, kontrolowane npm ci, Firebase Admin/Rules
+Emulator i manualne IAM/billing/TTL/monitoring, Auth/App Check, Gemini/Vertex
+oraz Android/WWW/PWA z wersjonowaną punktacją. Dokumentacja:
+`backend/PERCENTAGE_SCALAR_GUARD_WP07.md`. **Nie oznaczać DONE.**
+
+---
+
 ## WP-07 — bezpieczna granica odpowiedzi 5! / 5 (2026-10-27)
 
 **WP-07 pozostaje PARTIAL.** Bieżący Android i zgodnościowy helper numeryczny odczytują opcjonalny wykrzyknik jako interpunkcję (`5!` = `5`), mimo że matematycznie `5!` oznacza 120. Dla **nowych** arkuszy backend odrzuca niejednoznaczne numeryczne klucze, etykiety i odpowiedzi `single_choice`, a blind verifier nie akceptuje takiego fałszywego dopasowania. Treść pytania `Oblicz 5!` nadal jest dozwolona. Historyczne odpowiedzi, Android/WWW, punktacja, kontrakty v1, Firestore/Room, zależności, Sources/PDF i sekrety nie zostały zmienione. Pełna poprawa klienckiej punktacji wymaga osobnego wersjonowania i testów parytetu.

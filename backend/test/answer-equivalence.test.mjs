@@ -104,3 +104,15 @@ test('OMJ blind verifier accepts unambiguous Polish truth aliases but not contra
     assert.equal(agree(tf, 'a:T,b:N,c:T', invalid, 'omj_test'), false, invalid);
   }
 });
+
+test('blind verifier does not confuse a percent answer with the same unitless number', () => {
+  const percent = {formatId:'single_choice',
+    options:[{id:'A',text:'5%'},{id:'B',text:'6%'}]};
+  assert.equal(agree(percent, 'A', '5', 'kangur'), false);
+  assert.equal(agree(percent, '5', 'A', 'kangur'), false);
+  assert.equal(agree(percent, 'A', '5 %', 'kangur'), true);
+  assert.equal(agree(percent, 'A', 'A', 'kangur'), true);
+  assert.equal(agree({formatId:'numeric'}, '5%', '5', 'kangur'), false);
+  assert.equal(agree({formatId:'numeric'}, '5%', '5%', 'kangur'), false);
+  assert.equal(agree({formatId:'numeric'}, '5', '5.0', 'kangur'), true);
+});
