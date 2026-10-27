@@ -16,7 +16,12 @@ test('rejects negative, fractional and nonnumeric clocks', () => {
   }
 });
 
-test('rejects clocks that cannot represent JavaScript Date timestamps', () => {
+test('rejects clocks outside the Firestore Timestamp range even when Date accepts them', () => {
+  assert.equal(MAX_FIRESTORE_TIMESTAMP_MS, Date.UTC(9999, 11, 31, 23, 59, 59, 999));
+  for (const now of [Date.UTC(10000, 0, 1), 8_640_000_000_000_000]) {
+    assert.equal(Number.isFinite(new Date(now).getTime()), true);
+    assert.throws(() => assertValidFirestoreNow(now), TypeError);
+  }
   assert.throws(() => assertValidFirestoreNow(Number.MAX_SAFE_INTEGER), TypeError);
 });
 
@@ -54,7 +59,7 @@ test('stored lease deadline must be representable, even if it is expired', () =>
   for (const accepted of [0, 100, MAX_FIRESTORE_TIMESTAMP_MS])
     assert.equal(isRepresentableFirestoreLease(accepted), true);
   for (const rejected of [-1, 1.5, NaN, Infinity, '100', null,
-    MAX_FIRESTORE_TIMESTAMP_MS + 1, Number.MAX_SAFE_INTEGER])
+    MAX_FIRESTORE_TIMESTAMP_MS + 1, Date.UTC(10000, 0, 1), Number.MAX_SAFE_INTEGER])
     assert.equal(isRepresentableFirestoreLease(rejected), false);
 });
 

@@ -1,3 +1,25 @@
+## WP-07 — prawidłowy zakres Firestore Timestamp dla lease i TTL (2026-10-27)
+
+**WP-07: PARTIAL.** Dotychczasowe zabezpieczenia przyjmowały jako
+maksimum daty `8_640_000_000_000_000` ms, czyli górną granicę
+JavaScript Date, choć Firestore Timestamp dopuszcza najwyżej koniec
+roku 9999 (`253_402_300_799_999` ms). Zmieniono wspólny limit
+sprawdzany przy odczycie zegara, istniejących lease i wyliczaniu
+nowych terminów; licznik TTL korzysta teraz z tego samego limitu.
+Błędnie przesunięty zegar i terminy niewspierane przez Firestore są
+odrzucane przed transakcją. Okres retencji 72 h, schemat, Room, Rules,
+wersje zależności i prywatne Sources/PDF bez zmian.
+
+**Wykonano:** Node.js 22.16.0 on a locally reconstructed, dependency-free subset: `node --test backend/test/firestore-clock.test.mjs backend/test/quota-retention.test.mjs` **15/15 PASS**; four `node --check` PASS. Restoring the old upper bound in that subset made the new regression suite fail (12/15 PASS). The tested source and test blobs were matched to the committed Git blob SHA. **Not run:** full checkout/offline matrix, installed Firebase Admin SDK/Emulator, `npm ci`, actual TTL, Vertex/App Check, Android/WWW, or GitHub Actions (quota).
+
+**Pozostało:** Unreviewed `backend/package-lock.json`, trusted root/backend dependency installation, Firebase Admin/Rules Emulator, IAM, billing, TTL setup/monitoring, live Auth/App Check and Gemini/Vertex, E2E clients and deployment remain outstanding. WP-07 is **PARTIAL**; this is not SDK or production acceptance.
+Dokumentacja: `backend/EMULATOR_WP07.md`,
+`backend/QUOTA_WP07.md`, `docs/DATA_MODEL.md`.
+**NEXT:** pełna macierz na checkoutcie, zweryfikowany backend lockfile,
+kontrolowane `npm ci`, emulatory i ręczny odbiór. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — Gemini SDK getter/proxy failures are sanitized (2026-10-27)
 
 **WP-07: PARTIAL.** The model completion gate now checks a snapshot of

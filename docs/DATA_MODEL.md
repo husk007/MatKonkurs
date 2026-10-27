@@ -186,6 +186,18 @@ Backend zapisuje `generationQuotaHours.expiresAt` jako natywny znacznik czasu Fi
 
 Sam zapis pola **nie włącza polityki TTL**. Uprawniony administrator musi oddzielnie skonfigurować Firestore TTL dla grupy kolekcji `generationQuotaHours` i pola `expiresAt`, zweryfikować konfigurację i zatwierdzić ewentualny backfill lub usuwanie starszych dokumentów bez pola. Usuwanie TTL jest asynchroniczne. Żaden proces administracyjny nie został tutaj uruchomiony. Klienci nadal nie mają dostępu do liczników; Room v3, publiczne schematy i dane dzieci nie ulegają zmianie.
 
+### WP-07 — granica znaczników czasu Firestore (2026-10-27, PARTIAL)
+
+Walidacja operacyjnych dat `generationJobs.leaseUntil` i
+`generationQuotaHours.expiresAt` ogranicza teraz dodatnie milisekundy UTC
+do zakresu obsługiwanego przez Firestore Timestamp, najwyżej
+`9999-12-31T23:59:59.999Z` (`253402300799999` ms), nie do szerszego
+zakresu JavaScript Date. Próba odnowienia lease albo wyliczenia TTL poza
+tym zakresem kończy się odmową przed zapisem. Wartości i struktury
+obecnych rekordów nie są migrowane; nie zmieniono retencji 72 godzin,
+Firestore Rules, Room ani wersji kontraktów. Wymagane jest rzeczywiste
+uruchomienie testów Firebase Emulator i manualne zatwierdzenie TTL.
+
 ## Legacy Firestore reference library
 
 Kolekcja:

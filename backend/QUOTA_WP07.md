@@ -213,3 +213,16 @@ ponowień po błędzie w środkowej partii. Nie dokonano takich testów live,
 nie włączano monitoringu ani billingu. Potrzebna pełna suita backend/shared,
 Firestore Admin Emulator, Auth/App Check i live Vertex/Gemini. Nie wykonywano
 deploymentu ani GitHub Actions (limit).
+
+## WP-07 — reject TTL dates beyond Firestore Timestamp (2026-10-27)
+
+`quotaExpiresAt` now shares the Firestore Timestamp upper bound with the
+lease guard, rather than admitting dates in year 10000 or later that
+JavaScript Date can represent but Firestore cannot persist. The existing
+72-hour TTL calculation remains anchored to the end of the UTC quota hour.
+No TTL policy was enabled, no production counter was modified and no
+schema or retention period changed. Latest valid and first invalid UTC
+hour boundaries are covered by focused tests.
+
+Node.js 22.16.0 on a locally reconstructed, dependency-free subset: `node --test backend/test/firestore-clock.test.mjs backend/test/quota-retention.test.mjs` **15/15 PASS**; four `node --check` PASS. Restoring the old upper bound in that subset made the new regression suite fail (12/15 PASS). The tested source and test blobs were matched to the committed Git blob SHA. **Not run:** full checkout/offline matrix, installed Firebase Admin SDK/Emulator, `npm ci`, actual TTL, Vertex/App Check, Android/WWW, or GitHub Actions (quota).
+Unreviewed `backend/package-lock.json`, trusted root/backend dependency installation, Firebase Admin/Rules Emulator, IAM, billing, TTL setup/monitoring, live Auth/App Check and Gemini/Vertex, E2E clients and deployment remain outstanding. WP-07 is **PARTIAL**; this is not SDK or production acceptance.
