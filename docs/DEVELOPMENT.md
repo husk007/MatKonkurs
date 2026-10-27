@@ -1,3 +1,22 @@
+## WP-07 — test wymaganej autorytatywnej sondy lease (2026-10-27)
+
+Przed kosztownym etapem AI backend wymaga `jobs.isActive` potwierdzającego
+owner/request/fingerprint/leaseId. Brak funkcji nie jest trybem offline
+ani pozytywnym wynikiem; po odmowie pozostawia zlecenie do odzyskania.
+Test bez pakietów zewnętrznych:
+```sh
+node --test backend/test/lease-probe.test.mjs
+node --check backend/src/lease-probe.mjs
+```
+W tym podpakiecie na lokalnie odtworzonych identycznych plikach wykonano
+8/8 przypadków PASS oraz 2/2 kontrole składni. W kodzie rdzenia i jego
+nowej regresji wykonano parsowanie V8; nie uruchomiono jeszcze
+`npm --prefix backend test` na pełnym checkoutcie, emulatora ani
+produkcyjnych usług. Nadal wymagane zatwierdzenie lockfile i manualne
+bramki Firebase/Android/WWW; nie używać limitowanych Actions.
+
+---
+
 ## WP-07 — lokalny preflight konfiguracji npm (2026-10-27)
 
 Przed `npm ci` root i backendu pełny runner wykonuje
