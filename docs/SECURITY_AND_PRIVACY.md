@@ -1,3 +1,17 @@
+## WP-07 — brak potwierdzenia lease nie uprawnia do wywołania AI (2026-10-27)
+
+Zaufany backend nie może opierać płatnego generowania na samym lokalnym
+budżecie czasu, gdy zabraknie `jobs.isActive`. Każdy etap wymaga
+autorytatywnego `true` dla właściciela, żądania i leaseId z Firestore.
+Nieobecny port, odmowa, błąd odczytu, niejednoznaczny wynik lub utrata
+budżetu kończą się bez wywołania modelu i bez zapisu prywatnych rozwiązań.
+Odsetek odmów i awarii wymaga oceny w lokalnym emulatorze i monitoringu;
+nie jest to potwierdzenie realnego App Check, IAM ani działającego Vertex.
+Nie zmieniono reguł Firestore, uprawnień klientów, źródeł PDF ani danych
+dzieci. Wykonano 8/8 testów modułu Node, nie pełne SDK/E2E.
+
+---
+
 ## WP-07 — ochrona przed nienaturalnie długim Firestore lease (2026-10-26)
 
 Dane odczytane z `generationJobs` są sprawdzane także wtedy, gdy zostały
