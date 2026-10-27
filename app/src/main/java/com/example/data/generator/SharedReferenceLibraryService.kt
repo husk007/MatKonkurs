@@ -29,6 +29,16 @@ object SharedReferenceLibraryService {
 
     private val hashRegex = Regex("^[0-9a-f]{64}$")
 
+    // Old Room rows may contain pre-whitelist model output or edited JSON.
+    // Never trust either cached JSON string as a publication-ready payload.
+    private fun normalizedAnalysis(sheet: ReferenceSheetEntity): ImportedReferenceAnalysis? =
+        runCatching { ReferenceArchiveService.parseAnalysis(sheet.analysisJson) }
+            .getOrNull()
+            ?.takeIf {
+                it.analysisJson.length <= MAX_ANALYSIS_JSON_CHARS &&
+                    it.generationProfile.length <= MAX_GENERATION_PROFILE_CHARS
+            }
+
     private val firestore: FirebaseFirestore
         get() = FirebaseFirestore.getInstance()
 
@@ -56,7 +66,7 @@ object SharedReferenceLibraryService {
         if (sheet.analysisJson.isBlank() || sheet.analysisJson.length > MAX_ANALYSIS_JSON_CHARS) return false
         if (sheet.generationProfile.length > MAX_GENERATION_PROFILE_CHARS) return false
         if (sheet.confidence !in 0.0..1.0) return false
-        return true
+        return normalizedAnalysis(sheet) != null
     }
 
     /**
@@ -163,6 +173,9 @@ object SharedReferenceLibraryService {
         publishedAt: Long = System.currentTimeMillis()
     ): Map<String, Any> {
         require(isShareable(sheet)) { "Arkusz nie spełnia wymagań wspólnej biblioteki." }
+        val normalized = requireNotNull(normalizedAnalysis(sheet)) {
+            "Nie można opublikować niezweryfikowanej struktury analizy."
+        }
 
         val payload = linkedMapOf<String, Any>(
             "schemaVersion" to SCHEMA_VERSION,
@@ -174,8 +187,8 @@ object SharedReferenceLibraryService {
             ),
             "confidence" to sheet.confidence,
             "isConfirmed" to true,
-            "analysisJson" to sheet.analysisJson,
-            "generationProfile" to sheet.generationProfile,
+            "analysisJson" to normalized.analysisJson,
+            "generationProfile" to normalized.generationProfile,
             "publishedAt" to publishedAt
         )
 

@@ -1,3 +1,31 @@
+## WP-07 — Android: ponowna normalizacja przed publikacją legacy profilu (2026-10-27)
+
+Stare lub lokalnie zmienione rekordy Room mogą przechowywać surowy JSON analizy
+sprzed aktualnej whitelisty. Poprzednio `SharedReferenceLibraryService`
+sprawdzał tylko długość i niepustość `analysisJson` oraz
+`generationProfile`, a następnie wysyłał te dwa ciągi wprost do
+`reference_library_v1`. Nieznane pola (np. `sourceUrl`, tekst
+źródłowego zadania lub `correctAnswer`) mogły zostać skopiowane
+do publicznego rekordu pomimo istniejącej walidacji pobierania.
+
+Teraz Android **przed wysyłką** ponownie wywołuje
+`ReferenceArchiveService.parseAnalysis`, odmawia publikacji wadliwego JSON
+i zapisuje wyłącznie `analysisJson` oraz `generationProfile`
+odtworzone z dozwolonych pól parsera. Nie wysyła surowej kopii
+`sheet.generationProfile`. Zachowano wcześniejsze lokalne rekordy Room,
+SHA-256 i ręcznie potwierdzony konkurs/klasę. Brak migracji bazy,
+zmiany Firestore Rules oraz usuwania historycznych dokumentów.
+
+**Ograniczenia:** whitelisty nazw pól nie rozpoznają poufnej treści
+ukrytej w dozwolonych swobodnych opisach, np. `formatSummary`.
+Prawdziwa moderacja i odbiór istniejących `reference_library_v1`
+pozostają zadaniem ręcznym; kolekcja legacy nadal dopuszcza klientowe
+`create` i nie stanowi zaufanej biblioteki do publikacji bez nadzoru.
+Testy JUnit dodano, lecz nie uruchomiono Gradle/Android SDK ani Firebase
+Emulator/Rules. Nie należy deklarować naprawienia już opublikowanych danych.
+
+---
+
 ## WP-07 — prywatność niezatwierdzonych referenceProfiles (2026-10-27)
 
 Odczyt dokumentu `referenceProfiles/{profileId}` przez klienta jest

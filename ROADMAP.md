@@ -1,3 +1,37 @@
+## WP-07 — Android legacy reference upload whitelist on publish (2026-10-27)
+
+**WP-07 PARTIAL.** Legacy `reference_library_v1` accepts create-only
+client publications for backward compatibility. The existing Android upload
+path sent stored `analysisJson` and `generationProfile` straight from
+Room after only checking length; old or tampered cache rows could contain
+extra JSON fields such as source URL, question text or an answer key.
+Android now re-parses `analysisJson` through the established
+`ReferenceArchiveService.parseAnalysis` whitelist before publication
+and sends **only** its normalized analysis and derived generation profile.
+Malformed JSON fails closed; Room contents, document SHA, manually confirmed
+contest/grade, Firestore schema/rules, private PDF storage and npm package
+versions are unchanged. Historical published records are not rewritten.
+
+**Verification:** an offline static regression was added to
+`tests/security-model.static.test.cjs`; 3 Kotlin JUnit cases are committed
+in `SharedReferencePublicationPrivacyTest.kt` but **not executed** on Gradle.
+Executed 6/6 targeted source-level checks in isolated JavaScript V8 against the actual GitHub branch blob (prior main: 0/6); the committed Node static suite itself and full checkout were NOT run.
+No GitHub Actions (quota), Android device, Firebase Emulator, deployment,
+or live publication performed. Free-text whitelisted fields may still contain
+unapproved source excerpts: manual inspection is essential; anonymous
+legacy client create is not resolved by this Android-side guard.
+
+**Manual:** run Gradle JUnit and Firebase Emulator tests, audit existing
+`reference_library_v1` for inappropriate data and approve a backend-only
+publication migration without silently breaking older Android clients.
+Also outstanding: trusted `backend/package-lock.json`, root/backend `npm ci`,
+full offline backend/shared suite, IAM/billing/TTL/monitoring, Auth/App Check,
+Gemini/Vertex and Android/WWW/PWA acceptance.
+**NEXT:** complete local checkout/lockfile, run full matrix/emulators,
+then real cloud and client gates. **WP-07 is not DONE.**
+
+---
+
 ## WP-07 — deny read access to unapproved reference profiles (2026-10-27)
 
 **WP-07 PARTIAL.** The client-readable `referenceProfiles` collection

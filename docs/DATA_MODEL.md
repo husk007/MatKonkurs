@@ -1,3 +1,16 @@
+## WP-07 — normalizacja legacy reference_library_v1 przy publikacji (2026-10-27)
+
+Nie zmieniono schematu ani wersji `reference_library_v1`. Pola
+`analysisJson` i `generationProfile` publikowane przez Android są teraz
+generowane ponownie z `ReferenceArchiveService.parseAnalysis` (whitelist),
+a nie kopiowane bezpośrednio z lokalnego rekordu Room. Wadliwy JSON
+uniemożliwia publikację. Lokalna zawartość Room pozostaje nietknięta,
+podobnie jak ręcznie potwierdzone `contestId` i `gradesCsv`.
+Dotychczas opublikowane rekordy nie są przepisane ani usunięte;
+wymagają osobnego audytu źródła i zawartości.
+
+---
+
 ## WP-07 — publikacja referenceProfiles tylko po zatwierdzeniu (2026-10-27)
 
 `referenceProfiles` nadal jest kolekcją backend-write-only.
