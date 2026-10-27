@@ -1,3 +1,31 @@
+## WP-07 — Gemini SDK getter/proxy failures are sanitized (2026-10-27)
+
+**WP-07: PARTIAL.** The model completion gate now checks a snapshot of
+candidates exactly once and does not read text without one verified
+finishReason === 'STOP'. Throwing SDK getters and revoked proxies no longer
+escape the parser as raw diagnostics; they produce the same generic invalid
+payload error as JSON/finish failures. No additional paid model call is made.
+This closes a defensive error-boundary gap, not a confirmed production
+data disclosure. No shared contracts, database schemas, Firebase Rules,
+SDK versions, secrets, child data or private Sources/PDF were changed.
+
+**Actually run:** Node.js 22.16.0, locally reconstructed parser and test
+matching the two new Git blob SHAs: 7/7 node:test PASS and 2/2
+node --check PASS. Before the patch, a synthetic throwing text
+getter propagated an unredacted error. No full repository checkout,
+npm install, real Google SDK/Vertex, Firebase Emulator, Android/WWW E2E
+or live verification was performed. GitHub Actions skipped (quota).
+
+**Outstanding:** reviewed backend/package-lock.json, trusted root/backend
+npm ci, complete offline backend/shared suite, Firestore Admin and
+Security Rules emulators, real Gemini/Vertex and Auth/App Check, IAM,
+billing/cost, TTL/monitoring and client manual acceptance.
+See backend/MODEL_COMPLETION_WP07.md.
+**NEXT:** full checkout offline tests, trusted lockfile review and install,
+emulators, then live/manual gates. **WP-07 is not DONE.**
+
+---
+
 ## WP-07 — Gemini wymaga jednoznacznego zakończenia STOP (2026-10-27)
 
 **WP-07: PARTIAL.** Serwerowe etapy planner, writer i niezależny verifier
