@@ -1,3 +1,28 @@
+## WP-07 — factorial-like numeric answer ambiguity (2026-10-27)
+
+**PARTIAL.** Legacy Android scalar scoring (and its shared parity helper)
+treats `5!` as `5`, though factorial five is 120. Before new backend
+generation is accepted, the writer/core now reject numeric keys and
+single-choice keys/options ending in an ambiguous numeric bang (including
+optional units); the answer-blind verifier fails closed on matching outputs.
+This does not modify clients, historical tests, v1 contracts, persistent
+scores, Firebase Rules/Room, dependencies, Sources/PDF or secrets.
+Factorial notation in question prompts and worked solutions is still allowed.
+
+**Verified:** baseline false match reproduced; native Node.js 22.16.0
+3/3 new helper tests and 2/2 syntax checks PASS on Git blob-identical
+reconstructed files; integrated V8 probes on the actual branch 62/62 PASS.
+Committed generator/verifier regressions remain unexecuted natively on a
+complete checkout. GitHub Actions skipped (quota).
+
+**NEXT:** full checkout/offline suite, trusted backend/package-lock.json,
+controlled root/backend npm ci and Firebase Emulator; manual IAM/billing,
+TTL/monitoring, Auth/App Check, Gemini/Vertex, Android/WWW/PWA, scoring
+migration for historical cases and deployment. See
+`backend/FACTORIAL_SCALAR_GUARD_WP07.md`. **WP-07 remains PARTIAL.**
+
+---
+
 ## WP-07 — math-preserving visible answer signatures (2026-10-27)
 
 **WP-07 PARTIAL.** The generation-time visible-text duplicate guard now keeps mathematically meaningful superscripts, subscripts and fractions distinct (`x²/x2`, `H₂O/H2O`, `½/1/2`) by using NFC rather than NFKC. Narrow fullwidth ASCII folding still catches visually identical `５/5`, while case/whitespace and default-ignorable folding preserve previous duplicate checks. Answer identifiers retain the stricter NFKC policy. Public/private contracts, persistent data and scores are unchanged.

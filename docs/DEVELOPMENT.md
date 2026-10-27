@@ -1,3 +1,33 @@
+## WP-07 — silnia i numeryczny wykrzyknik w nowym generatorze (2026-10-27)
+
+Androidowy scorer wciąż uznaje końcowy wykrzyknik w liczbie za
+opcjonalną interpunkcję. Zaufany backend odrzuca w **nowych**
+`numeric` i `single_choice` niejednoznaczne `5!` / `5`,
+a niezależny weryfikator nie może uznać takiego dopasowania.
+Nie zmienia to historycznych wyników, kontraktów ani punktacji klientów;
+osobna, wersjonowana poprawa Android/WWW nadal jest potrzebna.
+Na pełnym checkoutcie uruchom:
+
+```sh
+node --check backend/src/factorial-scalar-guard.mjs
+node --check backend/src/single-choice-answer-guard.mjs
+node --check backend/src/answer-equivalence.mjs
+node --test backend/test/factorial-scalar-guard.test.mjs backend/test/single-choice-answer-guard.test.mjs backend/test/numeric-answer-equivalence.test.mjs
+node tools/run-offline-tests.mjs
+```
+
+W tym podpakiecie wykonano tylko 3/3 natywne testy Node 22.16.0
+nowego helpera i 2/2 kontrole składni na identycznych Git blobach;
+62/62 celowane sondy V8 na rzeczywistych modułach nowej gałęzi
+przeszły. **Nie wykonano** wszystkich powyższych poleceń na
+pełnym checkoutcie, `npm ci`, emulatora ani testów usług live.
+GitHub Actions pominięto (limit). Odbiór WP-07 nadal wymaga
+audytu backendowego lockfile, manualnych bramek Firebase/Vertex
+i parytetu punktacji Android/WWW. Patrz
+`backend/FACTORIAL_SCALAR_GUARD_WP07.md`.
+
+---
+
 ## WP-07 — matematyczne symbole w nowych wariantach odpowiedzi (2026-10-27)
 
 Do wykrywania duplikatów `studentVisibleTextSignature` zachowuje znaczenie indeksów i ułamków: `x²` nie jest `x2`, `H₂O` nie jest `H2O`; pełnoszerokie znaki ASCII (`５` i `5`) wciąż są tą samą widoczną etykietą. Regresje: `backend/test/visible-choice-guard.test.mjs`. W środowisku pełnego checkoutu uruchom:

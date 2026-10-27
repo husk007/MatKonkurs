@@ -1,4 +1,5 @@
 import {equivalentClientNumericAnswers} from './numeric-answer-equivalence.mjs';
+import {hasAmbiguousScalarBang} from './factorial-scalar-guard.mjs';
 import {androidSingleChoiceLetter} from '../../shared/option-letter-alias.mjs';
 import {canonicalOmjStatementAnswer} from './omj-statement-answer.mjs';
 // Independent verification compares what an existing client would score,
@@ -49,6 +50,15 @@ function selectedIds(options, answer, scoringModel) {
 export function independentAnswersAgree(question, privateAnswer, verifiedAnswer, scoringModel) {
   if (!question || typeof privateAnswer !== 'string' || typeof verifiedAnswer !== 'string' ||
       !privateAnswer.trim() || !verifiedAnswer.trim()) return false;
+  // The Android scalar scorer accepts a trailing ! as punctuation even
+  // though 5! means factorial. A blind verifier must never validate a NEW
+  // numeric/choice paper on that false equivalence.
+  if (question.formatId === 'numeric' || question.formatId === 'single_choice') {
+    if (hasAmbiguousScalarBang(privateAnswer) || hasAmbiguousScalarBang(verifiedAnswer))
+      return false;
+    if (question.formatId === 'single_choice' && Array.isArray(question.options) &&
+        question.options.some(option => hasAmbiguousScalarBang(option?.text))) return false;
+  }
   let left, right;
   switch (question.formatId) {
     case 'single_choice':

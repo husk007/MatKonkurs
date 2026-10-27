@@ -1,4 +1,5 @@
 import {equivalentClientNumericAnswers} from './numeric-answer-equivalence.mjs';
+import {hasAmbiguousScalarBang} from './factorial-scalar-guard.mjs';
 import {androidSingleChoiceLetter} from '../../shared/option-letter-alias.mjs';
 import { hasDistinctChoiceTexts, hasSafeStudentVisibleText, studentVisibleTextSignature } from './visible-choice-guard.mjs';
 
@@ -12,6 +13,10 @@ export function hasUnambiguousSingleChoiceAnswer(formatId, options, correctAnswe
   if (formatId !== 'single_choice') return true;
   if (!Array.isArray(options) || options.length < 2 ||
       !hasDistinctChoiceTexts(options) || typeof correctAnswer !== 'string') return false;
+  // Android's legacy scalar parser treats 5! as 5 (and 5cm! as 5cm).
+  // Never publish a NEW answer/options set with that mathematical ambiguity.
+  if (options.some(option => hasAmbiguousScalarBang(option?.text)) ||
+      hasAmbiguousScalarBang(correctAnswer)) return false;
   // Existing Android equivalentScalar can score visually different answers
   // as identical (e.g. 5, 5 cm, 5.0 or 5 zł / 5 PLN). Reject ambiguous
   // alternatives before publishing a NEW single-choice paper.
@@ -85,5 +90,7 @@ export function hasValidStructuredAnswer(formatId, options, statements, correctA
     }
     return seen.size === 3;
   }
+  if (formatId === 'numeric')
+    return typeof correctAnswer === 'string' && !hasAmbiguousScalarBang(correctAnswer);
   return true;
 }
