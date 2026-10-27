@@ -318,7 +318,9 @@ service cloud.firestore {
     }
 
     match /referenceProfiles/{profileId} {
-      allow read: if true;
+      // Draft/unreviewed statistical profiles remain private. Firestore
+      // rules are not query filters; clients must query approved == true.
+      allow read: if resource.data.approved == true;
       allow write: if false;
     }
 

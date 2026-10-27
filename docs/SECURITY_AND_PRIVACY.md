@@ -1,3 +1,21 @@
+## WP-07 — prywatność niezatwierdzonych referenceProfiles (2026-10-27)
+
+Odczyt dokumentu `referenceProfiles/{profileId}` przez klienta jest
+możliwy wyłącznie wtedy, gdy serwerowo zapisano `approved: true`.
+Profile robocze z `approved: false` albo bez tego pola nie są publiczne,
+także dla zalogowanych użytkowników. Admin SDK omija reguły klienta,
+dlatego backend nadal może przeglądać robocze dokumenty i zatwierdzać
+wyłącznie sprawdzone abstrakcyjne metadane. Zmiana nie przyznaje klientowi
+praw zapisu ani nie obejmuje legacy `reference_library_v1`.
+
+Firestore Rules nie filtrują wyników zapytań. Klient pobierający listę
+musi zastosować `where('approved', '==', true)`; bez takiego warunku
+zapytanie do całej kolekcji zostanie odrzucone. Bez zmian kontraktu v1,
+Room, danych dzieci, dokumentów Sources/PDF i prywatnych kluczy.
+Istniejące zatwierdzone dokumenty pozostają czytelne; brak automatycznej
+migracji lub zmiany wartości `approved`. Przed wdrożeniem wymagany jest
+przegląd rzeczywistych dokumentów, zapytań Android/WWW i test emulatora.
+
 ## WP-07 — wynik klienta nie potwierdza uprawnienia do rankingu (2026-10-27)
 
 Firestore Rules odrzucają utworzenie lub aktualizację `attempts`

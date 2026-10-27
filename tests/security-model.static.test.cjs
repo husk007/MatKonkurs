@@ -28,6 +28,13 @@ test('generated tests and public profiles are backend-write-only', () => {
   assert.match(rulesBlock('referenceProfiles'), /allow write: if false;/);
 });
 
+test('draft reference profiles are never public through client rules', () => {
+  const reference = rulesBlock('referenceProfiles');
+  assert.match(reference, /allow read: if resource\.data\.approved\s*==\s*true;/);
+  assert.match(reference, /allow write: if false;/);
+  assert.doesNotMatch(reference, /allow read: if true;/);
+});
+
 test('client attempts remain ranking-ineligible and existing eligible attempts stay immutable', () => {
   const fnStart = firestore.indexOf('function validAttemptEnvelope(');
   const fnEnd = firestore.indexOf('\n    }', fnStart);

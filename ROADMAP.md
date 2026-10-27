@@ -1,3 +1,28 @@
+## WP-07 — deny read access to unapproved reference profiles (2026-10-27)
+
+**WP-07 PARTIAL.** The client-readable `referenceProfiles` collection
+now exposes documents only when `resource.data.approved == true`.
+Unreviewed/draft records are invisible to authenticated and anonymous
+client SDKs; Admin SDK may still access them. This is a read boundary,
+not evidence that approved payloads are safe, nor a change to backend
+approval logic. Clients listing profiles must query
+`where('approved', '==', true)` because Rules are not result filters.
+`reference_library_v1`, Firestore schema v1, private Sources/PDF,
+Room and ranking/answer-key boundaries are unchanged.
+
+**Checks:** targeted static V8 tests against the complete modified
+rule/config files; baseline and after-state reported in PR. A Firebase
+Rules Emulator regression was added but **not executed**. No `npm ci`,
+Firebase deployment, live Auth/App Check or Android/WWW integration
+performed; GitHub Actions intentionally skipped (quota).
+**Manual:** review current referenceProfiles documents, client queries,
+run emulator and deploy rules in an authorized project.
+**NEXT:** full checkout offline matrix, reviewed backend lockfile,
+root/backend `npm ci`, Admin/Rules emulators and remaining cloud/client
+acceptance. WP-07 remains **PARTIAL**, not DONE.
+
+---
+
 ## WP-07 — client attempts cannot self-certify ranking eligibility (2026-10-27)
 
 **WP-07: PARTIAL.** Firestore Security Rules now require

@@ -1,3 +1,14 @@
+## WP-07 — read gate dla zatwierdzonych profili (2026-10-27)
+
+Przed wdrożeniem nowych Firestore Rules sprawdź, czy klienci odczytujący
+`referenceProfiles` pobierają wyłącznie `approved: true`; zapytania
+o całą kolekcję bez filtra będą odrzucane. Pojedynczy dokument bez
+`approved: true` pozostaje niewidoczny dla SDK klienta. Backend Admin
+SDK może nadal pobierać profile robocze. Sprawdź istniejące dokumenty
+i uruchom Rules Emulator; sam test statyczny nie zastępuje emulatora.
+Legacy `reference_library_v1` pozostaje bez zmian. Wdrożenie reguł
+i odbiór klientów są operacjami manualnymi.
+
 # Wspólna baza arkuszy w Firebase
 
 MatKonkurs używa kolekcji Cloud Firestore `reference_library_v1` jako centralnego źródła abstrakcyjnych profili konkursowych. Room na urządzeniu jest cache'em i trybem offline.
