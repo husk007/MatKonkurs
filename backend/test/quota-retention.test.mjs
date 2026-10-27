@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {QUOTA_RETENTION_HOURS, quotaExpiresAt} from '../src/quota-retention.mjs';
+import {MAX_FIRESTORE_TIMESTAMP_MS} from '../src/firestore-clock.mjs';
 
 const HOUR_MS = 3_600_000;
 test('retention stays fixed at 72 hours after UTC quota hour closes', () => {
@@ -24,6 +25,18 @@ test('different buckets expire one hour apart and never inside quota hour', () =
   const hour = 500_000;
   assert.equal(quotaExpiresAt(hour + 1).getTime() - quotaExpiresAt(hour).getTime(), HOUR_MS);
   assert.ok(quotaExpiresAt(hour).getTime() > (hour + 1) * HOUR_MS);
+});
+
+test('a JavaScript Date in year 10000 is not a valid Firestore TTL Timestamp', () => {
+  const latestHour = Math.floor(MAX_FIRESTORE_TIMESTAMP_MS / HOUR_MS) -
+    1 - QUOTA_RETENTION_HOURS;
+  const last = quotaExpiresAt(latestHour);
+  assert.ok(last.getTime() <= MAX_FIRESTORE_TIMESTAMP_MS);
+  const outside = (latestHour + 2 + QUOTA_RETENTION_HOURS) * HOUR_MS;
+  assert.ok(outside > MAX_FIRESTORE_TIMESTAMP_MS);
+  assert.equal(Number.isFinite(new Date(outside).getTime()), true);
+  assert.throws(() => quotaExpiresAt(latestHour + 1),
+    /Quota expiry outside supported timestamp range/);
 });
 
 test('invalid or overflowing hours fail closed', () => {

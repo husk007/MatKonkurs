@@ -151,3 +151,18 @@ A separate in-memory integration regression was added to
 `backend/test/firestore-ports.test.mjs` but was NOT run natively.
 A real Firebase Admin SDK/Firestore emulator test remains required
 before acceptance or deployment. Do not count V8 as an SDK test.
+
+## WP-07 — Firestore Timestamp bounds, not JavaScript Date bounds (2026-10-27)
+
+The earlier accepted ceiling of `8_640_000_000_000_000` milliseconds was only
+JavaScript Date's limit, not Firestore's. Firestore Timestamp ends at
+`9999-12-31T23:59:59.999999999Z` (maximum whole millisecond
+`253_402_300_799_999`). The backend's epoch-millisecond clocks, stored
+leases, and renewal deadlines now fail closed beyond that range; pre-1970
+service clocks remain unsupported. The prior section describes historical
+checks, not the current ceiling. No document/schema/rules migration.
+
+Official range: https://googleapis.dev/nodejs/firestore/latest/Timestamp.html
+
+Node.js 22.16.0 on a locally reconstructed, dependency-free subset: `node --test backend/test/firestore-clock.test.mjs backend/test/quota-retention.test.mjs` **15/15 PASS**; four `node --check` PASS. Restoring the old upper bound in that subset made the new regression suite fail (12/15 PASS). The tested source and test blobs were matched to the committed Git blob SHA. **Not run:** full checkout/offline matrix, installed Firebase Admin SDK/Emulator, `npm ci`, actual TTL, Vertex/App Check, Android/WWW, or GitHub Actions (quota).
+Unreviewed `backend/package-lock.json`, trusted root/backend dependency installation, Firebase Admin/Rules Emulator, IAM, billing, TTL setup/monitoring, live Auth/App Check and Gemini/Vertex, E2E clients and deployment remain outstanding. WP-07 is **PARTIAL**; this is not SDK or production acceptance.

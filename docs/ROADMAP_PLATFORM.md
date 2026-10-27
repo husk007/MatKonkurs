@@ -1,3 +1,19 @@
+## WP-07: Firestore Timestamp upper bound for leases and TTL (2026-10-27)
+
+**PARTIAL.** The operational Firestore lease and quota retention guards now
+use the actual Firestore Timestamp millisecond ceiling
+(`253_402_300_799_999`, end of year 9999), not JavaScript Date's larger
+limit. Expired/stored lease validation, extension, clock preflight and
+quota TTL share the bound. No change to 72-hour retention, schemas,
+Firestore/Storage Rules, dependencies, Android/WWW or private sources.
+
+Node.js 22.16.0 on a locally reconstructed, dependency-free subset: `node --test backend/test/firestore-clock.test.mjs backend/test/quota-retention.test.mjs` **15/15 PASS**; four `node --check` PASS. Restoring the old upper bound in that subset made the new regression suite fail (12/15 PASS). The tested source and test blobs were matched to the committed Git blob SHA. **Not run:** full checkout/offline matrix, installed Firebase Admin SDK/Emulator, `npm ci`, actual TTL, Vertex/App Check, Android/WWW, or GitHub Actions (quota).
+Unreviewed `backend/package-lock.json`, trusted root/backend dependency installation, Firebase Admin/Rules Emulator, IAM, billing, TTL setup/monitoring, live Auth/App Check and Gemini/Vertex, E2E clients and deployment remain outstanding. WP-07 is **PARTIAL**; this is not SDK or production acceptance.
+Next: complete offline checkout matrix, reviewed backend lockfile, controlled
+`npm ci`, Firebase Admin/Rules Emulator and manual cloud/client acceptance.
+
+---
+
 ## WP-07: require completed Gemini candidate (2026-10-27)
 
 **PARTIAL.** The planner, writer, and answer-blind verifier now use a shared
