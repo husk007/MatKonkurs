@@ -1,3 +1,13 @@
+## WP-07 — bezpieczna granica odpowiedzi 5! / 5 (2026-10-27)
+
+**WP-07 pozostaje PARTIAL.** Bieżący Android i zgodnościowy helper numeryczny odczytują opcjonalny wykrzyknik jako interpunkcję (`5!` = `5`), mimo że matematycznie `5!` oznacza 120. Dla **nowych** arkuszy backend odrzuca niejednoznaczne numeryczne klucze, etykiety i odpowiedzi `single_choice`, a blind verifier nie akceptuje takiego fałszywego dopasowania. Treść pytania `Oblicz 5!` nadal jest dozwolona. Historyczne odpowiedzi, Android/WWW, punktacja, kontrakty v1, Firestore/Room, zależności, Sources/PDF i sekrety nie zostały zmienione. Pełna poprawa klienckiej punktacji wymaga osobnego wersjonowania i testów parytetu.
+
+**Faktyczne kontrole:** odtworzono błędne `5!` ≡ `5` na poprzednim `main`. Node.js 22.16.0, 3/3 natywne testy nowego helpera i 2/2 `node --check` PASS na dwóch odtworzonych plikach o Git blob SHA zgodnych z gałęzią; 62/62 ukierunkowane asercje V8 PASS na kodzie pobranym z gałęzi. Dodatkowe testy writer guard / blind verifier zapisano, ale **nie uruchomiono ich natywnie na pełnym checkoutcie**. Actions pominięte (limit).
+
+**NEXT:** pełna macierz offline na checkoutcie, zaufany `backend/package-lock.json`, przegląd zależności, root/backend `npm ci`, Firebase Admin/Rules Emulator; manualne IAM/billing/TTL/monitoring, Auth/App Check, realny Gemini/Vertex, Android/WWW/PWA, historyczne dane i wdrożenie. Dokumentacja: `backend/FACTORIAL_SCALAR_GUARD_WP07.md`. **Nie oznaczać WP-07 jako DONE.**
+
+---
+
 ## WP-07 — poprawne rozróżnianie matematycznych znaków w wariantach (2026-10-27)
 
 **WP-07 PARTIAL.** Generowanie nowych zadań nie utożsamia już zapisów `x²` / `x2`, `H₂O` / `H2O` ani `½` / `1/2` podczas sprawdzania duplikatów odpowiedzi i promptów. Zamiast Unicode NFKC podpis widocznego tekstu korzysta z NFC i wąskiego mapowania pełnoszerokich znaków ASCII; `５` / `5`, zwykłe duplikaty, warianty diakrytyczne i niewidoczne znaczniki nadal są rozpoznawane jako ta sama widoczna treść. ID opcji pozostają pod ostrzejszą kontrolą NFKC. Jest to filtr duplikatów, nie matematyczny dowód równoważności.
