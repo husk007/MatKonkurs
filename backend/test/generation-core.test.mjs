@@ -130,7 +130,7 @@ test('malformed approved profile/policy is rejected before any model call', asyn
 
 
 test('profileVersion with invisible suffix is rejected even when request matches the approved profile', async () => {
-  for (const suffix of ['\\u200b', '\\u202e', '\\u0085']) {
+  for (const suffix of ['\u200b', '\u202e', '\u0085']) {
     const record = profile(), r = request();
     record.profile.profileVersion += suffix;
     r.profileVersion = record.profile.profileVersion;
