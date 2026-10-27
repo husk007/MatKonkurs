@@ -1,3 +1,21 @@
+### WP-07: authoritative lease probe is mandatory before paid model calls (2026-10-27)
+
+**PARTIAL.** The generation core no longer accepts a missing `jobs.isActive`
+method as an active Firestore lease. An extracted dependency-free probe now
+requires strict `true` from the owner/request/lease-scoped check, and a
+still-valid work budget after its asynchronous read. Errors, missing ports
+and ambiguous values fail closed. This keeps unverified workers from
+starting billable AI and from writing private keys. Test fixtures explicitly
+implement the port; a separate integration regression covers its absence.
+
+Local Node 22.16.0: 8/8 focused helper tests and 2/2 syntax checks PASS;
+JS V8 parse of modified core and integration test PASS. Full native
+backend/shared suites, real Firebase Emulator, trusted backend lockfile,
+`npm ci`, live cloud and Android/WWW acceptance were **not run**.
+No schema, dependency versions, Firestore Rules, Room, private Sources
+or secrets changed. Actions deliberately skipped. See
+`backend/EMULATOR_WP07.md`. WP-07 remains PARTIAL.
+
 ### WP-07: npm environment/install preflight before npm ci (2026-10-27)
 
 Status **PARTIAL**. The full local acceptance plan now includes an explicit
