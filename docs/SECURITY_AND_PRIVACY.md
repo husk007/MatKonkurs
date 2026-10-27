@@ -1,3 +1,16 @@
+## WP-07 — approved profile labels without non-rendering controls (2026-10-27)
+
+ReferenceProfile labels and the scoringModel identifier are checked on the
+trusted backend before any paid Gemini stage. DEL/C1 control characters
+are now rejected (in addition to C0 and Unicode default-ignorables); approved
+Firestore data containing them is not assumed safe solely because approved=true.
+Existing data is not migrated or deleted. An Admin must review affected
+profiles before new generation. This does not prove live Firebase/App Check
+or replace the pending emulator and client acceptance.
+See `backend/REFERENCE_LABEL_GUARD_WP07.md`.
+
+---
+
 ## WP-07 — jednoznaczny nowy PrivateAnswerKey single_choice (2026-10-27)
 
 Wspólny walidator prywatnego klucza używa dokładnie tego samego

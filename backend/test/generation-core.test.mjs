@@ -1231,3 +1231,21 @@ test('generation budget includes a near-deadline claim and slow profile lookup',
   assert.equal(plannerCalls, 0);
   assert.equal(h.writes.length, 0);
 });
+
+test('approved scoringModel rejects DEL and C1 controls before paid AI', async () => {
+  for (const cp of [0x7f, 0x85, 0x9f]) {
+    const record = profile();
+    record.profile.scoringModel = 'kangur' + String.fromCharCode(cp);
+    let modelCalls = 0;
+    const h = setup({
+      profiles: {resolve: async () => record},
+      planner: {plan: async () => {modelCalls++; return planned();}}
+    });
+    const result = await h.invoke();
+    assert.equal(result.status, 'error');
+    assert.equal(result.error.code, 'PROFILE_UNSUPPORTED');
+    assert.equal(modelCalls, 0);
+    assert.equal(h.writes.length, 1);
+    assert.equal(h.writes[0].privateAnswerKey, null);
+  }
+});

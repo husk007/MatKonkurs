@@ -7,10 +7,10 @@ const difficulties = ['easy', 'medium', 'hard'];
 const object = value => value !== null && typeof value === 'object' &&
   !Array.isArray(value);
 // Invisible formatting and direction-control marks must not alter approved labels.
-// Keep ordinary non-ASCII languages and accents valid; reject only default-ignorables.
+// Keep ordinary accented labels; reject default-ignorables, DEL and C1 controls.
 const hidden = /\p{Default_Ignorable_Code_Point}/u;
 const label = value => typeof value === 'string' && value.trim().length > 0 &&
-  value.length <= 128 && !/[\x00-\x1f]/.test(value) && !hidden.test(value);
+  value.length <= 128 && !/[\x00-\x1f\x7f-\x9f]/.test(value) && !hidden.test(value);
 // Treat case, spacing and Unicode compatibility aliases as a single label.
 // Exact label-to-weight matching still applies to preserve stored profiles.
 const canonicalLabel = value => value.normalize('NFKC').trim().toLowerCase().replace(/\s+/gu, ' ');

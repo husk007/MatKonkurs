@@ -1,3 +1,30 @@
+## WP-07 — kontrola niewidocznych znaków w zatwierdzonym profilu (2026-10-27)
+
+**WP-07 PARTIAL.** Zatwierdzone abstrakcyjne cechy ReferenceProfile
+mogły zawierać niedrukowalne DEL/C1 (U+007F–U+009F) w etykietach
+i opcjonalnych kluczach rozkładów; wartości `scoringModel` również
+nie przechodziły identycznej kontroli widocznego tekstu. Przed płatnym
+Gemini backend odrzuca teraz te przypadki, bez modyfikowania profilów,
+kontraktów v1, Firestore Rules/Room, Sources/PDF lub zależności.
+Wadliwe istniejące profile wymagają ręcznej kontroli i poprawienia przez
+administratora, bez automatycznej migracji.
+
+**Faktyczne kontrole:** Node 22.16.0, nowa regresja DEL/C1 na
+odtworzonym podzbiorze starego main: 1/2 PASS (oczekiwany FAIL).
+Po poprawce: 2/2 natywne testy helpera i 2/2 `node --check` PASS.
+Dodano test preflight `generation-core`, ale pełna suite na rzeczywistym
+checkoutcie nie była uruchomiona. Actions celowo pominięto (limit).
+
+**Brakuje:** zweryfikowanego `backend/package-lock.json`, root/backend
+`npm ci`, pełnej macierzy offline i backend/shared, Firebase Admin/Rules
+Emulator, live Auth/App Check i Gemini/Vertex, IAM/billing/TTL/monitoring,
+audytu profili, Android/WWW/PWA oraz deploymentu.
+Dokumentacja: `backend/REFERENCE_LABEL_GUARD_WP07.md`.
+**NEXT:** pełny checkout, zatwierdzone zależności i natywne testy,
+emulatory oraz manualne bramki. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — zgodność niezależnej weryfikacji OMJ z polskimi decyzjami T/N (2026-10-27)
 
 **WP-07 nadal PARTIAL.** Blind verifier dostaje tylko publiczne zadania i
