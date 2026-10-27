@@ -295,7 +295,7 @@ service cloud.firestore {
         validAttemptEnvelope(request.resource.data, attemptId);
       allow update: if signedIn() &&
         resource.data.ownerUserId == request.auth.uid &&
-        // An Admin-verified attempt is read-only to client SDKs.
+        // Existing eligible attempts are read-only to clients, regardless of origin.
         resource.data.payload.rankingEligible == false &&
         validAttemptEnvelope(request.resource.data, attemptId);
     }
