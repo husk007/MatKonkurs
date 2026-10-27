@@ -1,3 +1,29 @@
+## WP-07 — Gemini wymaga jednoznacznego zakończenia STOP (2026-10-27)
+
+**WP-07: PARTIAL.** Serwerowe etapy planner, writer i niezależny verifier
+odrzucają poprawnie wyglądający JSON, jeżeli odpowiedź Google GenAI nie
+zawiera **dokładnie jednego** `candidates[0].finishReason === 'STOP'`.
+Wcześniejszy parser dopuszczał brak `candidates`. Nowa bramka nie ujawnia
+klucza odpowiedzi, nie uruchamia dodatkowych prób i nie zmienia kontraktu
+PublicTest/PrivateAnswerKey, Firestore/Room ani prywatnych Sources/PDF.
+
+**Wykonano:** odtworzenie błędu poprzedniego parsera w V8; natywne testy
+Node.js 22.16.0 nowego modułu **5/5 PASS**, składnia nowych dwóch plików
+**2/2 PASS**, a izolowane wykonanie zmodyfikowanego adaptera w V8 z
+atrapami zależności: **5 odmów + 1 akceptacja STOP**. Git blob SHA dwóch
+natywnie testowanych plików jest zgodny z zapisanym kodem. Test integracyjny
+w pełnej suite dopisano, ale **nie wykonano** go na pełnym checkoutcie.
+Actions pominięto (limit).
+
+**Brakuje:** zaufanego `backend/package-lock.json`, `npm ci`, pełnych
+testów backend/shared, emulatorów Firebase, live GenAI/Vertex, Auth/App Check,
+IAM/billing/TTL/monitoringu, E2E Android/WWW/PWA i manualnego odbioru.
+Dokumentacja: `backend/MODEL_COMPLETION_WP07.md`.
+**NEXT:** pełny checkout i offline matrix, przegląd backend lockfile oraz
+kontrolowane instalacje, emulator i manualne gate'y. WP-07 **nie jest DONE**.
+
+---
+
 ## WP-07 — obowiązkowe potwierdzenie Firestore lease przed płatnym AI (2026-10-27)
 
 **WP-07: PARTIAL.** W `generation-core` usunięto ścieżkę, która

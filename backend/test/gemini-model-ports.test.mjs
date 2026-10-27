@@ -789,3 +789,23 @@ test('oversized writer input is rejected before any model call even for later sl
   }), /Writer input exceeds batch budget/);
   assert.equal(calls, 0);
 });
+
+test('planner refuses plausible JSON without an explicit single STOP candidate', async () => {
+  const text = JSON.stringify(plan());
+  const responses = [
+    {text},
+    {candidates: [], text},
+    {candidates: [{finishReason: 'MAX_TOKENS'}], text},
+    {candidates: [{finishReason: 'SAFETY'}], text},
+    {candidates: [{finishReason: 'STOP'}, {finishReason: 'STOP'}], text}
+  ];
+  for (const raw of responses) {
+    let calls = 0;
+    const ai = {models: {generateContent: async () => {calls++; return raw;}}};
+    const ports = createGeminiModelPorts({ai});
+    await assert.rejects(ports.planner.plan({
+      request: request(), profile: profile(), policy: policy(), attempt: 1
+    }), /Invalid model payload/);
+    assert.equal(calls, 1);
+  }
+});
