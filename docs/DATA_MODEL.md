@@ -1,3 +1,13 @@
+## WP-07 — publikacja referenceProfiles tylko po zatwierdzeniu (2026-10-27)
+
+`referenceProfiles` nadal jest kolekcją backend-write-only.
+Firestore Security Rules udostępniają klientom wyłącznie dokumenty
+`approved: true`; robocze `approved: false` lub bez znacznika są
+niedostępne klientowi. Odczyt listy wymaga zapytania ograniczonego
+`where('approved', '==', true)`. To ograniczenie dostępu, bez zmiany
+schematu `ReferenceProfile v1`, identyfikatorów, Room ani migracji danych.
+Backend Admin SDK zachowuje dostęp do roboczych rekordów.
+
 # Model danych
 
 ### WP-07 — status rankingEligible dla klienta (2026-10-27)

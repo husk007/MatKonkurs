@@ -253,6 +253,7 @@ test('versioned contest/reference profiles are client-readable and backend-write
   });
   await seed('referenceProfiles/kangur-2026-v1', {
     schemaVersion: '1.0',
+    approved: true,
     profileVersion: 'kangur-2026-v1',
     contestId: 'kangur',
   });
@@ -261,6 +262,25 @@ test('versioned contest/reference profiles are client-readable and backend-write
   await assertSucceeds(dbFor(OWNER).doc('referenceProfiles/kangur-2026-v1').get());
   await assertFails(dbFor(OWNER).doc('contestProfiles/x').set({ schemaVersion: '1.0' }));
   await assertFails(dbFor(OWNER).doc('referenceProfiles/x').set({ schemaVersion: '1.0' }));
+});
+
+test('unapproved reference profiles are not readable and public queries require approval filter', async () => {
+  await seed('referenceProfiles/draft', {
+    schemaVersion: '1.0', approved: false, profileVersion: 'draft-v1', contestId: 'kangur',
+  });
+  await seed('referenceProfiles/missing-approval', {
+    schemaVersion: '1.0', profileVersion: 'unreviewed-v1', contestId: 'kangur',
+  });
+  await seed('referenceProfiles/approved', {
+    schemaVersion: '1.0', approved: true, profileVersion: 'approved-v1', contestId: 'kangur',
+  });
+  for (const client of [dbFor(), dbFor(OWNER)]) {
+    await assertFails(client.doc('referenceProfiles/draft').get());
+    await assertFails(client.doc('referenceProfiles/missing-approval').get());
+    await assertSucceeds(client.doc('referenceProfiles/approved').get());
+    await assertFails(client.collection('referenceProfiles').get());
+    await assertSucceeds(client.collection('referenceProfiles').where('approved', '==', true).get());
+  }
 });
 
 test('attempts and skill stats are scoped to an owned student', async () => {
