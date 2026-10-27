@@ -101,7 +101,12 @@ test('malformed approved profile/policy is rejected before any model call', asyn
     ['unknown question format', x => {x.profile.questionFormats = ['unknown_format'];}],
     ['duplicate question formats', x => {x.profile.questionFormats = ['numeric','numeric'];}],
     ['oversized scoring model', x => {x.profile.scoringModel = 's'.repeat(129);}],
-    ['nonstring rubric version', x => {x.policy.rubricVersion = 17;}]
+    ['hidden scoring model suffix', x => {x.profile.scoringModel = 'kangur\u200b';}],
+    ['bidirectional scoring model', x => {x.profile.scoringModel = 'kangur\u202e';}],
+    ['nonstring rubric version', x => {x.policy.rubricVersion = 17;}],
+    ['DEL in rubric version', x => {x.policy.rubricVersion = 'rubric-v1\u007f';}],
+    ['C1 in rubric version', x => {x.policy.rubricVersion = 'rubric-v1\u0085';}],
+    ['hidden rubric version suffix', x => {x.policy.rubricVersion = 'rubric-v1\u200b';}]
   ];
   for (const [name, corrupt] of cases) {
     const record = profile();
@@ -123,6 +128,26 @@ test('malformed approved profile/policy is rejected before any model call', asyn
   }
 });
 
+
+test('profileVersion with invisible suffix is rejected even when request matches the approved profile', async () => {
+  for (const suffix of ['\\u200b', '\\u202e', '\\u0085']) {
+    const record = profile(), r = request();
+    record.profile.profileVersion += suffix;
+    r.profileVersion = record.profile.profileVersion;
+    let modelCalls = 0;
+    const h = setup({
+      profiles: {resolve: async () => record},
+      planner: {plan: async () => {modelCalls++; return planned();}},
+      writer: {generate: async () => {modelCalls++; return generated();}},
+      verifier: {verify: async () => {modelCalls++; return verification();}}
+    });
+    const result = await h.invoke(r);
+    assert.equal(result.error.code, 'PROFILE_UNSUPPORTED');
+    assert.equal(modelCalls, 0);
+    assert.equal(h.writes.length, 1);
+    assert.equal(h.writes[0].privateAnswerKey, null);
+  }
+});
 
 test('unrecognized approved policy keys cannot reach any model port', async () => {
   const cases = [
