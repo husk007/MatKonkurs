@@ -380,6 +380,28 @@ test('transactional hourly quota rejection stops before model calls',async()=>{
   assert.equal(h.seen.length,0);
 });
 
+test('rate-limit retry metadata getters cannot escape or start paid generation', async () => {
+  for (const kind of ['throwing', 'changing', 'invalid']) {
+    let reads = 0, billableCalls = 0;
+    const claim = {state: 'rate_limited'};
+    Object.defineProperty(claim, 'retryAfterSeconds', {get() {
+      reads++;
+      if (kind === 'throwing') throw Error('PRIVATE_FIRESTORE_QUOTA_DETAIL');
+      if (kind === 'changing') return reads === 1 ? 39 : 9999;
+      return '39';
+    }});
+    const h = setup({jobs: {claim: async () => claim},
+      planner: {plan: async () => {billableCalls++; throw Error('unexpected planner');}}});
+    const result = await h.invoke();
+    assert.equal(result.error.code, 'RATE_LIMITED', kind);
+    assert.equal(result.error.retryAfterSeconds, kind === 'changing' ? 39 : 3600, kind);
+    assert.equal(reads, 1, kind);
+    assert.equal(billableCalls, 0, kind);
+    assert.equal(h.writes.length, 0, kind);
+    assert.equal(JSON.stringify(result).includes('PRIVATE_FIRESTORE_QUOTA_DETAIL'), false, kind);
+  }
+});
+
 test('alternate writer cannot bypass bounded PublicTest visual guard', async () => {
   const h = setup({writer: {generate: async () => {
     const d = generated();

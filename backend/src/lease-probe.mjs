@@ -20,6 +20,20 @@ export function readGenerationClaimState(claim) {
   }
 }
 
+// Quota retry metadata is advisory, not a second trust boundary. An invalid,
+// inherited, volatile or throwing adapter property must not escape the service
+// or expose internal Firestore diagnostics. Use the existing conservative cap.
+export function readGenerationClaimRetryDelay(claim) {
+  try {
+    if (claim === null || typeof claim !== 'object' ||
+        !Object.hasOwn(claim, 'retryAfterSeconds')) return 3600;
+    const delay = claim.retryAfterSeconds;
+    return Number.isInteger(delay) && delay >= 1 && delay <= 3600 ? delay : 3600;
+  } catch {
+    return 3600;
+  }
+}
+
 export async function probeActiveGenerationLease(jobs, job, leaseId, withinBudget) {
   try {
     if (!hasValidGenerationLeaseId(leaseId) || typeof withinBudget !== 'function' || !withinBudget() ||
