@@ -1,3 +1,28 @@
+## WP-07 — shared/backend single_choice scorer parity (2026-10-27)
+
+Bez instalowania npm można uruchomić:
+```sh
+node --test shared/private-answer-shape-guard.test.mjs
+node --test backend/test/numeric-answer-equivalence.test.mjs
+node --check shared/numeric-answer-equivalence.mjs
+node --check shared/private-answer-shape-guard.mjs
+node --check backend/src/numeric-answer-equivalence.mjs
+```
+Wspólny `shared/numeric-answer-equivalence.mjs` jest implementacją JS
+semantyki porównywania liczb i jednostek zgodnej z Androidem.
+`backend/src/numeric-answer-equivalence.mjs` zachowuje stary import
+przez re-export, aby backend i shared nie rozchodziły się w przyszłości.
+Kontrola `PrivateAnswerKey` dotyczy nowo tworzonych testów
+single_choice; sprawdza jednoznaczność klucza również względem
+numerycznie równoważnych opcji. Nie migruje istniejących odpowiedzi.
+Na lokalnym podzbiorze uruchomiono tylko 6/6 testów shared,
+5/5 asercji mostka i 4/4 kontrole składni; **nie** uruchomiono
+powyższej pełnej backendowej suity, pełnego checkoutu,
+`npm ci`, Gradle ani Firebase Emulator.
+Actions celowo pominięto (wyczerpany limit).
+
+---
+
 ## WP-07 — lokalny test prywatności publikacji legacy Android (2026-10-27)
 
 `SharedReferenceLibraryService.toFirestorePayload` normalizuje oba

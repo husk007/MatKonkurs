@@ -1,3 +1,40 @@
+## WP-07 — zgodność prywatnego klucza single_choice z Android scorer (2026-10-27)
+
+**Cały WP-07: PARTIAL.** Wspólny walidator `PrivateAnswerKey v1`
+wcześniej uznawał klucz odpowiedzi single_choice wyłącznie wtedy, gdy
+był dosłownym ID albo zapisem tekstu opcji. Backendowy generator i jego
+niezależny weryfikator słusznie przyjmowały również zgodne ze scorerem
+Androida warianty liczb/jednostek (np. 5 cm / 5cm, 5 PLN / 5 zł).
+Taki poprawny arkusz mógł zostać niepotrzebnie odrzucony dopiero
+przed zapisem do Firestore. Ponadto bezpośredni walidator shared nie
+odrzucał dwóch opcji punktowanych przez klienta tak samo (np. 5 i 5.0).
+
+Przeniesiono jedyną implementację `equivalentClientNumericAnswers` do
+`shared/numeric-answer-equivalence.mjs`; dotychczasowy import backendu
+jest zachowany przez re-export. Shared waliduje teraz zarówno
+równoważność prywatnego klucza, jak i brak numerycznie równoważnych
+dystraktorów dla NOWYCH arkuszy single_choice. Nie zmieniono schematu
+JSON v1, danych historycznych, punktacji klienta, Room, Firestore,
+Rules, zależności, danych dzieci, sekretów ani prywatnych Sources/PDF.
+
+**Faktyczna weryfikacja:** Node.js 22.16.0 na lokalnie odtworzonych
+identycznych plikach (Git blob SHA porównane z GitHub): natywny
+`node --test shared/private-answer-shape-guard.test.mjs` **6/6 PASS**,
+5/5 asercji importu backendowego mostka PASS, 4/4 `node --check` PASS.
+Na poprzednim `main` odtworzono odmowę dla prawidłowego
+`5 cm` względem opcji `5cm`. Nie wykonano pełnego checkoutu,
+pełnej macierzy Node, `npm ci`, Firebase Emulator, Gradle,
+realnego Gemini/Vertex ani odbioru Android/WWW; Actions pominięto
+z powodu limitu.
+
+**Manual/NEXT:** pełny checkout i macierz offline, zatwierdzony
+`backend/package-lock.json`, `npm ci`, Firebase Admin/Rules Emulator,
+testy parytetu na rzeczywistych Android/WWW i ręczny IAM/billing/TTL,
+monitoring, Auth/App Check, Vertex/Gemini, wdrożenie.
+Bez tych bramek WP-07 NIE jest DONE.
+
+---
+
 ## WP-07 — Android legacy reference upload whitelist on publish (2026-10-27)
 
 **WP-07 PARTIAL.** Legacy `reference_library_v1` accepts create-only

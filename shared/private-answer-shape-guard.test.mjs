@@ -12,6 +12,25 @@ test('single-choice private key resolves to exactly one option by client ID or t
   assert.equal(valid({...single, options:[{id:'A',text:'B'},{id:'B',text:'21'}]},'B','kangur'),false);
 });
 
+test('single-choice accepts Android-scorer decimal and unit aliases in the shared key gate', () => {
+  const numericOptions = [{id:'A', text:'5cm'}, {id:'B',text:'6 cm'}];
+  for (const answer of ['5 cm', '5,0cm', '05.000 cm'])
+    assert.equal(valid({formatId:'single_choice',options:numericOptions},answer,'kangur'),true,answer);
+  const moneyOptions = [{id:'A',text:'5 zł'}, {id:'B',text:'6 zł'}];
+  assert.equal(valid({formatId:'single_choice',options:moneyOptions},'5 PLN','kangur'),true);
+});
+
+test('single-choice refuses scorer-equivalent distractors and ambiguous unitless keys', () => {
+  const options = [{id:'A',text:'5cm'}, {id:'B',text:'5m'}];
+  assert.equal(valid({formatId:'single_choice',options},'5','kangur'),false);
+  assert.equal(valid({formatId:'single_choice',options},'A','kangur'),true);
+  for(const duplicate of [['5cm','5 cm'],['5','5.0'],['5 zł','5 PLN']]) {
+    const options2 = duplicate.map((text,i)=>({id:i?'B':'A',text}));
+    assert.equal(valid({formatId:'single_choice',options:options2},'A','kangur'),false,duplicate.join('/'));
+  }
+  assert.equal(valid({formatId:'single_choice',options:[{id:'A',text:'5cm'}, {id:'B',text:'6cm'}]},'５ cm','kangur'),false);
+});
+
 test('multiple-choice keys are distinct subsets and Olimpus NONE is tightly scoped', () => {
   for (const answer of ['A,C',' C, A ','D']) assert.equal(valid(multi,answer,'kangur'),true);
   for (const answer of ['A,Z','A,A','A;C','NONE','']) assert.equal(valid(multi,answer,'kangur'),false,answer);

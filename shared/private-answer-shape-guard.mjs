@@ -1,3 +1,4 @@
+import {equivalentClientNumericAnswers} from './numeric-answer-equivalence.mjs';
 // Only NEW private answer keys are checked at this boundary. The serialized
 // PrivateAnswerKey v1 format and historical saved attempts are unchanged.
 // Match the Android/WWW scorer, not an NFKC approximation of visible text.
@@ -9,10 +10,21 @@ export function hasScorerCompatiblePrivateAnswer(question, correctAnswer, scorin
   if (question.formatId === 'single_choice') {
     if (!Array.isArray(question.options) || question.options.length < 2) return false;
     const id = choiceId(correctAnswer), visible = clientText(correctAnswer);
+    // A standalone shared contract check must reject options that Android
+    // scores as equivalent, even when a writer supplied a literal option ID.
+    for (let i = 0; i < question.options.length; i++) {
+      if (typeof question.options[i]?.id !== 'string' ||
+          typeof question.options[i]?.text !== 'string') return false;
+      for (let j = i + 1; j < question.options.length; j++) {
+        if (typeof question.options[j]?.id !== 'string' ||
+            typeof question.options[j]?.text !== 'string' ||
+            equivalentClientNumericAnswers(question.options[i].text, question.options[j].text)) return false;
+      }
+    }
     let matches = 0;
     for (const option of question.options) {
-      if (typeof option?.id !== 'string' || typeof option?.text !== 'string') return false;
-      if (choiceId(option.id) === id || clientText(option.text) === visible) matches++;
+      if (choiceId(option.id) === id || clientText(option.text) === visible ||
+          equivalentClientNumericAnswers(option.text, correctAnswer)) matches++;
     }
     return matches === 1;
   }

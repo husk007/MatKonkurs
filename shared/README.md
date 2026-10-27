@@ -34,3 +34,16 @@ npm test
 ```
 
 The validator uses only Node.js built-ins and checks schema/fixture parsing, required compatibility fields and absence of answer-key fields from the public active-test fixture.
+
+
+## Single-choice answer-key equivalence (WP-07)
+
+`numeric-answer-equivalence.mjs` is the common dependency-free
+implementation of the existing Android numeric/optional-unit
+scorer behaviour; the backend imports it through a compatibility
+re-export. `assertPrivateAnswerKey` uses it when binding a newly
+generated single-choice key to exactly one displayed option, and
+rejects two options scored as equivalent even for a literal ID key.
+No historical data or v1 JSON shape is migrated. This is a
+compatibility/ambiguity guard, not mathematical verification and
+not evidence of Android/WWW end-to-end acceptance.
