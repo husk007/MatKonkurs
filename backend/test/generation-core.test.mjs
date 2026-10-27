@@ -41,6 +41,8 @@ function setup(changes = {}) {
     makeId: () => 'backend-test-001', clock: () => '2026-10-17T00:00:00Z',
     profiles: {resolve: async () => profile()},
     jobs: {claim: async () => ({state: 'claimed'}),
+      // Explicit stub for the trustworthy lease port: missing isActive fails closed.
+      isActive: async () => true,
       finish: async data => {writes.push(data);}},
     planner: {plan: async () => planned()},
     writer: {generate: async () => generated()},
@@ -734,6 +736,25 @@ test('distinct blueprint slots with literal separators are not mistaken for dupl
   assert.equal(h.writes.length, 1);
   assert.equal(h.writes[0].privateAnswerKey.answers.length, 2);
   assert.equal(JSON.stringify(response).includes('correctAnswer'), false);
+});
+
+test('missing authoritative Firestore lease probe never starts a paid model stage', async () => {
+  let planners = 0, writers = 0, verifiers = 0;
+  const h = setup({
+    jobs: {
+      claim: async () => ({state: 'claimed', leaseId: 'lease-with-no-probe'}),
+      isActive: undefined,
+      finish: async () => {throw Error('PRIVATE_MUST_NOT_SAVE');}
+    },
+    planner: {plan: async () => {planners++; return planned();}},
+    writer: {generate: async () => {writers++; return generated();}},
+    verifier: {verify: async () => {verifiers++; return verification();}}
+  });
+  const response = await h.invoke();
+  assert.equal(response.error.code, 'TEMPORARILY_UNAVAILABLE');
+  assert.deepEqual([planners, writers, verifiers], [0, 0, 0]);
+  assert.equal(h.writes.length, 0, 'leave claimed work recoverable');
+  assert.equal(JSON.stringify(response).includes('PRIVATE_MUST_NOT_SAVE'), false);
 });
 
 test('Firestore lease probe rejects expired claim before any paid model call', async () => {

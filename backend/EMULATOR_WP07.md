@@ -1,3 +1,28 @@
+## Mandatory authoritative lease probe (2026-10-27)
+
+The trusted generator must recheck `generationJobs` using
+`jobs.isActive({ownerUid,requestId,fingerprint,leaseId})` before each
+paid model stage. Previously a missing method silently degraded to the
+work-budget clock, allowing an unverified claimed job to invoke Gemini.
+Now absence of the port, a non-true response, a Firestore SDK error or
+budget exhaustion fails closed and leaves the job recoverable, without
+persisting `PrivateAnswerKey`. Only a strict boolean `true` permits work.
+Unit mocks must supply `isActive` intentionally.
+
+Run after fetching the **full** checkout:
+```sh
+node --test backend/test/lease-probe.test.mjs backend/test/generation-core.test.mjs
+```
+The scoped lease helper was tested natively on Node 22.16.0 (8/8 PASS),
+and its source/test Git blob SHAs match those tested; modified integration
+tests were syntax-parsed but **not** executed against a complete checkout.
+The real `backend/emulator-tests/firestore-admin.test.mjs` still needs
+a reviewed backend lockfile, `npm ci` and the local demo emulator.
+This unit-level improvement is not IAM, Auth/App Check, TTL, or live
+Vertex/Gemini acceptance. Actions remain intentionally unused.
+
+---
+
 ## WP-07 — nieufne odczyty terminów lease (2026-10-26)
 
 `jobs.isActive`, `jobs.renew` i `jobs.finish` odrzucają aktualnie

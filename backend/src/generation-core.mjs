@@ -8,6 +8,7 @@ import {hasAsciiVisualKeys} from './visual-key-guard.mjs';
 import {independentAnswersAgree} from './answer-equivalence.mjs';
 import {readTransientGeneratorCode} from './provider-error-classifier.mjs';
 import {createGenerationWorkBudget} from './generation-work-budget.mjs';
+import {probeActiveGenerationLease} from './lease-probe.mjs';
 import {hasValidReferenceFeatures} from './reference-features.mjs';
 import {assertGeneratorRequest, assertGeneratorResponse, assertPrivateAnswerKey, canonicalGeneratorRequest, makeGeneratorError, makeGeneratorSuccess, isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
 
@@ -243,14 +244,8 @@ export function createGeneratorService(ports){
       if (!withinBudget()) return false;
       if (renewInFlight) await renewInFlight;
       if (renewFailed || !withinBudget()) return false;
-      if (typeof ports.jobs.isActive !== 'function') return withinBudget();
-      try {
-        const active = await ports.jobs.isActive({...job, leaseId: claim.leaseId}) === true;
-        // An authoritative Firestore probe itself may consume the time left.
-        return active && withinBudget();
-      } catch {
-        return false;
-      }
+      // Missing or failing authoritative probe is never permission to bill AI.
+      return probeActiveGenerationLease(ports.jobs, job, claim.leaseId, withinBudget);
     };
     const save=async (response,privateAnswerKey=null)=>{
       try{stopRenewals();if(renewInFlight)await renewInFlight;

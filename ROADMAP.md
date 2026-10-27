@@ -1,3 +1,30 @@
+## WP-07 — obowiązkowe potwierdzenie Firestore lease przed płatnym AI (2026-10-27)
+
+**WP-07: PARTIAL.** W `generation-core` usunięto ścieżkę, która
+traktowała brak `jobs.isActive` jak pozytywny wynik sondy lease, jeśli
+wystarczał budżet czasu. Nowy `backend/src/lease-probe.mjs` wymaga
+autorytatywnego wyniku `true` dla konkretnego owner/request/fingerprint
+i leaseId przed każdym płatnym etapem planner/writer/verifier; brak portu,
+odmowa, błąd SDK albo upłynięcie budżetu oznaczają odmowę. W takim
+przypadku nie zapisuje się prywatnego answer key i pozostawia zlecenie
+do bezpiecznego odzyskania. Jest to poprawka granicy zaufania,
+nie zmiana Firestore Rules, kontraktu, Room, danych dzieci ani Sources/PDF.
+
+**Wykonano:** Node.js 22.16.0, 8/8 natywnych testów wyizolowanego
+modułu oraz 2/2 `node --check` (test i moduł); blob SHA tych dwóch
+plików jest zgodny z testowanym kodem. Parsowanie JS V8 zmodyfikowanego
+rdzenia i testu integracyjnego: PASS. Test integracyjny braku portu
+zapisano w `backend/test/generation-core.test.mjs`, **nie uruchomiono**
+pełnej suity na checkoutcie ani Firebase Emulator. Actions pominięto.
+**Brakuje:** zaufanego `backend/package-lock.json`, `npm ci`,
+pełnej macierzy backend/shared, emulatorów, IAM/billing/TTL/monitoringu,
+live Auth/App Check/Vertex/Gemini i Android/WWW/PWA.
+**NEXT:** pełny checkout offline, zatwierdzone lockfile i `npm ci`,
+Firestore Admin/Rules Emulator, potem manualny odbiór.
+WP-07 nie jest DONE.
+
+---
+
 ## WP-07 — npm execution environment preflight (2026-10-27)
 
 **WP-07: PARTIAL.** The local `--full --reviewed-lockfiles` acceptance plan now runs
