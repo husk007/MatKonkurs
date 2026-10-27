@@ -1415,3 +1415,29 @@ test('throwing claim state getter is a sanitized error, not an exception', async
   assert.equal(modelCalls, 0);
   assert.equal(h.writes.length, 0);
 });
+
+
+test('inherited lease token cannot authorize paid generation even with faulty isActive', async () => {
+  const claimed = Object.create({leaseId: 'prototype-lease'});
+  claimed.state = 'claimed';
+  let profiles = 0, probes = 0, modelCalls = 0, finishes = 0;
+  const h = setup({
+    jobs: {
+      claim: async () => claimed,
+      isActive: async () => {probes++; return true;},
+      finish: async () => {finishes++;}
+    },
+    profiles: {resolve: async () => {profiles++; return profile();}},
+    planner: {plan: async () => {modelCalls++; return planned();}},
+    writer: {generate: async () => {modelCalls++; return generated();}},
+    verifier: {verify: async () => {modelCalls++; return verification();}}
+  });
+  const result = await h.invoke();
+  assert.equal(result.status, 'error');
+  assert.equal(result.error.code, 'TEMPORARILY_UNAVAILABLE');
+  assert.equal(profiles, 0);
+  assert.equal(probes, 0);
+  assert.equal(modelCalls, 0);
+  assert.equal(finishes, 0);
+  assert.equal(h.writes.length, 0);
+});

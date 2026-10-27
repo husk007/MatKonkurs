@@ -1,3 +1,27 @@
+## WP-07 — odczyt tylko własnego tokenu lease z Firestore (2026-10-27)
+
+**WP-07 PARTIAL.** Backend odmawia generowania, jeżeli adapter `jobs.claim`
+udostępnia `leaseId` jedynie przez prototyp, nawet gdy odziedziczony
+identyfikator ma poprawną składnię, a wadliwy port `jobs.isActive` zwraca
+`true`. Nowy helper sprawdza własność pola i odczytuje je tylko raz;
+błędne lub rzucające gettery i revoked Proxy kończą się bezpiecznie przed
+odczytem profilu, wywołaniem Gemini i zapisem. Prawidłowy UUID z Admin SDK
+działa bez zmian. Dodano testy jednostkowe i integracyjną regresję.
+
+**Kontrole:** izolowane V8 15/15 PASS na kandydacie implementacji;
+natywne testy Node całego checkoutu oraz Firebase Emulator niewykonane.
+Nie wykonano `npm ci` (brak zweryfikowanego backend lockfile), Gradle,
+live Gemini/Vertex ani manualnego odbioru IAM/billing/TTL/monitoring,
+Auth/App Check, Android/WWW/PWA/deploy. GitHub Actions pominięto (limit).
+Bez zmian schema v1, Firestore Rules, Room, źródeł PDF i zależności.
+
+**NEXT:** pełny checkout i macierz offline, przegląd backend lockfile,
+kontrolowane instalacje/emulatory, następnie ręczne bramki.
+Nie oznaczać całego WP-07 jako DONE. Szczegóły:
+`backend/LEASE_CLAIM_WP07.md`.
+
+---
+
 ## WP-07 — bounded retry hint from quota claim (2026-10-27)
 
 **WP-07 PARTIAL.** A trusted jobs.claim adapter with rate_limited state

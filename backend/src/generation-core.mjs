@@ -8,7 +8,7 @@ import {hasAsciiVisualKeys} from './visual-key-guard.mjs';
 import {independentAnswersAgree} from './answer-equivalence.mjs';
 import {readTransientGeneratorCode} from './provider-error-classifier.mjs';
 import {createGenerationWorkBudget} from './generation-work-budget.mjs';
-import {hasValidGenerationLeaseId, probeActiveGenerationLease, readGenerationClaimState, readGenerationClaimRetryDelay} from './lease-probe.mjs';
+import {readGenerationClaimLeaseId, probeActiveGenerationLease, readGenerationClaimState, readGenerationClaimRetryDelay} from './lease-probe.mjs';
 import {hasValidReferenceFeatures} from './reference-features.mjs';
 import {hasSafeApprovedIdentifier} from './approved-identifier-guard.mjs';
 import {assertGeneratorRequest, assertGeneratorResponse, assertPrivateAnswerKey, canonicalGeneratorRequest, makeGeneratorError, makeGeneratorSuccess, isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
@@ -218,9 +218,8 @@ export function createGeneratorService(ports){
     if(claimState!=='claimed') return error(request,'TEMPORARILY_UNAVAILABLE',15);
     // Snapshot the claim token exactly once. Missing/malformed or throwing
     // lease accessors cannot authorize any paid model stage.
-    let leaseId;
-    try {leaseId = claim.leaseId;} catch {return error(request,'TEMPORARILY_UNAVAILABLE',15);}
-    if (!hasValidGenerationLeaseId(leaseId))
+    const leaseId = readGenerationClaimLeaseId(claim);
+    if (leaseId === null)
       return error(request,'TEMPORARILY_UNAVAILABLE',15);
     // Slow Gemini stages can outlive a 90-second claim. All renewal failures
     // fail closed: a stale worker may not persist its generated answer key.
