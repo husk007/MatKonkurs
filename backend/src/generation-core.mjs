@@ -73,7 +73,8 @@ function pin(result,request){
     p.questionFormats.length>PUBLIC_FORMATS.size||
     p.questionFormats.some(format=>!PUBLIC_FORMATS.has(format))||
     new Set(p.questionFormats).size!==p.questionFormats.length||!hasValidReferenceFeatures(p.features)||!safeAbstractFeatures(p.features)||
-    !boundedLabel(p.scoringModel,128)||!boundedProse(r.title,256)||
+    !boundedLabel(p.scoringModel,128)||!hasSafeStudentVisibleText(p.scoringModel)||
+    !boundedProse(r.title,256)||
     !hasSafeStudentVisibleText(r.title)||
     !Number.isInteger(r.questionCount)||r.questionCount<1||r.questionCount>50||
     !Array.isArray(r.points)||r.points.length!==r.questionCount||
