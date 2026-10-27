@@ -21,7 +21,7 @@ test('incomplete, duplicate and ambiguous statements fail closed', () => {
   for (const answer of ['a:T,b:N', 'a:T,b:N,c:?', 'a:T,a:N,c:T',
     'a:T,b:N,c:T,d:T', 'T,N,T', 'a:T b:N c:T', 'a:T,b:maybe,c:T',
     'a:T,,b:N,c:T', 'a:T,b:N,c:T extra', 'a:T,b:N,c:T,'.repeat(20),
-    'a:T,b:N,c:T\\u200b']) {
+    'a:T,b:N,c:T\u200b']) {
     assert.equal(canonical(statements, answer), null, answer);
   }
 });
