@@ -1,3 +1,28 @@
+## WP-07 — own lease token snapshot (2026-10-27, PARTIAL)
+
+The trusted generator now accepts a Firestore claim lease token only from
+an **own** `leaseId` property. Previously an inherited but syntactically valid
+token could pass the lease shape guard and reach model stages if a faulty
+injected `jobs.isActive` port returned true. The new shared helper snapshots
+the own field exactly once, rejects prototype-only values without invoking
+getters, and catches throwing/revoked accessors. Failed claims return a
+sanitized transient error before profile lookup, Gemini, verification or save.
+Valid Admin SDK claims with UUID tokens are unchanged.
+
+Focused isolated JavaScript V8 candidate: 15/15 assertions PASS. Native
+Node tests and full checkout integration have not yet been executed.
+New native regression cases cover own/inherited/volatile/throwing/revoked
+claims and the generation boundary. No npm ci, reviewed backend lockfile,
+Firebase Admin/Rules Emulator, production IAM/billing/App Check/Vertex,
+Android/WWW, secrets, schema or Room migration. GitHub Actions skipped
+due to the account quota. Whole WP-07 remains PARTIAL.
+
+NEXT: full checkout and `node tools/run-offline-tests.mjs`, reviewed
+`backend/package-lock.json`, controlled `npm ci`, Firebase emulators
+and manual cloud/device acceptance.
+
+---
+
 # WP-07: authoritative claim lease token (PARTIAL, 2026-10-27)
 
 A successful Firestore jobs.claim must include an opaque leaseId. The
