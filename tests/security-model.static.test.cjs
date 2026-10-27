@@ -65,3 +65,14 @@ test('required platform query indexes are declared', () => {
     assert.ok(groups.has(required), `missing index for ${required}`);
   }
 });
+
+test('Android legacy reference publishing rebuilds JSON from the allowlist parser', () => {
+  const android = fs.readFileSync(
+    'app/src/main/java/com/example/data/generator/SharedReferenceLibraryService.kt', 'utf8');
+  assert.match(android, /ReferenceArchiveService\.parseAnalysis\(sheet\.analysisJson\)/);
+  assert.match(android, /return normalizedAnalysis\(sheet\) != null/);
+  assert.match(android, /"analysisJson" to normalized\.analysisJson/);
+  assert.match(android, /"generationProfile" to normalized\.generationProfile/);
+  assert.doesNotMatch(android, /"analysisJson" to sheet\.analysisJson/);
+  assert.doesNotMatch(android, /"generationProfile" to sheet\.generationProfile/);
+});
