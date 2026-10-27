@@ -1,3 +1,32 @@
+## WP-07 — izolacja zmiennych środowiska emulatora (2026-10-28)
+
+**WP-07: PARTIAL.** Runner odbioru przed procesami Firebase Emulator
+usuwa odziedziczone identyfikatory projektów, konfiguracje Firestore,
+poświadczenia Firebase/gcloud, ustawienia App Check i Gemini/Vertex,
+również w zapisie małymi literami. Jawnie przypina `GCLOUD_PROJECT`,
+`GOOGLE_CLOUD_PROJECT` i `GCP_PROJECT` do oddzielnych projektów
+`demo-*` i odmawia kroku emulatorowego z innym projektem.
+Wcześniej usuwane były tylko cztery konkretne zmienne. Nie zmieniono
+schematów, Firebase Rules, Room, kontraktów, zależności ani Sources/PDF.
+
+**Wykonano:** Node.js 22.16.0 na dokładnie odtworzonych plikach
+`tools/verify-wp07-local.mjs` i jego testu: 7/9 przed naprawą
+(nowe regresje FAIL), **9/9 PASS** po zmianie i **2/2 PASS**
+kontrole składni. Git blob SHA testowanych plików potwierdzony.
+**Nie wykonano** pełnego checkoutu, macierzy offline, `npm ci`,
+Firestore Admin/Rules Emulator, usług live ani Android/WWW.
+Actions celowo pominięto. Izolacja env nie dowodzi braku
+lokalnych poświadczeń ADC i innych źródeł konfiguracji.
+
+**NEXT:** kompletny checkout i macierz offline, zaufany
+`backend/package-lock.json`, audyt i instalacje root/backend,
+oba emulatory, a następnie ręczne IAM/billing/TTL/monitoring,
+Auth/App Check, Gemini/Vertex, Android/WWW/PWA i deploy.
+Dokument: `backend/LOCAL_ACCEPTANCE_WP07.md`.
+**WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — jednoznaczne spacje w odpowiedziach niezależnego weryfikatora OMJ (2026-10-27)
 
 **WP-07 PARTIAL.** Parser decyzji T/N niezależnego weryfikatora pozwala

@@ -1,5 +1,37 @@
 # WP-07 — lokalne bramki odbioru backendu (PARTIAL)
 
+## WP-07 — izolacja środowiska uruchamianych emulatorów (2026-10-28)
+
+Dwie końcowe bramki `tools/verify-wp07-local.mjs --full --reviewed-lockfiles`
+uruchamiają Firebase CLI wyłącznie z identyfikatorami projektów
+`demo-matkonkurs-backend` i `demo-matkonkurs-rules`.
+Przed uruchomieniem procesów potomnych runner usuwa odziedziczone
+zmienne z prefiksami `GOOGLE_`, `GCLOUD_`, `GCP_`, `CLOUDSDK_`,
+`FIREBASE_`, `FIRESTORE_`, `GEMINI_`, `VERTEX_` i `APP_CHECK_`,
+niezależnie od wielkości liter. Następnie ustawia `GCLOUD_PROJECT`,
+`GOOGLE_CLOUD_PROJECT` i `GCP_PROJECT` na odpowiedni identyfikator demo.
+Odrzuca konfigurację kroku z projektem innym niż `demo-*`.
+Nie zmienia zmiennych nadrzędnego procesu; zwykłe PATH, HOME i Java
+pozostają dostępne lokalnym narzędziom. Firebase CLI nadaje właściwy
+`FIRESTORE_EMULATOR_HOST` wewnątrz `emulators:exec`.
+
+**Granice:** kontrola zmiennych nie usuwa domyślnych poświadczeń ADC
+z dysku, konfiguracji proxy, dostępu do Internetu ani przypadkowych
+wywołań innych usług; bezpieczne środowisko i test rzeczywistego
+emulatora nadal wymagają odbioru. Nie uruchamiaj tej bramki z
+produkcyjnymi danymi ani nie traktuj mocków jako testu SDK.
+Nie zmieniono zależności, schematów, reguł Firebase ani sekretów.
+
+**Rzeczywiste testy:** na lokalnej rekonstrukcji dwóch plików
+źródłowych o SHA identycznych z `main`, Node.js 22.16.0:
+przed poprawką nowe regresje wykazały 7/9 PASS, po poprawce
+`node --test tools/verify-wp07-local.test.mjs` **9/9 PASS** oraz
+`node --check` obu plików **2/2 PASS**. Nowe bloby kodu i testu mają
+SHA odpowiadające natywnie testowanym plikom. To nie był pełny checkout.
+`npm ci`, Firebase Emulator, rzeczywiste API, Android/WWW i
+GitHub Actions nie były uruchamiane. WP-07 pozostaje **PARTIAL**.
+
+
 To jest instrukcja **lokalnego** powtarzalnego sprawdzenia, a nie automatyczny
 deploy ani zezwolenie na uruchomienie płatnych usług. Kanoniczne wymagania
 pozostają w `AGENTS.md`, `ROADMAP.md`, `docs/ROADMAP_PLATFORM.md`

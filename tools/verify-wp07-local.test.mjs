@@ -89,3 +89,50 @@ test('spawn failures are reported as FAIL rather than PASS', () => {
   assert.equal(r.passed, 0);
   assert.equal(r.failed, 'offline Node regression matrix');
 });
+
+test('emulator child environment excludes inherited cloud targets and credentials', () => {
+  const inherited = {
+    PATH: '/usr/bin', HOME: '/home/example', CUSTOM_SAFE_VALUE: 'keep-me',
+    FIREBASE_TOKEN: 'token', firebase_config: '{"projectId":"live"}',
+    FIREBASE_PROJECT_ID: 'live', FIRESTORE_EMULATOR_HOST: 'other.example:443',
+    GOOGLE_APPLICATION_CREDENTIALS: '/home/example/live.json',
+    google_api_key: 'provider-secret', GOOGLE_GENAI_USE_VERTEXAI: 'true',
+    GCP_PROJECT: 'live', GCLOUD_PROJECT: 'live', GOOGLE_CLOUD_PROJECT: 'live',
+    GOOGLE_CLOUD_QUOTA_PROJECT: 'live', CLOUDSDK_CORE_PROJECT: 'live',
+    GEMINI_API_KEY: 'provider-secret', VERTEX_LOCATION: 'us-central1',
+    APP_CHECK_DEBUG_TOKEN: 'app-check-secret'
+  };
+  const original = {...inherited};
+  const seen = [];
+  const result = executeWp07Checks(planWp07Checks({full: true, reviewedLockfiles: true}), {
+    environment: inherited, log: () => {},
+    run: (_command, _args, opts) => { seen.push(opts.env); return {status: 0}; }
+  });
+  assert.deepEqual(result, {passed: 11, failed: null, total: 11});
+  assert.equal(seen[0].FIREBASE_TOKEN, 'token'); // Only emulator stages are isolated.
+  assert.deepEqual(inherited, original); // Caller environment is not mutated.
+  for (const [index, demo] of [[9, 'demo-matkonkurs-backend'], [10, 'demo-matkonkurs-rules']]) {
+    const env = seen[index];
+    assert.equal(env.PATH, '/usr/bin');
+    assert.equal(env.HOME, '/home/example');
+    assert.equal(env.CUSTOM_SAFE_VALUE, 'keep-me');
+    for (const projectVar of ['GCLOUD_PROJECT', 'GOOGLE_CLOUD_PROJECT', 'GCP_PROJECT']) {
+      assert.equal(env[projectVar], demo);
+    }
+    for (const key of Object.keys(env)) {
+      if (['GCLOUD_PROJECT', 'GOOGLE_CLOUD_PROJECT', 'GCP_PROJECT'].includes(key)) continue;
+      assert.doesNotMatch(key.toUpperCase(),
+        /^(GOOGLE_|GCLOUD_|GCP_|CLOUDSDK_|FIREBASE_|FIRESTORE_|GEMINI_|VERTEX_|APP_CHECK_)/,
+        `inherited cloud variable must be removed: ${key}`);
+    }
+  }
+});
+
+test('non-demo emulator project is rejected before spawning', () => {
+  let spawned = false;
+  assert.throws(() => executeWp07Checks([{
+    name: 'untrusted project', command: 'npx', args: [], project: 'live-production'
+  }], {environment: {}, log: () => {}, run: () => { spawned = true; return {status: 0}; }}),
+  /demo-only project/);
+  assert.equal(spawned, false);
+});
