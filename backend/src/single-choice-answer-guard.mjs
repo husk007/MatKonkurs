@@ -1,4 +1,5 @@
 import {equivalentClientNumericAnswers} from './numeric-answer-equivalence.mjs';
+import {androidSingleChoiceLetter} from '../../shared/option-letter-alias.mjs';
 import { hasDistinctChoiceTexts, hasSafeStudentVisibleText, studentVisibleTextSignature } from './visible-choice-guard.mjs';
 
 // Generation-time quality gate only. Do not reinterpret historical answer keys.
@@ -19,7 +20,7 @@ export function hasUnambiguousSingleChoiceAnswer(formatId, options, correctAnswe
       if (equivalentClientNumericAnswers(options[i].text, options[j].text)) return false;
     }
   }
-  const answerId = optionId(correctAnswer);
+  const answerId = androidSingleChoiceLetter(correctAnswer) ?? optionId(correctAnswer);
   const answerText = studentVisibleTextSignature(correctAnswer);
   // The clients do not universally remove default-ignorables or apply NFKC
   // when scoring. A merely lookalike answer must not be accepted here.

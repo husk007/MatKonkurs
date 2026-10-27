@@ -1,4 +1,5 @@
 import {equivalentClientNumericAnswers} from './numeric-answer-equivalence.mjs';
+import {androidSingleChoiceLetter} from './option-letter-alias.mjs';
 // Only NEW private answer keys are checked at this boundary. The serialized
 // PrivateAnswerKey v1 format and historical saved attempts are unchanged.
 // Match the Android/WWW scorer, not an NFKC approximation of visible text.
@@ -9,7 +10,7 @@ export function hasScorerCompatiblePrivateAnswer(question, correctAnswer, scorin
   if (!question || typeof correctAnswer !== 'string' || !correctAnswer.trim()) return false;
   if (question.formatId === 'single_choice') {
     if (!Array.isArray(question.options) || question.options.length < 2) return false;
-    const id = choiceId(correctAnswer), visible = clientText(correctAnswer);
+    const id = androidSingleChoiceLetter(correctAnswer) ?? choiceId(correctAnswer), visible = clientText(correctAnswer);
     // A standalone shared contract check must reject options that Android
     // scores as equivalent, even when a writer supplied a literal option ID.
     for (let i = 0; i < question.options.length; i++) {

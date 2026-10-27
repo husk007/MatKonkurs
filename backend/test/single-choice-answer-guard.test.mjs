@@ -102,3 +102,12 @@ test('writer key and blind verifier resolve the same scalar single-choice option
     assert.equal(independentAnswersAgree(question, answer, 'A', 'kangur'), false, answer);
   }
 });
+
+test('writer accepts Android option-letter wrappers but rejects ambiguous text', () => {
+  const choices = [{id:'A',text:'5 cm'},{id:'B',text:'6 cm'}];
+  for (const answer of ['odp. A','Odpowiedź A','opcja A','[A]','A)'])
+    assert.equal(accepts('single_choice',choices,answer),true,answer);
+  assert.equal(accepts('single_choice',
+    [{id:'A',text:'5 cm'},{id:'B',text:'Odp. A'}],'Odp. A'),false);
+  assert.equal(accepts('single_choice',choices,'Odpowiedź: A'),false);
+});

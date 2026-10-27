@@ -49,3 +49,13 @@ test('unstructured math/text keys remain text and are not falsely certified', ()
     assert.equal(valid({formatId},'1/2','omj'),true);
   assert.equal(valid({formatId:'numeric'},null,'omj'),false);
 });
+
+test('Android-wrapped option letters resolve only a single displayed choice', () => {
+  const choices = {formatId:'single_choice',options:[{id:'A',text:'5 cm'},{id:'B',text:'6 cm'}]};
+  for (const answer of ['odp. A', 'Odpowiedź A', 'opcja a', '[A]', 'A)'])
+    assert.equal(valid(choices,answer,'kangur'),true,answer);
+  assert.equal(valid({...choices,options:[{id:'A',text:'5 cm'},{id:'B',text:'Odp. A'}]},
+    'Odp. A','kangur'),false);
+  for (const invalid of ['Odpowiedź: A','Odp. A,B','Ａ','A\u200b'])
+    assert.equal(valid(choices,invalid,'kangur'),false,invalid);
+});

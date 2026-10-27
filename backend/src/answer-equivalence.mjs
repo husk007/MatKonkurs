@@ -1,4 +1,5 @@
 import {equivalentClientNumericAnswers} from './numeric-answer-equivalence.mjs';
+import {androidSingleChoiceLetter} from '../../shared/option-letter-alias.mjs';
 // Independent verification compares what an existing client would score,
 // not the presentation order of a set or the writer's choice of ID vs text.
 // Never expose a private answer key to the verifier to obtain equivalence.
@@ -8,7 +9,7 @@ const optionId = value => value.trim().toUpperCase();
 
 function selectedOption(options, answer) {
   if (!Array.isArray(options) || typeof answer !== 'string' || !answer.trim()) return null;
-  const id = optionId(answer), text = scorerText(answer);
+  const id = androidSingleChoiceLetter(answer) ?? optionId(answer), text = scorerText(answer);
   const matches = [];
   for (const option of options) {
     if (typeof option?.id !== 'string' || typeof option?.text !== 'string') return null;
