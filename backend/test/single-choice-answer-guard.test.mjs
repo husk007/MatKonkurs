@@ -138,3 +138,20 @@ test('new single-choice paper never publishes a factorial-ambiguous scalar', () 
   }
   assert.equal(accepts('single_choice', clean, 'A'), true);
 });
+
+test('new percent keys are safe against legacy unitless scalar equivalence', () => {
+  const options = [{id:'A',text:'5%'},{id:'B',text:'6%'}];
+  const question = {formatId:'single_choice',options};
+  assert.equal(accepts('single_choice',options,'A'),true);
+  assert.equal(accepts('single_choice',options,'5 %'),true);
+  assert.equal(accepts('single_choice',options,'5'),false);
+  assert.equal(independentAnswersAgree(question,'A','5','kangur'),false);
+  assert.equal(independentAnswersAgree(question,'A','5 %','kangur'),true);
+  assert.equal(hasValidStructuredAnswer('numeric',[],[],'5%','kangur'),false);
+  assert.equal(hasValidStructuredAnswer('numeric',[],[],'5 %','kangur'),false);
+  assert.equal(hasValidStructuredAnswer('numeric',[],[],'5','kangur'),true);
+  // Even though 5 and 5% are mathematically distinct, legacy client scoring
+  // would mark either option correct: never publish both choices in one paper.
+  assert.equal(accepts('single_choice',
+    [{id:'A',text:'5'},{id:'B',text:'5%'}],'A'),false);
+});
