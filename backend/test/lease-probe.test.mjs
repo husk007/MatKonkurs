@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {hasValidGenerationLeaseId, probeActiveGenerationLease} from '../src/lease-probe.mjs';
+import {hasValidGenerationLeaseId, readGenerationClaimLeaseId, probeActiveGenerationLease} from '../src/lease-probe.mjs';
 
 const job = Object.freeze({ownerUid: 'owner-A', requestId: 'req-A', fingerprint: 'hash-A'});
 const probe = (jobs, withinBudget = () => true, leaseId = 'lease-123') =>
@@ -67,4 +67,40 @@ test('a claimed lease must have a bounded opaque ASCII token', async () => {
   }
   for (const good of ['lease-123', 'abc_def', 'b330c20a-c012-4fb1-9585-3e4cf46f8ba1'])
     assert.equal(hasValidGenerationLeaseId(good), true);
+});
+
+
+test('claim lease token must be an own valid field, not a prototype value', () => {
+  const inherited = Object.create({leaseId: 'valid-inherited-lease'});
+  inherited.state = 'claimed';
+  assert.equal(readGenerationClaimLeaseId(inherited), null);
+  let inheritedReads = 0;
+  const dangerous = Object.create({get leaseId() {
+    inheritedReads++;
+    throw Error('PRIVATE_INHERITED_LEASE');
+  }});
+  dangerous.state = 'claimed';
+  assert.equal(readGenerationClaimLeaseId(dangerous), null);
+  assert.equal(inheritedReads, 0, 'never touch prototype getter');
+  assert.equal(readGenerationClaimLeaseId({leaseId: 'valid-own_lease'}), 'valid-own_lease');
+});
+
+test('claim lease token is snapshotted once and malformed access fails closed', () => {
+  for (const bad of [undefined, null, '', 42, 'bad token', 'bad\\n', 'lease\\u200b']) {
+    assert.equal(readGenerationClaimLeaseId({leaseId: bad}), null);
+  }
+  let reads = 0;
+  const changing = {state: 'claimed'};
+  Object.defineProperty(changing, 'leaseId', {get() {
+    reads++;
+    return reads === 1 ? 'good-lease' : 'wrong-lease';
+  }});
+  assert.equal(readGenerationClaimLeaseId(changing), 'good-lease');
+  assert.equal(reads, 1);
+  const throws = {state: 'claimed'};
+  Object.defineProperty(throws, 'leaseId', {get() {throw Error('PRIVATE_FIRESTORE_LEASE');}});
+  assert.equal(readGenerationClaimLeaseId(throws), null);
+  const {proxy, revoke} = Proxy.revocable({state: 'claimed', leaseId: 'valid-lease'}, {});
+  revoke();
+  assert.equal(readGenerationClaimLeaseId(proxy), null);
 });
