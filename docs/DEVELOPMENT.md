@@ -1,3 +1,27 @@
+## WP-07 — procent i brak jednostki w nowym kluczu (2026-10-27)
+
+W nowym generatorze `5%` nie oznacza `5` mimo zgodności w starszym
+skorerze Android. Testy helpera: `backend/test/percentage-scalar-guard.test.mjs`.
+Na kompletnym checkoutcie wykonaj:
+
+```sh
+node --check backend/src/percentage-scalar-guard.mjs
+node --check backend/src/answer-equivalence.mjs
+node --check backend/src/single-choice-answer-guard.mjs
+node --test backend/test/percentage-scalar-guard.test.mjs backend/test/answer-equivalence.test.mjs backend/test/single-choice-answer-guard.test.mjs
+node tools/run-offline-tests.mjs
+```
+
+W tym podpakiecie wykonano tylko 3/3 testy helpera i 2/2 jego kontrole
+składni lokalnie oraz izolowane próby V8 rzeczywistych modułów; pełna
+macierz backend/shared, npm ci, Firebase Emulator i testy na urządzeniu
+pozostają niewykonane. Zachowano helper zgodności historycznej, bez
+migracji Room i zmiany wersji scorerów. Brak backendowego lockfile
+uniemożliwia zaakceptowanie pełnej ścieżki. GitHub Actions nie uruchamiano.
+Szczegóły: `backend/PERCENTAGE_SCALAR_GUARD_WP07.md`.
+
+---
+
 ## WP-07 — silnia i numeryczny wykrzyknik w nowym generatorze (2026-10-27)
 
 Androidowy scorer wciąż uznaje końcowy wykrzyknik w liczbie za
