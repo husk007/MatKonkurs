@@ -23,3 +23,21 @@ test('non-strings, empty and oversized approved identifiers fail closed', () => 
     assert.equal(hasSafeApprovedIdentifier(value), false);
   assert.equal(hasSafeApprovedIdentifier('rubric', 5), false);
 });
+
+test('canonical cohort keys reject Unicode compatibility aliases and ambiguous whitespace', () => {
+  for (const value of [
+    'profil-e\u0301',     // decomposed e with acute accent
+    'profil-\u212a',      // Kelvin sign normalizes to K
+    'profil-v\u00b2',     // superscript normalizes to digit 2
+    '\uff26-v1',          // fullwidth F normalizes to ASCII
+    'profil\u00a0v1',    // nonbreaking space
+    'profil\u2009v1',    // thin space
+    'profil\u202fv1',    // narrow nonbreaking space
+    'profil\u3000v1',    // ideographic space
+    ' profil-v1',
+    'profil-v1 ',
+    'profil  v1'
+  ]) assert.equal(hasSafeApprovedIdentifier(value), false, JSON.stringify(value));
+  for (const value of ['za\u0142o\u017cenie', 'r\u00f3wnanie v2', 'Kangur-2026-v1'])
+    assert.equal(hasSafeApprovedIdentifier(value), true, value);
+});

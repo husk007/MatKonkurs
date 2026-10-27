@@ -1,5 +1,12 @@
 # WP-07 — approved profile/scoring/rubric identifier integrity (PARTIAL, 2026-10-27)
 
+## Addendum — canonical cohort keys (2026-10-27; WP-07 PARTIAL)
+
+Runtime acceptance now additionally requires an approved identifier to be **NFKC-stable**, without leading/trailing spaces, repeated ASCII spaces or whitespace other than ordinary single U+0020 spaces. Formerly accepted examples include a decomposed accented letter (`e + U+0301`), U+212A Kelvin sign, superscript digit, fullwidth letters, U+00A0 NBSP and U+2009 thin space. Such spellings can distinguish profile/ranking keys that appear equivalent. The guard **rejects** rather than normalizes stored values, preventing a silent cross-cohort rewrite; precomposed Polish diacritics and one ordinary internal space remain valid. This rule applies to approved `profileVersion`, `scoringModel` and optional `rubricVersion` at the existing pre-paid-model core boundary, not to mathematical response text, which must preserve superscripts and other meaningful glyphs.
+
+Regression evidence: Node.js 22.16.0 on an exact two-file reconstruction: earlier helper 3/4 PASS (new regression FAIL), updated helper 4/4 PASS; `node --check` 2/2 PASS. Committed Git blob SHAs match those native-tested bytes. **No** full checkout/offline matrix, `npm ci`, Firebase emulator, live model or Android/WWW acceptance ran in this subpackage. Administrator must audit previously approved `referenceProfiles`, determine explicit canonical version changes if necessary and preserve provenance of past tests/rankings; do not silently rewrite existing records. No contracts/schema v1, Rules, Room, package dependencies, secrets or Sources/PDF changes. GitHub Actions skipped because quota is exhausted. Whole WP-07 is **PARTIAL**, not DONE.
+
+
 The backend resolves an approved Firestore ReferenceProfile before it invokes
 billable planner/writer/verifier model ports. Identifiers in that approved record
 are still untrusted data. Previously, a hidden Unicode suffix in
