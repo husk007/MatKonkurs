@@ -93,3 +93,14 @@ test('blind verification never collapses mathematical superscripts or Unicode di
     assert.equal(agree(question, 'Równanie', 'równanie', 'omj'), true);
   }
 });
+
+test('OMJ blind verifier accepts unambiguous Polish truth aliases but not contradictory decisions', () => {
+  assert.equal(agree(tf, 'a:T,b:N,c:T', 'c:P, a=TAK, b:NIE', 'omj_test'), true);
+  assert.equal(agree(tf, 'a:T,b:N,c:T', 'c:1; a:true; b:false', 'omj_test'), true);
+  assert.equal(agree(tf, 'a:P,b:F,c:TAK', 'a:T,b:N,c:T', 'omj_test'), true);
+  assert.equal(agree(tf, 'a:T,b:N,c:T', 'a:T,b:TAK,c:T', 'omj_test'), false);
+  for (const invalid of ['a:T,a:N,c:T', 'a:T,b:N', 'a:T,b:N,c:T,extra',
+    'a:T,b:N,c:T; a:F', 'T,N,T', 'a:T,b:N,c:UNKNOWN']) {
+    assert.equal(agree(tf, 'a:T,b:N,c:T', invalid, 'omj_test'), false, invalid);
+  }
+});
