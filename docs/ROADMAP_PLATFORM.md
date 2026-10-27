@@ -1,3 +1,24 @@
+## WP-07: require completed Gemini candidate (2026-10-27)
+
+**PARTIAL.** The planner, writer, and answer-blind verifier now use a shared
+server-only response gate that requires exactly one GenAI candidate with
+`finishReason === 'STOP'` before parsing a bounded JSON object. Previously
+missing `candidates` were accepted when `response.text` held valid JSON.
+No source documents or private answer keys are exposed to the verifier.
+
+A baseline V8 reproduction confirmed the old bypass. The newly committed
+isolated parser/test blobs passed Node 22.16.0 **5/5 tests** and **2/2**
+syntax checks; exact modified model-port code in V8 with dependency stubs
+rejected five noncomplete candidates and accepted one STOP example. The
+full integration test was committed but not run on a full checkout.
+Backend lockfile, `npm ci`, Firebase Emulator, live model, Auth/App Check,
+IAM/billing/TTL/monitoring and Android/WWW evidence remain open; GitHub
+Actions intentionally skipped. Details: `backend/MODEL_COMPLETION_WP07.md`.
+WP-07 remains **PARTIAL**. Next: full offline checkout tests, audited
+backend lockfile, controlled install/emulators, then manual gates.
+
+---
+
 ### WP-07: authoritative lease probe is mandatory before paid model calls (2026-10-27)
 
 **PARTIAL.** The generation core no longer accepts a missing `jobs.isActive`
