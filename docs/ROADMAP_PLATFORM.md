@@ -1,3 +1,9 @@
+## WP-07 — canonical approved cohort identifiers (2026-10-27)
+
+**PARTIAL.** The generator preflight now rejects non-NFKC spelling variants and ambiguous whitespace in approved `profileVersion`, `scoringModel` and optional `rubricVersion` identifiers. These keys determine ranking/scoring cohorts, so normalization must **not** silently rewrite existing Firestore records. The check still accepts precomposed Polish text and single ordinary spaces. No change to mathematical answers, shared schema v1, Firestore Rules, Room, dependencies or private source content. On a SHA-matched locally reconstructed pair of files, native Node 22.16.0 test evidence was 4/4 PASS (new regression failed before the change) and two syntax checks passed. Full checkout, backend lockfile/npm ci, Firebase emulators, live IAM/Vertex/Auth/App Check and client acceptance remain unverified (Actions skipped due quota). Manual audit and explicit administrator migration decisions are required for pre-existing noncanonical profile IDs. **NEXT:** full WP-07 offline/lockfile/emulator and manual gates. See `backend/APPROVED_IDENTIFIERS_WP07.md`.
+
+---
+
 ## WP-07 — reject inherited Firestore claim lease tokens (2026-10-27)
 
 **WP-07 PARTIAL.** The generation core accepts only own `leaseId` fields

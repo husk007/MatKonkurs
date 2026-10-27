@@ -1,3 +1,13 @@
+## WP-07 — kanoniczne identyfikatory profilu i punktacji (2026-10-27)
+
+**WP-07 nadal PARTIAL.** Zatwierdzone identyfikatory kohorty (`profileVersion`, `scoringModel`, `rubricVersion`) są teraz sprawdzane pod kątem stabilności Unicode NFKC i jednoznacznych odstępów. Preflight backendu odrzuca m.in. rozłożony akcent, pełnoszerokie litery, znak Kelvina, cyfry indeksowe, niełamliwe/cienkie spacje, odstępy początkowe/końcowe i podwójne. Nie normalizuje po cichu wartości zapisanych w Firestore: wadliwy zatwierdzony profil wymaga ręcznego audytu/korekty, z zachowaniem historycznych wersji i przypisanych wyników. Poprawne polskie litery i zwykłe pojedyncze odstępy pozostają dozwolone. Nie dotyczy matematycznej treści pytań ani porównywania odpowiedzi.
+
+**Faktyczne kontrole:** w Node.js 22.16.0 odtworzono błąd na dotychczasowym helperze (3/4 testy, nowa regresja FAIL), po zmianie natywny test na odtworzonej parze plików 4/4 PASS i 2/2 `node --check` PASS; bloby kodu/testu odpowiadają dokładnie przetestowanym Git SHA. **Nie wykonano** pełnego checkoutu, `node tools/run-offline-tests.mjs`, `npm ci`, Firebase Admin/Rules Emulator, Gradle ani testów live. Actions celowo pominięto (limit). Bez zmian schematu v1, Room, Rules, zależności, danych dzieci i prywatnych Sources/PDF.
+
+**NEXT:** macierz offline na pełnym checkoutcie, zaufany `backend/package-lock.json` i jego przegląd, kontrolowane instalacje i emulatory, a następnie manualny audyt istniejących profili, IAM/billing/TTL/monitoring, Auth/App Check, Gemini/Vertex, Android/WWW/PWA i wdrożenie. Szczegóły: `backend/APPROVED_IDENTIFIERS_WP07.md`. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — odczyt tylko własnego tokenu lease z Firestore (2026-10-27)
 
 **WP-07 PARTIAL.** Backend odmawia generowania, jeżeli adapter `jobs.claim`

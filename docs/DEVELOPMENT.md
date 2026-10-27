@@ -1,3 +1,18 @@
+## WP-07 — test kanonicznych identyfikatorów zatwierdzonych profili (2026-10-27)
+
+Serwerowy `hasSafeApprovedIdentifier` sprawdza obecnie stabilność NFKC oraz jednoznaczne odstępy; te ograniczenia dotyczą tylko kluczy wersji/profilu/punktacji i nie wolno przenosić ich na matematyczne odpowiedzi uczniów. Na autoryzowanym pełnym checkoutcie uruchom:
+
+```sh
+node --check backend/src/approved-identifier-guard.mjs
+node --check backend/test/approved-identifier-guard.test.mjs
+node --test backend/test/approved-identifier-guard.test.mjs
+node tools/run-offline-tests.mjs
+```
+
+W tym podpakiecie wykonano wyłącznie pierwsze trzy kontrole na odtworzonych plikach: 2/2 składnia PASS, 4/4 natywne testy Node 22.16.0 PASS; regresja wykazała wcześniej błąd (3/4 PASS). Ich Git blob SHA odpowiadają przetestowanym bajtom. **Nie wykonano** pełnego checkoutu, ostatniej komendy, `npm ci` ani emulatora. Przed wydaniem wymagany jest zatwierdzony backendowy lockfile oraz osobny audyt istniejących kohort i pozostałe manualne bramki WP-07. Actions pominięto ze względu na limit.
+
+---
+
 ## WP-07 — valid claim lease token before paid stages (2026-10-27)
 
 For an authorized full checkout run node --test
