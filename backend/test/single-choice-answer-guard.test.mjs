@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {independentAnswersAgree} from '../src/answer-equivalence.mjs';
-import {hasUnambiguousSingleChoiceAnswer as accepts}
+import {hasUnambiguousSingleChoiceAnswer as accepts, hasValidStructuredAnswer}
   from '../src/single-choice-answer-guard.mjs';
 
 const options = () => [{id: 'A', text: 'cztery'}, {id: 'B', text: 'pięć'}];
@@ -110,4 +110,31 @@ test('writer accepts Android option-letter wrappers but rejects ambiguous text',
   assert.equal(accepts('single_choice',
     [{id:'A',text:'5 cm'},{id:'B',text:'Odp. A'}],'Odp. A'),false);
   assert.equal(accepts('single_choice',choices,'Odpowiedź: A'),false);
+});
+
+test('new numeric keys reject a trailing factorial-like bang before generation', () => {
+  for (const answer of ['5!', ' 5 ! ', '5,0!', '5cm!', '5 zł!']) {
+    assert.equal(hasValidStructuredAnswer('numeric', [], [], answer, 'kangur'), false, answer);
+  }
+  for (const answer of ['5', '5.', '120', '5 cm']) {
+    assert.equal(hasValidStructuredAnswer('numeric', [], [], answer, 'kangur'), true, answer);
+  }
+});
+
+test('new single-choice paper never publishes a factorial-ambiguous scalar', () => {
+  const clean = [{id: 'A', text: '5'}, {id: 'B', text: '6'}];
+  for (const answer of ['5!', ' 5 ! ', '5cm!']) {
+    assert.equal(accepts('single_choice', clean, answer), false, answer);
+    assert.equal(independentAnswersAgree(
+      {formatId: 'single_choice', options: clean}, 'A', answer, 'kangur'
+    ), false, answer);
+  }
+  for (const bang of ['5!', '5 cm!', '5% !']) {
+    const options = [{id: 'A', text: bang}, {id: 'B', text: '6'}];
+    assert.equal(accepts('single_choice', options, 'A'), false, bang);
+    assert.equal(independentAnswersAgree(
+      {formatId: 'single_choice', options}, 'A', 'A', 'kangur'
+    ), false, bang);
+  }
+  assert.equal(accepts('single_choice', clean, 'A'), true);
 });
