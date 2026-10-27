@@ -2,7 +2,7 @@
 
 **PARTIAL.** Owner-scoped client writes to `attempts` must carry
 `payload.rankingEligible=false`. Client SDKs cannot promote their own
-scores to ranking candidates or edit an existing eligible attempt.
+scores to ranking candidates or update an existing eligible attempt. Owner-initiated deletion remains allowed.
 Server/Admin may store eligible attempts only after separately established
 verification; old `rankingEligible=true` values are **not proof** of
 backend verification and require provenance audit. Public tests/private
