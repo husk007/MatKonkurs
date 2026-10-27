@@ -8,7 +8,7 @@ import {hasAsciiVisualKeys} from './visual-key-guard.mjs';
 import {independentAnswersAgree} from './answer-equivalence.mjs';
 import {readTransientGeneratorCode} from './provider-error-classifier.mjs';
 import {createGenerationWorkBudget} from './generation-work-budget.mjs';
-import {probeActiveGenerationLease} from './lease-probe.mjs';
+import {hasValidGenerationLeaseId, probeActiveGenerationLease} from './lease-probe.mjs';
 import {hasValidReferenceFeatures} from './reference-features.mjs';
 import {hasSafeApprovedIdentifier} from './approved-identifier-guard.mjs';
 import {assertGeneratorRequest, assertGeneratorResponse, assertPrivateAnswerKey, canonicalGeneratorRequest, makeGeneratorError, makeGeneratorSuccess, isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
@@ -216,6 +216,12 @@ export function createGeneratorService(ports){
       catch{return error(request,'TEMPORARILY_UNAVAILABLE',15)}
     }
     if(claim?.state!=='claimed') return error(request,'TEMPORARILY_UNAVAILABLE',15);
+    // Snapshot the claim token exactly once. Missing/malformed or throwing
+    // lease accessors cannot authorize any paid model stage.
+    let leaseId;
+    try {leaseId = claim.leaseId;} catch {return error(request,'TEMPORARILY_UNAVAILABLE',15);}
+    if (!hasValidGenerationLeaseId(leaseId))
+      return error(request,'TEMPORARILY_UNAVAILABLE',15);
     // Slow Gemini stages can outlive a 90-second claim. All renewal failures
     // fail closed: a stale worker may not persist its generated answer key.
     let renewInFlight = null, renewFailed = false, stopRenewals = () => {};
@@ -232,7 +238,7 @@ export function createGeneratorService(ports){
         const stop = schedule(() => {
           if (renewFailed || renewInFlight) return renewInFlight;
           renewInFlight = Promise.resolve()
-            .then(() => ports.jobs.renew({...job, leaseId:claim.leaseId}))
+            .then(() => ports.jobs.renew({...job, leaseId}))
             .catch(() => {renewFailed = true;})
             .finally(() => {renewInFlight = null;});
           return renewInFlight;
@@ -250,12 +256,12 @@ export function createGeneratorService(ports){
       if (renewInFlight) await renewInFlight;
       if (renewFailed || !withinBudget()) return false;
       // Missing or failing authoritative probe is never permission to bill AI.
-      return probeActiveGenerationLease(ports.jobs, job, claim.leaseId, withinBudget);
+      return probeActiveGenerationLease(ports.jobs, job, leaseId, withinBudget);
     };
     const save=async (response,privateAnswerKey=null)=>{
       try{stopRenewals();if(renewInFlight)await renewInFlight;
         if(renewFailed)return error(request,'TEMPORARILY_UNAVAILABLE',15);
-        await ports.jobs.finish({...job,leaseId:claim.leaseId,request:copy(request),response,privateAnswerKey});return response}
+        await ports.jobs.finish({...job,leaseId,request:copy(request),response,privateAnswerKey});return response}
       catch{return error(request,'TEMPORARILY_UNAVAILABLE',15)}
     };
     try {
