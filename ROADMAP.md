@@ -1,3 +1,27 @@
+## WP-07 — jednoznaczne spacje w odpowiedziach niezależnego weryfikatora OMJ (2026-10-27)
+
+**WP-07 PARTIAL.** Parser decyzji T/N niezależnego weryfikatora pozwala
+teraz na trzy jawnie oznaczone `a:T b:N c:T` rozdzielone spacją, oprócz
+dotychczasowych przecinków i średników. Jest to zgodne z parserem obecnego
+Androida. Odrzuca sklejenie tokenów, duplikaty, brakujące identyfikatory,
+dodatkowe odpowiedzi oraz śmieci po trzeciej decyzji. Backend nadal
+nie pokazuje verifierowi prywatnego klucza; schemat PrivateAnswerKey,
+punktacja, Room, Firestore i kontrakty nie zostały zmienione.
+
+**Weryfikacja:** błąd odtworzony (2/3 testów przed poprawką),
+Node.js 22.16.0 na odtworzonym parserze: **5/5 PASS**,
+`node --check` PASS. Blob produkcyjny ma identyczny SHA co
+natywnie testowany plik. Pełne nowe testy repozytorium oraz
+`node tools/run-offline-tests.mjs` **nie wykonane**; Actions pominięte.
+Dokument: `backend/OMJ_WHITESPACE_VERIFIER_WP07.md`.
+
+**NEXT:** pełna macierz offline na checkoutcie, zaufany
+`backend/package-lock.json`, kontrolowane npm ci, Firebase Admin/Rules
+Emulator i manualne IAM/billing/TTL/monitoring, Auth/App Check,
+Gemini/Vertex, Android/WWW/PWA i wdrożenie. **Nie oznaczać DONE.**
+
+---
+
 ## WP-07 — nie utożsamiać 5% i 5 w nowym generatorze (2026-10-27)
 
 **WP-07 PARTIAL.** Historyczny skorer Android i shared traktuje brak
