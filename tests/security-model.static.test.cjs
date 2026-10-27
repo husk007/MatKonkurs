@@ -28,7 +28,7 @@ test('generated tests and public profiles are backend-write-only', () => {
   assert.match(rulesBlock('referenceProfiles'), /allow write: if false;/);
 });
 
-test('client attempts remain ranking-ineligible and certified attempts are immutable', () => {
+test('client attempts remain ranking-ineligible and existing eligible attempts stay immutable', () => {
   const fnStart = firestore.indexOf('function validAttemptEnvelope(');
   const fnEnd = firestore.indexOf('\n    }', fnStart);
   assert.ok(fnStart >= 0 && fnEnd > fnStart, 'attempt envelope must exist');
