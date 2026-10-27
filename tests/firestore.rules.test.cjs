@@ -297,7 +297,7 @@ test('attempts and skill stats are scoped to an owned student', async () => {
   }));
 });
 
-test('untrusted clients cannot certify a ranking or rewrite backend-certified attempts', async () => {
+test('clients cannot assert ranking eligibility or modify existing eligible attempts', async () => {
   const owner = dbFor(OWNER);
   await assertSucceeds(owner.doc('students/student-1').set(student()));
   await assertSucceeds(owner.doc('attempts/attempt-1').set({
@@ -311,8 +311,8 @@ test('untrusted clients cannot certify a ranking or rewrite backend-certified at
   }));
   await assertFails(owner.doc('attempts/attempt-1').update({'payload.rankingEligible': true}));
 
-  // Admin SDK can save certified attempts, but the client cannot tamper
-  // with their score, ranking status, or other fields afterwards.
+  // Previously written eligible records may not actually be backend-verified.
+  // Regardless of origin, clients cannot rewrite them after rules hardening.
   await seed('attempts/verified', {
     ownerUserId: OWNER,
     payload: attemptPayload({attemptId: 'verified', rankingEligible: true}),
