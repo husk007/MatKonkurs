@@ -28,6 +28,8 @@ test('multiple-choice selections compare as sets and preserve Olimpus NONE', () 
 
 test('OMJ true/false statements compare by statement ID rather than list position', () => {
   assert.equal(agree(tf, 'a:T,b:N,c:T', ' c:t, a:t, b:n ', 'omj'), true);
+  assert.equal(agree(tf, 'a:T,b:N,c:T', 'c:TAK a:P b:NIE', 'omj'), true);
+  assert.equal(agree(tf, 'a:T,b:N,c:T', 'c:T a:T b:T', 'omj'), false);
   assert.equal(agree(tf, 'a:T,b:N,c:T', 'a:T,b:T,c:T', 'omj'), false);
   assert.equal(agree(tf, 'a:T,b:N,c:T', 'a:T,a:T,c:T', 'omj'), false);
   assert.equal(agree(tf, 'a:T,b:N,c:T', 'a:T,b:N', 'omj'), false);

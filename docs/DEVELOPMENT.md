@@ -1,3 +1,23 @@
+## WP-07 — testy separatorów werdyktu OMJ (2026-10-27)
+
+`backend/src/omj-statement-answer.mjs` rozpoznaje trzy jawne decyzje
+T/N (z istniejącymi polskimi aliasami), rozdzielone również spacjami.
+Weryfikator nadal nie widzi prywatnego klucza. Przed scaleniem
+odtworzono błąd na starym parserze, natywny Node 22.16.0 wykonał
+5/5 testów odtworzonej implementacji PASS, składnia PASS; testy zapisane
+w pełnym repo nie były uruchomione. Na kompletnym checkoutcie uruchom:
+
+```sh
+node --check backend/src/omj-statement-answer.mjs
+node --test backend/test/omj-statement-answer.test.mjs backend/test/answer-equivalence.test.mjs
+node tools/run-offline-tests.mjs
+```
+
+To nie zastępuje npm ci, Firebase Emulator ani manualnego evidence.
+Szczegóły: `backend/OMJ_WHITESPACE_VERIFIER_WP07.md`.
+
+---
+
 ## WP-07 — procent i brak jednostki w nowym kluczu (2026-10-27)
 
 W nowym generatorze `5%` nie oznacza `5` mimo zgodności w starszym
