@@ -1,3 +1,17 @@
+## WP-07 — valid claim lease token before paid stages (2026-10-27)
+
+For an authorized full checkout run node --test
+backend/test/lease-probe.test.mjs backend/test/generation-core.test.mjs
+and node tools/run-offline-tests.mjs. Each claimed generation must carry
+a nonempty bounded ASCII leaseId, captured once and checked by the
+authoritative jobs.isActive before any paid model call.
+Only the locally reconstructed lease-probe unit suite was run this cycle:
+9/9 PASS under Node.js 22.16.0, syntax PASS. Full core tests,
+Firebase Emulator, dependency installs and live clients remain untested.
+GitHub Actions not used (quota). See backend/LEASE_CLAIM_WP07.md.
+
+---
+
 ## WP-07 — OMJ: weryfikator rozpoznaje odpowiedzi TAK/NIE (2026-10-27)
 
 Serwerowy blind verifier dopuszcza przy porównaniu niezależnego rozwiązania

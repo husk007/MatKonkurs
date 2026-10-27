@@ -1,3 +1,14 @@
+## WP-07 — valid claim token before generation (PARTIAL, 2026-10-27)
+
+Generation now requires a validated, once-read leaseId from the
+authoritative Firestore claim. The lease-probe unit test suite passed
+9/9 on locally reconstructed files; full integration and Firebase
+Emulator tests, npm ci, backend lockfile review and live acceptance
+remain outstanding. Actions were not triggered. Details:
+LEASE_CLAIM_WP07.md.
+
+---
+
 ## WP-07 — rejestrowe pochodzenie root npm lockfile (PARTIAL, 2026-10-26)
 
 Root preflight sprawdza obecnie 762 wpisy zaleznosci Firebase tooling,

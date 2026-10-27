@@ -1,10 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {probeActiveGenerationLease} from '../src/lease-probe.mjs';
+import {hasValidGenerationLeaseId, probeActiveGenerationLease} from '../src/lease-probe.mjs';
 
 const job = Object.freeze({ownerUid: 'owner-A', requestId: 'req-A', fingerprint: 'hash-A'});
-const probe = (jobs, withinBudget = () => true) =>
-  probeActiveGenerationLease(jobs, job, 'lease-123', withinBudget);
+const probe = (jobs, withinBudget = () => true, leaseId = 'lease-123') =>
+  probeActiveGenerationLease(jobs, job, leaseId, withinBudget);
 
 test('missing authoritative lease checker fails closed without billing', async () => {
   assert.equal(await probe({}), false);
@@ -56,4 +56,15 @@ test('a rejecting promise, throwing getter and revoked proxy fail closed', async
 test('invalid or throwing budget function cannot authorize model usage', async () => {
   assert.equal(await probe({isActive: async () => true}, null), false);
   assert.equal(await probe({isActive: async () => true}, () => {throw Error('CLOCK_FAILURE');}), false);
+});
+
+test('a claimed lease must have a bounded opaque ASCII token', async () => {
+  for (const bad of [undefined, null, '', ' ', 'bad token', 'bad\n', 'bad\u200b', 'x'.repeat(129), 123, {}]) {
+    let reads = 0;
+    assert.equal(hasValidGenerationLeaseId(bad), false);
+    assert.equal(await probeActiveGenerationLease({isActive: async () => {reads++; return true;}}, job, bad, () => true), false);
+    assert.equal(reads, 0);
+  }
+  for (const good of ['lease-123', 'abc_def', 'b330c20a-c012-4fb1-9585-3e4cf46f8ba1'])
+    assert.equal(hasValidGenerationLeaseId(good), true);
 });

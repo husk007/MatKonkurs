@@ -40,7 +40,7 @@ function setup(changes = {}) {
   const ports = {
     makeId: () => 'backend-test-001', clock: () => '2026-10-17T00:00:00Z',
     profiles: {resolve: async () => profile()},
-    jobs: {claim: async () => ({state: 'claimed'}),
+    jobs: {claim: async () => ({state: 'claimed', leaseId: 'fixture-lease'}),
       // Explicit stub for the trustworthy lease port: missing isActive fails closed.
       isActive: async () => true,
       finish: async data => {writes.push(data);}},
@@ -1273,4 +1273,67 @@ test('approved scoringModel rejects DEL and C1 controls before paid AI', async (
     assert.equal(h.writes.length, 1);
     assert.equal(h.writes[0].privateAnswerKey, null);
   }
+});
+
+
+test('claim without a bounded lease token cannot look up profiles or invoke paid models', async () => {
+  const invalid = [undefined, null, '', ' ', 42, {}, 'bad token', 'bad\n',
+    'lease\u200b', 'x'.repeat(129)];
+  for (const leaseId of invalid) {
+    let lookups = 0, probes = 0, modelCalls = 0, saves = 0;
+    const h = setup({
+      jobs: {
+        claim: async () => ({state: 'claimed', leaseId}),
+        isActive: async () => {probes++; return true;},
+        finish: async () => {saves++;}
+      },
+      profiles: {resolve: async () => {lookups++; return profile();}},
+      planner: {plan: async () => {modelCalls++; return planned();}},
+      writer: {generate: async () => {modelCalls++; return generated();}},
+      verifier: {verify: async () => {modelCalls++; return verification();}}
+    });
+    const result = await h.invoke();
+    assert.equal(result.error.code, 'TEMPORARILY_UNAVAILABLE', String(leaseId));
+    assert.equal(lookups, 0, 'no profile lookup on malformed lease');
+    assert.equal(probes, 0, 'no lease probe without token');
+    assert.equal(modelCalls, 0, 'no billable model calls');
+    assert.equal(saves, 0, 'no Firestore writes or private keys');
+  }
+  const hostileClaim = {state: 'claimed'};
+  Object.defineProperty(hostileClaim, 'leaseId', {get() {throw Error('PRIVATE_TOKEN');}});
+  const h = setup({
+    jobs: {claim: async () => hostileClaim},
+    profiles: {resolve: async () => {throw Error('PRIVATE_PROFILE');}},
+    planner: {plan: async () => {throw Error('PRIVATE_PLANNER');}}
+  });
+  const result = await h.invoke();
+  assert.equal(result.error.code, 'TEMPORARILY_UNAVAILABLE');
+  assert.equal(JSON.stringify(result).includes('PRIVATE_'), false);
+  assert.equal(h.writes.length, 0);
+});
+
+test('claim token is read once then pinned for every probe and final save', async () => {
+  const claimed = {state: 'claimed'};
+  let reads = 0, probes = 0, saved;
+  Object.defineProperty(claimed, 'leaseId', {get() {
+    reads++;
+    return reads === 1 ? 'stable-lease-123' : 'different-lease';
+  }});
+  const h = setup({
+    jobs: {
+      claim: async () => claimed,
+      isActive: async context => {
+        probes++;
+        assert.equal(context.leaseId, 'stable-lease-123');
+        return true;
+      },
+      finish: async context => {saved = context;}
+    }
+  });
+  const response = await h.invoke();
+  assert.equal(response.status, 'ok');
+  assert.equal(reads, 1);
+  assert.ok(probes >= 3);
+  assert.equal(saved.leaseId, 'stable-lease-123');
+  assert.equal(saved.privateAnswerKey.answers[0].correctAnswer, '5');
 });

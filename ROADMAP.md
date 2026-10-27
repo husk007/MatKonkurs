@@ -1,3 +1,31 @@
+## WP-07 — Firestore claim lease token fail-closed (2026-10-27)
+
+**WP-07 PARTIAL.** The trusted generation core rejects a claimed Firestore job
+without a bounded, nonempty ASCII lease identifier (letters/digits/_/-,
+maximum 128 characters). A throwing, absent, invisible or malformed lease
+token stops before profile reads or paid Gemini stages. The token is read
+exactly once then reused for heartbeat renew, authoritative isActive probe
+and finish. A separate probe guard refuses to call a faulty isActive port
+when no valid token exists. The real Admin adapter still creates random UUIDs
+and validates owner/request/fingerprint/lease against Firestore.
+No changes to schema v1, Rules, Room, dependencies or private Sources/PDF.
+
+**Executed:** Node.js 22.16.0: 9/9 lease-probe unit tests PASS on
+locally reconstructed source, syntax PASS; baseline reproduced incorrect
+acceptance of missing token with an always-true test port. Two new
+integration regressions are committed to generation-core.test.mjs but
+**were not run natively on a full checkout**. No npm ci, full backend/shared
+suite, Firebase Admin/Rules Emulator, live Gemini/Vertex or device tests.
+GitHub Actions intentionally skipped (quota).
+
+**Manual / NEXT:** obtain and review backend/package-lock.json; run full
+node tools/run-offline-tests.mjs on authorized checkout, then reviewed
+root/backend npm ci, Firebase emulators and IAM/billing/TTL/monitoring,
+Auth/App Check, data audits, Android/WWW/PWA and deployment acceptance.
+Documentation: backend/LEASE_CLAIM_WP07.md. **WP-07 is not DONE.**
+
+---
+
 ## WP-07 — niewidoczne znaki w zatwierdzonych identyfikatorach wersji (2026-10-27)
 
 **Cały WP-07: PARTIAL.** Zatwierdzone pola `profileVersion`,

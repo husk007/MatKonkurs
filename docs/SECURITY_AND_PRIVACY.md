@@ -1,3 +1,16 @@
+## WP-07 — authoritative lease claim token validation (2026-10-27)
+
+Generation requires a valid, immutable claim leaseId even when a faulty
+trusted adapter reports state claimed. Missing/throwing/malformed tokens
+fail before profile lookup or any paid model stage. A separate lease-probe
+guard repeats the check before jobs.isActive; the real Firestore Admin port
+still verifies owner, fingerprint, lease and expiration. These changes
+do not authorize any client, change Rules, migrate Room or expose private
+answer keys, Sources/PDF or child data. Added integration regressions remain
+unexecuted in full Node/Firebase; see backend/LEASE_CLAIM_WP07.md.
+
+---
+
 ## WP-07 — approved profile labels without non-rendering controls (2026-10-27)
 
 ReferenceProfile labels and the scoringModel identifier are checked on the
