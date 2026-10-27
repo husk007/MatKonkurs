@@ -1,3 +1,27 @@
+## WP-07 — OMJ independent verifier: logical truth aliases (2026-10-27)
+
+**PARTIAL.** The independent server verifier may express publicly visible
+OMJ statement decisions as `TAK/NIE`, `P/F` or `TRUE/FALSE` instead of
+the writer's canonical `T/N`. Server-only
+`canonicalOmjStatementAnswer` resolves bounded Android-compatible aliases
+only with exactly one explicitly labelled decision for a/b/c; missing,
+duplicate, unknown, extra and unlabeled entries are rejected. The writer
+and PrivateAnswerKey v1 still require canonical T/N; no answer key reaches
+the verifier or active Android/WWW clients. No schema, Firestore, Room,
+source library, package dependency or scoring changes.
+
+Executed: Node 22.16.0 4/4 native parser tests and 2/2 syntax checks PASS
+on Git SHA-matched new files; isolated V8 integration ran all nine current
+`answer-equivalence` tests (80/80 assertions PASS) from GitHub source.
+Not run: full checkout/native backend suite, `npm ci`, Firebase Emulator,
+live Gemini/Vertex, Android/WWW and cloud acceptance. Actions skipped
+(quota). Documentation: `backend/OMJ_BLIND_VERIFIER_ALIASES_WP07.md`.
+**NEXT:** reviewed backend lockfile, full offline suite on checkout,
+controlled installs/emulators, then IAM/billing/TTL/Auth/App Check and
+client/deployment evidence. Whole WP-07 remains **PARTIAL**.
+
+---
+
 ## WP-07 — niezależna weryfikacja: nie scalać wykładników z cyframi (2026-10-27)
 
 **WP-07 PARTIAL.** Backendowy blind verifier dla `short_text` i

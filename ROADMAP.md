@@ -1,3 +1,35 @@
+## WP-07 — zgodność niezależnej weryfikacji OMJ z polskimi decyzjami T/N (2026-10-27)
+
+**WP-07 nadal PARTIAL.** Blind verifier dostaje tylko publiczne zadania i
+może zwrócić równoważne odpowiedzi `a:TAK,b:NIE,c:P` zamiast
+kanonicznego `a:T,b:N,c:T`. Poprzednio oznaczało to fałszywy brak zgody
+i niepotrzebną regenerację. Dodano ograniczony parser
+`backend/src/omj-statement-answer.mjs` zgodny z wartościami logicznymi
+Androida (T/P/1/TRUE/TAK oraz N/F/0/FALSE/NIE), z kontrolą dokładnie
+trzech etykiet a/b/c, duplikatów i niedozwolonych odpowiedzi.
+Weryfikator rozpoznaje przecinek/średnik i separatory :/=, ale nie zgaduje
+nieoznaczonych ani niekompletnych odpowiedzi. Nowe prywatne klucze nadal
+wymagają dotychczasowego kanonicznego formatu T/N. Brak migracji schematów,
+Room, Firestore, zmian punktacji Android/WWW, zależności czy Sources/PDF.
+
+**Rzeczywiste kontrole:** Node.js 22.16.0, 4/4 natywne testy nowego parsera,
+2/2 `node --check` PASS; blob SHA nowych plików zgodne z GitHub.
+Pełny test integracji w izolowanym V8 z aktualnych modułów GitHub:
+9/9 scenariuszy, 80/80 asercji PASS; poprzedni main odrzucał odpowiedź
+`a:TAK,b:NIE,c:P`. Nie uruchomiono całej macierzy na checkoutcie ani
+natywnie wszystkich istniejących testów `answer-equivalence`.
+GitHub Actions celowo pominięto (limit).
+
+**Niewykonane / manual:** zatwierdzony `backend/package-lock.json`,
+`npm ci` root/backend, pełne testy backend/shared, Firebase Emulator,
+realne Vertex/Gemini, IAM/billing/TTL/monitoring/Auth/App Check,
+Android/WWW/PWA i deploy. Szczegóły:
+`backend/OMJ_BLIND_VERIFIER_ALIASES_WP07.md`.
+**NEXT:** pełny checkout + offline suite, kontrolowane lockfile/instalacja,
+emulatory i ręczny odbiór. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — niezależna weryfikacja: nie scalać wykładników z cyframi (2026-10-27)
 
 **WP-07 PARTIAL.** Backendowy blind verifier dla `short_text` i

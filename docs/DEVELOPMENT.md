@@ -1,3 +1,24 @@
+## WP-07 — OMJ: weryfikator rozpoznaje odpowiedzi TAK/NIE (2026-10-27)
+
+Serwerowy blind verifier dopuszcza przy porównaniu niezależnego rozwiązania
+jednoznaczne aliasy T/P/1/TRUE/TAK i N/F/0/FALSE/NIE z etykietami a/b/c.
+Nie zmienia to zapisu prywatnego klucza (kanoniczne T/N) ani scoringu
+Android/WWW. Szczegóły i ograniczenia:
+`backend/OMJ_BLIND_VERIFIER_ALIASES_WP07.md`.
+
+Uruchom na pełnym checkoutcie:
+```sh
+node --check backend/src/omj-statement-answer.mjs
+node --test backend/test/omj-statement-answer.test.mjs backend/test/answer-equivalence.test.mjs
+node tools/run-offline-tests.mjs
+```
+W bieżącym podpakiecie wykonano 4/4 natywne testy parsera, 2/2 kontrole
+składni oraz 80/80 asercji w izolowanym V8 na dokładnych modułach GitHub.
+Pełny checkout, `npm ci`, emulatory i testy usług live nadal NIE zostały
+uruchomione. GitHub Actions pominięto zgodnie z limitem; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — niezależna weryfikacja: nie scalać wykładników z cyframi (2026-10-27)
 
 **WP-07 PARTIAL.** Backendowy blind verifier dla `short_text` i
