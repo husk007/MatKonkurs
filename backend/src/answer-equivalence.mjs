@@ -3,7 +3,10 @@ import {androidSingleChoiceLetter} from '../../shared/option-letter-alias.mjs';
 // Independent verification compares what an existing client would score,
 // not the presentation order of a set or the writer's choice of ID vs text.
 // Never expose a private answer key to the verifier to obtain equivalence.
-const normalized = value => value.normalize('NFKC').trim().toLowerCase().replace(/\s+/gu, ' ');
+// Descriptive math is not NFKC-safe: x² and x2 (or m² and m2) differ.
+// Preserve glyphs; case and surrounding/duplicate whitespace are only
+// conservative presentation tolerance, not mathematical equivalence.
+const normalized = value => value.trim().toLowerCase().replace(/\s+/gu, ' ');
 const scorerText = value => value.trim().toLowerCase().replace(/\s+/gu, ' ');
 const optionId = value => value.trim().toUpperCase();
 
