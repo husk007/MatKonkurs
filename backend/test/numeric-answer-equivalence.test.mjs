@@ -44,3 +44,17 @@ test('existing strict normalized fallback remains for non-decimal answers', () =
   assert.equal(agree({formatId:'numeric'}, '5', null, 'kangur'), false);
   assert.equal(agree(null, '5', '5', 'kangur'), false);
 });
+
+test('blind numeric verification rejects 5! as equivalent to 5', () => {
+  const q = {formatId: 'numeric'};
+  for (const [privateAnswer, verifiedAnswer] of [
+    ['5', '5!'], ['5!', '5'], ['5!', '5!'],
+    ['5 cm', '5 cm!'], ['5 cm!', '5 cm']
+  ]) {
+    assert.equal(agree(q, privateAnswer, verifiedAnswer, 'kangur'), false,
+      `${privateAnswer} versus ${verifiedAnswer}`);
+  }
+  assert.equal(agree(q, '5', '5.', 'kangur'), true,
+    'ordinary final dot stays compatible with Android scoring');
+  assert.equal(agree(q, '120', '120', 'kangur'), true);
+});
