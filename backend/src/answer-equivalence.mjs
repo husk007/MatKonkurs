@@ -1,5 +1,6 @@
 import {equivalentClientNumericAnswers} from './numeric-answer-equivalence.mjs';
 import {androidSingleChoiceLetter} from '../../shared/option-letter-alias.mjs';
+import {canonicalOmjStatementAnswer} from './omj-statement-answer.mjs';
 // Independent verification compares what an existing client would score,
 // not the presentation order of a set or the writer's choice of ID vs text.
 // Never expose a private answer key to the verifier to obtain equivalence.
@@ -45,23 +46,6 @@ function selectedIds(options, answer, scoringModel) {
   return selected.sort().join(',');
 }
 
-function statementDecisions(statements, answer) {
-  if (!Array.isArray(statements) || statements.length !== 3 || typeof answer !== 'string') return null;
-  const ids = statements.map(statement => statement?.id);
-  if (new Set(ids).size !== 3 || !['a', 'b', 'c'].every(id => ids.includes(id))) return null;
-  const parts = answer.split(',');
-  if (parts.length !== 3) return null;
-  const decisions = new Map();
-  for (const part of parts) {
-    const match = /^\s*([abc])\s*:\s*([TN])\s*$/i.exec(part);
-    if (!match) return null;
-    const id = match[1].toLowerCase();
-    if (decisions.has(id)) return null;
-    decisions.set(id, match[2].toUpperCase());
-  }
-  return decisions.size === 3 ? ['a', 'b', 'c'].map(id => decisions.get(id)).join(',') : null;
-}
-
 export function independentAnswersAgree(question, privateAnswer, verifiedAnswer, scoringModel) {
   if (!question || typeof privateAnswer !== 'string' || typeof verifiedAnswer !== 'string' ||
       !privateAnswer.trim() || !verifiedAnswer.trim()) return false;
@@ -76,8 +60,8 @@ export function independentAnswersAgree(question, privateAnswer, verifiedAnswer,
       right = selectedIds(question.options, verifiedAnswer, scoringModel);
       break;
     case 'true_false_statements':
-      left = statementDecisions(question.statements, privateAnswer);
-      right = statementDecisions(question.statements, verifiedAnswer);
+      left = canonicalOmjStatementAnswer(question.statements, privateAnswer);
+      right = canonicalOmjStatementAnswer(question.statements, verifiedAnswer);
       break;
     case 'numeric':
       return equivalentClientNumericAnswers(privateAnswer, verifiedAnswer);
