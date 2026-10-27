@@ -28,7 +28,7 @@ test('incomplete, duplicate and ambiguous statements fail closed', () => {
 
 test('Android-compatible whitespace separators keep explicit OMJ truth labels', () => {
   for (const answer of ['a:T b:N c:T', 'c:TAK  a:P  b:NIE',
-    'a:T b:N;c:T', 'a=T\\tb=N\\tc=T']) {
+    'a:T b:N;c:T', 'a=T\tb=N\tc=T']) {
     assert.equal(canonical(statements, answer), 'T,N,T', answer);
   }
 });
