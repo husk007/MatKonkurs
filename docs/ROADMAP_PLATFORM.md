@@ -1,3 +1,25 @@
+## WP-07 — demo-only emulator child environment (2026-10-28)
+
+**PARTIAL.** The WP-07 local acceptance runner now strips inherited
+Google/gcloud, Firebase, Firestore, Gemini/Vertex and App Check environment
+variables (case-insensitively) before its two demo emulator subprocesses.
+It pins GCLOUD_PROJECT, GOOGLE_CLOUD_PROJECT and GCP_PROJECT to the
+step's `demo-*` project and rejects a non-demo project. This avoids
+carrying stale credential, quota-project or remote-emulator variables
+from a developer shell into Firebase CLI. It does not alter the host
+environment or require new dependencies.
+
+**Native checks:** on SHA-matched reconstructed source and tests,
+Node.js 22.16.0 **9/9 PASS** and two syntax checks PASS (new regressions
+were FAIL before the fix). No full checkout/offline suite, npm ci,
+Firebase Emulator, live SDK or Android/WWW tests were performed; no
+GitHub Actions (quota). Filesystem ADC, proxies and real network calls
+remain separate manual security gates. WP-07 is **PARTIAL**.
+NEXT: reviewed backend lockfile, full offline matrix, controlled installs,
+emulators and cloud/client acceptance. See `backend/LOCAL_ACCEPTANCE_WP07.md`.
+
+---
+
 ## WP-07 — spacje między oznaczonymi decyzjami OMJ (2026-10-27)
 
 **WP-07 PARTIAL.** Backendowy blind verifier akceptuje trzy jawne,

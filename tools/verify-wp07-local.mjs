@@ -53,19 +53,34 @@ export function assertWp07Checkout(root, {full = false} = {}) {
   return true;
 }
 
-export function executeWp07Checks(steps, {root = ROOT, run = spawnSync, log = console.log} = {}) {
+// The demo project flag alone cannot neutralize inherited Firebase, gcloud,
+// Firestore emulator, App Check or model-provider configuration. Keep ordinary
+// PATH/HOME/Java settings for the local CLI, but remove cloud-specific inputs
+// before Firebase CLI creates its own isolated emulator process environment.
+function demoEmulatorEnvironment(inherited, project) {
+  if (typeof project !== 'string' || !/^demo-[a-z0-9-]+$/.test(project)) {
+    throw new Error('Emulator requires a demo-only project ID');
+  }
+  const env = {};
+  for (const [key, value] of Object.entries(inherited)) {
+    if (!/^(?:GOOGLE_|GCLOUD_|GCP_|CLOUDSDK_|FIREBASE_|FIRESTORE_|GEMINI_|VERTEX_|APP_CHECK_)/i.test(key)) {
+      env[key] = value;
+    }
+  }
+  // Firebase CLI injects the loopback emulator host during emulators:exec.
+  // Pin all commonly read project identity variables to the same demo ID.
+  return {...env, GCLOUD_PROJECT: project, GOOGLE_CLOUD_PROJECT: project,
+    GCP_PROJECT: project};
+}
+
+export function executeWp07Checks(steps, {
+  root = ROOT, run = spawnSync, log = console.log, environment = process.env
+} = {}) {
   let passed = 0;
   for (const check of steps) {
     log(`[WP-07] START ${check.name}`);
-    const env = {...process.env};
-    // Isolate emulator commands from production project IDs, credentials and
-    // any stale remote emulator endpoint. Firebase CLI injects its own host.
-    if (check.project) {
-      for (const name of ['GOOGLE_APPLICATION_CREDENTIALS', 'FIREBASE_CONFIG',
-        'FIREBASE_TOKEN', 'FIRESTORE_EMULATOR_HOST']) delete env[name];
-      env.GCLOUD_PROJECT = check.project;
-      env.GOOGLE_CLOUD_PROJECT = check.project;
-    }
+    const env = check.project
+      ? demoEmulatorEnvironment(environment, check.project) : {...environment};
     let result;
     try {
       result = run(check.command, check.args, {cwd: root, stdio: 'inherit',
