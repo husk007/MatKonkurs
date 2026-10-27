@@ -1,3 +1,34 @@
+## WP-07 — client attempts cannot self-certify ranking eligibility (2026-10-27)
+
+**WP-07: PARTIAL.** Firestore Security Rules now require
+`attempts/{attemptId}.payload.rankingEligible == false` on all client
+create/update requests. An existing record with `rankingEligible: true`
+can be read by its owner but cannot be altered through client SDKs.
+Privileged Admin SDK remains the only route for storing an eligible
+attempt, subject to separate backend verification. Previously recorded
+`rankingEligible: true` **does not prove** server verification; legacy
+records need an explicit provenance audit before inclusion in rankings.
+The rankings collection stays backend-write-only, demo/offline scores
+remain ineligible, and schema v1, Room, source PDFs and private answer
+keys are unchanged.
+
+**Actual verification:** executed the committed static security tests
+against the branch's complete rules/config/index contents in isolated
+JavaScript V8: **6/6 PASS**. The same two authorization requirements were
+absent on the prior `main`. The Firebase Rules emulator suite has a
+regression for unauthorized create, escalation and mutation of existing
+eligible records but **was not run**; the full root npm dependencies,
+backend lockfile/`npm ci`, Admin SDK emulator and manual live gates remain
+unverified. No Actions were triggered (quota). Rules deployment and legacy
+eligibility audit are **MANUAL**, not evidence delivered by this patch.
+Docs: `docs/SECURITY_AND_PRIVACY.md`, `docs/DATA_MODEL.md`.
+**NEXT:** trusted checkout + full offline tests, reviewed backend
+`package-lock.json`, `npm ci`, Firestore Rules/Admin emulators,
+then manual IAM/billing/TTL/App Check/Vertex and client acceptance.
+**WP-07 is not DONE.**
+
+---
+
 ## WP-07 — prawidłowy zakres Firestore Timestamp dla lease i TTL (2026-10-27)
 
 **WP-07: PARTIAL.** Dotychczasowe zabezpieczenia przyjmowały jako
