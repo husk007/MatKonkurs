@@ -55,3 +55,25 @@ Firebase Admin/Rules Emulator and manual IAM/billing/TTL/monitoring,
 Auth/App Check, Vertex/Gemini, privacy, Android/WWW/PWA and deployment.
 No schema, Rules, Room, dependency, secret or Sources/PDF change.
 Whole WP-07 remains PARTIAL.
+
+## WP-07 — guarded quota retry hint (PARTIAL, 2026-10-27)
+
+A rate-limited Firestore claim may contain an advisory retryAfterSeconds.
+The generator now reads this own adapter field only once inside a guarded
+helper, and uses the existing 3600-second conservative fallback when absent,
+malformed, inherited, throwing or revoked. No raw SDK errors reach callers;
+no model call or job finalization follows a rate-limited claim. A valid
+1..3600 integer keeps its original behavior. This does not change quota
+transactions, Firebase rules, schema, dependencies, Room or private Sources.
+
+Node 22.16.0: 7/7 isolated claim-state native tests PASS, including three
+new rate-limit cases; 2/2 syntax checks PASS. Generator integration
+regression is committed but full-checkout tests were not run. Missing:
+trusted backend/package-lock.json, npm ci, Firebase Admin/Rules Emulator,
+IAM/billing/TTL/monitoring, Auth/App Check, Gemini/Vertex, Android/WWW
+acceptance and production deployment. Actions intentionally skipped (quota).
+Whole WP-07 remains PARTIAL. NEXT: full offline suite on checkout, reviewed
+lockfile, controlled installs/emulators and manual gates.
+
+---
+

@@ -1,3 +1,24 @@
+## WP-07 — bounded retry hint from quota claim (2026-10-27)
+
+**WP-07 PARTIAL.** A trusted jobs.claim adapter with rate_limited state
+can expose a throwing, inherited, changing or malformed retryAfterSeconds.
+The generator now reads the own hint once and falls back to 3600 seconds;
+valid 1..3600 values are unchanged. The rate-limit rejection never starts
+Gemini or finalizes a generation job. No schema, Firestore Rules, Room,
+contract v1, dependency, child data, secret or Sources/PDF change.
+
+**Executed:** Node.js 22.16.0, 7/7 native isolated claim-state tests,
+2/2 syntax checks PASS; generator integration regression added but not
+run natively in a complete checkout. GitHub Actions skipped (quota).
+**Missing:** full offline matrix on checkout, reviewed backend/package-lock.json,
+root/backend npm ci, Firebase Admin/Rules Emulator, IAM/billing/TTL/monitoring,
+Auth/App Check, live Gemini/Vertex, Android/WWW/PWA and deploy evidence.
+**NEXT:** full checkout offline tests, trusted lockfile review, controlled
+npm ci and emulator acceptance, then manual cloud/client gates.
+No whole-WP DONE claim. Details: backend/LEASE_CLAIM_WP07.md.
+
+---
+
 ## WP-07 — spójny odczyt stanu zlecenia Firestore (2026-10-27)
 
 **WP-07 PARTIAL.** Generator odczytuje `claim.state` dokładnie raz

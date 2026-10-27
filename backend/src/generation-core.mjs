@@ -8,7 +8,7 @@ import {hasAsciiVisualKeys} from './visual-key-guard.mjs';
 import {independentAnswersAgree} from './answer-equivalence.mjs';
 import {readTransientGeneratorCode} from './provider-error-classifier.mjs';
 import {createGenerationWorkBudget} from './generation-work-budget.mjs';
-import {hasValidGenerationLeaseId, probeActiveGenerationLease, readGenerationClaimState} from './lease-probe.mjs';
+import {hasValidGenerationLeaseId, probeActiveGenerationLease, readGenerationClaimState, readGenerationClaimRetryDelay} from './lease-probe.mjs';
 import {hasValidReferenceFeatures} from './reference-features.mjs';
 import {hasSafeApprovedIdentifier} from './approved-identifier-guard.mjs';
 import {assertGeneratorRequest, assertGeneratorResponse, assertPrivateAnswerKey, canonicalGeneratorRequest, makeGeneratorError, makeGeneratorSuccess, isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
@@ -208,8 +208,7 @@ export function createGeneratorService(ports){
     const claimState = readGenerationClaimState(claim);
     if(claimState==='conflict') return error(request,'REQUEST_CONFLICT');
     if(claimState==='rate_limited') {
-      const delay=claim.retryAfterSeconds;
-      return error(request,'RATE_LIMITED',Number.isInteger(delay)&&delay>=1&&delay<=3600?delay:3600);
+      return error(request,'RATE_LIMITED',readGenerationClaimRetryDelay(claim));
     }
     if(claimState==='pending') return error(request,'TEMPORARILY_UNAVAILABLE',3);
     if(claimState==='done'){
