@@ -11,7 +11,12 @@
 // and keep the ZWJ/variation selectors needed by ordinary emoji sequences.
 const forbiddenControls = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u;
 // Shared identity for answers and generated prompts, never a mutation of their text.
-export const studentVisibleTextSignature = text => text.normalize('NFKC')
+// Math symbols such as x², H₂O or ½ are not equivalent to x2, H2O
+// or 1/2. NFC preserves that distinction; fold only fullwidth ASCII
+// presentation aliases so ５ and 5 remain the same visible alternative.
+const fullwidthAscii = /[\uFF01-\uFF5E]/gu;
+export const studentVisibleTextSignature = text => text.normalize('NFC')
+  .replace(fullwidthAscii, glyph => String.fromCharCode(glyph.charCodeAt(0) - 0xFEE0))
   .replace(/\p{Default_Ignorable_Code_Point}/gu, '')
   .trim().toLowerCase().replace(/\s+/gu, ' ');
 
