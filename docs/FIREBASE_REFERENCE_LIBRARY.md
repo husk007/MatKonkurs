@@ -1,3 +1,17 @@
+## WP-07 — bezpieczeństwo publikacji z Androida (2026-10-27)
+
+Przed utworzeniem dokumentu w legacy `reference_library_v1` Android
+ponownie normalizuje `analysisJson` i `generationProfile` przez
+`ReferenceArchiveService.parseAnalysis`; nie publikuje surowych ciągów
+z lokalnego Room. Nieprawidłowy JSON zatrzymuje wysyłkę, ale nie usuwa
+lokalnego profilu. Korekta klasy/konkursu przez użytkownika pozostaje
+zachowana. Nie jest to przegląd semantyczny swobodnych pól tekstowych
+ani moderowany backend. Już istniejące dokumenty i reguły klientowego
+`create` nie zmieniły się: ręczny audyt i migracja do backend-only
+pozostają niezbędne przed udostępnieniem kolekcji szerokiej grupie.
+
+---
+
 ## WP-07 — read gate dla zatwierdzonych profili (2026-10-27)
 
 Przed wdrożeniem nowych Firestore Rules sprawdź, czy klienci odczytujący
