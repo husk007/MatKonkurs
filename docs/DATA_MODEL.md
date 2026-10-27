@@ -1,5 +1,20 @@
 # Model danych
 
+### WP-07 — status rankingEligible dla klienta (2026-10-27)
+
+`Attempt v1` oraz envelope `attempts/{attemptId}` nie zmieniły
+formatu. W Firestore Rules klient ma prawo tworzyć/aktualizować
+wyłącznie `payload.rankingEligible: false` i własne rekordy.
+Wcześniej zapisane próby z `rankingEligible: true` są teraz tylko
+do odczytu/ewentualnego usunięcia przez właściciela; samo pole nie
+stanowi wiarygodnego poświadczenia wyniku. Zaufany backend może
+potwierdzać wyniki i publikować rankingi dopiero po niezależnej
+weryfikacji i pełnym kluczu `RankingCompatibilityKey`.
+Nie przeniesiono danych, nie zmieniono Room v3 ani wersji schematów.
+Przed produkcyjną publikacją rankingu konieczny jest audyt pochodzenia
+starszych wpisów oraz ręczne wdrożenie Rules.
+
+
 ## Room
 
 Aktualna wersja bazy Room: **3**.

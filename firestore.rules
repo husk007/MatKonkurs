@@ -145,6 +145,9 @@ service cloud.firestore {
         data.keys().hasOnly(['ownerUserId', 'payload']) &&
         isOwner(data) &&
         validAttemptPayload(data.payload, attemptId) &&
+        // Only a trusted backend can certify an attempt for rankings.
+        // Client-authored results remain historical/unverified by default.
+        data.payload.rankingEligible == false &&
         ownsStudent(data.payload.studentId);
     }
 
@@ -292,6 +295,8 @@ service cloud.firestore {
         validAttemptEnvelope(request.resource.data, attemptId);
       allow update: if signedIn() &&
         resource.data.ownerUserId == request.auth.uid &&
+        // Existing eligible attempts are read-only to clients, regardless of origin.
+        resource.data.payload.rankingEligible == false &&
         validAttemptEnvelope(request.resource.data, attemptId);
     }
 

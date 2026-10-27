@@ -28,6 +28,16 @@ test('generated tests and public profiles are backend-write-only', () => {
   assert.match(rulesBlock('referenceProfiles'), /allow write: if false;/);
 });
 
+test('client attempts remain ranking-ineligible and existing eligible attempts stay immutable', () => {
+  const fnStart = firestore.indexOf('function validAttemptEnvelope(');
+  const fnEnd = firestore.indexOf('\n    }', fnStart);
+  assert.ok(fnStart >= 0 && fnEnd > fnStart, 'attempt envelope must exist');
+  const envelope = firestore.slice(fnStart, fnEnd);
+  assert.match(envelope, /data\.payload\.rankingEligible\s*==\s*false/);
+  assert.match(rulesBlock('attempts'),
+    /resource\.data\.payload\.rankingEligible\s*==\s*false/);
+});
+
 test('rankings reject client writes and demo\/offline reads', () => {
   const ranking = rulesBlock('rankings');
   assert.match(ranking, /rankingEligible == true/);

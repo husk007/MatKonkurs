@@ -75,7 +75,7 @@ function attemptPayload(overrides = {}) {
     durationSeconds: 900,
     completedAt: '2026-10-06T04:20:00Z',
     isDemoOffline: false,
-    rankingEligible: true,
+    rankingEligible: false,
     source: 'shared-v1',
     ...overrides,
   };
@@ -295,6 +295,33 @@ test('attempts and skill stats are scoped to an owned student', async () => {
     ownerUserId: OTHER,
     payload: skillStatPayload(),
   }));
+});
+
+test('clients cannot assert ranking eligibility or modify existing eligible attempts', async () => {
+  const owner = dbFor(OWNER);
+  await assertSucceeds(owner.doc('students/student-1').set(student()));
+  await assertSucceeds(owner.doc('attempts/attempt-1').set({
+    ownerUserId: OWNER, payload: attemptPayload(),
+  }));
+
+  // Even a purported online/shared paper is not a server-verified score.
+  await assertFails(owner.doc('attempts/attempt-2').set({
+    ownerUserId: OWNER,
+    payload: attemptPayload({attemptId: 'attempt-2', isDemoOffline: false, rankingEligible: true}),
+  }));
+  await assertFails(owner.doc('attempts/attempt-1').update({'payload.rankingEligible': true}));
+
+  // Previously written eligible records may not actually be backend-verified.
+  // Regardless of origin, clients cannot rewrite them after rules hardening.
+  await seed('attempts/verified', {
+    ownerUserId: OWNER,
+    payload: attemptPayload({attemptId: 'verified', rankingEligible: true}),
+  });
+  await assertSucceeds(owner.doc('attempts/verified').get());
+  await assertFails(owner.doc('attempts/verified').update({'payload.earnedPoints': 99}));
+  await assertFails(owner.doc('attempts/verified').update({'payload.rankingEligible': false}));
+  // Owner deletion remains possible for privacy/data-control purposes.
+  await assertSucceeds(owner.doc('attempts/verified').delete());
 });
 
 test('ranking entries are backend-write-only and expose only eligible non-demo records to signed-in clients', async () => {

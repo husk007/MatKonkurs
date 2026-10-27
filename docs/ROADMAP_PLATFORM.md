@@ -1,3 +1,25 @@
+## WP-07: prevent client-attested ranking eligibility (2026-10-27)
+
+**PARTIAL.** Owner-scoped client writes to `attempts` must carry
+`payload.rankingEligible=false`. Client SDKs cannot promote their own
+scores to ranking candidates or update an existing eligible attempt. Owner-initiated deletion remains allowed.
+Server/Admin may store eligible attempts only after separately established
+verification; old `rankingEligible=true` values are **not proof** of
+backend verification and require provenance audit. Public tests/private
+answer keys, Firestore collection names, schema v1, Room, private Sources
+and child identifiers are unchanged.
+
+The committed static security suite passed 6/6 in a JS V8 harness using
+the exact repository file contents, with the two protections absent on
+the previous main. The new Firestore Rules emulator regression has **not**
+been executed; neither `npm ci`, real Auth/App Check nor deployment
+occurred. Manual Rules deployment, migration/provenance evaluation and
+client compatibility review remain outstanding; Actions skipped (quota).
+**NEXT:** full offline checkout, trusted backend lockfile, root/backend
+install, emulator suites and manual production gates. WP-07 stays PARTIAL.
+
+---
+
 ## WP-07: Firestore Timestamp upper bound for leases and TTL (2026-10-27)
 
 **PARTIAL.** The operational Firestore lease and quota retention guards now
