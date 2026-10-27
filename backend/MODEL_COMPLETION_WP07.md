@@ -35,6 +35,33 @@ Google API references:
   `backend/test/gemini-model-ports.test.mjs`, but the complete module test
   suite was **not executed** against a full repository checkout.
 
+## Follow-up: untrusted SDK accessors (2026-10-27)
+
+The completion gate also handles unexpected accessors/proxies on Google GenAI
+response objects. Before this change, a getter for text, candidates,
+finishReason or a candidate index could throw a raw error that escaped the
+parser (including provider-specific diagnostics). Re-reading candidates
+could also observe inconsistent values from a stateful accessor. The gate now
+snapshots the candidates collection once, checks for one STOP result before
+touching text, and maps every accessor, proxy and JSON parsing failure to the
+same generic TypeError('Invalid model payload'). The server does not retry
+or log private provider diagnostics as part of this guard.
+
+**Executed evidence:** the prior parser exposed a synthetic
+PRIVATE_PROVIDER_SECRET error from a throwing text getter. On
+Node.js 22.16.0, two local files reconstructed from this GitHub source
+passed node --check (2/2) and node --test
+backend/test/model-response-gate.test.mjs (7/7), including revoked proxies
+and stateful getters. After writing, both changed Git blob SHAs matched
+the locally tested files. The tests cover the dependency-free parser only;
+they are not an installed Google GenAI SDK test or a full checkout.
+
+The mandatory backend/package-lock.json review, trusted npm ci,
+full backend/shared matrix, Firebase emulators, live Gemini/Vertex, IAM,
+App Check, billing, TTL, monitoring and Android/WWW/PWA evidence remain
+open. GitHub Actions deliberately not used (quota). No secret, shared
+contract, Room/Firestore schema, rules or private Sources/PDF was changed.
+
 ## Outstanding acceptance
 
 The full backend/shared and offline matrix, verified backend
