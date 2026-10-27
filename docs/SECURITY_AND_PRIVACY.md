@@ -1,3 +1,30 @@
+## WP-07 — wynik klienta nie potwierdza uprawnienia do rankingu (2026-10-27)
+
+Firestore Rules odrzucają utworzenie lub aktualizację `attempts`
+z `payload.rankingEligible: true` przez Android/WWW — także przy
+zalogowanym właścicielu i `isDemoOffline: false`. Klient może zapisać
+niezweryfikowaną historię (`rankingEligible: false`) w granicach
+dotychczasowej izolacji właściciela i ucznia. Rekord z istniejącym
+`rankingEligible: true` pozostaje widoczny dla właściciela, lecz nie
+może zostać przez niego zaktualizowany. Zaufany backend/Admin SDK
+omija reguły klienta, ale sam musi udowodnić wynik, format i pełny
+klucz porównywalności przed publikacją rankingu.
+
+**Ważne dla starych danych:** przed tą zmianą klient mógł zapisać
+`rankingEligible: true` dla wyniku nie-demo. Nie wolno wstecznie
+interpretować takiego znacznika jako dowodu weryfikacji serwerowej.
+Istniejące dokumenty zachowujemy; ewentualny przegląd pochodzenia i
+korekta atrybutów wymagają świadomej operacji Admin-only, nigdy
+automatycznego kasowania ani destrukcyjnej migracji. Schemat danych,
+Room, prywatne klucze odpowiedzi i biblioteka Sources nie zmieniły się.
+
+Sześć kontroli statycznych przeszło na rzeczywistych plikach repo w
+izolowanym V8. Scenariusze Firebase Emulator dodano, lecz nie
+uruchomiono z powodu braku zweryfikowanych zależności. Wdrożenie Rules,
+badanie istniejących rekordów i testy Android/WWW pozostają manualne.
+
+---
+
 ## WP-07 — brak potwierdzenia lease nie uprawnia do wywołania AI (2026-10-27)
 
 Zaufany backend nie może opierać płatnego generowania na samym lokalnym
