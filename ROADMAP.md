@@ -3,7 +3,7 @@
 **WP-07: PARTIAL.** Firestore Security Rules now require
 `attempts/{attemptId}.payload.rankingEligible == false` on all client
 create/update requests. An existing record with `rankingEligible: true`
-can be read by its owner but cannot be altered through client SDKs.
+can be read or deleted by its owner but cannot be updated through client SDKs.
 Privileged Admin SDK remains the only route for storing an eligible
 attempt, subject to separate backend verification. Previously recorded
 `rankingEligible: true` **does not prove** server verification; legacy
