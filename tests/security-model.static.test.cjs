@@ -33,9 +33,9 @@ test('client attempts remain ranking-ineligible and certified attempts are immut
   const fnEnd = firestore.indexOf('\n    }', fnStart);
   assert.ok(fnStart >= 0 && fnEnd > fnStart, 'attempt envelope must exist');
   const envelope = firestore.slice(fnStart, fnEnd);
-  assert.match(envelope, /data\\.payload\\.rankingEligible\\s*==\\s*false/);
+  assert.match(envelope, /data\.payload\.rankingEligible\s*==\s*false/);
   assert.match(rulesBlock('attempts'),
-    /resource\\.data\\.payload\\.rankingEligible\\s*==\\s*false/);
+    /resource\.data\.payload\.rankingEligible\s*==\s*false/);
 });
 
 test('rankings reject client writes and demo\/offline reads', () => {
