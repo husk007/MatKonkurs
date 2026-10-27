@@ -1,3 +1,17 @@
+## WP-07 — spacje między oznaczonymi decyzjami OMJ (2026-10-27)
+
+**WP-07 PARTIAL.** Backendowy blind verifier akceptuje trzy jawne,
+rozdzielone spacjami, przecinkami lub średnikami decyzje `a:T b:N c:T`.
+Nie dopuszcza pominiętych etykiet, zlepionych tokenów ani nadmiarowych
+decyzji. Android i klientowy scoring, PrivateAnswerKey v1, Firestore,
+Room oraz Sources pozostają bez zmian. Prywatny klucz nie trafia do
+weryfikatora. Na odtworzonym module Node.js 22.16.0: 5/5 PASS
+i `node --check` PASS. Testów na pełnym checkoutcie nie wykonano;
+Actions pominięto. Pełna dokumentacja i otwarte bramki:
+`backend/OMJ_WHITESPACE_VERIFIER_WP07.md`. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — nie utożsamiać 5% i 5 w nowym generatorze (2026-10-27)
 
 **WP-07 PARTIAL.** Historyczny skorer Android i shared traktuje brak
