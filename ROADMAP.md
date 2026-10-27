@@ -15,7 +15,7 @@ versions are unchanged. Historical published records are not rewritten.
 **Verification:** an offline static regression was added to
 `tests/security-model.static.test.cjs`; 3 Kotlin JUnit cases are committed
 in `SharedReferencePublicationPrivacyTest.kt` but **not executed** on Gradle.
-[Actual local/static checks to be recorded after verification.]
+Executed 6/6 targeted source-level checks in isolated JavaScript V8 against the actual GitHub branch blob (prior main: 0/6); the committed Node static suite itself and full checkout were NOT run.
 No GitHub Actions (quota), Android device, Firebase Emulator, deployment,
 or live publication performed. Free-text whitelisted fields may still contain
 unapproved source excerpts: manual inspection is essential; anonymous
