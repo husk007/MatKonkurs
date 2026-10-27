@@ -8,7 +8,7 @@ import {hasAsciiVisualKeys} from './visual-key-guard.mjs';
 import {independentAnswersAgree} from './answer-equivalence.mjs';
 import {readTransientGeneratorCode} from './provider-error-classifier.mjs';
 import {createGenerationWorkBudget} from './generation-work-budget.mjs';
-import {hasValidGenerationLeaseId, probeActiveGenerationLease} from './lease-probe.mjs';
+import {hasValidGenerationLeaseId, probeActiveGenerationLease, readGenerationClaimState} from './lease-probe.mjs';
 import {hasValidReferenceFeatures} from './reference-features.mjs';
 import {hasSafeApprovedIdentifier} from './approved-identifier-guard.mjs';
 import {assertGeneratorRequest, assertGeneratorResponse, assertPrivateAnswerKey, canonicalGeneratorRequest, makeGeneratorError, makeGeneratorSuccess, isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
@@ -205,17 +205,18 @@ export function createGeneratorService(ports){
     const job={ownerUid,requestId:request.requestId,fingerprint:fingerprint(request)};
     let claim;
     try{claim=await ports.jobs.claim(job)}catch{return error(request,'TEMPORARILY_UNAVAILABLE',15)}
-    if(claim?.state==='conflict') return error(request,'REQUEST_CONFLICT');
-    if(claim?.state==='rate_limited') {
+    const claimState = readGenerationClaimState(claim);
+    if(claimState==='conflict') return error(request,'REQUEST_CONFLICT');
+    if(claimState==='rate_limited') {
       const delay=claim.retryAfterSeconds;
       return error(request,'RATE_LIMITED',Number.isInteger(delay)&&delay>=1&&delay<=3600?delay:3600);
     }
-    if(claim?.state==='pending') return error(request,'TEMPORARILY_UNAVAILABLE',3);
-    if(claim?.state==='done'){
+    if(claimState==='pending') return error(request,'TEMPORARILY_UNAVAILABLE',3);
+    if(claimState==='done'){
       try{return assertGeneratorResponse(request,claim.response)}
       catch{return error(request,'TEMPORARILY_UNAVAILABLE',15)}
     }
-    if(claim?.state!=='claimed') return error(request,'TEMPORARILY_UNAVAILABLE',15);
+    if(claimState!=='claimed') return error(request,'TEMPORARILY_UNAVAILABLE',15);
     // Snapshot the claim token exactly once. Missing/malformed or throwing
     // lease accessors cannot authorize any paid model stage.
     let leaseId;

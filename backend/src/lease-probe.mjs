@@ -6,6 +6,20 @@
 export const hasValidGenerationLeaseId = leaseId =>
   typeof leaseId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(leaseId);
 
+// Snapshot claim.state once before deciding an idempotency/lease path.
+// Faulty adapter getters and Proxies must not authorize paid model work.
+const CLAIM_STATES = new Set(['conflict', 'rate_limited', 'pending', 'done', 'claimed']);
+export function readGenerationClaimState(claim) {
+  try {
+    if (claim === null || typeof claim !== 'object' ||
+        !Object.hasOwn(claim, 'state')) return null;
+    const state = claim.state;
+    return typeof state === 'string' && CLAIM_STATES.has(state) ? state : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function probeActiveGenerationLease(jobs, job, leaseId, withinBudget) {
   try {
     if (!hasValidGenerationLeaseId(leaseId) || typeof withinBudget !== 'function' || !withinBudget() ||

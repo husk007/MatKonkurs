@@ -1,3 +1,27 @@
+## WP-07 — spójny odczyt stanu zlecenia Firestore (2026-10-27)
+
+**WP-07 PARTIAL.** Generator odczytuje `claim.state` dokładnie raz
+i odmawia płatnego generowania po błędnym, zmiennym, nieznanym lub
+rzucającym wyjątek stanie adaptera. Poprzednia ścieżka odczytywała
+ten sam getter pięć razy, przez co specjalnie spreparowany
+`unknown -> claimed` mógł zezwolić na model AI. Bez zmian
+Firebase Rules, Firestore/Room schema v1, kontraktów, zależności,
+danych dzieci, prywatnych Sources/PDF i sekretów.
+
+**Wykonano:** Node.js 22.16.0, 4/4 natywne testy helpera
+na odtworzonym module i 2/2 kontrole składni PASS.
+Odtworzono poprzedni błąd w starym dispatcherze.
+Dodano 3 regresje integracyjne, lecz nie uruchomiono ich natywnie
+na pełnym checkoutcie. Actions pominięto z powodu limitu.
+
+**Niewykonane / NEXT:** `node tools/run-offline-tests.mjs`
+na pełnym checkoutcie, zaufany `backend/package-lock.json` (brak),
+root/backend `npm ci`, Firebase Emulator, IAM/billing/TTL/
+monitoring, Auth/App Check, Gemini/Vertex, Android/WWW/PWA, deploy.
+Szczegóły: `backend/LEASE_CLAIM_WP07.md`. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — Firestore claim lease token fail-closed (2026-10-27)
 
 **WP-07 PARTIAL.** The trusted generation core rejects a claimed Firestore job

@@ -1337,3 +1337,59 @@ test('claim token is read once then pinned for every probe and final save', asyn
   assert.equal(saved.leaseId, 'stable-lease-123');
   assert.equal(saved.privateAnswerKey.answers[0].correctAnswer, '5');
 });
+
+
+test('claim state is read once and stays pinned for the entire decision', async () => {
+  let reads = 0, plannerCalls = 0;
+  const unstable = {leaseId: 'stable-lease-id'};
+  Object.defineProperty(unstable, 'state', {get() {
+    reads++;
+    return reads === 1 ? 'claimed' : 'conflict';
+  }});
+  const h = setup({
+    jobs: {claim: async () => unstable},
+    planner: {plan: async () => {plannerCalls++; return planned();}}
+  });
+  const result = await h.invoke();
+  assert.equal(result.status, 'ok');
+  assert.equal(reads, 1);
+  assert.equal(plannerCalls, 1);
+  assert.equal(h.writes.length, 1);
+});
+
+test('unknown state cannot turn into a claimed paid job after several getter reads', async () => {
+  let reads = 0, lookups = 0, modelCalls = 0;
+  const unstable = {leaseId: 'stable-lease-id'};
+  Object.defineProperty(unstable, 'state', {get() {
+    return ++reads === 5 ? 'claimed' : 'unknown';
+  }});
+  const h = setup({
+    jobs: {claim: async () => unstable},
+    profiles: {resolve: async () => {lookups++; return profile();}},
+    planner: {plan: async () => {modelCalls++; return planned();}}
+  });
+  const result = await h.invoke();
+  assert.equal(result.status, 'error');
+  assert.equal(result.error.code, 'TEMPORARILY_UNAVAILABLE');
+  assert.equal(reads, 1);
+  assert.equal(lookups, 0);
+  assert.equal(modelCalls, 0);
+  assert.equal(h.writes.length, 0);
+});
+
+test('throwing claim state getter is a sanitized error, not an exception', async () => {
+  const broken = {leaseId: 'stable-lease-id'};
+  Object.defineProperty(broken, 'state', {get() {throw Error('PRIVATE_FIRESTORE_DETAILS');}});
+  let lookups = 0, modelCalls = 0;
+  const h = setup({
+    jobs: {claim: async () => broken},
+    profiles: {resolve: async () => {lookups++; return profile();}},
+    planner: {plan: async () => {modelCalls++; return planned();}}
+  });
+  const result = await h.invoke();
+  assert.equal(result.error.code, 'TEMPORARILY_UNAVAILABLE');
+  assert.equal(JSON.stringify(result).includes('PRIVATE_'), false);
+  assert.equal(lookups, 0);
+  assert.equal(modelCalls, 0);
+  assert.equal(h.writes.length, 0);
+});
