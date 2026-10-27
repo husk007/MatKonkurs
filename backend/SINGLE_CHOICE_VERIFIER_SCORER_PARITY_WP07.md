@@ -103,3 +103,16 @@ pełne testy backend/shared, Firestore Admin Emulator oraz manualne
 Auth/App Check, Vertex/Gemini, IAM, billing, TTL, monitoring,
 latencja/koszt i odbiór Android/WWW. GitHub Actions pominięto
 z powodu limitu. Status całego WP-07 pozostaje **PARTIAL**.
+
+## WP-07 — opakowane litery odpowiedzi (2026-10-27)
+
+`shared/option-letter-alias.mjs` obsługuje te same ograniczone zapisy
+liter, które Android rozpoznaje przez `extractOptionLetter`.
+Używa go shared PrivateAnswerKey, serwerowy writer guard i niezależny
+weryfikator bez prywatnego klucza. Konflikt ID jednej opcji z tekstem
+innej nadal powoduje odmowę. Nie zmieniono multi-select, danych
+historycznych ani kontraktów v1.
+
+Testy pomocnicze Node.js: 2/2 PASS i składnia PASS.
+Izolowany V8 na zmienionym kodzie: 39/39 PASS.
+Pełna macierz Node/emulator/SDK/Android/WWW nieuruchomiona.

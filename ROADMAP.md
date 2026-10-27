@@ -1,3 +1,32 @@
+## WP-07 — aliasy litery odpowiedzi single_choice zgodne z Androidem (2026-10-27)
+
+**Cały WP-07: PARTIAL.** Android `DeterministicScorer.extractOptionLetter` odczytuje
+`A`, `odp. A`, `Odpowiedź A`, `opcja A`, `[A]` i `A)`. Serwerowy
+writer guard, blind verifier i wspólny walidator PrivateAnswerKey
+wcześniej odrzucały wiele takich poprawnych wariantów. Dodano wspólną
+funkcję `shared/option-letter-alias.mjs` i regresje wszystkich trzech
+granic. Dalej wymagane jest dokładnie jedno dopasowanie do widocznej
+opcji; konflikt z tekstem innej opcji, ukryte znaki, pełnoszerokie
+litery i listy kilku odpowiedzi nie przechodzą. Nie zmieniono
+punktacji klientów, schema v1, Room, Firestore, zależności ani prywatnych Sources/PDF.
+
+**Faktycznie wykonano:** Node.js 22.16.0 — 2/2 natywne testy
+nowego helpera i `node --check` PASS; 39/39 izolowanych asercji
+V8 na dokładnym kodzie istniejących modułów z nowymi modyfikacjami
+PASS (przed zmianą wszystkie trzy odrzucały `Odp. A`).
+Pełne testy Node w checkoutcie, `npm ci`, Firebase Emulator,
+Gradle, Gemini/Vertex i odbiór Android/WWW nie zostały wykonane.
+GitHub Actions celowo pominięte (limit). Manualnie nadal: IAM,
+billing, TTL/monitoring, Auth/App Check, kontrola kosztów,
+wdrożenie oraz audyt istniejących danych.
+
+**NEXT:** pełny checkout i macierz offline, sprawdzony
+`backend/package-lock.json`, kontrolowane `npm ci`,
+Firebase Admin/Rules Emulator oraz odbiór klientów i usług live.
+WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — zgodność prywatnego klucza single_choice z Android scorer (2026-10-27)
 
 **Cały WP-07: PARTIAL.** Wspólny walidator `PrivateAnswerKey v1`

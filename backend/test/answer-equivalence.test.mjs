@@ -64,3 +64,17 @@ test('single-choice scalar matching fails closed for ambiguous or unsafe answers
     options:[{id:'A',text:'5'}, {id:'B',text:'5 cm'}]};
   assert.equal(agree(legacyCollidingOptions, 'A', '5cm', 'kangur'), false);
 });
+
+test('blind verifier accepts Android-wrapped option letters without guessing', () => {
+  const question = {formatId:'single_choice',
+    options:[{id:'A',text:'5 cm'},{id:'B',text:'6 cm'}]};
+  for (const answer of ['odp. A','Odpowiedź A','opcja A','[A]','A)']) {
+    assert.equal(agree(question,'A',answer,'kangur'),true,answer);
+    assert.equal(agree(question,answer,'A','kangur'),true,answer);
+  }
+  const conflicting = {...question,
+    options:[{id:'A',text:'5 cm'},{id:'B',text:'Odp. A'}]};
+  assert.equal(agree(conflicting,'A','Odp. A','kangur'),false);
+  for (const answer of ['Odpowiedź: A','Odp. A,B','Ａ'])
+    assert.equal(agree(question,'A',answer,'kangur'),false,answer);
+});

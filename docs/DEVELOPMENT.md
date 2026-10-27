@@ -1,3 +1,23 @@
+## WP-07 — parytet opakowanych identyfikatorów odpowiedzi (2026-10-27)
+
+Backend i shared korzystają ze wspólnego ograniczonego parsera
+`shared/option-letter-alias.mjs` odpowiadającego Android
+`DeterministicScorer.extractOptionLetter`. Zapis `Odpowiedź A`
+nie jest powodem regeneracji, jeśli jednoznacznie wskazuje jedną
+widoczną opcję. Nie ma zmian w multi-select i prywatnym protokole.
+
+Pełna kontrola offline na rzeczywistym checkoutcie:
+```sh
+node --test shared/option-letter-alias.test.mjs shared/private-answer-shape-guard.test.mjs backend/test/single-choice-answer-guard.test.mjs backend/test/answer-equivalence.test.mjs
+node tools/run-offline-tests.mjs
+```
+W tym cyklu wykonano tylko 2/2 natywne testy helpera i 39/39
+asercji V8 na zmodyfikowanych modułach; pełne testy Node,
+`npm ci`, Firebase Emulator, Gradle, live SDK i urządzenia
+pozostają niewykonane. Actions pominięto.
+
+---
+
 ## WP-07 — shared/backend single_choice scorer parity (2026-10-27)
 
 Bez instalowania npm można uruchomić:
