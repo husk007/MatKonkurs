@@ -57,3 +57,18 @@ celowo pominięto ze względu na limit.
 
 WP-07 pozostaje **PARTIAL** do uzupełnienia wskazanych w ROADMAP
 bramek lokalnych, SDK, wdrożeniowych i manualnych.
+
+
+## Shared PrivateAnswerKey parity follow-up (2026-10-27)
+
+The numeric/unit comparison module now lives in
+`shared/numeric-answer-equivalence.mjs`; the previous backend
+import path re-exports its functions. This avoids drift between
+the independent verifier, Gemini writer preflight and final
+`assertPrivateAnswerKey` validation. The shared v1 private key
+validator also refuses numeric-equivalent single-choice distractors
+even when the key uses an option ID. Legacy keys are untouched.
+Node 22.16.0: 6/6 shared unit tests, five backend bridge assertions
+and four syntax checks passed on the reconstructed exact Git blobs.
+Not run: full suite, npm installs, Firebase Emulator, real Android/
+WWW scorer or cloud services. WP-07 remains PARTIAL.

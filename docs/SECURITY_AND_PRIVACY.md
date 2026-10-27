@@ -1,3 +1,19 @@
+## WP-07 — jednoznaczny nowy PrivateAnswerKey single_choice (2026-10-27)
+
+Wspólny walidator prywatnego klucza używa dokładnie tego samego
+zachowania `equivalentClientNumericAnswers` co niezależny backend.
+Prawidłowy wariant zapisu jednostki nie powoduje już odrzucenia
+po płatnej generacji writera (przed niezależnym weryfikatorem), ale gdy DWIE opcje odpowiadają
+tej samej wartości w istniejącym scorerze (np. 5 i 5.0), walidator
+odmawia niezależnie od literalnego ID klucza. Brak NFKC jako
+automatycznej równoważności tekstów numerycznych. Jest to kontrola
+nowych arkuszy; nie przepisuje historycznych kluczy, nie ujawnia
+correctAnswer/solution/rubric aktywnemu klientowi i nie zmienia
+Firestore Rules ani uprawnień. Realne bezpieczeństwo i parytet
+Android/WWW wymagają testów integracyjnych oraz emulatora.
+
+---
+
 ## WP-07 — Android: ponowna normalizacja przed publikacją legacy profilu (2026-10-27)
 
 Stare lub lokalnie zmienione rekordy Room mogą przechowywać surowy JSON analizy

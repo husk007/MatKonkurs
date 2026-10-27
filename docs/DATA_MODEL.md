@@ -1,3 +1,17 @@
+## WP-07 — kontrola single_choice w PrivateAnswerKey v1 (2026-10-27)
+
+Nie zmieniono struktury `PrivateAnswerKey v1` ani `PublicTest v1`.
+Wspólny walidator przyjmuje zgodne z Android
+`equivalentClientNumericAnswers` zapisy liczby/jednostki w kluczu
+single_choice, jeśli wskazują dokładnie jedną widoczną opcję.
+Odrzuca arkusze, gdzie numerycznie równoważne dystraktory pozwalają
+uzyskać tę samą punktację za więcej niż jedną opcję. Backend i shared
+korzystają z tej samej funkcji, bez migracji zapisanych danych,
+Room, Firestore, profili czy schematów JSON. Walidacja matematycznej
+poprawności nadal wymaga niezależnego weryfikatora.
+
+---
+
 ## WP-07 — normalizacja legacy reference_library_v1 przy publikacji (2026-10-27)
 
 Nie zmieniono schematu ani wersji `reference_library_v1`. Pola
