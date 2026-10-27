@@ -1,3 +1,18 @@
+## WP-07 — matematyczne symbole w nowych wariantach odpowiedzi (2026-10-27)
+
+Do wykrywania duplikatów `studentVisibleTextSignature` zachowuje znaczenie indeksów i ułamków: `x²` nie jest `x2`, `H₂O` nie jest `H2O`; pełnoszerokie znaki ASCII (`５` i `5`) wciąż są tą samą widoczną etykietą. Regresje: `backend/test/visible-choice-guard.test.mjs`. W środowisku pełnego checkoutu uruchom:
+
+```sh
+node --check backend/src/visible-choice-guard.mjs
+node --check backend/test/visible-choice-guard.test.mjs
+node --test backend/test/visible-choice-guard.test.mjs
+node tools/run-offline-tests.mjs
+```
+
+W tym cyklu Node.js 22.16.0: 17/17 testów PASS na lokalnie odtworzonej suicie i 2/2 `node --check` PASS. Kod produkcyjny był zgodny z Git blob SHA; odtworzony plik testów różnił się bajtowo od GitHub. Nie wykonano pełnego checkoutu, `npm ci`, Firebase Emulator, Gradle ani usług live; Actions pominięto (limit). Przed odbiorem nadal potrzebne są zaufane lockfile, emulatory i ręczne bramki WP-07. Więcej: `backend/MATH_NOTATION_VISIBLE_CHOICES_WP07.md`.
+
+---
+
 ## WP-07 — test kanonicznych identyfikatorów zatwierdzonych profili (2026-10-27)
 
 Serwerowy `hasSafeApprovedIdentifier` sprawdza obecnie stabilność NFKC oraz jednoznaczne odstępy; te ograniczenia dotyczą tylko kluczy wersji/profilu/punktacji i nie wolno przenosić ich na matematyczne odpowiedzi uczniów. Na autoryzowanym pełnym checkoutcie uruchom:

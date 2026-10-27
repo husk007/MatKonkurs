@@ -1,3 +1,13 @@
+## WP-07 — poprawne rozróżnianie matematycznych znaków w wariantach (2026-10-27)
+
+**WP-07 PARTIAL.** Generowanie nowych zadań nie utożsamia już zapisów `x²` / `x2`, `H₂O` / `H2O` ani `½` / `1/2` podczas sprawdzania duplikatów odpowiedzi i promptów. Zamiast Unicode NFKC podpis widocznego tekstu korzysta z NFC i wąskiego mapowania pełnoszerokich znaków ASCII; `５` / `5`, zwykłe duplikaty, warianty diakrytyczne i niewidoczne znaczniki nadal są rozpoznawane jako ta sama widoczna treść. ID opcji pozostają pod ostrzejszą kontrolą NFKC. Jest to filtr duplikatów, nie matematyczny dowód równoważności.
+
+**Wykonano:** Node.js 22.16.0, 17/17 testów w odtworzonym zestawie (15 istniejących + 2 regresje), 2/2 kontrole składni PASS. Produkcyjny moduł odpowiada Git blob SHA; lokalna kopia pliku testów nie ma identycznego SHA co pełny plik GitHub. **Nie wykonano** testów na pełnym checkoutcie, `node tools/run-offline-tests.mjs`, `npm ci`, Firebase Emulator, Gradle ani live usług; GitHub Actions świadomie pominięto (limit). Bez zmiany kontraktów, Firestore, Room, punktacji, Sources/PDF, sekretów i zależności.
+
+**NEXT:** pełna offline suite, sprawdzony `backend/package-lock.json` i instalacje, emulatory oraz manualne IAM/billing/TTL/monitoring, Auth/App Check, Gemini/Vertex, Android/WWW/PWA, audyt danych i wdrożenie. Dokumentacja: `backend/MATH_NOTATION_VISIBLE_CHOICES_WP07.md`. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — kanoniczne identyfikatory profilu i punktacji (2026-10-27)
 
 **WP-07 nadal PARTIAL.** Zatwierdzone identyfikatory kohorty (`profileVersion`, `scoringModel`, `rubricVersion`) są teraz sprawdzane pod kątem stabilności Unicode NFKC i jednoznacznych odstępów. Preflight backendu odrzuca m.in. rozłożony akcent, pełnoszerokie litery, znak Kelvina, cyfry indeksowe, niełamliwe/cienkie spacje, odstępy początkowe/końcowe i podwójne. Nie normalizuje po cichu wartości zapisanych w Firestore: wadliwy zatwierdzony profil wymaga ręcznego audytu/korekty, z zachowaniem historycznych wersji i przypisanych wyników. Poprawne polskie litery i zwykłe pojedyncze odstępy pozostają dozwolone. Nie dotyczy matematycznej treści pytań ani porównywania odpowiedzi.
