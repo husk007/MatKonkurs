@@ -10,6 +10,7 @@ import {readTransientGeneratorCode} from './provider-error-classifier.mjs';
 import {createGenerationWorkBudget} from './generation-work-budget.mjs';
 import {probeActiveGenerationLease} from './lease-probe.mjs';
 import {hasValidReferenceFeatures} from './reference-features.mjs';
+import {hasSafeApprovedIdentifier} from './approved-identifier-guard.mjs';
 import {assertGeneratorRequest, assertGeneratorResponse, assertPrivateAnswerKey, canonicalGeneratorRequest, makeGeneratorError, makeGeneratorSuccess, isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
 
 export const GENERATOR_VERSION = 'backend-core-v1';
@@ -66,6 +67,7 @@ function pin(result,request){
   const p=result.profile,r=result.policy;
   if (Object.keys(r).some(key => !ALLOWED_POLICY_FIELDS.has(key))) return null;
   if(p.schemaVersion!=='1.0'||p.profileVersion!==request.profileVersion||
+    !hasSafeApprovedIdentifier(p.profileVersion)||
     p.contestId!==request.contestId||p.editionId!==request.editionId||
     p.category!==request.category||p.stage!==request.stage||
     !Array.isArray(p.grades)||!p.grades.includes(request.grade)||
@@ -74,6 +76,7 @@ function pin(result,request){
     p.questionFormats.some(format=>!PUBLIC_FORMATS.has(format))||
     new Set(p.questionFormats).size!==p.questionFormats.length||!hasValidReferenceFeatures(p.features)||!safeAbstractFeatures(p.features)||
     !boundedLabel(p.scoringModel,128)||!hasSafeStudentVisibleText(p.scoringModel)||
+    !hasSafeApprovedIdentifier(p.scoringModel)||
     !boundedProse(r.title,256)||
     !hasSafeStudentVisibleText(r.title)||
     !Number.isInteger(r.questionCount)||r.questionCount<1||r.questionCount>50||
@@ -89,7 +92,8 @@ function pin(result,request){
     !(r.instructions===undefined||(Array.isArray(r.instructions)&&
       r.instructions.length<=30&&r.instructions.every(x=>boundedProse(x,2048)&&hasSafeStudentVisibleText(x))))||
     !(r.rubricVersion===undefined||r.rubricVersion===null||
-      boundedLabel(r.rubricVersion,128))) return null;
+      (boundedLabel(r.rubricVersion,128)&&
+      hasSafeApprovedIdentifier(r.rubricVersion)))) return null;
   // The published maximum must equal start points plus all per-question maxima.
   // A mismatch would corrupt percentages/ranking before the client ever scores.
   if (!hasConsistentScoringPolicy(r)) return null;
