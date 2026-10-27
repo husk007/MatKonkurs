@@ -1,3 +1,17 @@
+## WP-07 — reject inherited Firestore claim lease tokens (2026-10-27)
+
+**WP-07 PARTIAL.** The generation core accepts only own `leaseId` fields
+on trusted `jobs.claim` results. Prototype-provided tokens never authorize
+a model stage, even with a faulty positive authoritative probe. The bounded
+token is read once; throwing accessors and revoked Proxies fail closed.
+No contract, schema, Rules, Room, dependencies, private Sources or keys
+changed. Added unit and generator-boundary regressions; 15 isolated V8
+assertions PASS, but native full-checkout tests, npm ci, Firebase Emulator
+and live cloud/client/manual evidence are still missing (Actions skipped).
+NEXT: complete WP-07 offline/lockfile/emulator acceptance and manual gates.
+
+---
+
 ## WP-07 — bounded retry hint from quota claim (2026-10-27)
 
 **WP-07 PARTIAL.** A trusted jobs.claim adapter with rate_limited state
