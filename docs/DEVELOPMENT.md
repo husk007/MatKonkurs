@@ -903,3 +903,20 @@ backend/test/single-choice-answer-guard.test.mjs
 backend/test/structured-answer-guard.test.mjs`. Pełne testy backend/shared,
 Firestore Emulator i integracja klientów pozostają osobnymi bramkami.
 Szczegóły: `backend/SINGLE_CHOICE_SCORER_PARITY_WP07.md`.
+
+
+## WP-07 — regresja Firestore Rules dla rankingEligible (2026-10-27)
+
+Na zaufanym pełnym checkoutcie, po instalacji zależności według
+`backend/LOCAL_ACCEPTANCE_WP07.md`, uruchom:
+`node --test tests/security-model.static.test.cjs` oraz
+`npx --no-install firebase emulators:exec --only firestore --project demo-matkonkurs-rules 'npm run test:firestore'`.
+Testy wymagają lokalnego emulatora i demo projektu, nie dostępu do
+produkcyjnych Firebase. Pokrywają odmowę samo-poświadczenia
+`rankingEligible:true` przez klienta oraz zakaz aktualizacji
+istniejącego wpisu o tym statusie. Sama statyczna kontrola nie zastępuje
+kompilacji i uruchomienia Firestore Rules w emulatorze.
+Przed produkcyjnym wdrożeniem sprawdź kompatybilność Android/WWW,
+istniejące niezweryfikowane wpisy z dawnym `rankingEligible:true`,
+uprawnienia Admin SDK oraz procedurę migracji bez utraty danych.
+Zmienionych reguł nie wdrażaj automatycznie.
