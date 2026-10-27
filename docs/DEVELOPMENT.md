@@ -1,3 +1,24 @@
+## WP-07 — lokalny test prywatności publikacji legacy Android (2026-10-27)
+
+`SharedReferenceLibraryService.toFirestorePayload` normalizuje oba
+publiczne pola JSON przez whitelistę `ReferenceArchiveService.parseAnalysis`.
+Dodane testy:
+`app/src/test/java/com/example/data/generator/SharedReferencePublicationPrivacyTest.kt`
+(3 scenariusze: brak prywatnych pól, odmowa złego JSON i zachowanie ręcznej
+korekty konkursu/klasy). Statyczna regresja znajduje się w
+`tests/security-model.static.test.cjs`.
+
+Na pełnym checkoutcie, po zatwierdzeniu zależności i dostępności SDK,
+wykonaj `gradle --no-daemon testDebugUnitTest`, a niezależnie
+`node --test tests/security-model.static.test.cjs`. Dla realnej
+publikacji wymagane są także manualny audyt istniejących
+`reference_library_v1`, Firebase Emulator/Rules oraz potwierdzenie
+braku niedozwolonej treści w **dozwolonych opisach**.
+Brak APK/Gradle/SDK i emulatora w tym przebiegu nie jest PASS.
+Nie zmieniać ustawień Actions ani sekretnych konfiguracji.
+
+---
+
 ## WP-07 — test wymaganej autorytatywnej sondy lease (2026-10-27)
 
 Przed kosztownym etapem AI backend wymaga `jobs.isActive` potwierdzającego
