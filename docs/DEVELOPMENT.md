@@ -1,3 +1,20 @@
+## WP-07 — minimalne środowisko Firebase Emulator (2026-10-28)
+
+Na pełnym checkoutcie uruchom `node --test
+tools/demo-emulator-environment.test.mjs tools/verify-wp07-local.test.mjs`,
+a następnie `node tools/run-offline-tests.mjs`. Procesy emulacji
+nie dziedziczą dowolnych wartości użytkownika (w tym proxy i
+npm/Node overrides), tylko PATH, ustawienia systemowe, JAVA_HOME,
+locale i terminal. Emulatory i Java mogą wymagać uprzedniego
+przygotowania w środowisku z dostępem do sieci.
+
+W tym podpakiecie wykonano natywnie tylko **5/5** nowych testów
+helpera i **2/2** kontrole składni; pełna macierz, SDK, npm ci,
+oba emulatory oraz testy urządzeń pozostają niewykonane.
+Patrz `backend/LOCAL_ACCEPTANCE_WP07.md`. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — niedokończony operator odpowiedzi numeric (2026-10-28)
 
 Nowy generator odrzuca klucz `numeric`, jeżeli wyrażenie

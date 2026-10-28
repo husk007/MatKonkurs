@@ -29,6 +29,7 @@ test('missing backend lockfile aborts preflight instead of fabricating evidence'
   try {
     for (const p of ['AGENTS.md', 'ROADMAP.md', 'tools/run-offline-tests.mjs',
       'tools/demo-emulator-home.mjs', 'tools/demo-emulator-command-guard.mjs',
+      'tools/demo-emulator-environment.mjs',
       'package.json', 'package-lock.json', 'tools/check-root-install-surface.mjs',
       'backend/package.json', 'backend/scripts/check-lockfile.mjs', 'firebase.json']) {
       const file = join(root, p);
@@ -101,7 +102,10 @@ test('emulator child environment excludes inherited cloud targets and credential
     GCP_PROJECT: 'live', GCLOUD_PROJECT: 'live', GOOGLE_CLOUD_PROJECT: 'live',
     GOOGLE_CLOUD_QUOTA_PROJECT: 'live', CLOUDSDK_CORE_PROJECT: 'live',
     GEMINI_API_KEY: 'provider-secret', VERTEX_LOCATION: 'us-central1',
-    APP_CHECK_DEBUG_TOKEN: 'app-check-secret'
+    APP_CHECK_DEBUG_TOKEN: 'app-check-secret',
+    NODE_OPTIONS: '--require /home/example/unsafe.js', NODE_PATH: '/home/example/modules',
+    NPM_TOKEN: 'npm-token', GH_TOKEN: 'github-token', OPENAI_API_KEY: 'other-secret',
+    npm_config_userconfig: '/home/example/.npmrc', HTTPS_PROXY: 'http://proxy.example'
   };
   const original = {...inherited};
   const seen = [];
@@ -125,7 +129,10 @@ test('emulator child environment excludes inherited cloud targets and credential
     assert.equal(env.XDG_DATA_HOME, join(env.HOME, '.local', 'share'));
     assert.equal(env.XDG_CACHE_HOME, join(env.HOME, '.cache'));
     assert.equal(env.XDG_STATE_HOME, join(env.HOME, '.local', 'state'));
-    assert.equal(env.CUSTOM_SAFE_VALUE, 'keep-me');
+    // Unreviewed parent context must not reach the demo child.
+    for (const key of ['CUSTOM_SAFE_VALUE', 'NODE_OPTIONS', 'NODE_PATH',
+      'NPM_TOKEN', 'GH_TOKEN', 'OPENAI_API_KEY', 'npm_config_userconfig',
+      'HTTPS_PROXY']) assert.equal(env[key], undefined, key);
     homes.push(env.HOME);
     for (const projectVar of ['GCLOUD_PROJECT', 'GOOGLE_CLOUD_PROJECT', 'GCP_PROJECT']) {
       assert.equal(env[projectVar], demo);

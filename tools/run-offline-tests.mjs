@@ -38,6 +38,7 @@ export function collectOfflineSuites(root = repoRoot) {
       requireFile(root, 'tools/run-offline-tests.test.mjs'),
       requireFile(root, 'tools/verify-wp07-local.test.mjs'),
       requireFile(root, 'tools/demo-emulator-home.test.mjs'),
+      requireFile(root, 'tools/demo-emulator-environment.test.mjs'),
       requireFile(root, 'tools/demo-emulator-command-guard.test.mjs'),
       requireFile(root, 'tools/check-root-install-surface.test.mjs'),
       requireFile(root, 'tools/npm-execution-guard.test.mjs')]}

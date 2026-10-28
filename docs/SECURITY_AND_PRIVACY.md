@@ -1,3 +1,16 @@
+## WP-07 — minimalne środowisko lokalnych emulatorów (2026-10-28)
+
+Runner nie przekazuje procesom demonstracyjnym niezatwierdzonych
+zmiennych środowiskowych (tokenów dostawców, NODE_OPTIONS,
+npm_config_*, proxy) zamiast polegać wyłącznie na liście prefiksów
+chmurowych. Pozostają podstawowe ustawienia systemowe/Java/locale,
+zaś HOME i konfiguracja gcloud są jednorazowe. Nie jest to izolacja
+sieciowa, dowód zaufanego PATH/Java ani odbiór produkcyjnego Firebase.
+Nie zmieniono danych dzieci, kodu produkcyjnego, prywatnego
+answer key ani reguł Firestore. WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — odmowa dla niedokończonych odpowiedzi liczbowych (2026-10-28)
 
 Writer i blind verifier nowych arkuszy nie mogą potwierdzać
