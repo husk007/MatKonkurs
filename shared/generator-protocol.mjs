@@ -160,10 +160,9 @@ function assertPublicTest(r,t,origin) {
   safe(t);
 }
 
-
 // Private reason identifiers are later looked up as option keys. A malicious
- // model must not use invisible aliases, prototype names or private metadata
- // field names as distractor keys. This is a new-key gate, not a data migration.
+// model must not use invisible aliases, prototype names or private metadata
+// field names as distractor keys. This is a new-key gate, not a data migration.
 export function hasSafePrivateReasonKeys(value) {
   if (!rec(value)) return false;
   const names = Object.keys(value);
