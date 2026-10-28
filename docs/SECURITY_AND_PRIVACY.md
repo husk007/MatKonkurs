@@ -1,3 +1,16 @@
+## WP-07 — unknown generator format fails closed (2026-10-28)
+
+Niezależna walidacja nie uznaje dwóch zgodnych odpowiedzi za dowód
+poprawności, jeśli `formatId` jest nieznany albo nieobecny.
+Domyślna ścieżka `independentAnswersAgree` zwraca teraz `false`;
+teksty są porównywane tylko dla jawnych `short_text` i
+`open_reasoning`. Kontrola struktury i prywatny answer key pozostają
+osobnymi barierami; nie zmieniono schematów ani Firestore Rules.
+To lokalna poprawka defensywna, nie odbiór produkcyjny.
+Patrz `backend/UNSUPPORTED_VERIFIER_FORMAT_WP07.md`.
+
+---
+
 ## WP-07 — nowa odpowiedź procentowa bez fałszywej równoważności (2026-10-27)
 
 Stara punktacja klienta dopuszcza `5%` ≡ `5` na podstawie nieobecnej

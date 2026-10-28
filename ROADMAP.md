@@ -1,3 +1,26 @@
+## WP-07 — obsługa wyłącznie jawnych formatów przez blind verifier (2026-10-28)
+
+**WP-07 PARTIAL.** Weryfikator poprzednio uznawał identyczne teksty za
+zgodne także dla brakującego lub nieznanego `formatId` (domyślna
+gałąź `switch`). Teraz `short_text` i `open_reasoning` mają
+jawną ścieżkę porównania; pozostałe nieobsługiwane formaty kończą się
+`false`. Nie zmieniono kontraktów v1, Firestore/Room, punktacji,
+uprawnień, zależności ani prywatnych Sources/PDF.
+
+**Weryfikacja:** przed poprawką 6/15, po poprawce **15/15 PASS**
+w izolowanym V8 na kodzie z GitHub; zależności modułu były stubowane.
+Nową regresję Node zapisano, lecz nie uruchomiono na pełnym checkoutcie.
+Nie wykonano `npm ci`, Firebase Emulator, live Gemini/Vertex, Gradle
+ani odbioru Android/WWW/PWA. Actions pominięto (limit).
+Szczegóły: `backend/UNSUPPORTED_VERIFIER_FORMAT_WP07.md`.
+
+**NEXT:** pełna macierz offline na checkoutcie, zweryfikowany
+`backend/package-lock.json`, root/backend `npm ci`, oba emulatory,
+a następnie manualne IAM/billing/TTL/monitoring, Auth/App Check,
+Gemini/Vertex, Android/WWW/PWA i wdrożenie. Nie oznaczać WP-07 DONE.
+
+---
+
 ## WP-07 — naprawa regresji izolacji HOME w lokalnym runnerze (2026-10-28)
 
 **WP-07 PARTIAL.** Pełny test integracyjny `tools/verify-wp07-local.test.mjs`
