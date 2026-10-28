@@ -1,3 +1,23 @@
+## WP-07 — browser JavaScript and local CommonJS syntax checks (2026-10-28)
+
+**WP-07: PARTIAL.** The existing seventh offline stage now parses
+`.mjs`, `.js` and `.cjs` files in backend/shared/importer plus
+`web/src`, the Vite config, local Firebase certificate tooling and
+`tests`. Critical files are required. Node `--check` does not execute
+modules, resolve imports or replace browser/Gradle/SDK tests.
+
+Executed: Node 22.16.0, exact GitHub-blob-identical local module/test
+copies, **6/6 tests PASS**, **2/2 syntax checks PASS**. Two intentionally
+broken JS/CJS fixtures were detected. Not executed: full checkout
+seven-stage matrix, dependency installs, Firebase emulators, live
+services, Android/WWW/PWA acceptance or deployment. The trusted
+`backend/package-lock.json` and manual IAM/billing/TTL/monitoring,
+Auth/App Check/Gemini/Vertex evidence are still missing. Actions skipped.
+**NEXT:** full offline matrix, reviewed backend lock, controlled installs,
+emulators and manual gates. **Do not mark WP-07 DONE.**
+
+---
+
 ## WP-07 — offline syntax coverage without Firebase SDK (2026-10-28)
 
 **PARTIAL.** The dependency-free offline matrix now includes a seventh
