@@ -139,3 +139,12 @@ test('blind numeric verifier rejects identical nonnumeric words', () => {
   for(const [writer,verifier] of [['5','5.0'],['1/2','1/2'],['π','π']])
     assert.equal(agree(numeric,writer,verifier,'kangur'),true);
 });
+
+test('blind numeric verifier refuses identical prose with embedded digits', () => {
+  const numeric = {formatId:'numeric'};
+  for (const [writer, verifier] of [
+    ['owoc5','OWOC5'], ['wynik to 2','WYNIK TO 2'], ['abc=5','ABC=5']
+  ]) assert.equal(agree(numeric, writer, verifier, 'kangur'), false, writer);
+  for (const [writer, verifier] of [['x=5','X=5'], ['5 cm','5cm']])
+    assert.equal(agree(numeric, writer, verifier, 'kangur'), true, writer);
+});
