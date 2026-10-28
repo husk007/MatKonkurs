@@ -1,4 +1,4 @@
-// Parse dependency-free production modules without importing Firebase/GenAI SDKs.
+// Parse Node/backend modules, browser JavaScript and local tools without importing SDKs.
 // A passing syntax sweep does NOT establish dependency, emulator or runtime health.
 import {readdirSync, statSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
@@ -9,12 +9,15 @@ import {offlineChildEnvironment} from './offline-environment.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIRECTORIES = Object.freeze([
   'backend/src', 'backend/scripts', 'backend/emulator-tests',
-  'shared', 'tools', 'tools/source-importer/src'
+  'shared', 'tools', 'tools/firebase', 'tools/source-importer/src',
+  'tests', 'web', 'web/src'
 ]);
 const REQUIRED = Object.freeze([
   'backend/src/generation-core.mjs', 'backend/src/firebase-runtime.mjs',
   'backend/src/gemini-model-ports.mjs', 'shared/generator-protocol.mjs',
-  'tools/run-offline-tests.mjs', 'tools/source-importer/src/indexer.mjs'
+  'tools/run-offline-tests.mjs', 'tools/source-importer/src/indexer.mjs',
+  'tools/firebase/certificate-parser.cjs', 'tests/security-model.static.test.cjs',
+  'web/vite.config.js', 'web/src/main.js'
 ]);
 
 export function collectOfflineSyntaxFiles(root = ROOT) {
@@ -25,7 +28,7 @@ export function collectOfflineSyntaxFiles(root = ROOT) {
       throw new Error(`Missing syntax source directory: ${relativeDir}`);
     }
     const found = readdirSync(dir, {withFileTypes: true})
-      .filter(entry => entry.isFile() && entry.name.endsWith('.mjs'))
+      .filter(entry => entry.isFile() && /\.(?:mjs|cjs|js)$/.test(entry.name))
       .map(entry => join(dir, entry.name));
     if (!found.length) throw new Error(`Empty syntax source directory: ${relativeDir}`);
     files.push(...found);
