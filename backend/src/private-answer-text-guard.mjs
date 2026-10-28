@@ -1,4 +1,5 @@
 import {hasSafeStudentVisibleText} from './visible-choice-guard.mjs';
+import {hasSafePrivateReasonKeys} from '../../shared/generator-protocol.mjs';
 
 // Generation-time gate: private explanations become readable after a test is
 // finished. Never publish them to an active client's PublicTest payload.
@@ -9,6 +10,6 @@ export function hasReadablePrivateAnswer(answer) {
   return hasSafeStudentVisibleText(answer.correctAnswer) &&
     hasSafeStudentVisibleText(answer.solution) &&
     (answer.rubric === null || hasSafeStudentVisibleText(answer.rubric)) &&
-    reasons !== null && typeof reasons === 'object' && !Array.isArray(reasons) &&
+    hasSafePrivateReasonKeys(reasons) &&
     Object.values(reasons).every(hasSafeStudentVisibleText);
 }

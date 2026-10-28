@@ -466,3 +466,25 @@ test('WP-07 PublicTest accepts math-distinct displayed choices without weakening
     });
   }
 });
+
+test('PrivateAnswerKey rejects unsafe or colliding distractor reason keys', () => {
+  const paper = success().publicTest;
+  const valid = read('private-answer-key.json');
+  assert.equal(assertPrivateAnswerKey(paper, valid), valid);
+  for (const names of [
+    ['__proto__'], ['constructor'], ['prototype'], ['ownerUid'],
+    ['source-text'], ['correct_answer'], ['A\u200b'], ['A\u202e'],
+    ['A', 'a'], ['A', 'Ａ'], [' ']
+  ]) {
+    const candidate = structuredClone(valid);
+    candidate.answers[0].distractorReasons =
+      Object.fromEntries(names.map(name => [name, 'Wyjaśnienie po teście.']));
+    assert.throws(() => assertPrivateAnswerKey(paper, candidate), TypeError, names.join('/'));
+  }
+  for (const names of [['A', 'B'], ['tekst błędu'], []]) {
+    const candidate = structuredClone(valid);
+    candidate.answers[0].distractorReasons =
+      Object.fromEntries(names.map(name => [name, 'Wyjaśnienie po teście.']));
+    assert.equal(assertPrivateAnswerKey(paper, candidate), candidate);
+  }
+});

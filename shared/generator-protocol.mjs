@@ -160,14 +160,34 @@ function assertPublicTest(r,t,origin) {
   safe(t);
 }
 
+
+// Private reason identifiers are later looked up as option keys. A malicious
+ // model must not use invisible aliases, prototype names or private metadata
+ // field names as distractor keys. This is a new-key gate, not a data migration.
+export function hasSafePrivateReasonKeys(value) {
+  if (!rec(value)) return false;
+  const names = Object.keys(value);
+  if (names.length > 20) return false;
+  const seen = new Set();
+  for (const name of names) {
+    if (!str(name, 64) ||
+        /[\x7f-\x9f]|\p{Default_Ignorable_Code_Point}/u.test(name) ||
+        isForbiddenGeneratorField(name)) return false;
+    const canonical = name.normalize('NFKC').trim().toUpperCase();
+    if (seen.has(canonical)) return false;
+    seen.add(canonical);
+  }
+  return true;
+}
+
 const PRIVATE_KEY_FIELDS = ['schemaVersion', 'testId', 'profileVersion',
   'scoringModel', 'rubricVersion', 'answers'];
 const PRIVATE_ANSWER_FIELDS = ['questionId', 'correctAnswer', 'solution',
   'rubric', 'distractorReasons'];
 // Headroom under Firestore's 1 MiB single-document limit.
 const PRIVATE_KEY_MAX_UTF8_BYTES = 600_000;
-const boundedReasons = v => rec(v) && Object.keys(v).length <= 20 &&
-  Object.entries(v).every(([k, reason]) => str(k, 64) && prose(reason, 2048) && hasSafePublicText(reason));
+const boundedReasons = v => hasSafePrivateReasonKeys(v) &&
+  Object.values(v).every(reason => prose(reason, 2048) && hasSafePublicText(reason));
 
 /** Validate the backend-only v1 key AND bind it to its public paper. */
 export function assertPrivateAnswerKey(publicTest, answerKey) {

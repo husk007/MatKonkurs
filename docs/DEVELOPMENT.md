@@ -1,3 +1,15 @@
+## WP-07 — bezpieczeństwo kluczy `distractorReasons` (2026-10-28)
+
+Prywatne mapy uzasadnień na nowych arkuszach mają jawnie sprawdzane
+nazwy pól (bez metadanych prywatnych/prototypu, znaków niewidocznych
+i zduplikowanych identyfikatorów). Po checkoutcie uruchom
+`node --test shared/generator-protocol.test.mjs backend/test/private-answer-text-guard.test.mjs backend/test/gemini-model-ports.test.mjs`
+oraz `node tools/run-offline-tests.mjs`. W tym cyklu wykonano
+18/18 izolowanych prób V8, nie pełną suitę natywną.
+Zależności, ręczny odbiór: `backend/PRIVATE_REASON_KEYS_WP07.md`.
+
+---
+
 ## WP-07 — odmowa sprzecznego sukcesu modelu (2026-10-28)
 
 `backend/src/verifier-quality-gate.mjs` wymaga, aby wszystkie

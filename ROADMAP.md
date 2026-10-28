@@ -1,3 +1,22 @@
+## WP-07 — klucze uzasadnień dystraktorów (2026-10-28)
+
+**PARTIAL.** Walidatory private answer key i pisarza Gemini odrzucają
+nazwy pól prototypowych i prywatnych (`__proto__`, `sourceText`),
+niewidoczne znaki oraz duplikaty `A/a` lub `A/Ａ` po NFKC.
+Przed poprawką 5 błędnych map przechodziło, po poprawce 18/18
+izolowanych prób V8 PASS. Regresje Node dodane, ale pełnego
+checkoutu i macierzy nie uruchomiono (DNS GitHub). Bez zmian
+kontraktu v1, scoringu, zależności, Firestore/Room/Rules
+i prywatnych Sources/PDF. GitHub Actions pominięto (limit).
+Wymagane: zatwierdzony `backend/package-lock.json`, root/backend
+`npm ci`, oba Firebase Emulatory, manualne IAM/billing/TTL/monitoring,
+Auth/App Check/Vertex/Gemini, Android/WWW/PWA i deploy.
+**NEXT:** pełny checkout, macierz offline, przegląd lockfile, instalacje
+i emulatory, następnie manualny odbiór. **WP-07 nadal PARTIAL.**
+Dokument: `backend/PRIVATE_REASON_KEYS_WP07.md`.
+
+---
+
 ## WP-07 — spójny werdykt niezależnej weryfikacji w partiach (2026-10-28)
 
 **PARTIAL.** Adapter Gemini odrzuca od razu `qualityPassed: true`,
