@@ -1,3 +1,11 @@
+## WP-07 — normalized approved answerFormat weights (PARTIAL, 2026-10-28)
+
+A WP-05 reference source question has exactly one answer format. When an approved reference profile supplies optional featureDistributions, its answerFormats weights now must be nonempty and total 1 within six-decimal aggregation rounding. Other label families can be multi-label and are not mass-normalized. No persisted schema, Firebase rules, dependency or client changes. Invalid approved records require human remediation, not automatic rewriting.
+
+Actual Node 22.16.0 regression on SHA-matched reconstructed source: 1/3 PASS before, 3/3 PASS after, 2/2 syntax checks. Entire offline matrix, backend npm lockfile/install, Firebase emulators, live Gemini/Auth/App Check and Android/WWW device acceptance not run. Actions intentionally skipped; entire WP-07 remains PARTIAL.
+
+---
+
 ## WP-07 — guarded quota retry hint (PARTIAL, 2026-10-27)
 
 A rate-limited Firestore claim may contain an advisory retryAfterSeconds.

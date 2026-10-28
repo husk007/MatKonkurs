@@ -22,6 +22,15 @@ const hasMatchingLabels = (list, distribution) =>
   uniqueLabels(list) &&
   Object.keys(distribution).length === list.length &&
   list.every(key => Object.hasOwn(distribution, key));
+// WP-05 assigns exactly one answer format to each source question. Other
+// feature families are multi-label and their weights need not sum to one.
+// The source importer rounds each weight to six decimal places.
+const hasExclusiveAnswerFormatMass = distribution => {
+  const weights = Object.values(distribution);
+  return weights.length > 0 &&
+    Math.abs(weights.reduce((sum, weight) => sum + weight, 0) - 1) <=
+      (weights.length + 1) * 0.0000005;
+};
 
 /** Validate the public, approved abstract profile's v1 feature family. */
 export function hasValidReferenceFeatures(features) {
@@ -41,7 +50,8 @@ export function hasValidReferenceFeatures(features) {
         Object.keys(distributions).length !== distributionFields.length ||
         distributionFields.some(field => !Object.hasOwn(distributions, field) ||
           !ratioMap(distributions[field]) ||
-          !hasMatchingLabels(features[field], distributions[field]))) return false;
+          !hasMatchingLabels(features[field], distributions[field])) ||
+        !hasExclusiveAnswerFormatMass(distributions.answerFormats)) return false;
   }
   return true;
 }
