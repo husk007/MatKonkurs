@@ -28,7 +28,7 @@ test('missing backend lockfile aborts preflight instead of fabricating evidence'
   const root = mkdtempSync(join(tmpdir(), 'matkonkurs-wp07-'));
   try {
     for (const p of ['AGENTS.md', 'ROADMAP.md', 'tools/run-offline-tests.mjs',
-      'tools/demo-emulator-home.mjs',
+      'tools/demo-emulator-home.mjs', 'tools/demo-emulator-command-guard.mjs',
       'package.json', 'package-lock.json', 'tools/check-root-install-surface.mjs',
       'backend/package.json', 'backend/scripts/check-lockfile.mjs', 'firebase.json']) {
       const file = join(root, p);
@@ -171,4 +171,21 @@ test('demo emulator subprocesses never inherit local ADC files and remove tempor
   } finally {
     rmSync(realHome, {recursive: true, force: true});
   }
+});
+
+
+test('emulator command tampering fails before the process is spawned', () => {
+  const approved = planWp07Checks({full: true, reviewedLockfiles: true})[9];
+  let spawned = false;
+  for (const args of [
+    [...approved.args.slice(0, 6), 'production', approved.args[7]],
+    [...approved.args, '--project', 'production'],
+    [...approved.args.slice(0, 7), 'firebase deploy']
+  ]) {
+    assert.throws(() => executeWp07Checks([{...approved, args}], {
+      environment: {}, log: () => {},
+      run: () => { spawned = true; return {status: 0}; }
+    }), /Unreviewed Firebase emulator command/);
+  }
+  assert.equal(spawned, false);
 });
