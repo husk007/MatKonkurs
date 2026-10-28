@@ -1,3 +1,26 @@
+## WP-07 — poprawiony test regresji tymczasowych HOME (2026-10-28)
+
+Po wprowadzeniu `withIsolatedEmulatorHome` wcześniejsza regresja
+`emulator child environment excludes inherited cloud targets and credentials`
+wymagała nieaktualnego `HOME=/home/example` i błędnie traktowała
+`CLOUDSDK_CONFIG` jako niedozwoloną odziedziczoną zmienną.
+To sprzeczne z faktycznym działaniem dwóch demonstracyjnych procesów.
+Teraz test wymaga różnych tymczasowych HOME/USERPROFILE, przypiętych
+do nich APPDATA/LOCALAPPDATA/XDG i `CLOUDSDK_CONFIG`, braku
+odziedziczonych ustawień Firebase/Google, oraz sprzątania obu
+katalogów. Pozostałe kroki nadal zachowują standardowe HOME.
+
+W natywnym Node.js 22.16.0 odtworzono regresję na czterech
+dokładnych plikach GitHub: **10/11 PASS przed poprawką**, **11/11
+PASS po poprawce**, `node --check` **4/4 PASS**. Pliki produkcyjne
+pozostały niezmienione. To nie jest uruchomienie pełnej macierzy
+`node tools/run-offline-tests.mjs` ani dowód działania
+Firebase Emulator, `npm ci`, live SDK czy akceptacji chmury.
+Nadal nie istnieje zatwierdzony `backend/package-lock.json`.
+Nie przeprowadzono manualnych bramek ani GitHub Actions.
+
+---
+
 ## WP-07 — tymczasowy HOME dla Firebase Emulator (2026-10-28)
 
 Po odfiltrowaniu zmiennych chmurowych runner izoluje teraz także **pliki**
