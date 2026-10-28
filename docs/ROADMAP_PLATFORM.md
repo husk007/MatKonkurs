@@ -1,3 +1,25 @@
+## WP-07 — shared PublicTest math notation parity (2026-10-28)
+
+**PARTIAL.** The shared PublicTest visible-choice guard previously
+used NFKC, collapsing mathematically distinct `x²/x2` and
+`H₂O/H2O` options even when the backend writer accepted them.
+It now matches the backend's NFC + fullwidth ASCII folding semantics.
+Fullwidth/case/spacing/invisible duplicates and NFKC-canonical option
+**IDs** remain guarded. This is a runtime semantic correction, not
+a v1 schema, scoring, Firestore/Room, permissions, dependency or data
+migration. Private answer keys and Sources/PDF stay isolated.
+
+Native Node 22.16.0 on SHA-identical reconstructed helper/test files:
+**7/7 focused tests PASS, 3/3 syntax PASS**. Five previous false
+duplicate judgments reproduced in V8; full generator-protocol
+integration regression committed but **not run** on a full checkout.
+Missing full offline matrix, trusted backend lockfile, npm ci, both
+Firebase emulators, live Auth/App Check/Gemini/Vertex and manual
+cloud/client/deployment acceptance; Actions skipped (quota).
+**NEXT:** complete WP-07 local and manual gates. Do not mark DONE.
+
+---
+
 ## WP-07 — approved answerFormat distribution mass (2026-10-28)
 
 **PARTIAL.** Approved WP-05 featureDistributions.answerFormats now requires a nonempty distribution with total weight 1, allowing six-decimal rounding of source counts. Skills, mechanisms and visualElements remain multi-label and are not forced to sum to 1. The optional distribution family remains optional; no schema/Room/Firestore/contract/version change. Existing invalid approved records need Admin-side review rather than silent rewrite.
