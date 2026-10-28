@@ -118,3 +118,14 @@ test('blind verifier does not confuse a percent answer with the same unitless nu
   assert.equal(agree({formatId:'numeric'}, '5%', '5%', 'kangur'), false);
   assert.equal(agree({formatId:'numeric'}, '5', '5.0', 'kangur'), true);
 });
+
+test('independent verifier refuses missing or unsupported question formats', () => {
+  for (const formatId of [undefined, null, '', 'essay', 'single-choice', '__proto__']) {
+    assert.equal(agree({formatId}, 'x²', 'x²', 'kangur'), false,
+      `unsupported format: ${String(formatId)}`);
+  }
+  assert.equal(agree({}, '5', '5', 'kangur'), false);
+  // Known prose formats retain their established case/whitespace tolerance.
+  assert.equal(agree({formatId: 'short_text'}, '  x²  ', 'X²', 'kangur'), true);
+  assert.equal(agree({formatId: 'open_reasoning'}, 'A + B', 'a + b', 'omj'), true);
+});

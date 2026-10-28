@@ -80,8 +80,12 @@ export function independentAnswersAgree(question, privateAnswer, verifiedAnswer,
       // Percentage-valued numeric keys are refused during new-paper generation.
       return !isPercentScalar(privateAnswer) && !isPercentScalar(verifiedAnswer) &&
         equivalentClientNumericAnswers(privateAnswer, verifiedAnswer);
-    default:
+    case 'short_text':
+    case 'open_reasoning':
       return normalized(privateAnswer) === normalized(verifiedAnswer);
+    default:
+      // Unknown/missing format must not pass independent verification.
+      return false;
   }
   return left !== null && left === right;
 }

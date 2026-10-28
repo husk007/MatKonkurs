@@ -1,3 +1,18 @@
+## WP-07 — brakujące i nieobsługiwane formaty w blind verifier (2026-10-28)
+
+`independentAnswersAgree` porównuje odpowiedzi opisowe tylko dla
+`short_text` i `open_reasoning`; nieznane lub brakujące `formatId`
+zawsze powoduje odmowę, nawet jeśli oba ciągi są identyczne.
+Regresja: `backend/test/answer-equivalence.test.mjs`.
+Komendy odbioru: `node --check backend/src/answer-equivalence.mjs`,
+`node --test backend/test/answer-equivalence.test.mjs`,
+`node tools/run-offline-tests.mjs`. W tym podpakiecie wykonano tylko
+15/15 prób V8 na zmianie (stary kod 6/15); pełne Node/npm/Firestore
+nie zostały wykonane. Szczegóły i manualne bramki:
+`backend/UNSUPPORTED_VERIFIER_FORMAT_WP07.md`. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — testy separatorów werdyktu OMJ (2026-10-27)
 
 `backend/src/omj-statement-answer.mjs` rozpoznaje trzy jawne decyzje

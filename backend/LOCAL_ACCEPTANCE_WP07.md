@@ -1,3 +1,16 @@
+## WP-07 — preflight jawnego formatu odpowiedzi (2026-10-28)
+
+Blind verifier odrzuca już brakujące/nieznane `formatId`, nawet gdy
+model i generator zwrócą identyczny tekst. Zapisano test regresyjny.
+Wykonano 15/15 ukierunkowanych prób V8 z testowanym kodem, bez
+uruchomienia pełnej suity Node ani emulatora. Odbiór wymaga
+`node --test backend/test/answer-equivalence.test.mjs`,
+`node tools/run-offline-tests.mjs`, zweryfikowanego backend lockfile,
+`npm ci`, emulatorów i manualnych bramek. Zobacz
+`backend/UNSUPPORTED_VERIFIER_FORMAT_WP07.md`. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — poprawiony test regresji tymczasowych HOME (2026-10-28)
 
 Po wprowadzeniu `withIsolatedEmulatorHome` wcześniejsza regresja
