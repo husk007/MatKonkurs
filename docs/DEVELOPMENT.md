@@ -1,3 +1,19 @@
+## WP-07 — bez sekretów środowiska w podprocesach testów offline (2026-10-28)
+
+`node tools/run-offline-tests.mjs` uruchamia wszystkie sześć grup przez
+`tools/offline-environment.mjs`: przekazuje tylko podstawowe klucze
+hosta, locale, Java i terminala. Nie przekazuje dowolnych tokenów,
+`npm_config_*`, proxy, `NODE_*`, HOME ani USERPROFILE; odrzuca
+kolizje nazw hosta różniące się wielkością liter. Nie jest to
+izolacja sieci/plików ani zastępstwo przeglądu skryptów testowych.
+Wykonano tylko natywne testy nowego modułu (Node 22.16.0, 4/4 PASS)
+i 2/2 kontrole składni. Zmieniony runner oraz pełna macierz
+na checkoutcie nie zostały wykonane. Nadal otwarte: zaufany
+backend/package-lock.json, npm ci, oba emulatory i manualne bramki.
+WP-07 PARTIAL.
+
+---
+
 ## WP-07 — lokalna macierz Node bez odziedziczonych NODE_* (2026-10-28)
 
 `tools/run-offline-tests.mjs` usuwa z **procesów potomnych** wszystkie
