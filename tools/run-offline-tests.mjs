@@ -37,6 +37,7 @@ export function collectOfflineSuites(root = repoRoot) {
     {name: 'offline runner regression tests', args: ['--test',
       requireFile(root, 'tools/run-offline-tests.test.mjs'),
       requireFile(root, 'tools/verify-wp07-local.test.mjs'),
+      requireFile(root, 'tools/demo-emulator-home.test.mjs'),
       requireFile(root, 'tools/check-root-install-surface.test.mjs'),
       requireFile(root, 'tools/npm-execution-guard.test.mjs')]}
   ];

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync, mkdirSync, writeFileSync, rmSync} from 'node:fs';
+import {existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {planWp07Checks, assertWp07Checkout, executeWp07Checks} from './verify-wp07-local.mjs';
@@ -28,6 +28,7 @@ test('missing backend lockfile aborts preflight instead of fabricating evidence'
   const root = mkdtempSync(join(tmpdir(), 'matkonkurs-wp07-'));
   try {
     for (const p of ['AGENTS.md', 'ROADMAP.md', 'tools/run-offline-tests.mjs',
+      'tools/demo-emulator-home.mjs',
       'package.json', 'package-lock.json', 'tools/check-root-install-surface.mjs',
       'backend/package.json', 'backend/scripts/check-lockfile.mjs', 'firebase.json']) {
       const file = join(root, p);
@@ -135,4 +136,39 @@ test('non-demo emulator project is rejected before spawning', () => {
   }], {environment: {}, log: () => {}, run: () => { spawned = true; return {status: 0}; }}),
   /demo-only project/);
   assert.equal(spawned, false);
+});
+
+test('demo emulator subprocesses never inherit local ADC files and remove temporary homes', () => {
+  const realHome = mkdtempSync(join(tmpdir(), 'matkonkurs-existing-user-'));
+  try {
+    const adc = join(realHome, '.config', 'gcloud', 'application_default_credentials.json');
+    mkdirSync(join(realHome, '.config', 'gcloud'), {recursive: true});
+    writeFileSync(adc, '{"fixture":"not a credential"}');
+    const inherited = {HOME: realHome, USERPROFILE: realHome, PATH: '/usr/bin'};
+    const homes = [];
+    const result = executeWp07Checks(planWp07Checks({full: true, reviewedLockfiles: true}), {
+      environment: inherited, log: () => {},
+      run: (_command, _args, opts) => {
+        if (opts.env.GCLOUD_PROJECT?.startsWith('demo-')) {
+          assert.notEqual(opts.env.HOME, realHome);
+          assert.equal(opts.env.HOME, opts.env.USERPROFILE);
+          assert.equal(existsSync(opts.env.HOME), true);
+          assert.equal(existsSync(join(opts.env.CLOUDSDK_CONFIG,
+            'application_default_credentials.json')), false);
+          homes.push(opts.env.HOME);
+        } else {
+          assert.equal(opts.env.HOME, realHome);
+        }
+        return {status: 0};
+      }
+    });
+    assert.deepEqual(result, {passed: 11, failed: null, total: 11});
+    assert.equal(homes.length, 2);
+    assert.notEqual(homes[0], homes[1]);
+    assert.ok(homes.every(home => !existsSync(home)));
+    assert.equal(existsSync(adc), true);
+    assert.equal(inherited.HOME, realHome);
+  } finally {
+    rmSync(realHome, {recursive: true, force: true});
+  }
 });
