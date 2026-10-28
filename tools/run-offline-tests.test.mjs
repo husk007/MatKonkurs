@@ -14,6 +14,7 @@ function fixture(t) {
     writeFileSync(full, contents);
   };
   put('shared/validate-contracts.mjs', 'process.exitCode = 0;\n');
+  put('tools/check-offline-syntax.mjs', 'process.exitCode = 0;\n');
   put('shared/one.test.mjs');
   put('backend/test/one.test.mjs');
   put('tools/source-importer/test/one.test.mjs');
@@ -26,23 +27,26 @@ function fixture(t) {
   put('tools/demo-emulator-command-guard.test.mjs');
   put('tools/check-root-install-surface.test.mjs');
   put('tools/npm-execution-guard.test.mjs');
+  put('tools/check-offline-syntax.test.mjs');
   return {root, put};
 }
 
-test('collects only the six explicit dependency-free suites', t => {
+test('collects the seven explicit dependency-free suites', t => {
   const {root, put} = fixture(t);
   put('shared/two.test.mjs');
   put('backend/emulator-tests/should-not-run.test.mjs', 'throw Error("emulator");');
   put('tests/firestore.rules.test.cjs', 'throw Error("SDK");');
   const plan = collectOfflineSuites(root);
   assert.deepEqual(plan.map(s => s.name), [
-    'shared schema validation', 'shared unit tests', 'backend unit tests',
+    'shared schema validation', 'backend/shared SDK-independent syntax',
+    'shared unit tests', 'backend unit tests',
     'source importer unit tests', 'Firestore security model static tests',
     'offline runner regression tests'
   ]);
-  assert.equal(plan[1].args.length, 3);
-  assert.equal(plan[2].args.length, 2);
-  assert.equal(plan[5].args.length, 9);
+  assert.equal(plan[1].args.length, 1);
+  assert.equal(plan[2].args.length, 3);
+  assert.equal(plan[3].args.length, 2);
+  assert.equal(plan[6].args.length, 10);
   assert.ok(plan.every(s => !s.args.some(arg => arg.includes('emulator-tests') || arg.includes('firestore.rules.test.cjs'))));
 });
 
@@ -59,8 +63,8 @@ test('real Node child processes run every suite and report actual pass state', t
   const {root} = fixture(t);
   const logs = [];
   const result = executeOfflineSuites(collectOfflineSuites(root), {root, log: line => logs.push(line)});
-  assert.deepEqual(result, {passed: 6, failed: 0, total: 6});
-  assert.match(logs.at(-1), /6\/6 suites passed/);
+  assert.deepEqual(result, {passed: 7, failed: 0, total: 7});
+  assert.match(logs.at(-1), /7\/7 suites passed/);
 });
 
 test('a single failing test is never reported as green, and other suites still run', t => {
@@ -68,8 +72,8 @@ test('a single failing test is never reported as green, and other suites still r
   put('backend/test/failure.test.mjs', 'import test from "node:test"; test("failure",()=>{throw Error("broken")});\n');
   const logs = [];
   const result = executeOfflineSuites(collectOfflineSuites(root), {root, log: line => logs.push(line)});
-  assert.deepEqual(result, {passed: 5, failed: 1, total: 6});
-  assert.match(logs.at(-1), /5\/6 suites passed/);
+  assert.deepEqual(result, {passed: 6, failed: 1, total: 7});
+  assert.match(logs.at(-1), /6\/7 suites passed/);
   assert.ok(logs.some(s => s.includes('FAIL: backend unit tests')));
 });
 
@@ -88,7 +92,7 @@ test('a successful process with zero registered node:test cases is not green', t
   put('backend/test/one.test.mjs', 'process.exitCode = 0;\n');
   const logs = [];
   const result = executeOfflineSuites(collectOfflineSuites(root), {root, log: line => logs.push(line)});
-  assert.deepEqual(result, {passed: 5, failed: 1, total: 6});
+  assert.deepEqual(result, {passed: 6, failed: 1, total: 7});
   assert.ok(logs.some(s => s.includes('no registered node:test cases')));
 });
 
@@ -98,7 +102,7 @@ test('skipped-only and TODO-only suites cannot pass as executed regressions', t 
     put('backend/test/one.test.mjs', `import test from 'node:test'; test.${type}('not executed', () => {});\n`);
     const logs = [];
     const result = executeOfflineSuites(collectOfflineSuites(root), {root, log: line => logs.push(line)});
-    assert.deepEqual(result, {passed: 5, failed: 1, total: 6});
+    assert.deepEqual(result, {passed: 6, failed: 1, total: 7});
     assert.ok(logs.some(s => s.includes('skipped or TODO tests')));
   }
 });
