@@ -1,3 +1,33 @@
+## WP-07 — niedomknięte nawiasy w odpowiedziach numeric (2026-10-28)
+
+**WP-07 PARTIAL.** Dotychczasowy leksykalny filtr odpowiedzi numerycznej
+przyjmował niedomknięte (2,3 lub [2,3 i nadmiarowe nawiasy,
+ponieważ do zatwierdzenia wystarczał początek z cyfrą. Nowy helper
+odrzuca niedomknięte i źle zagnieżdżone pary () / [],
+zarówno dla prywatnego klucza nowego arkusza, jak i odpowiedzi
+niezależnego weryfikatora. Zachowane są współrzędne (2,3),
+przedziały [1,2], proste wyrażenia z poprawnymi nawiasami
+oraz dotychczasowy historyczny scoring. To tylko kontrola leksykalna,
+nie parser arytmetyczny ani dowód matematycznej poprawności.
+
+**Wykonano:** natywne Node.js 22.16.0 na dokładnych bajtach helpera
+i testu (Git blob SHA zweryfikowane): **7/7 PASS** oraz **2/2**
+kontrole node --check PASS. Wcześniejszy helper przepuszczał (2,3
+bez nawiasu zamykającego. Zapisano dodatkowe regresje writer/blind
+verifier, ale **nie uruchomiono** ich na pełnym checkoutcie. Brak
+backend/package-lock.json, npm ci, pełnej macierzy offline, emulatorów
+Firebase, live Gemini/Vertex, Gradle i odbioru Android/WWW/PWA.
+GitHub Actions świadomie pominięte (limit). Bez zmian zależności,
+kontraktów, Room, Firestore Rules, prywatnych Sources/PDF i sekretów.
+Dokument: backend/NUMERIC_CONTENT_WP07.md.
+
+**NEXT:** pełny checkout i offline matrix; zatwierdzony backend lockfile,
+kontrolowane instalacje i Admin/Rules Emulator, następnie ręczne
+IAM/billing/TTL/monitoring/Auth/App Check/Vertex oraz E2E klientów.
+**WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — cyfry ukryte w tekście nie potwierdzają odpowiedzi numeric (2026-10-28)
 
 **WP-07 PARTIAL.** Nowy generator odrzuca odpowiedzi typu `owoc5`,

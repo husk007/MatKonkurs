@@ -59,3 +59,21 @@ Room, uprawnień, dzieci, materiałów Sources/PDF ani zależności.
 **WP-07 PARTIAL**. NEXT: pełna macierz offline na checkoutcie,
 audyt backend/package-lock.json, kontrolowane instalacje i emulatory,
 następnie odbiór ręczny usług i klientów.
+
+## Doprecyzowanie: niesparowane nawiasy w odpowiedzi (2026-10-28)
+
+Warunek dopasowania początku liczby był niewystarczający dla nowych
+odpowiedzi numeric: dopuszczał niedomknięte współrzędne (2,3
+i [2,3, dodatkowe 5) oraz źle zagnieżdżone (1+[2*3).
+Bez zmiany zgodnościowych zasad Androida/WWW nowy helper sprawdza
+parowanie zwykłych nawiasów okrągłych i kwadratowych (także
+zagnieżdżonych) w całej odpowiedzi, do istniejącego limitu 2048
+znaków. To nie stanowi kompletnej walidacji matematycznej.
+
+Faktyczne testy Node.js 22.16.0 na dokładnych kopiach nowego modułu
+i testu: 7/7 PASS, składnia 2/2 PASS. Git blob SHA potwierdzone.
+Dodane regresje integracyjne writera i blind verifier nie zostały
+uruchomione na pełnym checkoutcie. Nie uruchomiono też npm ci,
+pełnej macierzy offline, emulatorów, live API, Gradle ani Actions.
+Zależności, schematy, klienci, Firestore/Room, prywatne źródła PDF
+i sekrety pozostają niezmienione. WP-07 pozostaje PARTIAL.

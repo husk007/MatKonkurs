@@ -7,9 +7,24 @@ const EXACT_CONSTANT = /^[+\-\u2212]?\s*(?:\u03c0|e|\u221e)$/u;
 const NUMERIC_PREFIX = /^[+\-\u2212]?\s*(?:[0-9]|\u221a\s*(?:[0-9]|\u03c0)|[([]\s*[+\-\u2212]?\s*(?:[0-9]|\u03c0|e)|(?:\u03c0|e)\s*[\/^*+\-]\s*[0-9])/u;
 const VARIABLE_ASSIGNMENT = /^[A-Za-z]\s*=\s*[+\-\u2212]?\s*(?:[0-9]|\u221a\s*(?:[0-9]|\u03c0)|\u03c0|e|\u221e)/u;
 
+// A prefix match is not sufficient when a numeric expression contains
+// unmatched parentheses or brackets (e.g. an unfinished coordinate).
+// Keep the check lexical and bounded; do not evaluate expressions.
+function hasBalancedDelimiters(answer) {
+  const stack = [];
+  for (const char of answer) {
+    if (char === '(' || char === '[') stack.push(char);
+    else if (char === ')' || char === ']') {
+      const expected = char === ')' ? '(' : '[';
+      if (stack.pop() !== expected) return false;
+    }
+  }
+  return stack.length === 0;
+}
+
 export function hasNumericAnswerContent(value) {
   if (typeof value !== 'string' || value.length > 2048) return false;
   const answer = value.trim();
-  return answer.length > 0 && (EXACT_CONSTANT.test(answer) ||
+  return answer.length > 0 && hasBalancedDelimiters(answer) && (EXACT_CONSTANT.test(answer) ||
     (/[0-9]/u.test(answer) && (NUMERIC_PREFIX.test(answer) || VARIABLE_ASSIGNMENT.test(answer))));
 }
