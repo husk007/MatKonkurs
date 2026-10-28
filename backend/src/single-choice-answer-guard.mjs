@@ -1,6 +1,7 @@
 import {equivalentClientNumericAnswers} from './numeric-answer-equivalence.mjs';
 import {hasAmbiguousScalarBang} from './factorial-scalar-guard.mjs';
 import {mismatchedScalarUnitPresence} from './scalar-unit-presence.mjs';
+import {hasNumericAnswerContent} from './numeric-answer-content.mjs';
 import {isPercentScalar, mismatchedPercentScalar} from './percentage-scalar-guard.mjs';
 import {androidSingleChoiceLetter} from '../../shared/option-letter-alias.mjs';
 import { hasDistinctChoiceTexts, hasSafeStudentVisibleText, studentVisibleTextSignature } from './visible-choice-guard.mjs';
@@ -95,7 +96,7 @@ export function hasValidStructuredAnswer(formatId, options, statements, correctA
     return seen.size === 3;
   }
   if (formatId === 'numeric')
-    return typeof correctAnswer === 'string' && !hasAmbiguousScalarBang(correctAnswer) &&
+    return hasNumericAnswerContent(correctAnswer) && !hasAmbiguousScalarBang(correctAnswer) &&
       !isPercentScalar(correctAnswer);
   return true;
 }
