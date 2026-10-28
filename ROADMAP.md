@@ -1,3 +1,35 @@
+## WP-07 — błędne operatory wewnątrz odpowiedzi numeric (2026-10-28)
+
+**WP-07 PARTIAL.** Dla NOWYCH pytań liczbowych backend odrzuca
+niedozwolone połączenia operatorów (np. `5*/2`, `5//2`,
+`5==2`) oraz zwykłe słowa po operatorze (`5+owoc`).
+Kontrola obowiązuje w walidacji prywatnego klucza writera
+i w niezależnym blind verifier, który nie otrzymuje klucza.
+Dopuszczalne są m.in. znaki jednoargumentowe (`5+-2`, `5/-2`),
+symbole (`5+π`, `5+x`), funkcje (`2+sin(1)`), jednostki
+i współrzędne. To ostrożna analiza leksykalna, NIE parser ani
+dowód poprawności matematycznej. Historyczny scoring Android/WWW,
+kontrakty, schematy, Firestore/Room, zależności, prywatne Sources/PDF
+i uprawnienia nie zostały zmienione.
+
+**Faktyczne kontrole:** odtworzono 2 regresje na starym helperze
+(1/3 PASS), a na poprawionym module i odtworzonych testach
+uruchomiono natywny Node.js 22.16.0: **12/12 PASS** oraz
+**4/4 node --check PASS**. Integracyjne testy writer/verifier
+dodano, lecz nie uruchomiono ich na pełnym checkoutcie.
+Repozytorium pozostaje nieosiągalne z lokalnego środowiska (DNS).
+Nie uruchomiono pełnej macierzy, `npm ci`, Firebase Emulator,
+Gradle, live Gemini/Vertex ani GitHub Actions (limit).
+Nie zatwierdzono backend/package-lock.json; ręczne bramki nadal otwarte.
+Dokument: `backend/NUMERIC_CONTENT_WP07.md`.
+
+**NEXT:** pełny checkout, `node tools/run-offline-tests.mjs`,
+zaufany backend lockfile i root/backend `npm ci`, oba emulatory,
+manualne IAM/billing/TTL/monitoring/Auth/App Check/Gemini/Vertex
+oraz Android/WWW/PWA. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — minimalne środowisko procesów Firebase Emulator (2026-10-28)
 
 **WP-07 PARTIAL.** Dotychczasowe lokalne emulatory działały na projektach demo

@@ -7,6 +7,11 @@ const EXACT_CONSTANT = /^[+\-\u2212]?\s*(?:\u03c0|e|\u221e)$/u;
 const NUMERIC_PREFIX = /^[+\-\u2212]?\s*(?:[0-9]|\u221a\s*(?:[0-9]|\u03c0)|[([]\s*[+\-\u2212]?\s*(?:[0-9]|\u03c0|e)|(?:\u03c0|e)\s*[\/^*+\-]\s*[0-9])/u;
 // Do not treat an unfinished operation as a validated numeric answer.
 const TRAILING_OPERATOR = /[+\-\u2212*/^=:\u00d7\u00f7\u00b7]\s*$/u;
+// Reject an operator followed by an incompatible second operator, or a
+// multi-letter prose token pretending to be an arithmetic operand. Preserve
+// unary +/- signs and function calls such as sin(1); this is not a parser.
+const INVALID_INTERIOR_OPERATOR = /[+\-\u2212*/^=:\u00d7\u00f7\u00b7]\s*[*/^=:\u00d7\u00f7\u00b7]/u;
+const PROSE_AFTER_OPERATOR = /[+\-\u2212*/^=:\u00d7\u00f7\u00b7]\s*[\p{L}]{2,}[\p{N}]*(?![\p{L}\p{N}_])(?!\s*\()/u;
 const VARIABLE_ASSIGNMENT = /^[A-Za-z]\s*=\s*[+\-\u2212]?\s*(?:[0-9]|\u221a\s*(?:[0-9]|\u03c0)|\u03c0|e|\u221e)/u;
 
 // A prefix match is not sufficient when a numeric expression contains
@@ -27,6 +32,8 @@ function hasBalancedDelimiters(answer) {
 export function hasNumericAnswerContent(value) {
   if (typeof value !== 'string' || value.length > 2048) return false;
   const answer = value.trim();
-  return answer.length > 0 && !TRAILING_OPERATOR.test(answer) && hasBalancedDelimiters(answer) && (EXACT_CONSTANT.test(answer) ||
+  return answer.length > 0 && !TRAILING_OPERATOR.test(answer) &&
+    !INVALID_INTERIOR_OPERATOR.test(answer) && !PROSE_AFTER_OPERATOR.test(answer) &&
+    hasBalancedDelimiters(answer) && (EXACT_CONSTANT.test(answer) ||
     (/[0-9]/u.test(answer) && (NUMERIC_PREFIX.test(answer) || VARIABLE_ASSIGNMENT.test(answer))));
 }

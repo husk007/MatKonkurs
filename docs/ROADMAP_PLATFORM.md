@@ -1,3 +1,22 @@
+## WP-07 — malformed numeric interior operands (2026-10-28)
+
+**PARTIAL.** The server-side preflight for newly generated numeric keys
+and independent verifier answers now rejects incompatible adjacent
+operators and ordinary multi-letter prose after an operator, without
+changing legacy Android/WWW scoring or any shared schema. Unary signs,
+symbolic operands, function notation, units and coordinates remain allowed.
+This is lexical filtering, not mathematical evaluation.
+
+Actual verification on a reconstructed four-file Node.js 22.16.0
+subset: **12/12 focused tests PASS**, **4/4 syntax PASS**.
+Integration regression cases were committed but not run against a full
+checkout. `backend/package-lock.json`, full offline matrix, `npm ci`,
+Firebase emulators and manual cloud/client gates remain outstanding;
+GitHub Actions intentionally skipped (quota). See
+`backend/NUMERIC_CONTENT_WP07.md`. **NEXT:** WP-07 acceptance.
+
+---
+
 ## WP-07 — minimal demo emulator process environment (2026-10-28)
 
 **WP-07 PARTIAL.** Both local demo Firestore commands now receive
