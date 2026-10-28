@@ -343,6 +343,31 @@ test('large public paper is independently verified in ordered budgeted batches',
   assert.deepEqual(response.answers.map(a => a.questionId), paper.questions.map(q => q.id));
 });
 
+test('contradictory successful verifier batch stops before charging subsequent batches', async () => {
+  for (const failedCheck of ['mathChecked', 'visualGrounded']) {
+    const paper = {...publicTest(), questions: Array.from({length: 24}, (_, i) => ({
+      id: 'q' + (i + 1), prompt: 'Rozwiaz ' + 'x'.repeat(2500), visual: null
+    }))};
+    let calls = 0;
+    const ai = {models: {generateContent: async query => {
+      calls++;
+      const part = JSON.parse(query.contents).input.publicTest;
+      return {candidates: [{finishReason: 'STOP'}], text: JSON.stringify({
+        qualityPassed: true, answers: part.questions.map((q, index) => ({
+          questionId: q.id, correctAnswer: '5',
+          mathChecked: !(index === 0 && failedCheck === 'mathChecked'),
+          visualGrounded: !(index === 0 && failedCheck === 'visualGrounded'),
+          reasoning: 'Weryfikacja nie zostala ukonczona.'
+        }))
+      })};
+    }}};
+    await assert.rejects(createGeminiModelPorts({ai}).verifier.verify({
+      request: request(), profile: profile(), publicTest: paper, attempt: 1
+    }), /Invalid model payload/);
+    assert.equal(calls, 1, 'do not pay for later batches after a contradictory pass');
+  }
+});
+
 test('failed verifier batch stops before spending on later batches', async () => {
   const paper = {...publicTest(), questions: Array.from({length: 24}, (_, i) => ({
     id: 'q' + (i + 1), prompt: 'Tresc ' + 'x'.repeat(2500), visual: null
