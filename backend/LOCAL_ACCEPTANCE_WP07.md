@@ -3,8 +3,8 @@
 Siódmy etap offline parsuje teraz także `.js` i `.cjs` w kodzie WWW
 (`web/src` i Vite), lokalnych narzędziach Firebase i testach CJS.
 Nie importuje ani nie wykonuje tych plików. Przed rozszerzonym odbiorem
-na rzeczywistym checkoutcie uruchom `node --test
- tools/check-offline-syntax.test.mjs` oraz `node tools/run-offline-tests.mjs`.
+na rzeczywistym checkoutcie uruchom `node --test tools/check-offline-syntax.test.mjs` oraz
+`node tools/run-offline-tests.mjs`.
 
 Faktycznie: Node.js 22.16.0 — **6/6 PASS**, `node --check`
 **2/2 PASS** na kopiach źródeł identycznych z GitHub. Celowo uszkodzone
