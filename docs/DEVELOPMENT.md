@@ -1290,3 +1290,23 @@ Przed produkcyjnym wdrożeniem sprawdź kompatybilność Android/WWW,
 istniejące niezweryfikowane wpisy z dawnym `rankingEligible:true`,
 uprawnienia Admin SDK oraz procedurę migracji bez utraty danych.
 Zmienionych reguł nie wdrażaj automatycznie.
+
+## WP-07 — numeryczne odpowiedzi bez niewidocznych znaczników (2026-10-28)
+
+Dla **nowo generowanych** pytań typu `numeric` serwer odrzuca
+Unicode default-ignorable i niedrukowalne znaczniki C0/C1/DEL
+w treści klucza (zachowując TAB/LF/CR). Ten sam helper weryfikuje
+klucz writera i odpowiedź niezależnego solvera. Nie modyfikuje
+zapisanych kluczy ani punktacji Android/WWW.
+
+Regresje bez SDK:
+```sh
+node --test backend/test/numeric-answer-content.test.mjs backend/test/numeric-hidden-marks.test.mjs
+node --test backend/test/answer-equivalence.test.mjs backend/test/single-choice-answer-guard.test.mjs
+```
+W tym podpakiecie natywnie uruchomiono **tylko pierwszą komendę**
+na lokalnie odtworzonym podzbiorze kodu (9/9 PASS). Drugą zapisano
+na GitHub, ale **nie wykonano** na pełnym checkoutcie. Obie wymagają
+powtórzenia w pełnej macierzy offline; nadal brak zweryfikowanego
+backendowego lockfile, `npm ci` i emulatorowego evidence.
+Nie uruchamiano GitHub Actions (limit).

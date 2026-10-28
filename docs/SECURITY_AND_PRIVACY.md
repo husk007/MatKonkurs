@@ -757,3 +757,20 @@ nieczytelne payloady mogą nie przejść ponownej walidacji i wymagają
 przeglądu zamiast niejawnego czyszczenia/niszczenia danych. Natywne
 testy nowego helpera wykonano (4/4); testy całego protokołu w V8
 (25/25) nie zastępują pełnej suity Node, emulatora i live Auth/App Check.
+
+## WP-07 — format controls in fresh numeric private keys (2026-10-28)
+
+A new `numeric` key with an invisible Unicode marker could previously
+pass the lexical generation preflight and blind verifier when both model
+outputs contained identical hidden bytes. It could then be displayed as
+a normal number while the Android/WWW deterministic scorer rejected it.
+The shared generation-time numeric helper now rejects default-ignorable
+codepoints and nonrendering C0/C1/DEL markers, except TAB/LF/CR.
+Both writer acceptance and independent verification use this boundary.
+No new client permission, answer-key exposure, schema migration,
+Firestore/Room change, dependency or source-PDF publication is involved.
+
+This is not mathematical validation and is not a substitute for a real
+Firebase Auth/App Check/Rules Emulator test or reviewing complete papers.
+Old stored attempts are left untouched. Full integration and manual
+privacy/security evidence remain pending; WP-07 stays PARTIAL.

@@ -184,3 +184,12 @@ test('blind numeric verifier keeps simple radical and symbolic answers', () => {
   for (const value of ['\u221a(owoc)', '\u221a(2)tekst', '\u03c0+owoc', '\u03c0//e'])
     assert.equal(agree(question, value, value, 'kangur'), false, value);
 });
+
+test('blind numeric verification rejects hidden Unicode and control marks', () => {
+  const question = {formatId: 'numeric'};
+  for (const value of ['5\u200b', 'x=5\u2060', '5\ufe0f', '5\u200dcm',
+    '5\u202e+2', '5\u0000cm', '1\u2066+2\u2069', '5\u00adcm']) {
+    assert.equal(agree(question, value, value, 'kangur'), false, JSON.stringify(value));
+  }
+  assert.equal(agree(question, '5\ncm', '5\ncm', 'kangur'), true);
+});
