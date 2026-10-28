@@ -1,3 +1,9 @@
+### WP-07 — wyłączność formatów odpowiedzi w profilu (2026-10-28)
+
+W zatwierdzonym ReferenceProfile v1 z opcjonalnym featureDistributions mapa answerFormats pochodzi z obserwacji WP-05, w których każde zadanie ma jeden format odpowiedzi. Dlatego wymagane są niepuste etykiety i suma wag 1 w granicach sześciomiejscowego zaokrąglenia. Mapa answerFormats z sumą mniejszą lub większą od 1 jest niespójna i zostaje odrzucona przed płatnym generowaniem. To nie dotyczy wieloetykietowych skills, mechanisms i visualElements ani starszego wariantu bez featureDistributions. Nie zmieniono schematu v1, formatów persistencji, Room ani Firestore Rules; wadliwe zatwierdzone profile muszą zostać zweryfikowane przez administratora.
+
+---
+
 ## WP-07 — kontrola single_choice w PrivateAnswerKey v1 (2026-10-27)
 
 Nie zmieniono struktury `PrivateAnswerKey v1` ani `PublicTest v1`.

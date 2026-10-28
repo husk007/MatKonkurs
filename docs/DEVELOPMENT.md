@@ -1,3 +1,11 @@
+## WP-07 — wagi jednego formatu odpowiedzi na pytanie (2026-10-28)
+
+Na pełnym checkoutcie uruchom: node --test backend/test/reference-answer-format-mass.test.mjs backend/test/reference-features.test.mjs backend/test/reference-feature-controls.test.mjs; następnie node tools/run-offline-tests.mjs. Jeśli featureDistributions jest obecne, answerFormats musi zawierać co najmniej jedną etykietę, a suma jego wag musi wynosić 1 z tolerancją zaokrąglenia do sześciu miejsc. Pozostałe rodziny mogą być wieloetykietowe. Nie naprawiaj danych zatwierdzonych automatycznie.
+
+W tym podpakiecie wykonano tylko nowy test natywny Node 22 (3/3 PASS, poprzednio 1/3 PASS) i dwie kontrole składni; starszych testów backendu ani pełnej macierzy nie uruchomiono. backend/package-lock.json i pełny odbiór pozostają otwarte. GitHub Actions pominięto.
+
+---
+
 ## WP-07 — kontrola nowych numerycznych odpowiedzi (2026-10-28)
 
 Podczas lokalnego odbioru na pełnym checkoutcie uruchom także `node --test backend/test/numeric-markup-boundary.test.mjs backend/test/numeric-answer-content.test.mjs backend/test/answer-equivalence.test.mjs`. Nowy preflight odrzuca HTML-like/code-like payload i piktogramy po prefiksie liczbowym; nie zastępuje niezależnego sprawdzenia matematyki, Firebase Emulator ani weryfikacji klienta. W tym podpakiecie wykonano jedynie ukierunkowane **2/2** testy natywne Node i **2/2** kontrole składni na odtworzonym podzbiorze. Wymagania lockfile, zależności i manualne bramki pozostają bez zmian; WP-07 PARTIAL.

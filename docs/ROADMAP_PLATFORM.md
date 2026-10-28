@@ -1,3 +1,11 @@
+## WP-07 — approved answerFormat distribution mass (2026-10-28)
+
+**PARTIAL.** Approved WP-05 featureDistributions.answerFormats now requires a nonempty distribution with total weight 1, allowing six-decimal rounding of source counts. Skills, mechanisms and visualElements remain multi-label and are not forced to sum to 1. The optional distribution family remains optional; no schema/Room/Firestore/contract/version change. Existing invalid approved records need Admin-side review rather than silent rewrite.
+
+Native reconstructed Node 22.16.0 targeted tests: baseline 1/3 PASS, fixed 3/3 PASS; syntax 2/2 PASS. Full checkout, lockfile npm ci, Firebase emulators, live cloud and Android/WWW acceptance not run. GitHub Actions skipped (quota); WP-07 remains PARTIAL. NEXT: complete full local acceptance and manual gates.
+
+---
+
 ## WP-07 — reject markup-like numeric answer payloads (2026-10-28)
 
 **PARTIAL.** A new-generation numeric private answer or independent blind-verifier response must not qualify merely because a numeric prefix precedes HTML-like markers, code delimiters, @/# labels or pictographs. The shared backend lexical guard now rejects such inputs while allowing ordinary quantities, units, math punctuation and symbolic constants. This is neither an HTML sanitizer nor a mathematical proof; legacy client scoring and stored attempts are unchanged.

@@ -1,3 +1,13 @@
+## WP-07 — zgodna suma wag formatów odpowiedzi w zatwierdzonym ReferenceProfile (2026-10-28)
+
+**WP-07: PARTIAL.** Agregator WP-05 przypisuje dokładnie jeden answerFormat do każdego pytania źródłowego. Serwer sprawdzał nazwy i zakres wag 0..1, ale akceptował sumy wag answerFormats równe 0, 0.5 lub 1.8. Teraz, jeśli profil zawiera opcjonalne featureDistributions, jego mapa answerFormats musi być niepusta i sumować się do 1 z tolerancją zaokrąglenia sześciomiejscowego zależną od liczby etykiet. Rodziny wieloetykietowe skills, mechanisms, visualElements **nie mają** wymogu sumy 1. Bez featureDistributions starsze profile zachowują dotychczasowy tryb.
+
+**Faktycznie wykonano:** Node.js 22.16.0: regresje z nowego pliku testu przed poprawką 1/3 PASS (dwa ujawnione problemy), po poprawce **3/3 PASS**, kontrole składni **2/2 PASS**, odtworzony oryginalny moduł był identyczny z GitHub blob SHA. Nie uruchomiono pełnego checkoutu, całej macierzy offline, npm ci, Firebase Admin/Rules Emulator, Gradle ani rzeczywistych usług; GitHub Actions celowo pominięto (limit).
+
+Bez zmian JSON Schema/PublicTest/PrivateAnswerKey v1, zależności, Android/WWW, Room/Firestore Rules, danych dzieci i prywatnych Sources/PDF. Nieprzystające, zatwierdzone profile wymagają przeglądu i ponownego zatwierdzenia przez administratora; nie migruj ich automatycznie. Nadal brakuje zatwierdzonego backend/package-lock.json i manualnych dowodów IAM/billing/TTL/monitoring/Auth/App Check/Vertex/Gemini/klientów oraz wdrożenia. NEXT: pełny checkout, node tools/run-offline-tests.mjs, audyt backend lockfile, kontrolowane npm ci, emulatory i manualne bramki. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — odrzucanie znaczników i piktogramów w nowych odpowiedziach numeric (2026-10-28)
 
 **WP-07 pozostaje PARTIAL.** Wspólny preflight nowego klucza liczbowego i niezależnej weryfikacji nie uznaje już odpowiedzi zaczynających się od liczby, ale zawierających znaczniki HTML, delimitery kodu, atrybutowe `@`/`#` lub piktogramy; wcześniej np. `5<iframe>`, `5@admin`, `5#1`, `5😀` oraz `5\\frac{1}{2}` przechodziły kontrolę zawartości. Poprawne zapisy `5 cm`, `5 jabłek`, `1/2`, `(2,3)`, `√(π)` i `π+e` pozostają dopuszczalne. To leksykalna bramka jakości, **nie** parser matematyki ani mechanizm neutralizacji HTML; samo wykrycie nie gwarantuje poprawności odpowiedzi.
