@@ -182,3 +182,12 @@ test('numeric writer refuses prose before an otherwise numeric-looking value', (
   for (const answer of ['5 jabłek', 'x=5', 'π/2', '√2'])
     assert.equal(hasValidStructuredAnswer('numeric', [], [], answer, 'kangur'), true, answer);
 });
+
+test('new numeric writer rejects incomplete bracketed answers', () => {
+  for (const value of ['(2,3', '[1,2', '(2,3]', '5)', 'x=(5']) {
+    assert.equal(hasValidStructuredAnswer('numeric', [], [], value, 'kangur'), false, value);
+  }
+  for (const value of ['(2,3)', '[1,2]', '5+(3)', 'x=5']) {
+    assert.equal(hasValidStructuredAnswer('numeric', [], [], value, 'kangur'), true, value);
+  }
+});

@@ -148,3 +148,13 @@ test('blind numeric verifier refuses identical prose with embedded digits', () =
   for (const [writer, verifier] of [['x=5','X=5'], ['5 cm','5cm']])
     assert.equal(agree(numeric, writer, verifier, 'kangur'), true, writer);
 });
+
+test('blind numeric verifier rejects unbalanced coordinate and expression syntax', () => {
+  const numeric = {formatId: 'numeric'};
+  for (const value of ['(2,3', '[1,2', '(2,3]', '5)', '5+(3]', 'x=(5']) {
+    assert.equal(agree(numeric, value, value, 'kangur'), false, value);
+  }
+  for (const value of ['(2,3)', '[1,2]', '5+(3)', 'x=5']) {
+    assert.equal(agree(numeric, value, value, 'kangur'), true, value);
+  }
+});

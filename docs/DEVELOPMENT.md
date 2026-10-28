@@ -1,3 +1,20 @@
+## WP-07 — niedomknięte nawiasy w nowych odpowiedziach numeric (2026-10-28)
+
+hasNumericAnswerContent odrzuca niedomknięte / źle sparowane
+nawiasy w odpowiedziach nowych pytań numeric. Na pełnym
+checkoutcie uruchomić testy backend/test/numeric-answer-content.test.mjs,
+backend/test/answer-equivalence.test.mjs,
+backend/test/single-choice-answer-guard.test.mjs, następnie
+node tools/run-offline-tests.mjs.
+
+W tym przebiegu uruchomiono natywnie wyłącznie pierwszy test helpera
+(7/7 PASS) i kontrole składni dwóch plików (2/2 PASS), na ich
+identycznych kopiach. Pozostałe testy i Firebase Emulator nie były
+wykonywane. Wymagany audyt lockfile i manualny odbiór WP-07;
+nie deklarować DONE. Patrz backend/NUMERIC_CONTENT_WP07.md.
+
+---
+
 ## WP-07 — kontrola zawartości odpowiedzi numeric (2026-10-28)
 
 Nowy backend sprawdza występowanie wartości liczbowej lub stałej

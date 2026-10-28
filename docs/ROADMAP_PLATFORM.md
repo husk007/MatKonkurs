@@ -1,3 +1,17 @@
+## WP-07 — balanced numeric answer delimiters (2026-10-28)
+
+**PARTIAL.** Fresh numeric keys and blind-verifier decisions reject
+unclosed, extra or cross-matched () / [] delimiters without changing
+legacy Android/WWW scoring, contracts, Firestore/Room or private Sources.
+Native Node.js 22.16.0 on SHA-identical helper/test: **7/7 PASS**,
+syntax **2/2 PASS**; integrated regression tests are committed but not
+run on a full checkout. No npm ci, backend lockfile, Firebase Emulator,
+live SDK, Android build or manual acceptance. GitHub Actions skipped
+(quota). See backend/NUMERIC_CONTENT_WP07.md.
+**NEXT:** complete WP-07 offline/dependency/emulator and manual gates.
+
+---
+
 ## WP-07 — cyfry ukryte w tekście nie potwierdzają odpowiedzi numeric (2026-10-28)
 
 **WP-07 PARTIAL.** Nowy generator odrzuca odpowiedzi typu `owoc5`,

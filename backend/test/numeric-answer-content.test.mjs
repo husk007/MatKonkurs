@@ -33,3 +33,15 @@ test('numeric-leading expressions and single-variable assignments still work', (
       '5 cm', '5 jab\u0142ek', '1 234', '5m\u00b2'])
     assert.equal(numeric(answer), true, answer);
 });
+
+test('unbalanced or mismatched numeric delimiters are rejected', () => {
+  for (const answer of ['(2,3', '[2,3', '(2,3]', '[2,3)', '5)', '5]',
+      '(1+[2*3)', 'x=(5', 'x=[1,2)', '5+(3]', '5+(2))'])
+    assert.equal(numeric(answer), false, answer);
+});
+
+test('balanced nested numeric delimiters preserve valid answers', () => {
+  for (const answer of ['(2,3)', '[1,2]', '(1+[2*3])',
+      'x=5', '5+(3)', '5 cm', '\u221a2'])
+    assert.equal(numeric(answer), true, answer);
+});
