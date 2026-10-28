@@ -1,3 +1,28 @@
+## WP-07 — offline syntax coverage without Firebase SDK (2026-10-28)
+
+**PARTIAL.** The dependency-free offline matrix now includes a seventh
+stage parsing backend production and emulator-test entry points, shared
+contracts, tools and the Sources importer with native Node `--check`.
+A complete checkout is required for the actual matrix. The syntax
+stage never imports Firebase/GenAI or executes tested source files;
+it does not replace npm dependencies, runtime tests or Firebase emulators.
+
+Native Node.js 22.16.0 executed **5/5 focused regression tests PASS**
+and **2/2 syntax checks PASS** on local copies matching the committed
+Git blob SHA. The focused fixture catches malformed modules, absent
+targets and inherited startup-code environment values. This is not
+evidence for full source coverage on a real checkout, root/backend
+`npm ci`, Firebase Admin/Rules Emulator, real App Check/Vertex/Gemini
+or Android/WWW/PWA integration. No data, schema, package versions,
+rules, Room or private Sources/PDF changed. Actions intentionally skipped.
+
+**NEXT:** recover full checkout and run `node tools/run-offline-tests.mjs`
+(7 groups), audit trusted `backend/package-lock.json`, install dependencies,
+run local Firebase emulators, then complete manual IAM/billing/TTL/
+monitoring/cloud/client/deployment acceptance. **WP-07 remains PARTIAL.**
+
+---
+
 ## WP-07 — klucze uzasadnień dystraktorów (2026-10-28)
 
 **PARTIAL.** Walidatory private answer key i pisarza Gemini odrzucają
