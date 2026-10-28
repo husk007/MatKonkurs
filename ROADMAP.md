@@ -1,3 +1,13 @@
+## WP-07 — odrzucanie znaczników i piktogramów w nowych odpowiedziach numeric (2026-10-28)
+
+**WP-07 pozostaje PARTIAL.** Wspólny preflight nowego klucza liczbowego i niezależnej weryfikacji nie uznaje już odpowiedzi zaczynających się od liczby, ale zawierających znaczniki HTML, delimitery kodu, atrybutowe `@`/`#` lub piktogramy; wcześniej np. `5<iframe>`, `5@admin`, `5#1`, `5😀` oraz `5\\frac{1}{2}` przechodziły kontrolę zawartości. Poprawne zapisy `5 cm`, `5 jabłek`, `1/2`, `(2,3)`, `√(π)` i `π+e` pozostają dopuszczalne. To leksykalna bramka jakości, **nie** parser matematyki ani mechanizm neutralizacji HTML; samo wykrycie nie gwarantuje poprawności odpowiedzi.
+
+**Faktyczne kontrole:** Node.js 22.16.0, natywne `node --test backend/test/numeric-markup-boundary.test.mjs` na zgodnej kopii modułu i testu: **2/2 PASS**; `node --check` obu plików: **2/2 PASS**; izolowane próby V8: 11 niepoprawnych odrzuconych, 18 poprawnych zachowanych. Nie wykonywano kompletnej macierzy na pełnym checkoutcie (DNS GitHub), `npm ci`, Firebase Admin/Rules Emulator, Gradle, usług live ani GitHub Actions (wyczerpany limit). Nadal brak zatwierdzonego `backend/package-lock.json` i ręcznych odbiorów IAM, billing, TTL, monitoring, Auth/App Check, Gemini/Vertex oraz Android/WWW/PWA i deploy.
+
+Bez zmian istniejącej punktacji, kontraktów PublicTest/PrivateAnswerKey v1, Firestore/Room/Rules, danych dzieci, zależności i prywatnych Sources/PDF. **NEXT:** pełny checkout, `node tools/run-offline-tests.mjs`, zaufany backend lockfile i kontrolowane `npm ci`, oba emulatory oraz manualne bramki. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — preflight NODE_ENV/NODE_PATH dla instalacji npm (2026-10-28)
 
 **WP-07: PARTIAL.** `tools/npm-execution-guard.mjs` odrzuca teraz

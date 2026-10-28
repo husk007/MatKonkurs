@@ -189,3 +189,10 @@ Gradle ani testów rzeczywistych SDK/AI.
 `backend/package-lock.json`, instalacje root/backend, Admin/Rules
 Emulator, a następnie manualne IAM/billing/TTL/monitoring,
 Auth/App Check, Gemini/Vertex, Android/WWW/PWA i wdrożenie.
+
+## Preflight: kodopodobne znaczniki w nowej odpowiedzi numeric (2026-10-28)
+
+W `backend/src/numeric-answer-content.mjs` dodatkowo odrzucamy odpowiedzi numeryczne zawierające znaki `< > { } @ #`, cudzysłowy, apostrofy, backslash/backtick lub Unicode `Extended_Pictographic`. Przed zmianą odpowiedzi `5<iframe>`, `5@admin`, `5#1` i `5😀` przechodziły, ponieważ zaczynały się od liczby. Takie teksty są teraz nieakceptowalne zarówno w nowym prywatnym kluczu writera, jak i we weryfikacji answer-blind. Zachowano normalne `5 cm`, `5 jabłek`, ułamki, współrzędne, proste symbole matematyczne i `5°`. Nie jest to parser ani escaping HTML: wolno odrzucić nieobsługiwany zapis i zregenerować pytanie, lecz nie wolno twierdzić, że pozostałe wyniki są zawsze matematycznie poprawne.
+
+Nowy test: `node --test backend/test/numeric-markup-boundary.test.mjs`. Rzeczywiście uruchomiony natywnie w Node 22.16.0 na odtworzonym module i teście: **2/2 PASS**, składnia obu plików **2/2 PASS**, 29 izolowanych prób V8 poprawnych. Cała macierz i integracje z Firebase **nieuruchomione**, lokalny checkout niedostępny z powodu DNS. WP-07 nadal PARTIAL; przed zamknięciem wymagane: backend/package-lock.json, kontrolowane instalacje, emulatory i manualne odbiory. Zmiana nie rusza historii klientów, schematów, zależności ani Sources/PDF.
+

@@ -1,3 +1,9 @@
+## WP-07 — preflight znaczników w nowych odpowiedziach numeric (2026-10-28)
+
+Zgodnie z `backend/NUMERIC_CONTENT_WP07.md`, format `numeric` odrzuca teraz kodopodobne znaczniki i piktogramy po prefiksie liczby. Przed pełnym odbiorem uruchom na kompletnym checkoutcie `node --test backend/test/numeric-markup-boundary.test.mjs backend/test/numeric-answer-content.test.mjs backend/test/answer-equivalence.test.mjs` i `node tools/run-offline-tests.mjs`. W tym podpakiecie natywnie uruchomiono tylko nowy test **2/2 PASS**, `node --check` dwóch plików **2/2 PASS**. Nie wykonano całej macierzy, `npm ci`, emulatorów ani testów live. Lockfile backendu i manualne bramki nadal są wymagane; **WP-07 PARTIAL**.
+
+---
+
 ## WP-07 — blokada NODE_ENV/NODE_PATH przed npm ci (2026-10-28)
 
 Przed root i backend `npm ci` skrypt `tools/npm-execution-guard.mjs`
