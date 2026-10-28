@@ -1,3 +1,31 @@
+## WP-07 — cyfry ukryte w tekście nie potwierdzają odpowiedzi numeric (2026-10-28)
+
+**WP-07 PARTIAL.** Nowy generator odrzuca odpowiedzi typu `owoc5`,
+`wynik to 2` czy `abc=5` jako prywatny klucz `numeric` oraz jako
+zgodną odpowiedź blind verifier, mimo że historyczny skorer porównywał
+identyczne teksty. Wymagana jest liczba lub prosty zapis matematyczny na
+początku albo przypisanie jednej zmiennej (np. `x=5`). Zachowano
+ułamki, współrzędne, pierwiastki, stałe i jednostki. Jest to tylko
+konserwatywny filtr leksykalny, nie dowód poprawności matematycznej.
+Bez zmiany historycznej punktacji, zależności, schematów, Room,
+Firestore Rules, uprawnień i prywatnych Sources/PDF.
+
+**Wykonano:** natywny Node.js 22.16.0 na dokładnych kopiach helpera
+i testu: 4/5 PASS przed zmianą (nowa regresja FAIL), **5/5 PASS** po,
+`node --check` **2/2 PASS**; blob SHA zgodne z GitHub. Dodano testy
+integracyjne writera i blind verifier, **nie wykonano** ich na pełnym
+checkoutcie. Brak `npm ci`, pełnej macierzy offline, emulatorów,
+live Gemini/Vertex oraz ręcznej akceptacji; GitHub Actions pominięto
+(limit). Dokument: `backend/NUMERIC_CONTENT_WP07.md`.
+
+**NEXT:** pełny checkout i `node tools/run-offline-tests.mjs`,
+zweryfikowany `backend/package-lock.json`, root/backend `npm ci`,
+Firebase Admin/Rules Emulator i ręczne IAM/billing/TTL/monitoring,
+Auth/App Check, Android/WWW/PWA oraz wdrożenie.
+**Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — odpowiedzi numeric wymagają wartości liczbowej (2026-10-28)
 
 **WP-07 PARTIAL.** Writer nie przyjmuje słownego `owoc` jako
