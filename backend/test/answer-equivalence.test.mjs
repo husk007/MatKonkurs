@@ -45,10 +45,12 @@ test('scalar answers keep strict text comparison and reject missing responses', 
 
 test('single-choice independent verification resolves Android-equivalent scalar text', () => {
   const cm = {formatId:'single_choice', options:[{id:'A',text:'5 cm'}, {id:'B',text:'6 cm'}]};
-  for (const value of ['5cm', '5,0 cm', '5', '5 cm.']) {
+  for (const value of ['5cm', '5,0 cm', '5 cm.']) {
     assert.equal(agree(cm, 'A', value, 'kangur'), true, `5 cm versus ${value}`);
     assert.equal(agree(cm, value, 'A', 'kangur'), true, `${value} versus 5 cm`);
   }
+  assert.equal(agree(cm, 'A', '5', 'kangur'), false);
+  assert.equal(agree(cm, '5', 'A', 'kangur'), false);
   const money = {formatId:'single_choice', options:[{id:'A',text:'5 zł'}, {id:'B',text:'7 zł'}]};
   assert.equal(agree(money, 'A', '5 PLN', 'kangur'), true);
   const metres = {formatId:'single_choice', options:[{id:'A',text:'1,50 m'}, {id:'B',text:'2 m'}]};

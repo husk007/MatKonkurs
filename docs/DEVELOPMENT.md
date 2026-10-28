@@ -1,3 +1,24 @@
+## WP-07 — kontrola jednostek w nowej odpowiedzi (2026-10-28)
+
+`backend/src/scalar-unit-presence.mjs` jest sprawdzany przez writer
+single_choice i blind verifier numeric/single_choice. Brak jednostki
+nie jest uznawany za zgodny ze skalarem z jednostką.
+Bez migracji istniejącej punktacji i danych. Na pełnym checkoutcie:
+
+```sh
+node --check backend/src/scalar-unit-presence.mjs
+node --test backend/test/scalar-unit-presence.test.mjs backend/test/answer-equivalence.test.mjs backend/test/single-choice-answer-guard.test.mjs backend/test/numeric-answer-equivalence.test.mjs
+node tools/run-offline-tests.mjs
+```
+
+Tych komend na pełnym checkoutcie nie wykonano. Natywnie przeszły
+3/3 testy nowego helpera i 2/2 kontrole składni, a 34/34 callbacki
+połączonych modułów przeszły w izolowanym V8 z własnym harness.
+Zależności i Firebase Emulator nadal niezweryfikowane, WP-07 PARTIAL.
+Dokumentacja: `backend/UNIT_PRESENCE_WP07.md`.
+
+---
+
 ## WP-07 — brakujące i nieobsługiwane formaty w blind verifier (2026-10-28)
 
 `independentAnswersAgree` porównuje odpowiedzi opisowe tylko dla

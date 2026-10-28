@@ -1,3 +1,16 @@
+## WP-07 — dodatkowy preflight obecności jednostek (2026-10-28)
+
+Blind verifier nowych pytań i writer single_choice nie uznają już
+`5 cm` za zgodne z `5` przy braku jednostki.
+Na pełnym checkoutcie uruchom trzy testy backendowe wskazane w
+`backend/UNIT_PRESENCE_WP07.md` oraz `node tools/run-offline-tests.mjs`.
+Wykonane: Node helper 3/3 PASS, składnia 2/2 PASS, 34/34 izolowane
+callbacki V8; nie jest to pełny test Node/SDK/Emulator.
+Zaufany `backend/package-lock.json`, instalacje i manualne bramki
+pozostają obowiązkowe. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — preflight jawnego formatu odpowiedzi (2026-10-28)
 
 Blind verifier odrzuca już brakujące/nieznane `formatId`, nawet gdy

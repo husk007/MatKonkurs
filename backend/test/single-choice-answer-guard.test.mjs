@@ -67,7 +67,7 @@ test('new single-choice alternatives must be distinct under Android scalar scori
 
 test('new private key accepts the single visible option under Android numeric scoring', () => {
   const lengths = [{id:'A', text:'5 cm'}, {id:'B', text:'6 cm'}];
-  for (const answer of ['5cm', '5,0 cm', '5', '5 cm.']) {
+  for (const answer of ['5cm', '5,0 cm', '5 cm.']) {
     assert.equal(accepts('single_choice', lengths, answer), true, answer);
   }
   const money = [{id:'A', text:'5 zł'}, {id:'B', text:'7 zł'}];
@@ -93,7 +93,7 @@ test('private key scalar equivalence cannot select a wrong or ambiguous option',
 test('writer key and blind verifier resolve the same scalar single-choice option', () => {
   const choices = [{id:'A', text:'5 cm'}, {id:'B', text:'6 cm'}];
   const question = {formatId:'single_choice', options:choices};
-  for (const answer of ['5cm', '5,0 cm', '5', '5 cm.']) {
+  for (const answer of ['5cm', '5,0 cm', '5 cm.']) {
     assert.equal(accepts('single_choice', choices, answer), true, answer);
     assert.equal(independentAnswersAgree(question, answer, 'A', 'kangur'), true, answer);
   }
@@ -154,4 +154,17 @@ test('new percent keys are safe against legacy unitless scalar equivalence', () 
   // would mark either option correct: never publish both choices in one paper.
   assert.equal(accepts('single_choice',
     [{id:'A',text:'5'},{id:'B',text:'5%'}],'A'),false);
+});
+
+test('new single-choice generation requires dimensional unit presence', () => {
+  const options = [{id:'A',text:'5 cm'}, {id:'B',text:'6 cm'}];
+  const question = {formatId:'single_choice', options};
+  assert.equal(accepts('single_choice',options,'5'),false);
+  assert.equal(independentAnswersAgree(question,'A','5','kangur'),false);
+  assert.equal(independentAnswersAgree(question,'5','A','kangur'),false);
+  assert.equal(accepts('single_choice',options,'5cm'),true);
+  assert.equal(independentAnswersAgree(question,'A','5cm','kangur'),true);
+  const money = [{id:'A',text:'5 zł'}, {id:'B',text:'7 zł'}];
+  assert.equal(accepts('single_choice',money,'5 PLN'),true);
+  assert.equal(accepts('single_choice',money,'5'),false);
 });

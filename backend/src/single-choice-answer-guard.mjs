@@ -1,5 +1,6 @@
 import {equivalentClientNumericAnswers} from './numeric-answer-equivalence.mjs';
 import {hasAmbiguousScalarBang} from './factorial-scalar-guard.mjs';
+import {mismatchedScalarUnitPresence} from './scalar-unit-presence.mjs';
 import {isPercentScalar, mismatchedPercentScalar} from './percentage-scalar-guard.mjs';
 import {androidSingleChoiceLetter} from '../../shared/option-letter-alias.mjs';
 import { hasDistinctChoiceTexts, hasSafeStudentVisibleText, studentVisibleTextSignature } from './visible-choice-guard.mjs';
@@ -43,6 +44,7 @@ export function hasUnambiguousSingleChoiceAnswer(formatId, options, correctAnswe
     if (id === answerId || (studentVisibleTextSignature(option.text) === answerText &&
         scorerText(option.text) === scorerText(correctAnswer)) ||
         (!mismatchedPercentScalar(option.text, correctAnswer) &&
+         !mismatchedScalarUnitPresence(option.text, correctAnswer) &&
          equivalentClientNumericAnswers(option.text, correctAnswer))) {
       matches++;
       if (matches > 1) return false;

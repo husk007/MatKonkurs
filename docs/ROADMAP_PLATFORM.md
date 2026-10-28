@@ -1,3 +1,19 @@
+## WP-07 — nie pomijać jednostek w niezależnej weryfikacji (2026-10-28)
+
+**PARTIAL.** Nowy backendowy guard odmawia dopasowania
+`5 cm` z `5` podczas generowania `numeric`/`single_choice`
+i dopasowania prywatnego klucza nowego pytania. Jednostka i jej
+brak nie dowodzą tej samej odpowiedzi. Aliasy tej samej jednostki
+oraz ID opcji zachowano. Historyczna punktacja Android/WWW,
+wersje kontraktów i Firestore/Room bez zmian. Node helper 3/3 PASS,
+składnia 2/2; V8 34/34 z ręcznym harness (brak natywnej pełnej
+suity). Pełne testy, lockfile, emulatory oraz ręczny odbiór
+chmury/klientów nadal wymagane. Patrz
+`backend/UNIT_PRESENCE_WP07.md`. NEXT: pełna macierz WP-07,
+audyt lockfile/npm, emulatory i manualne bramki.
+
+---
+
 ## WP-07 — parity lokalnego testu runnera z izolacją HOME (2026-10-28)
 
 **PARTIAL.** Po wprowadzeniu izolowanego HOME w demonstracyjnych
