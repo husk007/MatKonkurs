@@ -175,3 +175,10 @@ test('numeric writer cannot publish a word-only key', () => {
   for (const answer of ['5','1/2','(2,3)','5 cm','π'])
     assert.equal(hasValidStructuredAnswer('numeric',[],[],answer,'kangur'),true,answer);
 });
+
+test('numeric writer refuses prose before an otherwise numeric-looking value', () => {
+  for (const answer of ['owoc5', 'wynik to 2', 'abc=5', 'brak 1'])
+    assert.equal(hasValidStructuredAnswer('numeric', [], [], answer, 'kangur'), false, answer);
+  for (const answer of ['5 jabłek', 'x=5', 'π/2', '√2'])
+    assert.equal(hasValidStructuredAnswer('numeric', [], [], answer, 'kangur'), true, answer);
+});

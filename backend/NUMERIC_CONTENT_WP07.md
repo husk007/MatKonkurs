@@ -30,3 +30,32 @@ backend/test/single-choice-answer-guard.test.mjs`,
 `backend/package-lock.json`, root/backend `npm ci`, oba emulatory,
 manualne IAM/billing/TTL/monitoring/Vertex/Android/WWW/PWA/deploy.
 WP-07 pozostaje PARTIAL.
+
+## Doprecyzowanie: cyfry ukryte w zwykłym tekście (2026-10-28)
+
+Sam warunek obecności cyfry przepuszczał na przykład `owoc5`,
+`wynik to 2` i `abc=5`; w porównaniu dwóch identycznych zapisów
+legacy skorer mógł to zaakceptować jako odpowiedź na pytanie `numeric`.
+Teraz nowy generator wymaga sygnału liczbowego **na początku odpowiedzi**
+(z dopuszczonym znakiem, nawiasem i pierwiastkiem) lub prostego
+przypisania jednej zmiennej, np. `x=5`. Nadal dopuszcza `1/2`,
+`(2,3)`, `√2`, `π/2`, `e^2`, `5 cm` i samodzielne stałe.
+Reguła nie interpretuje pełnej matematycznej treści; wynik typu
+`5 nieprawidłowych słów` nadal wymaga kontroli jakości modelu.
+Odrzucenie bardziej złożonego zapisu jest bezpiecznym powodem
+regeneracji pytania, a nie migracji wcześniejszych odpowiedzi.
+
+Kontrola natywna w Node.js 22.16.0 na dokładnych kopiach zmienionego
+helpera i jego testu: przed poprawką 4/5 PASS (nowy test FAIL),
+po poprawce **5/5 PASS**; `node --check` **2/2 PASS**.
+Zgodność bajtów z GitHub sprawdzono przez Git blob SHA.
+Regresje integracyjne dla writera i blind verifier dodano do repo,
+ale nie uruchomiono ich na pełnym checkoutcie. Nie uruchomiono pełnej
+macierzy Node, `npm ci`, Firebase Emulator, live AI, Gradle ani Actions.
+Brak zatwierdzonego backendowego lockfile i odbioru manualnego.
+
+Zmiana nie dotyczy scoringu historycznego, schematów, Firestore Rules,
+Room, uprawnień, dzieci, materiałów Sources/PDF ani zależności.
+**WP-07 PARTIAL**. NEXT: pełna macierz offline na checkoutcie,
+audyt backend/package-lock.json, kontrolowane instalacje i emulatory,
+następnie odbiór ręczny usług i klientów.
