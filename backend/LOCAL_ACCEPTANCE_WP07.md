@@ -1,3 +1,17 @@
+## WP-07 — izolacja NODE_* w macierzy offline (2026-10-28)
+
+Podprocesy `node --test` i walidacji schematów nie dziedziczą
+`NODE_OPTIONS`, `NODE_PATH`, `NODE_ENV`, `NODE_TEST_CONTEXT`
+ani innych `NODE_*`. Cel: zachować deterministyczność uruchamiania i nie
+wykonywać niezamierzonych hooków w potomku. Sam runner nadrzędny może
+już być zmodyfikowany przez jego własne środowisko; nie jest to
+izolacja sieci ani sandbox. Na lokalnej rekonstrukcji uruchomiono
+2/2 testy Node 22.16.0 i 2/2 kontrole składni. Pełnej macierzy,
+instalacji, Firebase Emulator ani ręcznych bramek nie uruchomiono.
+GitHub Actions pominięte (limit). WP-07 PARTIAL.
+
+---
+
 ## WP-07 — malformed interior numeric answer preflight (2026-10-28)
 
 Helper odrzuca np. `5*/2`, `5//2`, `5==2`, `5+owoc`.

@@ -1,3 +1,17 @@
+## WP-07 — lokalna macierz Node bez odziedziczonych NODE_* (2026-10-28)
+
+`tools/run-offline-tests.mjs` usuwa z **procesów potomnych** wszystkie
+nazwy zmiennych zaczynające się od `NODE_`, w tym `NODE_OPTIONS`,
+`NODE_TEST_CONTEXT`, `NODE_PATH` i `NODE_ENV`. Test regresyjny
+uruchamia prawdziwy proces Node z kontrolowanym testowym `--require`
+i potwierdza, że hook nie uruchamia się w potomku. Nie zmienia to
+procesu nadrzędnego: uruchamiaj runner ze sprawdzonego środowiska.
+Wykonano 2/2 natywne testy na odtworzonym module i nowym podzbiorze
+regresji, 2/2 kontroli składni. Pełnego checkoutu, pełnej macierzy,
+npm ci i Firebase Emulator nie sprawdzono. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — proste pierwiastki i stałe symboliczne (2026-10-28)
 
 Weryfikacja na pełnym checkoutcie Node >=22:

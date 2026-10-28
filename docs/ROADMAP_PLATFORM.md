@@ -1,3 +1,18 @@
+## WP-07 — isolated Node startup environment for offline test children (2026-10-28)
+
+**PARTIAL.** The six offline regression commands no longer inherit any
+`NODE_*` variable, including `NODE_OPTIONS`, `NODE_PATH`,
+`NODE_ENV` and `NODE_TEST_CONTEXT`. This prevents ambient loader hooks
+from silently changing child test execution, but does **not** sandbox
+test code or protect a parent Node process that started with unsafe flags.
+On the reconstructed runner and two new focused tests, native Node 22.16.0
+reported **2/2 PASS**, and both syntax checks passed. Full checkout
+regressions, reviewed backend lockfile, npm ci, Firebase emulators and
+manual cloud/client evidence were not executed. Actions intentionally
+skipped (quota). **NEXT:** finish WP-07 acceptance gates.
+
+---
+
 ## WP-07 — hidden Unicode numeric key preflight (2026-10-28)
 
 **PARTIAL.** New numeric answers are rejected if they contain
