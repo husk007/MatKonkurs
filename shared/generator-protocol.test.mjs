@@ -443,3 +443,26 @@ test('private keys must resolve to scorer-compatible public choices and OMJ deci
     assert.throws(() => assertPrivateAnswerKey(statements, key), TypeError, candidate);
   }
 });
+
+test('WP-07 PublicTest accepts math-distinct displayed choices without weakening ID checks', () => {
+  // Backend generated-choice validation preserves the meaning of superscripts,
+  // subscripts and Unicode fractions; the shared wire boundary must agree.
+  for (const [left, right] of [
+    ['x²', 'x2'], ['m³', 'm3'], ['H₂O', 'H2O'], ['½', '1/2'], ['xⁿ', 'xn']
+  ]) {
+    const response = success();
+    const question = response.publicTest.questions.find(q => q.formatId === 'single_choice');
+    assert.ok(question);
+    question.options = [{id: 'A', text: left}, {id: 'B', text: right}];
+    assert.equal(assertGeneratorResponse(request(), response), response);
+    assert.equal(makeGeneratorSuccess(request(), response.publicTest).status, 'ok');
+  }
+  for (const [left, right] of [
+    ['5', '５'], ['x²', 'ｘ²'], ['é', 'e\u0301'], ['5', '5\u200b']
+  ]) {
+    rejects(response => {
+      const question = response.publicTest.questions.find(q => q.formatId === 'single_choice');
+      question.options = [{id: 'A', text: left}, {id: 'B', text: right}];
+    });
+  }
+});
