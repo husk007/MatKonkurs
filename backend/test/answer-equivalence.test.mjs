@@ -158,3 +158,11 @@ test('blind numeric verifier rejects unbalanced coordinate and expression syntax
     assert.equal(agree(numeric, value, value, 'kangur'), true, value);
   }
 });
+
+test('blind numeric verifier refuses unfinished trailing operators', () => {
+  const question = {formatId: 'numeric'};
+  for (const answer of ['5+', '5/', '5^', 'x=5=', '(2,3)+', '8\u00f7'])
+    assert.equal(agree(question, answer, answer, 'kangur'), false, answer);
+  for (const answer of ['5+3', '5/2', 'x=5'])
+    assert.equal(agree(question, answer, answer, 'kangur'), true, answer);
+});

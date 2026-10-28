@@ -191,3 +191,10 @@ test('new numeric writer rejects incomplete bracketed answers', () => {
     assert.equal(hasValidStructuredAnswer('numeric', [], [], value, 'kangur'), true, value);
   }
 });
+
+test('new numeric private keys reject unfinished arithmetic', () => {
+  for (const answer of ['5+', '5/', '2^', 'x=5=', '(2,3)+', '6\u00d7'])
+    assert.equal(hasValidStructuredAnswer('numeric', [], [], answer, 'kangur'), false, answer);
+  for (const answer of ['5+3', '3:1', 'x=5'])
+    assert.equal(hasValidStructuredAnswer('numeric', [], [], answer, 'kangur'), true, answer);
+});

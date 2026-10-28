@@ -1,3 +1,32 @@
+## WP-07 — niedokończony operator na końcu odpowiedzi numeric (2026-10-28)
+
+**WP-07 PARTIAL.** Dla NOWO generowanych pytań typu `numeric`
+klucz odpowiedzi i niezależny blind verifier nie uznają już zgodnych
+tekstowo, ale niedokończonych wyrażeń, np. `5+`, `5/`, `2^`,
+`x=5=` lub `(2,3)+`. Kontrola odrzuca końcowe operatory
+arytmetyczne i znaki dzielenia/mnożenia; nie interpretuje całej
+matematyki. Zachowano kompletne działania, ułamki, stosunki,
+przypisania, współrzędne, jednostki i zapis `10.`.
+Nie zmieniono klientowego legacy scorera, schematów, profili,
+Firestore Rules, Room, zależności ani prywatnych Sources/PDF.
+
+**Rzeczywiście wykonano:** odtworzenie błędu w poprzednim helperze
+(1/2 nowe testy PASS), następnie natywny Node.js 22.16.0
+**9/9 PASS** dla poprzednich i nowych testów helpera, składnia
+**2/2 PASS**. Dwa testy integracyjne writer/verifier zostały
+zapisane, lecz nie wykonano ich na pełnym checkoutcie.
+Pełna macierz offline, backend lockfile, `npm ci`,
+Firebase Admin/Rules Emulator, Gradle, Gemini/Vertex live
+i manualne bramki pozostają niewykonane; Actions pominięto (limit).
+
+**NEXT:** pełny checkout i `node tools/run-offline-tests.mjs`;
+zaufany `backend/package-lock.json`, root/backend `npm ci`
+i oba emulatory; później IAM, billing, TTL, monitoring, Auth/App Check,
+Gemini/Vertex, Android/WWW/PWA i wdrożenie. **Nie oznaczać DONE.**
+Dokument: `backend/NUMERIC_CONTENT_WP07.md`.
+
+---
+
 ## WP-07 — niedomknięte nawiasy w odpowiedziach numeric (2026-10-28)
 
 **WP-07 PARTIAL.** Dotychczasowy leksykalny filtr odpowiedzi numerycznej

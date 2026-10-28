@@ -1,3 +1,16 @@
+## WP-07 — odmowa dla niedokończonych odpowiedzi liczbowych (2026-10-28)
+
+Writer i blind verifier nowych arkuszy nie mogą potwierdzać
+numerycznej poprawności tylko dlatego, że identyczne łańcuchy
+`5+` lub `x=5/` przechodzą dotychczasowy skorer.
+Nowy ograniczony preflight odrzuca końcowy operator;
+nie modyfikuje wyników historycznych. Prywatny klucz pozostaje
+po stronie serwera, bez publikacji w `PublicTest`.
+Emulatory, App Check, reguły produkcyjne, IAM i klienci
+wymagają nadal osobnego odbioru. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — treść odpowiedzi numerycznej podczas generowania (2026-10-28)
 
 `numeric` nie może zostać zatwierdzony na podstawie samej
