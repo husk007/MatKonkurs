@@ -1,3 +1,18 @@
+## WP-07 — malformed interior numeric answer preflight (2026-10-28)
+
+Helper odrzuca np. `5*/2`, `5//2`, `5==2`, `5+owoc`.
+W izolowanym, odtworzonym podzbiorze Node.js 22.16.0
+przeszło **12/12** testów i **4/4** kontrole składni.
+Regresje powiązania z writerem i blind verifier dodano do repo,
+lecz nie uruchomiono na pełnym checkoutcie.
+Przed odbiorem WP-07 wymagane są nadal: zatwierdzony
+`backend/package-lock.json`, pełna macierz, root/backend `npm ci`,
+Firebase Admin/Rules Emulator oraz manualne IAM, billing, TTL,
+monitoring, Auth/App Check, Gemini/Vertex, Android/WWW/PWA i deploy.
+GitHub Actions pominięte świadomie (limit). **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — weryfikacja wartości liczbowej (2026-10-28)
 
 Regresje `numeric` są w `backend/test/numeric-answer-content.test.mjs`,

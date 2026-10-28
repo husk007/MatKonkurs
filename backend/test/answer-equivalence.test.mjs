@@ -166,3 +166,13 @@ test('blind numeric verifier refuses unfinished trailing operators', () => {
   for (const answer of ['5+3', '5/2', 'x=5'])
     assert.equal(agree(question, answer, answer, 'kangur'), true, answer);
 });
+
+test('blind numeric verifier refuses invalid interior operators and prose operands', () => {
+  const question = {formatId: 'numeric'};
+  for (const answer of ['5*/2', '5 + * 2', '5//2', '5==2', '5+owoc', 'x=5+odpowiedź']) {
+    assert.equal(agree(question, answer, answer, 'kangur'), false, answer);
+  }
+  for (const answer of ['5+-2', '5/-2', '5+π', '5+x', '2+sin(1)', '5 cm']) {
+    assert.equal(agree(question, answer, answer, 'kangur'), true, answer);
+  }
+});

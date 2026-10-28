@@ -198,3 +198,12 @@ test('new numeric private keys reject unfinished arithmetic', () => {
   for (const answer of ['5+3', '3:1', 'x=5'])
     assert.equal(hasValidStructuredAnswer('numeric', [], [], answer, 'kangur'), true, answer);
 });
+
+test('new numeric writer rejects malformed interior operators and prose operands', () => {
+  for (const answer of ['5*/2', '5 + * 2', '5//2', '5==2', '5+owoc', 'x=5+odpowiedź']) {
+    assert.equal(hasValidStructuredAnswer('numeric', [], [], answer, 'kangur'), false, answer);
+  }
+  for (const answer of ['5+-2', '5/-2', '5+π', '5+x', '2+sin(1)', '5 cm']) {
+    assert.equal(hasValidStructuredAnswer('numeric', [], [], answer, 'kangur'), true, answer);
+  }
+});

@@ -1,3 +1,16 @@
+## WP-07 — nieprawidłowy operand w nowej odpowiedzi liczbowej (2026-10-28)
+
+Podczas generowania prywatnego klucza i niezależnej weryfikacji
+`numeric` odrzucamy oczywiste sekwencje operatorów i zwykły
+tekst po operatorze, nawet jeśli identyczna odpowiedź przeszłaby
+legacy tekstowe porównanie Androida. Weryfikator nadal otrzymuje
+tylko publiczny test; klucz, rozwiązania i rubryki pozostają prywatne.
+Nie jest to pełny parser matematyczny. Firestore Rules, App Check
+i uprawnienia nie zostały zmienione ani przetestowane live.
+WP-07 PARTIAL; odbiór backendu i klientów nadal wymagany.
+
+---
+
 ## WP-07 — minimalne środowisko lokalnych emulatorów (2026-10-28)
 
 Runner nie przekazuje procesom demonstracyjnym niezatwierdzonych

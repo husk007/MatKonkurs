@@ -100,3 +100,26 @@ GitHub Actions pominięte (limit).
 NEXT: pełny checkout/offline suite, audyt zależności, emulatory,
 manualny odbiór bezpieczeństwa i Android/WWW/PWA. WP-07 PARTIAL.
 
+## Interior operator and prose operand preflight (2026-10-28)
+
+Po kontroli początku odpowiedzi, bilansu nawiasów i końcowego
+operatora nowy klucz `numeric` jest odrzucany również dla
+niepoprawnych operatorów wewnętrznych (`5*/2`, `5//2`,
+`5==2`, `5×÷2`) i wyrazów zastępujących argument matematyczny
+(`5+owoc`, `2/sekret`). Zachowano prefiks liczbowy,
+unary `+`/`-`, pojedyncze symbole zmiennych, `π`, zapis funkcji
+z nawiasami, współrzędne, jednostki i polskie odpowiedzi ilościowe.
+Jest to tylko kontrola leksykalna, nie parser, a niewspierane formy
+mogą spowodować regenerację zadania.
+
+Nowe `backend/test/numeric-internal-operator.test.mjs` sprawdza
+regresje oraz poprawne formy. Na dokładnie odtworzonym helperze
+i trzech plikach testowych Node.js 22.16.0:
+**12/12 PASS**, `node --check` czterech plików **4/4 PASS**.
+Przed poprawką dwa nowe testy wykazały fałszywe akceptacje.
+Zapisano również integracyjne testy w `answer-equivalence.test.mjs`
+i `single-choice-answer-guard.test.mjs`; **nie wykonywano** ich
+na pełnym checkoutcie z zależnościami. Brak backend lockfile,
+`npm ci`, pełnej macierzy, emulatorów i manualnego odbioru.
+Bez zmiany historycznej punktacji Android/WWW, danych, sekretów,
+profilów i Sources/PDF. WP-07 PARTIAL.

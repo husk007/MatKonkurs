@@ -1,3 +1,17 @@
+## WP-07 — numeryczne odpowiedzi z błędną składnią wewnętrzną (2026-10-28)
+
+Nowy generator i blind verifier odrzucają `5*/2`, `5==2`,
+`5+owoc`, zachowując jednostki i dopuszczalne wyrażenia
+(`5+-2`, `5+x`, `2+sin(1)`). Na pełnym checkoutcie:
+`node --test backend/test/numeric-answer-content.test.mjs backend/test/numeric-trailing-operator.test.mjs backend/test/numeric-internal-operator.test.mjs backend/test/answer-equivalence.test.mjs backend/test/single-choice-answer-guard.test.mjs`,
+następnie `node tools/run-offline-tests.mjs`.
+W tym przebiegu natywnie testowano tylko izolowany zestaw helpera
+(12/12 PASS, składnia 4/4 PASS); testy integracyjne i pełna macierz
+pozostają nieuruchomione. `npm ci`, SDK/Emulator, manualne odbiory
+nadal wymagane. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — minimalne środowisko Firebase Emulator (2026-10-28)
 
 Na pełnym checkoutcie uruchom `node --test
