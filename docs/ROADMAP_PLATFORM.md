@@ -1,3 +1,25 @@
+## WP-07 — npm NODE_ENV/NODE_PATH preflight (2026-10-28)
+
+**PARTIAL.** Before root/backend npm ci, the existing execution guard
+now rejects nonempty NODE_ENV or NODE_PATH in any casing. Production
+NODE_ENV causes npm to omit devDependencies (including root Firebase
+test tools); NODE_PATH can change Node module resolution. Existing
+npm configuration and Node loader/TLS gates remain unchanged. No
+dependency versions, data contracts, Android/WWW, Firestore/Room/Rules,
+secrets or private source PDFs changed.
+
+Node.js 22.16.0 focused regression: **9/11 PASS before**
+(two reproduced failures), **11/11 PASS after** and **2/2 syntax PASS**;
+native npm config lookup confirmed production omits dev packages.
+No full checkout, npm ci, installed package tests, emulators, live SDK,
+manual deployment/clients or GitHub Actions (quota) were run.
+Still missing trusted backend/package-lock.json.
+**NEXT:** full offline matrix, reviewed backend lockfile, npm ci,
+Firebase Admin/Rules Emulator and manual cloud/client acceptance.
+Do not mark WP-07 DONE.
+
+---
+
 ## WP-07 — minimal offline test subprocess environment (2026-10-28)
 
 **PARTIAL.** All six offline suites now receive only an allowlist of basic
