@@ -1,3 +1,32 @@
+## WP-07 — jawna jednostka w nowej weryfikacji odpowiedzi (2026-10-28)
+
+**WP-07 PARTIAL.** Legacy skorer uznaje `5 cm` i `5` za odpowiedzi
+równoważne przy brakującej jednostce. Generator nowych arkuszy
+nie może używać tego skrótu jako dowodu matematycznej poprawności:
+blind verifier (numeric i single_choice) oraz guard nowego
+prywatnego klucza single_choice odrzucają zapis, w którym tylko jedna
+z dwóch rozpoznanych liczb ma jednostkę. Nadal działają
+`5 cm`/`5cm`, `5 PLN`/`5 zł` i opcje po ID. Nie zmieniono
+historycznego scoringu, Android/WWW, kontraktów v1, Firestore, Room,
+zależności ani prywatnych Sources/PDF.
+
+**Kontrole:** poprzedni main przyjmował trzy błędne przypadki,
+kandydat odrzuca je. Node.js 22.16.0: 3/3 natywne testy helpera
+i 2/2 jego kontrole składni PASS; 34/34 ukierunkowane callbacki
+testowe PASS na źródłach GitHub w izolowanym V8 (nie jest to pełny
+node:test na checkoutcie). Pełnej macierzy offline, npm ci,
+Firebase Emulator, SDK/live, Android/WWW i manual evidence nie wykonano;
+Actions pominięto (limit). Dokument:
+`backend/UNIT_PRESENCE_WP07.md`.
+
+**NEXT:** pełny checkout i `node tools/run-offline-tests.mjs`,
+audyt `backend/package-lock.json`, root/backend `npm ci`,
+Firebase Admin/Rules Emulator, manualny odbiór IAM/billing/TTL/
+monitoring/Auth/App Check/Gemini/Vertex/Android/WWW/PWA/deploy.
+**Nie oznaczać WP-07 jako DONE.**
+
+---
+
 ## WP-07 — obsługa wyłącznie jawnych formatów przez blind verifier (2026-10-28)
 
 **WP-07 PARTIAL.** Weryfikator poprzednio uznawał identyczne teksty za

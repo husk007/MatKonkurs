@@ -1,5 +1,6 @@
 import {equivalentClientNumericAnswers} from './numeric-answer-equivalence.mjs';
 import {hasAmbiguousScalarBang} from './factorial-scalar-guard.mjs';
+import {mismatchedScalarUnitPresence} from './scalar-unit-presence.mjs';
 import {isPercentScalar, mismatchedPercentScalar} from './percentage-scalar-guard.mjs';
 import {androidSingleChoiceLetter} from '../../shared/option-letter-alias.mjs';
 import {canonicalOmjStatementAnswer} from './omj-statement-answer.mjs';
@@ -25,6 +26,7 @@ function selectedOption(options, answer) {
     // This also fails closed for old papers with score-equivalent choices.
     if (optionId(option.id) === id || scorerText(option.text) === text ||
         (!mismatchedPercentScalar(option.text, answer) &&
+         !mismatchedScalarUnitPresence(option.text, answer) &&
          equivalentClientNumericAnswers(option.text, answer)))
       matches.push(optionId(option.id));
   }
@@ -79,6 +81,7 @@ export function independentAnswersAgree(question, privateAnswer, verifiedAnswer,
       // Legacy Android considers 5% equal to 5; independent math verification must not.
       // Percentage-valued numeric keys are refused during new-paper generation.
       return !isPercentScalar(privateAnswer) && !isPercentScalar(verifiedAnswer) &&
+        !mismatchedScalarUnitPresence(privateAnswer, verifiedAnswer) &&
         equivalentClientNumericAnswers(privateAnswer, verifiedAnswer);
     case 'short_text':
     case 'open_reasoning':

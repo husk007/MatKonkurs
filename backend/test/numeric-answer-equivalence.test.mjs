@@ -58,3 +58,14 @@ test('blind numeric verification rejects 5! as equivalent to 5', () => {
     'ordinary final dot stays compatible with Android scoring');
   assert.equal(agree(q, '120', '120', 'kangur'), true);
 });
+
+test('new numeric verifier requires explicit dimensional units on both sides', () => {
+  const q = {formatId:'numeric'};
+  for (const [dimensioned,bare] of [['5 cm','5'],['1,5 m','1.5'],['2 zł','2'],['12 m²','12']]) {
+    assert.equal(agree(q,dimensioned,bare,'kangur'),false);
+    assert.equal(agree(q,bare,dimensioned,'kangur'),false);
+  }
+  assert.equal(agree(q,'5cm','5 cm','kangur'),true);
+  assert.equal(agree(q,'5 zł','5 PLN','kangur'),true);
+  assert.equal(agree(q,'5','5.0','kangur'),true);
+});
