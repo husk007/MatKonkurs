@@ -7,9 +7,10 @@ A complete checkout is required for the actual matrix. The syntax
 stage never imports Firebase/GenAI or executes tested source files;
 it does not replace npm dependencies, runtime tests or Firebase emulators.
 
-Native Node.js 22.16.0 executed **5/5 focused regression tests PASS**
-and **2/2 syntax checks PASS** on local copies matching the committed
-Git blob SHA. The focused fixture catches malformed modules, absent
+Native Node.js 22.16.0 executed **15/15 focused regressions PASS**
+and **4/4 syntax checks PASS** on four byte-identical committed blobs.
+The synthetic seven-stage matrix passed **7/7**, while an injected
+syntax error correctly resulted in **6/7** with a failure report. The focused fixture catches malformed modules, absent
 targets and inherited startup-code environment values. This is not
 evidence for full source coverage on a real checkout, root/backend
 `npm ci`, Firebase Admin/Rules Emulator, real App Check/Vertex/Gemini
