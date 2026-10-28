@@ -1,3 +1,31 @@
+## WP-07 — kontrola składni całego backendu bez instalowania SDK (2026-10-28)
+
+**WP-07: PARTIAL.** Macierz offline ma teraz **7 etapów**. Nowe
+`tools/check-offline-syntax.mjs` parsuje przez Node `--check` wszystkie
+moduły `.mjs` w `backend/src`, `backend/scripts`,
+`backend/emulator-tests`, `shared`, `tools` i
+`tools/source-importer/src`. Wymaga obecności kluczowych plików,
+nie importuje Firebase/GenAI i nie dziedziczy niezatwierdzonych zmiennych
+środowiskowych w podprocesach. Umożliwia wychwycenie błędu składni
+nawet wtedy, gdy instalacja zależności jest niedostępna.
+
+Weryfikacja: natywne Node.js 22.16.0 na dokładnych blobach nowego
+skryptu i testu (**SHA zgodne z GitHub**) — **5/5 PASS** oraz
+`node --check` **2/2 PASS**. Były to lokalne fikstury, nie test
+całego checkoutu. Testy pełnego runnera dodano/zmieniono, ale nie
+uruchomiono na pełnym repo; root/backend `npm ci`, Firebase Admin
+i Rules Emulator, Gradle oraz live cloud również nie uruchomiono.
+Nie zmieniono kontraktów v1, wersji npm, danych uczniów, Firestore/Room,
+reguł, prywatnych źródeł PDF ani kluczy. GitHub Actions pominięto.
+
+**NEXT:** pełny checkout, `node tools/run-offline-tests.mjs` (7 grup),
+zatwierdzony `backend/package-lock.json`, root/backend `npm ci`,
+oba emulatory, następnie ręczne IAM/billing/TTL/monitoring,
+Auth/App Check/Gemini/Vertex, Android/WWW/PWA i wdrożenie.
+**Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — klucze uzasadnień dystraktorów (2026-10-28)
 
 **PARTIAL.** Walidatory private answer key i pisarza Gemini odrzucają
