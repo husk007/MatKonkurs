@@ -1,3 +1,30 @@
+## WP-07 — zgodność matematycznych opcji na granicy PublicTest (2026-10-28)
+
+**WP-07: PARTIAL.** Wspólny walidator `shared/public-visible-text-guard.mjs`
+traktował `x²` i `x2` albo `H₂O` i `H2O` jako zduplikowane warianty
+z powodu NFKC, choć backend poprawnie uznawał je za inne. Korekta
+NFC + folding wyłącznie pełnoszerokich znaków ASCII zachowuje matematykę
+i nadal odrzuca aliasy `5/５`, duplikaty po spacjach/case/znakach
+niewidocznych oraz niekanoniczne ID (dla ID nadal NFKC). Bez zmian
+PublicTest/PrivateAnswerKey v1, punktacji klienta, Firestore/Room/Rules,
+zależności, uprawnień, danych dzieci i prywatnych Sources/PDF.
+
+**Faktyczne kontrole:** Node.js 22.16.0, lokalnie odtworzone identyczne
+bloby modułu i testów: `node --test` **7/7 PASS**,
+`node --check` **3/3 PASS**; przed zmianą pięć
+poprawnych par błędnie uznawano za duplikaty (sondy V8). Nowy test
+integracyjny w `shared/generator-protocol.test.mjs` zapisano,
+**nie uruchomiono** na pełnym checkoutcie. Brak pełnej macierzy offline,
+zaufanego `backend/package-lock.json`, `npm ci`,
+Firebase Admin/Rules Emulator, Gradle, live Auth/App Check/Vertex/Gemini,
+IAM/billing/TTL/monitoringu, odbioru Android/WWW/PWA i wdrożenia.
+Actions celowo pominięto (limit). **NEXT:** pełny checkout,
+`node tools/run-offline-tests.mjs`,
+audyt lockfile, instalacje, oba emulatory i ręczne bramki.
+**Nie oznaczać całego WP-07 DONE.**
+
+---
+
 ## WP-07 — zgodna suma wag formatów odpowiedzi w zatwierdzonym ReferenceProfile (2026-10-28)
 
 **WP-07: PARTIAL.** Agregator WP-05 przypisuje dokładnie jeden answerFormat do każdego pytania źródłowego. Serwer sprawdzał nazwy i zakres wag 0..1, ale akceptował sumy wag answerFormats równe 0, 0.5 lub 1.8. Teraz, jeśli profil zawiera opcjonalne featureDistributions, jego mapa answerFormats musi być niepusta i sumować się do 1 z tolerancją zaokrąglenia sześciomiejscowego zależną od liczby etykiet. Rodziny wieloetykietowe skills, mechanisms, visualElements **nie mają** wymogu sumy 1. Bez featureDistributions starsze profile zachowują dotychczasowy tryb.
