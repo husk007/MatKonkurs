@@ -1,3 +1,20 @@
+## WP-07 — dodatkowa kontrola składni WWW/CJS (2026-10-28)
+
+Siódmy etap offline parsuje teraz także `.js` i `.cjs` w kodzie WWW
+(`web/src` i Vite), lokalnych narzędziach Firebase i testach CJS.
+Nie importuje ani nie wykonuje tych plików. Przed rozszerzonym odbiorem
+na rzeczywistym checkoutcie uruchom `node --test
+ tools/check-offline-syntax.test.mjs` oraz `node tools/run-offline-tests.mjs`.
+
+Faktycznie: Node.js 22.16.0 — **6/6 PASS**, `node --check`
+**2/2 PASS** na kopiach źródeł identycznych z GitHub. Celowo uszkodzone
+JS/CJS wykryte. Brak pełnego checkoutu/macierzy, zatwierdzonego
+`backend/package-lock.json`, root/backend `npm ci`, emulatorów,
+live/Gradle i ręcznego evidence. GitHub Actions pominięto (limit).
+WP-07 pozostaje **PARTIAL**.
+
+---
+
 ## WP-07 — dodatkowy etap składni w lokalnej macierzy (2026-10-28)
 
 `node tools/run-offline-tests.mjs` uruchamia obecnie **7 grup**:
