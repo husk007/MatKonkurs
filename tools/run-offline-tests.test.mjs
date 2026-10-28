@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync, mkdirSync, writeFileSync, rmSync} from 'node:fs';
+import {existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join, dirname} from 'node:path';
-import {collectOfflineSuites, executeOfflineSuites} from './run-offline-tests.mjs';
+import {collectOfflineSuites, executeOfflineSuites, offlineChildEnvironment} from './run-offline-tests.mjs';
 
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'matkonkurs-offline-'));
@@ -109,4 +109,36 @@ test('a zero-exit child without TAP evidence is not considered green', () => {
   });
   assert.deepEqual(result, {passed: 0, failed: 1, total: 1});
   assert.ok(logs.some(s => s.includes('missing Node TAP summary')));
+});
+
+test('offline children do not inherit NODE_ startup and test context values', () => {
+  const original = {NODE_OPTIONS: '--require /tmp/hook.js', node_path: '/tmp/modules',
+    NODE_TEST_CONTEXT: 'child-v8', NODE_ENV: 'production', PATH: '/usr/bin', CUSTOM: 'safe'};
+  const env = offlineChildEnvironment(original);
+  assert.deepEqual(env, {PATH: '/usr/bin', CUSTOM: 'safe'});
+  assert.equal(original.NODE_OPTIONS, '--require /tmp/hook.js');
+  const seen = [];
+  const result = executeOfflineSuites([{name: 'sample', args: ['simple.mjs']}], {
+    environment: original, log: () => {}, spawn: (_exe, _args, options) => {
+      seen.push(options.env);
+      return {status: 0};
+    }
+  });
+  assert.deepEqual(result, {passed: 1, failed: 0, total: 1});
+  assert.deepEqual(seen, [{PATH: '/usr/bin', CUSTOM: 'safe'}]);
+});
+
+test('actual Node test process cannot run injected NODE_OPTIONS startup hook', t => {
+  const root = mkdtempSync(join(tmpdir(), 'mk-offline-node-options-'));
+  t.after(() => rmSync(root, {recursive: true, force: true}));
+  const hook = join(root, 'startup.cjs');
+  const marker = join(root, 'hook-executed');
+  const file = join(root, 'actual.test.mjs');
+  writeFileSync(hook, `require('node:fs').writeFileSync(${JSON.stringify(marker)}, 'executed');\\n`);
+  writeFileSync(file, `import test from 'node:test'; test('real test ran', () => {});\\n`);
+  const result = executeOfflineSuites([{name: 'real child test', args: ['--test', file]}], {
+    root, environment: {...process.env, NODE_OPTIONS: `--require ${hook}`}, log: () => {}
+  });
+  assert.deepEqual(result, {passed: 1, failed: 0, total: 1});
+  assert.equal(existsSync(marker), false);
 });

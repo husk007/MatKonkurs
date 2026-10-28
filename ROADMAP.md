@@ -1,3 +1,32 @@
+## WP-07 — izolacja ustawień NODE_* w procesach testów offline (2026-10-28)
+
+**WP-07 PARTIAL.** `tools/run-offline-tests.mjs` przekazywał wcześniej do
+podprocesów wszystkie zmienne procesu nadrzędnego poza `NODE_TEST_CONTEXT`.
+Odziedziczone `NODE_OPTIONS` (np. `--require`) mogło uruchomić dodatkowy kod
+przed każdym testem, zaś `NODE_ENV` lub `NODE_PATH` zmieniały zachowanie.
+Teraz każde z sześciu poleceń macierzy otrzymuje kopię środowiska pozbawioną
+wszystkich zmiennych zaczynających się od `NODE_` (bez względu na wielkość
+liter). Nie zmienia to procesu nadrzędnego, PATH ani zależności pakietów.
+Nie jest to sandbox i nie cofa kodu uruchomionego już przy starcie nadrzędnego
+Node. Nie zastępuje przeglądu skryptów testowych.
+
+**Faktycznie wykonano:** na lokalnie odtworzonym module runnera i
+wydzielonych dwóch nowych testach Node.js 22.16.0: **2/2 PASS**, w tym
+rzeczywisty proces potomny ze sztucznym `NODE_OPTIONS=--require`, który
+nie wykonał testowego hooka; `node --check` obu plików **2/2 PASS**.
+Pełna macierz `node tools/run-offline-tests.mjs` i istniejąca kompletna
+suita runnera na checkoutcie pozostają **nieuruchomione**: lokalny DNS
+GitHub nie działał. Brak zatwierdzonego `backend/package-lock.json`,
+root/backend `npm ci`, Firestore Admin/Rules Emulator i ręcznych odbiorów
+IAM, billing, TTL, monitoring, Auth/App Check, Gemini/Vertex,
+Android/WWW/PWA oraz deploy. Actions celowo nie uruchomiono (limit).
+
+**NEXT:** pełny checkout, pełna offline matrix i test runnera,
+zweryfikowany backend lockfile, kontrolowane instalacje i oba emulatory,
+a następnie ręczne bramki. Nie oznaczać WP-07 DONE.
+
+---
+
 ## WP-07 — niewidoczne znaki w nowym kluczu numeric (2026-10-28)
 
 **WP-07 PARTIAL.** Klucz odpowiedzi nowego pytania numerycznego i blind

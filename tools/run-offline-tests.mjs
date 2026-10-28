@@ -45,6 +45,18 @@ export function collectOfflineSuites(root = repoRoot) {
   ];
 }
 
+// Offline regression children must not inherit Node startup hooks or ambient
+// NODE_ENV/NODE_TEST_CONTEXT that can alter execution or hide real test cases.
+// This only isolates child processes: it cannot undo startup flags already
+// applied to the parent Node process and is not a security sandbox.
+export function offlineChildEnvironment(environment = process.env) {
+  const env = {...environment};
+  for (const key of Object.keys(env)) {
+    if (/^NODE_/i.test(key)) delete env[key];
+  }
+  return env;
+}
+
 // A successful node --test process can contain only skipped/TODO tests or a
 // synthetic passing subtest for a file that never registered a node:test case.
 // Its exit status alone is not evidence that the regression suite actually ran.
@@ -72,12 +84,11 @@ function tapEvidenceFailure(output, testFiles) {
   return null;
 }
 
-export function executeOfflineSuites(suites, {root = repoRoot, spawn = spawnSync, log = console.log} = {}) {
+export function executeOfflineSuites(suites, {
+  root = repoRoot, spawn = spawnSync, log = console.log, environment = process.env
+} = {}) {
   let passed = 0;
-  // A runner invoked from node:test must not pass its own child-test marker
-  // to the independent test process, or Node silently skips child suites.
-  const env = {...process.env};
-  delete env.NODE_TEST_CONTEXT;
+  const env = offlineChildEnvironment(environment);
   for (const suite of suites) {
     log(`\n[offline] ${suite.name}`);
     const isNodeTest = suite.args.includes('--test');
