@@ -1,3 +1,19 @@
+## WP-07 — trailing operator preflight for new numeric answers (2026-10-28)
+
+**PARTIAL.** The generation-time numeric key and independent
+verification reject unfinished trailing arithmetic operators
+(e.g. `5+`, `5/`, `x=5=`) without changing persisted scoring,
+clients, schema versions, Rules, Room, dependencies or private Sources.
+Node.js 22.16.0 targeted original+new helper tests **9/9 PASS**,
+two syntax checks PASS; writer/verifier integration regressions were
+committed but not executed on a full checkout. No reviewed backend
+lockfile, `npm ci`, Firebase Emulator, live cloud, devices or manual
+acceptance. GitHub Actions intentionally not invoked (quota).
+Details: `backend/NUMERIC_CONTENT_WP07.md`. **NEXT:** full
+WP-07 offline/lockfile/emulator and manual gates.
+
+---
+
 ## WP-07 — balanced numeric answer delimiters (2026-10-28)
 
 **PARTIAL.** Fresh numeric keys and blind-verifier decisions reject

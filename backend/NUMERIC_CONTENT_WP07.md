@@ -77,3 +77,26 @@ uruchomione na pełnym checkoutcie. Nie uruchomiono też npm ci,
 pełnej macierzy offline, emulatorów, live API, Gradle ani Actions.
 Zależności, schematy, klienci, Firestore/Room, prywatne źródła PDF
 i sekrety pozostają niezmienione. WP-07 pozostaje PARTIAL.
+
+## Preflight: niedokończony operator na końcu (2026-10-28)
+
+Po kontroli numerycznego początku i nawiasów nowy helper odrzuca
+odpowiedź zakończoną operatorem `+`, `-`, `−`, `*`, `/`, `^`,
+`=`, `:`, `×`, `÷` lub `·` (także ze spacjami).
+Dotyczy NOWEGO klucza `numeric` i blind verifier, a nie
+historycznych wyników i klientów. Zachowano `5+3`, `5/2`,
+`3:1`, `x=5`, `(2,3)`, `10.` i `5 cm`.
+Filtr nadal nie rozpoznaje wszystkich błędów składni/matematyki.
+
+**Dowody:** na Git blob-identycznym starym helperze nowy test miał
+1/2 PASS (błąd odtworzony). Po poprawce oryginalnych siedem testów
+i dwa nowe testy uruchomione natywnie Node.js 22.16.0:
+**9/9 PASS**, dwa `node --check` PASS. Do testów writer/verifier
+dodano regresje, lecz nie uruchomiono ich na pełnym checkoutcie.
+Brak pełnej macierzy, audytu backend lockfile, `npm ci`,
+Firebase Emulator, rzeczywistych usług i manualnego evidence;
+GitHub Actions pominięte (limit).
+
+NEXT: pełny checkout/offline suite, audyt zależności, emulatory,
+manualny odbiór bezpieczeństwa i Android/WWW/PWA. WP-07 PARTIAL.
+

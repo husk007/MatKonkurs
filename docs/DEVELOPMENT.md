@@ -1,3 +1,24 @@
+## WP-07 — niedokończony operator odpowiedzi numeric (2026-10-28)
+
+Nowy generator odrzuca klucz `numeric`, jeżeli wyrażenie
+kończy się operatorem arytmetycznym (np. `5+`, `x=5/`).
+Nie jest to parser matematyczny ani zmiana historycznego scoringu.
+Natywnie uruchomiono Node 22.16.0: 9/9 testów helpera PASS i
+2/2 kontroli składni PASS na odtworzonym podzbiorze.
+Dodatkowo w repo zapisano nieuruchomione regresje
+`answer-equivalence` i `single-choice-answer-guard`.
+Pełny odbiór na checkoutcie wymaga:
+
+```sh
+node --test backend/test/numeric-answer-content.test.mjs backend/test/numeric-trailing-operator.test.mjs backend/test/answer-equivalence.test.mjs backend/test/single-choice-answer-guard.test.mjs
+node tools/run-offline-tests.mjs
+```
+
+Nadal brak zatwierdzonego `backend/package-lock.json`, `npm ci`,
+Firebase Emulator i manualnych dowodów IAM/Vertex/klientów. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — niedomknięte nawiasy w nowych odpowiedziach numeric (2026-10-28)
 
 hasNumericAnswerContent odrzuca niedomknięte / źle sparowane
