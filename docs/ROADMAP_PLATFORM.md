@@ -1,3 +1,24 @@
+## WP-07 — parity lokalnego testu runnera z izolacją HOME (2026-10-28)
+
+**PARTIAL.** Po wprowadzeniu izolowanego HOME w demonstracyjnych
+procesach Firebase wcześniejszy test runnera nadal wymagał zwykłego
+HOME i odrzucał kontrolowane `CLOUDSDK_CONFIG`. Poprawiono regresję
+tak, aby sprawdzała izolowane ścieżki HOME/USERPROFILE/APPDATA/XDG,
+prawidłowy katalog gcloud, usuwanie dwóch odrębnych katalogów po teście
+oraz filtrowanie wyłącznie odziedziczonych zmiennych chmurowych.
+Bez zmiany rzeczywistego runnera, dependency graph i schematów.
+
+Native Node 22.16.0 na SHA-zgodnym podzbiorze repo: przed zmianą
+10/11 testów PASS (stary test FAIL), po zmianie **11/11 PASS**,
+cztery kontrole składni PASS. Pełna offline suite, `npm ci`,
+Firebase Admin/Rules Emulator, realne usługi, Android/WWW/PWA
+i manualny odbiór **nie wykonane**; GitHub Actions pominięte.
+Wymagany nadal zatwierdzony `backend/package-lock.json`.
+**NEXT:** full checkout/offline matrix, audited locks, installed SDK,
+emulators and cloud/client gates. WP-07 pozostaje **PARTIAL**.
+
+---
+
 ## WP-07 — przypięcie poleceń Firebase Emulator (2026-10-28)
 
 **WP-07 PARTIAL.** Po izolacji zmiennych i HOME runner lokalnego odbioru
