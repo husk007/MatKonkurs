@@ -1,3 +1,34 @@
+## WP-07 — naprawa regresji izolacji HOME w lokalnym runnerze (2026-10-28)
+
+**WP-07 PARTIAL.** Pełny test integracyjny `tools/verify-wp07-local.test.mjs`
+nadal oczekiwał dziedziczonego HOME i zakazywał `CLOUDSDK_CONFIG`,
+chociaż podpakiet z PR #162 izoluje oba procesy Firebase Emulator
+w osobnych tymczasowych katalogach. Przez ten nieaktualny test
+lokalna macierz offline nie mogła być zielona. Poprawiono asercje:
+HOME i USERPROFILE wskazują izolowany katalog, ścieżki gcloud/XDG
+są odseparowane, odziedziczone sekrety i cele chmurowe są odrzucane,
+oba katalogi są różne i po zakończeniu usunięte. Bez zmian w kodzie
+produkcyjnym, pakietach npm, Firestore, Android, WWW, Sources/PDF
+oraz kontraktach danych.
+
+**Faktycznie wykonane:** Node.js 22.16.0 na czterech plikach
+odtworzonych bajtowo z GitHub (SHA zweryfikowane): przed poprawką
+`node --test tools/verify-wp07-local.test.mjs` **10/11 PASS**
+(jedna fałszywa regresja); po poprawce **11/11 PASS**.
+`node --check` czterech plików **4/4 PASS**. Wykonano tylko tę
+ukierunkowaną suitę na identycznych plikach, **nie** pełną macierz
+`node tools/run-offline-tests.mjs` na checkoutcie. Nie uruchomiono
+`npm ci`, prawdziwych emulatorów, SDK/Vertex live, Gradle ani
+GitHub Actions (limit). Odbiór ręczny nie został potwierdzony.
+
+**NEXT:** pełny checkout i macierz offline, audyt oraz zatwierdzenie
+`backend/package-lock.json`, root/backend `npm ci`, oba emulatory;
+następnie IAM, billing, TTL, monitoring, Auth/App Check, Gemini/Vertex,
+Android/WWW/PWA i wdrożenie. **Nie oznaczać WP-07 DONE.**
+Dokument: `backend/LOCAL_ACCEPTANCE_WP07.md`.
+
+---
+
 ## WP-07 — przypięcie poleceń Firebase Emulator (2026-10-28)
 
 **WP-07 PARTIAL.** Po izolacji zmiennych i HOME runner lokalnego odbioru
