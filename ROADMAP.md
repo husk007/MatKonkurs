@@ -1,3 +1,32 @@
+## WP-07 — niewidoczne znaki w nowym kluczu numeric (2026-10-28)
+
+**WP-07 PARTIAL.** Klucz odpowiedzi nowego pytania numerycznego i blind
+verifier odrzucają niedrukowalne C0/C1/DEL oraz Unicode
+Default_Ignorable_Code_Point, np. U+200B, U+2060, U+FE0F i znaczniki bidi.
+Wcześniej para identycznych niewidocznych ciągów mogła przejść
+weryfikację mimo braku zgodności z deterministycznym skorerem Android/WWW.
+TAB/LF/CR, zwykłe jednostki, symbole i matematyczne indeksy pozostają
+dopuszczalne. Brak zmian historycznej punktacji, PublicTest/PrivateAnswerKey
+v1, Room/Firestore/Rules, zależności, danych dzieci, prywatnych Sources/PDF.
+
+**Faktyczne testy:** Node.js 22.16.0 na odtworzonym podzbiorze helpera
+i jego testów: **9/9 PASS** (przed poprawką 8/9), **2/2** kontrole
+`node --check` PASS. Dodatkowo na dokładnym kodzie odczytanym z GitHub
+sondy JavaScript V8: 10/10 ukrytych wejść odrzuconych, 10/10 zwykłych
+zaakceptowanych. Regresje integracyjne writer/blind verifier
+**zapisane, nieuruchomione** na pełnym checkoutcie.
+Nie uruchomiono `node tools/run-offline-tests.mjs`, `npm ci`,
+Firebase Admin/Rules Emulator, Gradle, usług live ani Actions (limit).
+Brak zatwierdzonego `backend/package-lock.json` i manualnych odbiorów.
+
+**NEXT:** pełny checkout i macierz offline, zweryfikowany backend lockfile,
+instalacje npm, oba emulatory, manualne IAM/billing/TTL/monitoring,
+Auth/App Check, Gemini/Vertex oraz Android/WWW/PWA i deploy.
+**Nie oznaczać całego WP-07 DONE.** Szczegóły:
+`backend/NUMERIC_CONTENT_WP07.md`.
+
+---
+
 ## WP-07 — zachowanie prostych odpowiedzi symbolicznych (2026-10-28)
 
 **WP-07 PARTIAL.** NOWY backendowy generator akceptuje proste, jednoznaczne

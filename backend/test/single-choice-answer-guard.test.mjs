@@ -214,3 +214,12 @@ test('new numeric writer keeps bounded radicals and mathematical constants', () 
   for (const value of ['\u221a(owoc)', '\u221a(2)tekst', '\u03c0+owoc', '\u03c0//e'])
     assert.equal(hasValidStructuredAnswer('numeric', [], [], value, 'kangur'), false, value);
 });
+
+test('new numeric writer cannot publish hidden-mark answer keys', () => {
+  for (const value of ['5\u200b', 'x=5\u2060', '5\ufe0f', '5\u200dcm',
+    '5\u202e+2', '5\u0000cm', '1\u2066+2\u2069', '5\u00adcm']) {
+    assert.equal(hasValidStructuredAnswer('numeric', [], [], value, 'kangur'),
+      false, JSON.stringify(value));
+  }
+  assert.equal(hasValidStructuredAnswer('numeric', [], [], '5\ncm', 'kangur'), true);
+});

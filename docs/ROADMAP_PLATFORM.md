@@ -1,3 +1,19 @@
+## WP-07 — hidden Unicode numeric key preflight (2026-10-28)
+
+**PARTIAL.** New numeric answers are rejected if they contain
+Default_Ignorable_Code_Point or nonrendering C0/C1/DEL controls
+(other than TAB/LF/CR); writer and blind verifier both enforce the same
+preflight. Historical scores, schema v1, Room, Firestore Rules, dependencies
+and private Sources/PDF remain unchanged. Focused native Node 22.16.0
+on reconstructed helper/tests: **9/9 PASS**, syntax **2/2 PASS**;
+V8 probes on actual GitHub helper code: 20/20 post-change PASS.
+Full checkout integration tests, audited backend lockfile, `npm ci`,
+Firebase Emulators, live Auth/App Check/Gemini/Vertex and manual client
+acceptance are **not** done. GitHub Actions skipped due quota.
+**NEXT:** complete WP-07 offline, dependency, emulator and manual gates.
+
+---
+
 ## WP-07 — malformed numeric interior operands (2026-10-28)
 
 **PARTIAL.** The server-side preflight for newly generated numeric keys

@@ -157,3 +157,35 @@ następnie produkcyjny odbiór manualny. **WP-07 nie jest DONE.**
 
 ---
 
+## WP-07 — niewidoczne znaczniki w odpowiedziach numeric (2026-10-28)
+
+Dotychczasowy preflight serwerowy dopuszczał jako nowy klucz numeryczny
+ciągi typu `5<U+200B>`, `x=5<U+2060>`, `5<U+FE0F>` oraz znaki
+sterujące w środku odpowiedzi, chociaż wyglądają one jak prawidłowe liczby,
+a istniejący skorer Android/WWW nie musi ich zaakceptować. Ślepy verifier
+mógł zaakceptować taki sam ukryty ciąg po obu stronach.
+
+Na granicy **nowo generowanych** kluczy `numeric` pomocniczy walidator
+odrzuca Unicode Default_Ignorable_Code_Point oraz niedrukowalne C0/C1/DEL
+(z wyjątkiem zwykłego TAB, LF i CR). Zwykłe separatory, jednostki,
+indeksy kwadratowe, współrzędne, pierwiastki i proste stałe pozostają
+dopuszczalne. To dodatkowy filtr widoczności/zgodności ze skorerem,
+nie parser matematyczny. Nie ingeruje w historyczne próby ani scoring,
+nie migruje danych i nie zmienia kontraktów, Room, Rules lub zależności.
+
+Kontrole wykonane w tym podpakiecie: natywny Node.js 22.16.0 na
+odtworzonym podzbiorze helper + stary test + nowy test: **9/9 PASS**
+(przed zmianą **8/9 PASS**), kontrole składni helpera i nowego testu
+**2/2 PASS**. Na rzeczywistym kodzie helpera odczytanym z GitHub
+wykonano osobne sondy JavaScript V8: 10/10 niepoprawnych zapisów
+odrzuconych po poprawce i 10/10 poprawnych zachowanych.
+Regresje integracyjne writera i blind verifier zapisano, lecz nie
+uruchomiono ich na pełnym checkoutcie. GitHub Actions pominięte (limit).
+Nie wykonano pełnej macierzy offline, `npm ci`, Firebase Emulator,
+Gradle ani testów rzeczywistych SDK/AI.
+
+**WP-07 PARTIAL. NEXT:** pełny checkout i
+`node tools/run-offline-tests.mjs`, audyt i zatwierdzenie
+`backend/package-lock.json`, instalacje root/backend, Admin/Rules
+Emulator, a następnie manualne IAM/billing/TTL/monitoring,
+Auth/App Check, Gemini/Vertex, Android/WWW/PWA i wdrożenie.
