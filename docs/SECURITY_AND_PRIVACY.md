@@ -1,3 +1,18 @@
+## WP-07 — zachowawcze formaty symboliczne odpowiedzi numeric (2026-10-28)
+
+Bramka nowego generatora `numeric` obsługuje proste zakotwiczone zapisy
+pierwiastków `√(2)`, `√(π)`, `√π` oraz wyrażenia z `π` i `e`,
+w tym `x=π` i `π+e`. Wcześniej odrzucano je przy braku cyfry
+na początku albo w całej odpowiedzi. To NIE jest parser matematyczny:
+złożone lub nieobsługiwane formy mogą wymagać regeneracji zadania.
+Zachowano odrzucanie `√(2)tekst`, `π+owoc`, błędnych operatorów
+i dawnych nie-numerycznych odpowiedzi. Granica PublicTest/PrivateAnswerKey
+i punktacja istniejących danych nie zmieniają się.
+Natywne skoncentrowane testy Node 22: 13/13 PASS, ale pełny checkout
+oraz instalacje i emulatory nadal wymagają wykonania. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — nieprawidłowy operand w nowej odpowiedzi liczbowej (2026-10-28)
 
 Podczas generowania prywatnego klucza i niezależnej weryfikacji

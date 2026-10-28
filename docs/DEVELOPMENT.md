@@ -1,3 +1,20 @@
+## WP-07 — proste pierwiastki i stałe symboliczne (2026-10-28)
+
+Weryfikacja na pełnym checkoutcie Node >=22:
+```sh
+node --test backend/test/numeric-answer-content.test.mjs backend/test/numeric-internal-operator.test.mjs backend/test/numeric-symbolic-notation.test.mjs
+node --test backend/test/single-choice-answer-guard.test.mjs backend/test/answer-equivalence.test.mjs
+node tools/run-offline-tests.mjs
+```
+Na odtworzonym podzbiorze źródeł lokalnie uruchomiono jedynie trzy
+pierwsze pliki testów: 13/13 PASS w Node.js 22.16.0. Pozostałych
+testów integracyjnych ani pełnej macierzy nie wykonano. Przed
+`npm ci` wymagany jest zaufany, sprawdzony backendowy lockfile.
+Bez zmian zależności, Firebase Rules ani klientowego scoringu;
+nie uruchamiano GitHub Actions, usług live i testów urządzeń.
+
+---
+
 ## WP-07 — numeryczne odpowiedzi z błędną składnią wewnętrzną (2026-10-28)
 
 Nowy generator i blind verifier odrzucają `5*/2`, `5==2`,

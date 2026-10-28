@@ -176,3 +176,11 @@ test('blind numeric verifier refuses invalid interior operators and prose operan
     assert.equal(agree(question, answer, answer, 'kangur'), true, answer);
   }
 });
+
+test('blind numeric verifier keeps simple radical and symbolic answers', () => {
+  const question = {formatId: 'numeric'};
+  for (const value of ['\u221a(2)', '\u221a(\u03c0)', '\u221a\u03c0', 'x=\u03c0', '\u03c0+e', 'x=\u221a(2)'])
+    assert.equal(agree(question, value, value, 'kangur'), true, value);
+  for (const value of ['\u221a(owoc)', '\u221a(2)tekst', '\u03c0+owoc', '\u03c0//e'])
+    assert.equal(agree(question, value, value, 'kangur'), false, value);
+});
