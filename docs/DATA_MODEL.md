@@ -1,3 +1,14 @@
+## WP-07 — walidacja nazw kluczy `distractorReasons` (2026-10-28)
+
+`PrivateAnswerKey v1` zachowuje dotychczasowy schemat. W nowej
+generacji odrzucamy nazwy prywatnych metadanych, nazwy prototypowe,
+niewidoczne znaki i kolizje po NFKC/uppercase. Starszych danych nie
+migrujemy automatycznie; dane publicznego `PublicTest` nie zmieniły
+granicy bezpieczeństwa. Szczegóły:
+`backend/PRIVATE_REASON_KEYS_WP07.md`.
+
+---
+
 ### WP-07 — wyłączność formatów odpowiedzi w profilu (2026-10-28)
 
 W zatwierdzonym ReferenceProfile v1 z opcjonalnym featureDistributions mapa answerFormats pochodzi z obserwacji WP-05, w których każde zadanie ma jeden format odpowiedzi. Dlatego wymagane są niepuste etykiety i suma wag 1 w granicach sześciomiejscowego zaokrąglenia. Mapa answerFormats z sumą mniejszą lub większą od 1 jest niespójna i zostaje odrzucona przed płatnym generowaniem. To nie dotyczy wieloetykietowych skills, mechanisms i visualElements ani starszego wariantu bez featureDistributions. Nie zmieniono schematu v1, formatów persistencji, Room ani Firestore Rules; wadliwe zatwierdzone profile muszą zostać zweryfikowane przez administratora.

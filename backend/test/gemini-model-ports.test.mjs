@@ -834,3 +834,15 @@ test('planner refuses plausible JSON without an explicit single STOP candidate',
     assert.equal(calls, 1);
   }
 });
+
+test('model writer rejects private metadata aliases in distractor reason keys', async () => {
+  for (const key of ['__proto__', 'source-text', 'A\u200b', 'constructor']) {
+    const question = generated().questions[0];
+    question.answer.distractorReasons = Object.fromEntries([[key, 'Powód.']]);
+    const h = harness([{questions: [question]}]);
+    await assert.rejects(h.ports.writer.generate({
+      request:request(), profile:profile(), blueprint:plan(), attempt:1
+    }), /Invalid model payload/, key);
+    assert.equal(h.calls.length, 1);
+  }
+});

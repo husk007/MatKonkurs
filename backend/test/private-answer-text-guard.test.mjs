@@ -29,3 +29,14 @@ test('rejects visually empty answer, solution, rubric and distractor explanation
   assert.equal(readable(null),false);
   assert.equal(readable([]),false);
 });
+
+test('private explanation keys reject hidden, reserved and duplicate option names', () => {
+  for (const names of [
+    ['__proto__'], ['constructor'], ['sourceText'], ['student-id'],
+    ['A\u200b'], ['A\u202e'], ['A', 'a'], ['A', 'Ａ']
+  ]) {
+    const reasons = Object.fromEntries(names.map(key => [key, 'Powód.']));
+    assert.equal(readable({...good(), distractorReasons: reasons}), false, names.join('/'));
+  }
+  assert.equal(readable({...good(), distractorReasons:{A:'Powód.', B:'Inny powód.'}}), true);
+});
