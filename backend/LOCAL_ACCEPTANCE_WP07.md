@@ -1,3 +1,18 @@
+## WP-07 — ograniczenie środowiska macierzy offline (2026-10-28)
+
+`node tools/run-offline-tests.mjs` nie przekazuje podprocesom żadnych
+dowolnych zmiennych operatora, tokenów, `npm_config_*` ani `NODE_*`.
+Lista dopuszczona: podstawowe ustawienia systemowe/locale/Java/terminala.
+Pełny `node tools/verify-wp07-local.mjs --full --reviewed-lockfiles`
+nadal wymaga osobnego, rzeczywistego przeglądu obu lockfile oraz
+manualnych bramek chmurowych. Nie należy traktować izolacji zmiennych
+jako sandboxu, przeprowadzonego audytu npm ani dowodu Firebase Emulator.
+Natywne testy helpera: 4/4 PASS w Node 22.16.0, składnia 2/2 PASS;
+pełna macierz i testy integracyjne runnera nieuruchomione.
+WP-07 PARTIAL.
+
+---
+
 ## WP-07 — izolacja NODE_* w macierzy offline (2026-10-28)
 
 Podprocesy `node --test` i walidacji schematów nie dziedziczą

@@ -1,3 +1,16 @@
+## WP-07 — minimal offline test subprocess environment (2026-10-28)
+
+**PARTIAL.** All six offline suites now receive only an allowlist of basic
+host/locale/Java/terminal settings; inherited credentials, npm configuration,
+proxy settings and home-directory hints are not forwarded. The parent process
+and operating-system filesystem/network access remain outside this control.
+Native Node 22.16.0 isolated helper tests: **4/4 PASS**, syntax **2/2 PASS**,
+including a real subprocess. The complete checkout matrix and runner integration
+tests were **not run**, nor were npm ci, Firebase emulators or live/manual
+cloud and client checks. Actions skipped (quota). **NEXT:** WP-07 acceptance.
+
+---
+
 ## WP-07 — isolated Node startup environment for offline test children (2026-10-28)
 
 **PARTIAL.** The six offline regression commands no longer inherit any

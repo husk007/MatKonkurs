@@ -1,3 +1,31 @@
+## WP-07 — minimalne środowisko dla testów offline (2026-10-28)
+
+**WP-07 nadal PARTIAL.** Sześć procesów uruchamianych przez `tools/run-offline-tests.mjs`
+otrzymuje teraz tylko jawnie dopuszczone ustawienia systemu/locale/Java/terminala.
+Dotychczas usuwano jedynie `NODE_*`, pozostawiając np. `NPM_TOKEN`,
+`GH_TOKEN`, `OPENAI_API_KEY`, `npm_config_*` i ustawienia cloud/proxy.
+Nowa bramka nie przekazuje tych danych ani HOME/USERPROFILE; wykrywa kolizje
+wielkości liter w kluczach hosta. Jest to ograniczenie kontekstu
+podprocesów, a NIE sandbox sieciowy/plikowy ani gwarancja bezpieczeństwa
+kodu testów. Nie zmieniono produkcyjnego backendu, zależności, kontraktów,
+Firestore/Room, reguł, danych dzieci ani prywatnych Sources/PDF.
+
+**Rzeczywiste testy:** Node.js 22.16.0, samodzielny moduł i test
+`tools/offline-environment.*.mjs`: **4/4 PASS**, składnia **2/2 PASS**,
+w tym rzeczywisty proces potomny bez syntetycznych sekretów.
+Integracja z macierzą i regresjami runnera została zapisana, ale
+**nie została uruchomiona na pełnym checkoutcie** (DNS GitHub).
+Nie wykonano `npm ci`, Firebase Admin/Rules Emulator, Gradle,
+usług live ani Actions (limit). Brakuje zatwierdzonego
+`backend/package-lock.json`; manualne IAM/billing/TTL/monitoring,
+Auth/App Check, Gemini/Vertex, Android/WWW/PWA i wdrożenie są otwarte.
+
+**NEXT:** pełny checkout, `node tools/run-offline-tests.mjs`,
+przegląd i zatwierdzenie backendowego lockfile, root/backend `npm ci`,
+oba emulatory i manualne bramki. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — izolacja ustawień NODE_* w procesach testów offline (2026-10-28)
 
 **WP-07 PARTIAL.** `tools/run-offline-tests.mjs` przekazywał wcześniej do

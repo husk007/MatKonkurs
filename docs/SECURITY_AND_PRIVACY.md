@@ -1,3 +1,17 @@
+## WP-07 — minimalne środowisko dla lokalnych regresji Node (2026-10-28)
+
+Runner offline nie przekazuje do procesów testowych odziedziczonych
+sekretów, konfiguracji npm/cloud/proxy ani ustawień NODE_*.
+Zamiast tego dopuszcza tylko podstawowe klucze systemowe i locale.
+To ograniczenie nie chroni przed testem, który samodzielnie odczyta
+pliki użytkownika lub uzyska dostęp do sieci; wykonuj wyłącznie
+zaufany kod. Samodzielna bramka: Node 22, 4/4 testy PASS, składnia
+2/2 PASS; pełna macierz/emulatory nieuruchomione. Bez zmian w
+danych dzieci, prywatnych Sources/PDF, Firestore Rules, App Check
+czy granicy publicznego arkusza i prywatnego klucza. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — zachowawcze formaty symboliczne odpowiedzi numeric (2026-10-28)
 
 Bramka nowego generatora `numeric` obsługuje proste zakotwiczone zapisy

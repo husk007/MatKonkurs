@@ -1,0 +1,54 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {offlineChildEnvironment} from './offline-environment.mjs';
+
+test('offline child gets host essentials, not cloud or npm credentials', () => {
+  const input = {
+    PATH: '/trusted/bin', LANG: 'pl_PL.UTF-8', LC_CTYPE: 'pl_PL.UTF-8',
+    CI: 'true', JAVA_HOME: '/jdk', HOME: '/private/home',
+    NODE_OPTIONS: '--require /tmp/hook.cjs', node_path: '/tmp/modules',
+    NPM_TOKEN: 'secret', GH_TOKEN: 'secret', OPENAI_API_KEY: 'secret',
+    GOOGLE_APPLICATION_CREDENTIALS: '/private/adc.json',
+    FIREBASE_TOKEN: 'secret', npm_config_registry: 'https://secret.example',
+    HTTPS_PROXY: 'http://secret@proxy.example', CUSTOM: 'secret'
+  };
+  const before = {...input};
+  assert.deepEqual(offlineChildEnvironment(input), {
+    PATH: '/trusted/bin', LANG: 'pl_PL.UTF-8', LC_CTYPE: 'pl_PL.UTF-8',
+    CI: 'true', JAVA_HOME: '/jdk'
+  });
+  assert.deepEqual(input, before);
+});
+
+test('Windows host keys are kept, but case collisions fail closed', () => {
+  const env = offlineChildEnvironment({Path: 'C:\\bin', SystemRoot: 'C:\\Windows',
+    PATHEXT: '.EXE;.CMD', COMSPEC: 'cmd.exe', TEMP: 'C:\\Temp',
+    APPDATA: 'C:\\secret', USERPROFILE: 'C:\\secret'});
+  for (const name of ['Path', 'SystemRoot', 'PATHEXT', 'COMSPEC', 'TEMP']) {
+    assert.equal(typeof env[name], 'string', name);
+  }
+  assert.equal(env.APPDATA, undefined);
+  assert.equal(env.USERPROFILE, undefined);
+  assert.throws(() => offlineChildEnvironment({PATH: '/a', Path: '/b'}),
+    /Ambiguous offline host environment key/);
+});
+
+test('invalid environment objects are rejected; non-string values are not forwarded', () => {
+  for (const input of [null, [], 42, 'PATH=/bin']) {
+    assert.throws(() => offlineChildEnvironment(input), TypeError);
+  }
+  assert.deepEqual(offlineChildEnvironment({PATH: 42, LANG: 'C', CUSTOM: 'private'}),
+    {LANG: 'C'});
+});
+
+test('actual Node subprocess does not receive injected credentials or Node flags', () => {
+  const inherited = {...process.env, NODE_OPTIONS: '--require /not/a/real/file.cjs',
+    NPM_TOKEN: 'canary', OPENAI_API_KEY: 'canary',
+    npm_config_registry: 'https://internal.example', CUSTOM_SECRET: 'canary'};
+  const child = spawnSync(process.execPath, ['-e',
+    'console.log(JSON.stringify({token:process.env.NPM_TOKEN,ai:process.env.OPENAI_API_KEY,registry:process.env.npm_config_registry,custom:process.env.CUSTOM_SECRET,node:process.env.NODE_OPTIONS}))'],
+  {env: offlineChildEnvironment(inherited), encoding: 'utf8'});
+  assert.equal(child.status, 0, child.stderr);
+  assert.deepEqual(JSON.parse(child.stdout.trim()), {});
+});

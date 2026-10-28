@@ -19,6 +19,7 @@ function fixture(t) {
   put('tools/source-importer/test/one.test.mjs');
   put('tests/security-model.static.test.cjs', 'const {test}=require("node:test");test("ok",()=>{});\n');
   put('tools/run-offline-tests.test.mjs');
+  put('tools/offline-environment.test.mjs');
   put('tools/verify-wp07-local.test.mjs');
   put('tools/demo-emulator-home.test.mjs');
   put('tools/demo-emulator-environment.test.mjs');
@@ -41,7 +42,7 @@ test('collects only the six explicit dependency-free suites', t => {
   ]);
   assert.equal(plan[1].args.length, 3);
   assert.equal(plan[2].args.length, 2);
-  assert.equal(plan[5].args.length, 8);
+  assert.equal(plan[5].args.length, 9);
   assert.ok(plan.every(s => !s.args.some(arg => arg.includes('emulator-tests') || arg.includes('firestore.rules.test.cjs'))));
 });
 
@@ -115,7 +116,7 @@ test('offline children do not inherit NODE_ startup and test context values', ()
   const original = {NODE_OPTIONS: '--require /tmp/hook.js', node_path: '/tmp/modules',
     NODE_TEST_CONTEXT: 'child-v8', NODE_ENV: 'production', PATH: '/usr/bin', CUSTOM: 'safe'};
   const env = offlineChildEnvironment(original);
-  assert.deepEqual(env, {PATH: '/usr/bin', CUSTOM: 'safe'});
+  assert.deepEqual(env, {PATH: '/usr/bin'});
   assert.equal(original.NODE_OPTIONS, '--require /tmp/hook.js');
   const seen = [];
   const result = executeOfflineSuites([{name: 'sample', args: ['simple.mjs']}], {
@@ -125,7 +126,7 @@ test('offline children do not inherit NODE_ startup and test context values', ()
     }
   });
   assert.deepEqual(result, {passed: 1, failed: 0, total: 1});
-  assert.deepEqual(seen, [{PATH: '/usr/bin', CUSTOM: 'safe'}]);
+  assert.deepEqual(seen, [{PATH: '/usr/bin'}]);
 });
 
 test('actual Node test process cannot run injected NODE_OPTIONS startup hook', t => {

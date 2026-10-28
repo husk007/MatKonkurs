@@ -4,6 +4,8 @@ import {readdirSync, statSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
+import {offlineChildEnvironment} from './offline-environment.mjs';
+export {offlineChildEnvironment} from './offline-environment.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -36,6 +38,7 @@ export function collectOfflineSuites(root = repoRoot) {
     {name: 'Firestore security model static tests', args: ['--test', requireFile(root, 'tests/security-model.static.test.cjs')]},
     {name: 'offline runner regression tests', args: ['--test',
       requireFile(root, 'tools/run-offline-tests.test.mjs'),
+      requireFile(root, 'tools/offline-environment.test.mjs'),
       requireFile(root, 'tools/verify-wp07-local.test.mjs'),
       requireFile(root, 'tools/demo-emulator-home.test.mjs'),
       requireFile(root, 'tools/demo-emulator-environment.test.mjs'),
@@ -45,17 +48,8 @@ export function collectOfflineSuites(root = repoRoot) {
   ];
 }
 
-// Offline regression children must not inherit Node startup hooks or ambient
-// NODE_ENV/NODE_TEST_CONTEXT that can alter execution or hide real test cases.
-// This only isolates child processes: it cannot undo startup flags already
-// applied to the parent Node process and is not a security sandbox.
-export function offlineChildEnvironment(environment = process.env) {
-  const env = {...environment};
-  for (const key of Object.keys(env)) {
-    if (/^NODE_/i.test(key)) delete env[key];
-  }
-  return env;
-}
+// The imported helper allows only essential host variables in child processes.
+// The parent runner is unchanged; this is not a filesystem/network sandbox.
 
 // A successful node --test process can contain only skipped/TODO tests or a
 // synthetic passing subtest for a file that never registered a node:test case.
