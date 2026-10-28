@@ -47,3 +47,19 @@ rejects two options scored as equivalent even for a literal ID key.
 No historical data or v1 JSON shape is migrated. This is a
 compatibility/ambiguity guard, not mathematical verification and
 not evidence of Android/WWW end-to-end acceptance.
+
+## WP-07 — bezpieczna zgodność odpowiedzi matematycznych (2026-10-28)
+
+`PublicTest v1` i backend używają tej samej semantyki porównania
+**widocznych tekstów** wariantów odpowiedzi: Unicode NFC oraz wąskie
+złożenie znaków ASCII o pełnej szerokości, bez globalnego NFKC. Dzięki temu
+`x²/x2`, `H₂O/H2O` i `½/1/2` pozostają odrębnymi zapisami matematycznymi,
+a `5/５`, `x²/ｘ²`, wielkość liter, spacje i niewidoczne znaki nadal
+wykrywają wizualne duplikaty. **Identyfikatory opcji nadal wymagają NFKC**,
+nie zmieniono kontroli prywatnych nazw pól wizualizacji ani normalizacji
+oryginalnego tekstu pokazywanego uczniowi.
+
+Zmiana obejmuje tylko walidację nowych payloadów, nie migrację istniejących
+arkuszy, punktacji, schematu v1 ani danych uczniów. Regresje:
+`shared/public-math-parity.test.mjs` i
+`shared/generator-protocol.test.mjs`. WP-07 nadal PARTIAL.
