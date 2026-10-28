@@ -28,12 +28,15 @@ function fixture(t) {
   put('tools/check-root-install-surface.test.mjs');
   put('tools/npm-execution-guard.test.mjs');
   put('tools/check-offline-syntax.test.mjs');
+  put('web/package.json', '{"name":"web-fixture","type":"module"}\n');
+  put('web/src/one.test.js');
   return {root, put};
 }
 
-test('collects the seven explicit dependency-free suites', t => {
+test('collects eight explicit dependency-free suites, including Node-only browser logic', t => {
   const {root, put} = fixture(t);
   put('shared/two.test.mjs');
+  put('web/src/two.test.js');
   put('backend/emulator-tests/should-not-run.test.mjs', 'throw Error("emulator");');
   put('tests/firestore.rules.test.cjs', 'throw Error("SDK");');
   const plan = collectOfflineSuites(root);
@@ -41,12 +44,14 @@ test('collects the seven explicit dependency-free suites', t => {
     'shared schema validation', 'backend/shared SDK-independent syntax',
     'shared unit tests', 'backend unit tests',
     'source importer unit tests', 'Firestore security model static tests',
-    'offline runner regression tests'
+    'offline runner regression tests', 'web/PWA Node-only unit tests'
   ]);
   assert.equal(plan[1].args.length, 1);
   assert.equal(plan[2].args.length, 3);
   assert.equal(plan[3].args.length, 2);
   assert.equal(plan[6].args.length, 10);
+  assert.equal(plan[7].args.length, 3);
+  assert.ok(plan[7].args.every(arg => !arg.endsWith('.mjs')));
   assert.ok(plan.every(s => !s.args.some(arg => arg.includes('emulator-tests') || arg.includes('firestore.rules.test.cjs'))));
 });
 
@@ -59,12 +64,25 @@ test('missing file or empty test directory fails closed before any suite runs', 
   assert.throws(() => collectOfflineSuites(root), /Empty required offline test suite/);
 });
 
+test('missing or incorrect web ESM metadata and empty browser suite fail closed', t => {
+  const {root, put} = fixture(t);
+  put('web/package.json', '{bad');
+  assert.throws(() => collectOfflineSuites(root), /require web\/package\.json type=module/);
+  put('web/package.json', '{"type":"commonjs"}');
+  assert.throws(() => collectOfflineSuites(root), /require web\/package\.json type=module/);
+  rmSync(join(root, 'web/package.json'));
+  assert.throws(() => collectOfflineSuites(root), /Missing required offline test file: web\/package\.json/);
+  put('web/package.json', '{"type":"module"}');
+  rmSync(join(root, 'web/src/one.test.js'));
+  assert.throws(() => collectOfflineSuites(root), /Empty required offline test suite: web\/src/);
+});
+
 test('real Node child processes run every suite and report actual pass state', t => {
   const {root} = fixture(t);
   const logs = [];
   const result = executeOfflineSuites(collectOfflineSuites(root), {root, log: line => logs.push(line)});
-  assert.deepEqual(result, {passed: 7, failed: 0, total: 7});
-  assert.match(logs.at(-1), /7\/7 suites passed/);
+  assert.deepEqual(result, {passed: 8, failed: 0, total: 8});
+  assert.match(logs.at(-1), /8\/8 suites passed/);
 });
 
 test('a single failing test is never reported as green, and other suites still run', t => {
@@ -72,9 +90,18 @@ test('a single failing test is never reported as green, and other suites still r
   put('backend/test/failure.test.mjs', 'import test from "node:test"; test("failure",()=>{throw Error("broken")});\n');
   const logs = [];
   const result = executeOfflineSuites(collectOfflineSuites(root), {root, log: line => logs.push(line)});
-  assert.deepEqual(result, {passed: 6, failed: 1, total: 7});
-  assert.match(logs.at(-1), /6\/7 suites passed/);
+  assert.deepEqual(result, {passed: 7, failed: 1, total: 8});
+  assert.match(logs.at(-1), /7\/8 suites passed/);
   assert.ok(logs.some(s => s.includes('FAIL: backend unit tests')));
+});
+
+test('a failing Web Node test is not accepted as a passing eighth stage', t => {
+  const {root, put} = fixture(t);
+  put('web/src/broken.test.js', 'import test from "node:test"; test("bad web scorer",()=>{throw Error("wrong score")});\n');
+  const logs = [];
+  const result = executeOfflineSuites(collectOfflineSuites(root), {root, log: line => logs.push(line)});
+  assert.deepEqual(result, {passed: 7, failed: 1, total: 8});
+  assert.ok(logs.some(s => s.includes('FAIL: web/PWA Node-only unit tests')));
 });
 
 test('process startup exceptions are counted as failures', () => {
@@ -92,8 +119,17 @@ test('a successful process with zero registered node:test cases is not green', t
   put('backend/test/one.test.mjs', 'process.exitCode = 0;\n');
   const logs = [];
   const result = executeOfflineSuites(collectOfflineSuites(root), {root, log: line => logs.push(line)});
-  assert.deepEqual(result, {passed: 6, failed: 1, total: 7});
+  assert.deepEqual(result, {passed: 7, failed: 1, total: 8});
   assert.ok(logs.some(s => s.includes('no registered node:test cases')));
+});
+
+test('a browser .test.js with no node:test case cannot fake success', t => {
+  const {root, put} = fixture(t);
+  put('web/src/one.test.js', 'process.exitCode = 0;\n');
+  const logs = [];
+  const result = executeOfflineSuites(collectOfflineSuites(root), {root, log: line => logs.push(line)});
+  assert.deepEqual(result, {passed: 7, failed: 1, total: 8});
+  assert.ok(logs.some(s => s.includes('no registered node:test cases in')));
 });
 
 test('skipped-only and TODO-only suites cannot pass as executed regressions', t => {
@@ -102,7 +138,7 @@ test('skipped-only and TODO-only suites cannot pass as executed regressions', t 
     put('backend/test/one.test.mjs', `import test from 'node:test'; test.${type}('not executed', () => {});\n`);
     const logs = [];
     const result = executeOfflineSuites(collectOfflineSuites(root), {root, log: line => logs.push(line)});
-    assert.deepEqual(result, {passed: 6, failed: 1, total: 7});
+    assert.deepEqual(result, {passed: 7, failed: 1, total: 8});
     assert.ok(logs.some(s => s.includes('skipped or TODO tests')));
   }
 });

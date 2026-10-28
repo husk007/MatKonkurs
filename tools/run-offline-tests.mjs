@@ -1,6 +1,6 @@
 // Dependency-free regression entry point for isolated developer/runner environments.
 // This does NOT replace npm ci, Firebase Emulator, live SDK or Android/WWW tests.
-import {readdirSync, statSync} from 'node:fs';
+import {readFileSync, readdirSync, statSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -17,16 +17,29 @@ function requireFile(root, relativePath) {
   return file;
 }
 
-function requireTests(root, relativeDir) {
+function requireTests(root, relativeDir, extension = 'mjs') {
   const dir = resolve(root, relativeDir);
   if (!statSync(dir, {throwIfNoEntry: false})?.isDirectory()) {
     throw new Error(`Missing required offline test directory: ${relativeDir}`);
   }
+  const testSuffix = extension === 'js' ? /\.test\.js$/ : /\.test\.mjs$/;
   const files = readdirSync(dir, {withFileTypes: true})
-    .filter(entry => entry.isFile() && /\.test\.mjs$/.test(entry.name))
+    .filter(entry => entry.isFile() && testSuffix.test(entry.name))
     .map(entry => join(dir, entry.name)).sort();
   if (!files.length) throw new Error(`Empty required offline test suite: ${relativeDir}`);
   return files;
+}
+
+function requireWebTests(root) {
+  const packageFile = requireFile(root, 'web/package.json');
+  try {
+    if (JSON.parse(readFileSync(packageFile, 'utf8'))?.type !== 'module') {
+      throw new Error('Not an ESM package');
+    }
+  } catch {
+    throw new Error('Offline web unit tests require web/package.json type=module');
+  }
+  return requireTests(root, 'web/src', 'js');
 }
 
 export function collectOfflineSuites(root = repoRoot) {
@@ -46,7 +59,8 @@ export function collectOfflineSuites(root = repoRoot) {
       requireFile(root, 'tools/demo-emulator-command-guard.test.mjs'),
       requireFile(root, 'tools/check-root-install-surface.test.mjs'),
       requireFile(root, 'tools/npm-execution-guard.test.mjs'),
-      requireFile(root, 'tools/check-offline-syntax.test.mjs')]}
+      requireFile(root, 'tools/check-offline-syntax.test.mjs')]},
+    {name: 'web/PWA Node-only unit tests', args: ['--test', ...requireWebTests(root)]}
   ];
 }
 
@@ -88,7 +102,7 @@ export function executeOfflineSuites(suites, {
   for (const suite of suites) {
     log(`\n[offline] ${suite.name}`);
     const isNodeTest = suite.args.includes('--test');
-    const testFiles = isNodeTest ? suite.args.filter(arg => /\.test\.[cm]js$/.test(arg)) : [];
+    const testFiles = isNodeTest ? suite.args.filter(arg => /\.test\.(?:mjs|cjs|js)$/.test(arg)) : [];
     let result;
     try {
       result = spawn(process.execPath,
