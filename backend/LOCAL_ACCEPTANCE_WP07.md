@@ -1,3 +1,27 @@
+## WP-07 — blokada NODE_ENV/NODE_PATH przed npm ci (2026-10-28)
+
+Przed root i backend `npm ci` skrypt `tools/npm-execution-guard.mjs`
+odrzuca teraz także niepuste `NODE_ENV` oraz `NODE_PATH` (niezależnie
+od wielkości liter). `NODE_ENV=production` powoduje pomijanie
+devDependencies, a `NODE_PATH` pozwala zmienić wyszukiwanie modułów
+dla kodu uruchamianego w Node. Aby uruchomić pełny odbiór, wyczyść
+te ustawienia w **środowisku nadrzędnym**; nie wyłączaj bramki.
+Puste wartości są dozwolone. Zachowano wcześniejsze blokady
+`NODE_OPTIONS`, `NODE_EXTRA_CA_CERTS`, TLS i `npm_config_*`.
+To tylko preflight, nie dowód bezpiecznej instalacji pakietów.
+
+Faktycznie wykonano: Node.js 22.16.0, dokładne pliki modułu i testów:
+przed zmianą **9/11 PASS** (dwa nowe przypadki odtworzyły błąd),
+po zmianie **11/11 PASS**, `node --check` **2/2 PASS**.
+Natywne `NODE_ENV=production npm config get omit` potwierdziło
+`dev`, a bez ustawienia NODE_ENV brak pomijania (bez instalacji).
+Nie wykonano pełnego checkoutu, kompletnej macierzy, npm ci,
+Firebase Emulator, Gradle, live SDK/Gemini ani manualnych odbiorów;
+GitHub Actions świadomie pominięto (limit).
+`backend/package-lock.json` pozostaje brakującą bramką. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — ograniczenie środowiska macierzy offline (2026-10-28)
 
 `node tools/run-offline-tests.mjs` nie przekazuje podprocesom żadnych
