@@ -325,3 +325,25 @@ manual live acceptance was run. The pinned invocation is not a network sandbox.
 Next: full offline matrix on a checkout, vetted backend lockfile, root/backend
 npm ci, Firebase Admin/Rules Emulator and manual IAM, billing, TTL, App Check,
 Gemini/Vertex, privacy, Android/WWW/PWA and deployment checks. WP-07 PARTIAL.
+
+## Minimalne środowisko procesów demo emulator (2026-10-28)
+
+`tools/demo-emulator-environment.mjs` przekazuje do procesów lokalnego
+emulatora tylko PATH, podstawowe zmienne Windows/Unix, locale, JAVA_HOME,
+CI i ustawienia terminala. Osobno `tools/demo-emulator-home.mjs`
+przypisuje nowe HOME, USERPROFILE, APPDATA, XDG i CLOUDSDK_CONFIG.
+Wszystkie cele są przypięte do `demo-matkonkurs-backend` albo
+`demo-matkonkurs-rules` i sprawdzone przez guard polecenia.
+
+Nie przechodzą dowolne sekrety i kontekst rodzica, npm_config_*,
+NODE_OPTIONS, NODE_PATH, NODE_EXTRA_CA_CERTS, przełączniki TLS ani
+ustawienia proxy. W sieci korporacyjnej może być konieczne przygotowanie
+binariów emulatora przed testami; brak proxy w procesie potomnym
+jest celowy, nie stanowi błędu Firebase. Kontrola nie zastępuje audytu
+PATH/Java, npm, ruchu sieciowego i Firestore Rules.
+
+Natywny Node.js 22.16.0:
+`node --test tools/demo-emulator-environment.test.mjs` **5/5 PASS**
+i dwa `node --check` PASS na plikach o SHA zgodnym z GitHub.
+Regresje runnera zostały zmienione i włączone do offline matrix,
+ale nie były uruchomione na pełnym checkoutcie. WP-07 PARTIAL.

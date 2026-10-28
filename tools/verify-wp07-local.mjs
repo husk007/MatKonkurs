@@ -2,6 +2,7 @@
 // A passing local check is NOT evidence of manual Firebase/Vertex acceptance.
 import {spawnSync} from 'node:child_process';
 import {withIsolatedEmulatorHome} from './demo-emulator-home.mjs';
+import {demoEmulatorEnvironment} from './demo-emulator-environment.mjs';
 import {assertDemoEmulatorCommand} from './demo-emulator-command-guard.mjs';
 import {statSync} from 'node:fs';
 import {dirname, join, resolve} from 'node:path';
@@ -43,7 +44,8 @@ export function planWp07Checks({full = false, reviewedLockfiles = false} = {}) {
 
 export function assertWp07Checkout(root, {full = false} = {}) {
   const required = ['AGENTS.md', 'ROADMAP.md', 'tools/run-offline-tests.mjs',
-    'tools/demo-emulator-home.mjs', 'tools/demo-emulator-command-guard.mjs'];
+    'tools/demo-emulator-home.mjs', 'tools/demo-emulator-command-guard.mjs',
+    'tools/demo-emulator-environment.mjs'];
   if (full) required.push('package.json', 'package-lock.json',
     'tools/check-root-install-surface.mjs', 'backend/package-lock.json',
     'backend/package.json', 'backend/scripts/check-lockfile.mjs', 'firebase.json',
@@ -54,26 +56,6 @@ export function assertWp07Checkout(root, {full = false} = {}) {
     }
   }
   return true;
-}
-
-// The demo project flag alone cannot neutralize inherited Firebase, gcloud,
-// Firestore emulator, App Check or model-provider configuration. Keep ordinary
-// PATH/HOME/Java settings for the local CLI, but remove cloud-specific inputs
-// before Firebase CLI creates its own isolated emulator process environment.
-function demoEmulatorEnvironment(inherited, project) {
-  if (typeof project !== 'string' || !/^demo-[a-z0-9-]+$/.test(project)) {
-    throw new Error('Emulator requires a demo-only project ID');
-  }
-  const env = {};
-  for (const [key, value] of Object.entries(inherited)) {
-    if (!/^(?:GOOGLE_|GCLOUD_|GCP_|CLOUDSDK_|FIREBASE_|FIRESTORE_|GEMINI_|VERTEX_|APP_CHECK_)/i.test(key)) {
-      env[key] = value;
-    }
-  }
-  // Firebase CLI injects the loopback emulator host during emulators:exec.
-  // Pin all commonly read project identity variables to the same demo ID.
-  return {...env, GCLOUD_PROJECT: project, GOOGLE_CLOUD_PROJECT: project,
-    GCP_PROJECT: project};
 }
 
 export function executeWp07Checks(steps, {

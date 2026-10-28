@@ -1,3 +1,20 @@
+## WP-07 — minimal demo emulator process environment (2026-10-28)
+
+**WP-07 PARTIAL.** Both local demo Firestore commands now receive
+only OS/locale/Java essentials and pinned demo-project IDs, followed
+by isolated HOME/XDG settings. Arbitrary inherited credentials,
+npm_config_*, NODE_OPTIONS and proxy secrets are not forwarded.
+This is defense-in-depth, not a network sandbox, executable provenance
+validation or live Firebase acceptance. Native Node.js 22.16.0 on
+exact new helper/test source: **5/5 PASS**, syntax **2/2 PASS**.
+Updated runner integration tests are committed but not executed
+on a full checkout. Full offline suite, audited backend lockfile,
+npm ci, both emulators and manual cloud/client gates remain open;
+Actions skipped (quota). See backend/LOCAL_ACCEPTANCE_WP07.md.
+NEXT: WP-07 acceptance.
+
+---
+
 ## WP-07 — trailing operator preflight for new numeric answers (2026-10-28)
 
 **PARTIAL.** The generation-time numeric key and independent

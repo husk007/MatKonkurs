@@ -1,3 +1,34 @@
+## WP-07 — minimalne środowisko procesów Firebase Emulator (2026-10-28)
+
+**WP-07 PARTIAL.** Dotychczasowe lokalne emulatory działały na projektach demo
+i w osobnym HOME, ale przejmowały dowolne pozostałe zmienne operatora
+(np. NPM_TOKEN, NODE_OPTIONS, npm_config_*, nieznane sekrety lub proxy).
+Oba procesy emulatorowe otrzymują teraz wyłącznie jawną listę ustawień
+systemu/Java/locale/terminala, trzy identyfikatory projektu demo i
+izolowane HOME/XDG/CloudSDK. Nie dziedziczą tokenów ani przełączników
+wpływających na wykonanie kodu Node. Kolizje host-key różniące się
+wielkością liter są odrzucane. Etapy offline/npm nadal wykorzystują
+własne, niezależnie kontrolowane środowisko. Bez zmian w chmurze,
+klientach, schematach, zależnościach i prywatnych Sources/PDF.
+
+**Wykonano:** natywne Node.js 22.16.0 na dwóch nowych plikach o
+blob SHA zgodnych z GitHub: **5/5 PASS** oraz **2/2 node --check PASS**.
+Testy runnera i jego macierz offline są zaktualizowane, lecz nie
+uruchomione natywnie na pełnym checkoutcie. GitHub Actions pominięto
+(limit). Brak zatwierdzonego backend/package-lock.json, pełnej
+macierzy, root/backend npm ci, rzeczywistych emulatorów i ręcznych
+odbiorów IAM, billing, TTL, monitoringu, Auth/App Check, Gemini/Vertex
+i Android/WWW/PWA. Proxy i niestandardowe ustawienia środowiska nie
+przechodzą automatycznie — mogą wymagać przygotowania emulatora z
+wyprzedzeniem. PATH/Java i ruch sieciowy nie są sandboxowane.
+Dokument: backend/LOCAL_ACCEPTANCE_WP07.md.
+
+**NEXT:** pełny checkout i node tools/run-offline-tests.mjs,
+audyt backend/package-lock.json, kontrolowane npm ci, oba Firebase
+Emulatory i manualne bramki. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — niedokończony operator na końcu odpowiedzi numeric (2026-10-28)
 
 **WP-07 PARTIAL.** Dla NOWO generowanych pytań typu `numeric`
