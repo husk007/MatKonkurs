@@ -9,10 +9,11 @@ nie importuje Firebase/GenAI i nie dziedziczy niezatwierdzonych zmiennych
 środowiskowych w podprocesach. Umożliwia wychwycenie błędu składni
 nawet wtedy, gdy instalacja zależności jest niedostępna.
 
-Weryfikacja: natywne Node.js 22.16.0 na dokładnych blobach nowego
-skryptu i testu (**SHA zgodne z GitHub**) — **5/5 PASS** oraz
-`node --check` **2/2 PASS**. Były to lokalne fikstury, nie test
-całego checkoutu. Testy pełnego runnera dodano/zmieniono, ale nie
+Weryfikacja: natywne Node.js 22.16.0 na dokładnych czterech blobach
+GitHub (**SHA zgodne**) — **15/15 PASS**, `node --check`
+**4/4 PASS**. Na syntetycznym repo wszystkie siedem etapów:
+**7/7 PASS**; przy celowym błędzie składni: **6/7** z raportem FAIL.
+Były to lokalne fikstury, nie test całego checkoutu. Testy pełnego runnera dodano/zmieniono, ale nie
 uruchomiono na pełnym repo; root/backend `npm ci`, Firebase Admin
 i Rules Emulator, Gradle oraz live cloud również nie uruchomiono.
 Nie zmieniono kontraktów v1, wersji npm, danych uczniów, Firestore/Room,
