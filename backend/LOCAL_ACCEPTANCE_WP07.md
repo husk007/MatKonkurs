@@ -1,3 +1,31 @@
+## WP-07 — testy logiki WWW/PWA w lokalnej macierzy (2026-10-29)
+
+**WP-07 PARTIAL.** Macierz `node tools/run-offline-tests.mjs` ma teraz osiem
+etapów: do kontroli shared/backend/importera/bezpieczeństwa i składni dochodzą
+rzeczywiste testy `node:test` z `web/src/*.test.js` (bez instalowania
+Firebase ani Vite). Wymagane są `web/package.json` z `type: module`
+i co najmniej jeden test WWW. Sprawdzane są wyniki TAP także dla plików
+`.test.js`: brak zarejestrowanych testów, pominięcia, TODO i błędy
+kończą się FAIL, zamiast fałszywego PASS. Proces otrzymuje minimalne
+środowisko bez sekretów. Testy uruchamiają kod WWW i dane testowe
+— to nie jest sandbox ani test działającej przeglądarki.
+
+**Wykonano:** na lokalnym, odtworzonym podzbiorze runnera w Node.js
+22.16.0: 13/13 testów PASS oraz 3/3 kontrole `node --check`.
+Syntetyczna macierz 8/8 PASS; wstrzyknięte błędy backendu i WWW,
+plik JS bez testów oraz niepoprawny moduł web zostały odrzucone.
+Nie wykonano pełnej macierzy na checkoutcie, wszystkich testów WWW,
+root/backend `npm ci`, Firebase Admin/Rules Emulator, Gradle ani usług
+live. GitHub Actions pominięto (limit). Nadal brak zatwierdzonego
+`backend/package-lock.json` i manualnych dowodów IAM, billing, TTL,
+monitoring, Auth/App Check, Gemini/Vertex, Android/WWW/PWA i wdrożenia.
+
+**NEXT:** pełny checkout, `node tools/run-offline-tests.mjs` (8 etapów),
+przegląd backend lockfile, kontrolowane `npm ci`, emulatory i odbiór
+manualny. **Nie oznaczać całego WP-07 jako DONE.**
+
+---
+
 ## WP-07 — dodatkowa kontrola składni WWW/CJS (2026-10-28)
 
 Siódmy etap offline parsuje teraz także `.js` i `.cjs` w kodzie WWW
