@@ -1,3 +1,28 @@
+## WP-07 — zgodność matematycznych tekstów opcji shared/backend (2026-10-28)
+
+Wspólny guard PublicTest porównuje teksty opcji przy użyciu NFC i
+wąskiego foldingu pełnoszerokiego ASCII. Nie stosuje NFKC do treści
+wyświetlanych uczniowi: inaczej `x²` i `x2` byłyby uznane za duplikat
+mimo akceptacji przez backend. ID odpowiedzi zachowują NFKC.
+To korekta zgodności istniejącego v1, bez migracji danych.
+
+Weryfikacja w tym podpakiecie: natywne Node.js 22.16.0 na
+zrekonstruowanych, identycznych z GitHub blobach helpera i dwóch zestawów
+testów: **7/7 PASS**; `node --check` **3/3 PASS**. Wcześniejsza
+wersja odrzucała pięć poprawnych par (sonda JS). Regresję pełnego
+`assertGeneratorResponse` / `makeGeneratorSuccess` zapisano,
+ale **nie wykonano** na pełnym checkoutcie. Dalsze lokalne kroki:
+
+`node --test shared/public-visible-text-guard.test.mjs shared/public-math-parity.test.mjs shared/generator-protocol.test.mjs backend/test/visible-choice-guard.test.mjs`
+`node tools/run-offline-tests.mjs`
+
+Nie wykonano `npm ci`, Firebase Emulator, Gradle, live Auth/App Check,
+Gemini/Vertex ani manualnego odbioru. Brakuje zatwierdzonego
+`backend/package-lock.json`. GitHub Actions pominięto (limit).
+WP-07 pozostaje **PARTIAL**.
+
+---
+
 ## WP-07 — wagi jednego formatu odpowiedzi na pytanie (2026-10-28)
 
 Na pełnym checkoutcie uruchom: node --test backend/test/reference-answer-format-mass.test.mjs backend/test/reference-features.test.mjs backend/test/reference-feature-controls.test.mjs; następnie node tools/run-offline-tests.mjs. Jeśli featureDistributions jest obecne, answerFormats musi zawierać co najmniej jedną etykietę, a suma jego wag musi wynosić 1 z tolerancją zaokrąglenia do sześciu miejsc. Pozostałe rodziny mogą być wieloetykietowe. Nie naprawiaj danych zatwierdzonych automatycznie.
