@@ -105,6 +105,7 @@ test('emulator child environment excludes inherited cloud targets and credential
   };
   const original = {...inherited};
   const seen = [];
+  const homes = [];
   const result = executeWp07Checks(planWp07Checks({full: true, reviewedLockfiles: true}), {
     environment: inherited, log: () => {},
     run: (_command, _args, opts) => { seen.push(opts.env); return {status: 0}; }
@@ -115,18 +116,31 @@ test('emulator child environment excludes inherited cloud targets and credential
   for (const [index, demo] of [[9, 'demo-matkonkurs-backend'], [10, 'demo-matkonkurs-rules']]) {
     const env = seen[index];
     assert.equal(env.PATH, '/usr/bin');
-    assert.equal(env.HOME, '/home/example');
+    assert.notEqual(env.HOME, inherited.HOME);
+    assert.equal(env.USERPROFILE, env.HOME);
+    assert.equal(env.CLOUDSDK_CONFIG, join(env.HOME, '.config', 'gcloud'));
+    assert.equal(env.APPDATA, join(env.HOME, 'AppData', 'Roaming'));
+    assert.equal(env.LOCALAPPDATA, join(env.HOME, 'AppData', 'Local'));
+    assert.equal(env.XDG_CONFIG_HOME, join(env.HOME, '.config'));
+    assert.equal(env.XDG_DATA_HOME, join(env.HOME, '.local', 'share'));
+    assert.equal(env.XDG_CACHE_HOME, join(env.HOME, '.cache'));
+    assert.equal(env.XDG_STATE_HOME, join(env.HOME, '.local', 'state'));
     assert.equal(env.CUSTOM_SAFE_VALUE, 'keep-me');
+    homes.push(env.HOME);
     for (const projectVar of ['GCLOUD_PROJECT', 'GOOGLE_CLOUD_PROJECT', 'GCP_PROJECT']) {
       assert.equal(env[projectVar], demo);
     }
     for (const key of Object.keys(env)) {
-      if (['GCLOUD_PROJECT', 'GOOGLE_CLOUD_PROJECT', 'GCP_PROJECT'].includes(key)) continue;
+      // CLOUDSDK_CONFIG is an intentionally new, isolated path, not inherited.
+      if (['GCLOUD_PROJECT', 'GOOGLE_CLOUD_PROJECT', 'GCP_PROJECT',
+        'CLOUDSDK_CONFIG'].includes(key)) continue;
       assert.doesNotMatch(key.toUpperCase(),
         /^(GOOGLE_|GCLOUD_|GCP_|CLOUDSDK_|FIREBASE_|FIRESTORE_|GEMINI_|VERTEX_|APP_CHECK_)/,
         `inherited cloud variable must be removed: ${key}`);
     }
   }
+  assert.notEqual(homes[0], homes[1]);
+  assert.ok(homes.every(home => !existsSync(home)));
 });
 
 test('non-demo emulator project is rejected before spawning', () => {
