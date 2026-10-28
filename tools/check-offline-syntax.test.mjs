@@ -10,7 +10,9 @@ const paths = [
   'backend/src/gemini-model-ports.mjs', 'backend/scripts/check-lockfile.mjs',
   'backend/emulator-tests/firestore-admin.test.mjs',
   'shared/generator-protocol.mjs', 'tools/run-offline-tests.mjs',
-  'tools/source-importer/src/indexer.mjs'
+  'tools/source-importer/src/indexer.mjs',
+  'tools/firebase/certificate-parser.cjs', 'tests/security-model.static.test.cjs',
+  'web/vite.config.js', 'web/src/main.js'
 ];
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'mk-syntax-'));
@@ -21,18 +23,24 @@ function fixture(t) {
     writeFileSync(file, content);
     return file;
   };
-  paths.forEach(p => put(p));
+  paths.forEach(p => put(p, p.endsWith('.cjs') ? 'const safe = 1;\n' : 'export const safe = 1;\n'));
+  put('web/package.json', '{"type":"module"}\n');
   return {root, put};
 }
 
 test('covers backend, SDK-dependent entry points, shared and importer without installing dependencies', t => {
   const {root, put} = fixture(t);
   put('backend/src/extra.mjs');
+  put('web/src/extra.js');
+  put('tools/firebase/extra.cjs', 'const safe = 1;\n');
   put('backend/src/ignored.json', '{broken');
   const files = collectOfflineSyntaxFiles(root);
-  assert.equal(files.length, paths.length + 1);
+  assert.equal(files.length, paths.length + 3);
   assert.ok(files.some(file => file.endsWith('backend/src/firebase-runtime.mjs')));
   assert.ok(files.some(file => file.endsWith('backend/emulator-tests/firestore-admin.test.mjs')));
+  assert.ok(files.some(file => file.endsWith('web/src/main.js')));
+  assert.ok(files.some(file => file.endsWith('tools/firebase/certificate-parser.cjs')));
+  assert.ok(files.some(file => file.endsWith('tests/security-model.static.test.cjs')));
   assert.ok(!files.some(file => file.endsWith('.json')));
   assert.deepEqual(files, [...files].sort());
 });
@@ -57,6 +65,20 @@ test('real Node --check catches syntax errors without importing SDK packages', t
   assert.equal(second.passed, paths.length - 1);
   assert.equal(second.failed.length, 1);
   assert.ok(logs.some(line => line.includes('generation-core.mjs')));
+});
+
+test('browser JS and CommonJS syntax faults are detected without executing code', t => {
+  const {root, put} = fixture(t);
+  put('web/src/main.js', 'import {missing} from "./never-installed.js";\nexport const state = 1;\n');
+  // --check parses imports, but deliberately does not resolve or execute them.
+  const clean = checkOfflineSyntaxFiles(collectOfflineSyntaxFiles(root), {log: () => {}});
+  assert.deepEqual(clean.failed, []);
+  put('web/src/main.js', 'export const state = ;\n');
+  put('tools/firebase/certificate-parser.cjs', 'const bad = ;\n');
+  const broken = checkOfflineSyntaxFiles(collectOfflineSyntaxFiles(root), {log: () => {}});
+  assert.equal(broken.failed.length, 2);
+  assert.ok(broken.failed.some(file => file.endsWith('web/src/main.js')));
+  assert.ok(broken.failed.some(file => file.endsWith('certificate-parser.cjs')));
 });
 
 test('spawn failure and false-success are not considered syntax evidence', () => {

@@ -1,3 +1,28 @@
+## WP-07 — składnia JavaScript WWW i CommonJS w macierzy offline (2026-10-28)
+
+Etap `node tools/check-offline-syntax.mjs` (uruchamiany przez
+`node tools/run-offline-tests.mjs`) obejmuje teraz `.js` i `.cjs`,
+a także wcześniejsze `.mjs`. Sprawdza `web/src`, `web/vite.config.js`,
+`tools/firebase` i `tests`; wymagane wejścia zgłaszają błąd, jeśli
+brakuje pliku. Używa `node --check`, bez importowania lub wykonywania
+aplikacji, z minimalnym środowiskiem podprocesu. To nie zastępuje
+`npm ci`, testów Node WWW, Vite build, Firebase Emulator ani Gradle.
+
+Wykonano natywnie w Node 22.16.0 na odtworzonym podzbiorze o blob SHA
+zgodnych z GitHub: **6/6** testów i **2/2** kontrole składni; celowe
+błędy JS/CJS zostały wykryte. Pełnego checkoutu i całej macierzy nie
+wykonano. Po pobraniu repo uruchom:
+
+```sh
+node --test tools/check-offline-syntax.test.mjs
+node tools/run-offline-tests.mjs
+```
+
+Brakuje zatwierdzonego `backend/package-lock.json`, instalacji,
+emulatorów, live i ręcznych bramek WP-07; Actions pominięto. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — składnia backendu i modułów wspólnych bez SDK (2026-10-28)
 
 Lokalna macierz `node tools/run-offline-tests.mjs` ma teraz **siedem**
