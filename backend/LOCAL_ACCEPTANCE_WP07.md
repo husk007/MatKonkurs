@@ -1,3 +1,26 @@
+## WP-07 — dodatkowy etap składni w lokalnej macierzy (2026-10-28)
+
+`node tools/run-offline-tests.mjs` uruchamia obecnie **7 grup**:
+dotychczasowe 6 oraz pełny przegląd składni `.mjs` kodu backend,
+shared, lokalnych narzędzi i importera Sources. Komenda
+`node tools/check-offline-syntax.mjs` wywołuje natywne `node --check`
+bez importowania SDK i bez uruchamiania kodu analizowanych modułów.
+Nie obejmuje kompilacji Kotlin/Gradle, testów Firestore Rules ani
+rozwiązywania zależności npm. Jej sukces nie jest odbiorem WP-07.
+
+Wykonane w tym cyklu: natywne testy nowego modułu na odtworzonych
+fiksturach Node 22.16.0 **5/5 PASS**, składnia **2/2 PASS**.
+Git blob SHA skryptu i testu były identyczne z lokalnie uruchomionymi.
+Pełny checkout, cała macierz offline i integracje nie zostały wykonane.
+`backend/package-lock.json` nadal nie istnieje — wygeneruj go w
+zaufanym środowisku, przejrzyj, zweryfikuj i dopiero potem wykonaj
+`npm ci`, pełne zestawy testów oraz dwa emulatory. Wciąż wymagany
+manualny odbiór IAM/billing/TTL/monitoringu, Auth/App Check,
+Gemini/Vertex i klientów Android/WWW/PWA. Actions pominięte (limit).
+**WP-07 PARTIAL; nie oznaczać DONE.**
+
+---
+
 ## WP-07 — preflight znaczników w nowych odpowiedziach numeric (2026-10-28)
 
 Zgodnie z `backend/NUMERIC_CONTENT_WP07.md`, format `numeric` odrzuca teraz kodopodobne znaczniki i piktogramy po prefiksie liczby. Przed pełnym odbiorem uruchom na kompletnym checkoutcie `node --test backend/test/numeric-markup-boundary.test.mjs backend/test/numeric-answer-content.test.mjs backend/test/answer-equivalence.test.mjs` i `node tools/run-offline-tests.mjs`. W tym podpakiecie natywnie uruchomiono tylko nowy test **2/2 PASS**, `node --check` dwóch plików **2/2 PASS**. Nie wykonano całej macierzy, `npm ci`, emulatorów ani testów live. Lockfile backendu i manualne bramki nadal są wymagane; **WP-07 PARTIAL**.
