@@ -1,3 +1,23 @@
+## WP-07 — odmowa sprzecznego sukcesu modelu (2026-10-28)
+
+`backend/src/verifier-quality-gate.mjs` wymaga, aby wszystkie
+zadania miały `mathChecked: true` i `visualGrounded: true`
+w partii oznaczonej przez Gemini jako `qualityPassed: true`.
+Inaczej adapter odrzuca partię bez płatnego sprawdzania kolejnych.
+Negatywny werdykt pozostaje dozwolony przy niezaliczonych kontrolach.
+Po zmianie uruchom na pełnym checkoutcie:
+`node --test backend/test/verifier-quality-gate.test.mjs
+backend/test/gemini-model-ports.test.mjs`, następnie
+`node tools/run-offline-tests.mjs`.
+
+W obecnym izolowanym środowisku zrealizowano 4/4 natywne testy helpera,
+2/2 kontrole składni i trzy sondy zmienionego adaptera w V8.
+Nie wykonano pełnej macierzy, npm ci ani emulatorów; backendowy lockfile
+nadal nieobecny. GitHub Actions pominięto (limit). WP-07 PARTIAL.
+Szczegóły: `backend/VERIFIER_CHECK_CONSISTENCY_WP07.md`.
+
+---
+
 ## WP-07 — zgodność matematycznych tekstów opcji shared/backend (2026-10-28)
 
 Wspólny guard PublicTest porównuje teksty opcji przy użyciu NFC i

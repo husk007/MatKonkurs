@@ -1,3 +1,25 @@
+## WP-07 — spójny werdykt niezależnej weryfikacji w partiach (2026-10-28)
+
+**PARTIAL.** Adapter Gemini odrzuca od razu `qualityPassed: true`,
+jeżeli choć jedna odpowiedź ma `mathChecked` albo `visualGrounded`
+inne niż `true`. Wcześniej taki sprzeczny wynik przechodził do
+kolejnej, płatnej partii weryfikatora; dopiero rdzeń odrzucał arkusz.
+Werdykt negatywny nadal zatrzymuje dalsze partie. Nie zmieniono
+kontraktów, modeli, Firebase, klientów ani prywatnego answer key.
+Odtworzono błąd na oryginalnym adapterze (2 wywołania mimo fałszywej
+kontroli), przetestowano helper natywnie (Node 22, 4/4 PASS,
+2/2 składnia), a zmieniony adapter w V8 z mockiem modelu
+odrzucił dwa przypadki po pierwszej partii; poprawny nadal działa.
+Pełne testy integracyjne (dodane do repo) pozostają niewykonane
+na kompletnym checkoutcie, podobnie jak npm ci i oba emulatory.
+Brakuje zatwierdzonego backend/package-lock.json. Manualne bramki
+IAM/billing/TTL/monitoring/Auth/App Check/Gemini/Vertex/Android/WWW
+i wdrożenie bez zmian. GitHub Actions pominięto (limit).
+Dokument: `backend/VERIFIER_CHECK_CONSISTENCY_WP07.md`.
+**NEXT:** pełny odbiór WP-07, nie oznaczać DONE.
+
+---
+
 ## WP-07 — shared PublicTest math notation parity (2026-10-28)
 
 **PARTIAL.** The shared PublicTest visible-choice guard previously

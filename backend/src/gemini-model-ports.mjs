@@ -7,6 +7,7 @@ import {sanitizeProviderFailure} from './provider-error-classifier.mjs';
 import {hasValidStructuredAnswer} from './single-choice-answer-guard.mjs';
 import {hasReadablePrivateAnswer} from './private-answer-text-guard.mjs';
 import {hasAsciiVisualKeys} from './visual-key-guard.mjs';
+import {hasConsistentVerificationOutcome} from './verifier-quality-gate.mjs';
 // Server-only, injected Google GenAI transport. No Firebase client keys or Sources PDFs.
 const LITE = 'gemini-3.5-flash-lite';
 const FLASH = 'gemini-3.8-flash';
@@ -145,6 +146,7 @@ function assertVerification(value, publicTest) {
         !hasSafeStudentVisibleText(answer.reasoning))) fail();
     seen.add(answer.questionId);
   }
+  if (!hasConsistentVerificationOutcome(value)) fail();
   return value;
 }
 
