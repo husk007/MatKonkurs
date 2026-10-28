@@ -32,6 +32,7 @@ function requireTests(root, relativeDir) {
 export function collectOfflineSuites(root = repoRoot) {
   return [
     {name: 'shared schema validation', args: [requireFile(root, 'shared/validate-contracts.mjs')]},
+    {name: 'backend/shared SDK-independent syntax', args: [requireFile(root, 'tools/check-offline-syntax.mjs')]},
     {name: 'shared unit tests', args: ['--test', ...requireTests(root, 'shared')]},
     {name: 'backend unit tests', args: ['--test', ...requireTests(root, 'backend/test')]},
     {name: 'source importer unit tests', args: ['--test', ...requireTests(root, 'tools/source-importer/test')]},
@@ -44,7 +45,8 @@ export function collectOfflineSuites(root = repoRoot) {
       requireFile(root, 'tools/demo-emulator-environment.test.mjs'),
       requireFile(root, 'tools/demo-emulator-command-guard.test.mjs'),
       requireFile(root, 'tools/check-root-install-surface.test.mjs'),
-      requireFile(root, 'tools/npm-execution-guard.test.mjs')]}
+      requireFile(root, 'tools/npm-execution-guard.test.mjs'),
+      requireFile(root, 'tools/check-offline-syntax.test.mjs')]}
   ];
 }
 
