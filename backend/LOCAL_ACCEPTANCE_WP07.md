@@ -243,3 +243,24 @@ actual tarball contents and scripts remain outside this structural gate.
 Verified backend lockfile, npm ci, full checkout, Firebase emulator and
 manual IAM/billing/App Check/Vertex/Android/WWW checks remain incomplete.
 WP-07: PARTIAL.
+
+## WP-07 — review of the exact Firebase Emulator command (2026-10-28)
+
+The demo-only environment and isolated HOME cannot protect against an incorrect
+`emulators:exec` argument. The acceptance runner now rejects any emulator
+step other than the two reviewed `npx --no-install firebase emulators:exec`
+invocations: Firestore Admin tests on `demo-matkonkurs-backend`, and client
+Security Rules tests on `demo-matkonkurs-rules`. It verifies the CLI flags,
+project/script pairing, emulator scope and exact nested command before spawning.
+Extra flags, CLI downloads, deploy, unknown projects and modified subprocess
+commands fail closed; the error never includes the original arguments.
+
+Focused native Node.js 22.16.0: `node --test tools/demo-emulator-command-guard.test.mjs`
+**6/6 PASS**; `node --check` on the new helper and test **2/2 PASS**.
+Runner integration regression is committed but not executed natively on a full
+checkout. No npm ci, real emulator, cloud SDK, GitHub Actions, Android/WWW or
+manual live acceptance was run. The pinned invocation is not a network sandbox.
+
+Next: full offline matrix on a checkout, vetted backend lockfile, root/backend
+npm ci, Firebase Admin/Rules Emulator and manual IAM, billing, TTL, App Check,
+Gemini/Vertex, privacy, Android/WWW/PWA and deployment checks. WP-07 PARTIAL.

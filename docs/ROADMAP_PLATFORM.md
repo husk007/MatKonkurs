@@ -1,3 +1,28 @@
+## WP-07 — przypięcie poleceń Firebase Emulator (2026-10-28)
+
+**WP-07 PARTIAL.** Po izolacji zmiennych i HOME runner lokalnego odbioru
+weryfikuje również rzeczywiste argumenty obu poleceń Firebase CLI.
+Akceptowane są wyłącznie dwa znane wywołania `npx --no-install firebase
+emulators:exec --only firestore` z właściwym projektem `demo-*` i
+odpowiednim skryptem testowym. Zmienione `--project`, powtórzone flagi,
+inny podproces, deploy i próba instalowania CLI są odrzucane przed spawn.
+Komunikat nie wypisuje argumentów potencjalnie zawierających sekrety.
+
+**Faktycznie wykonano:** Node.js 22.16.0, nowe testy helpera **6/6 PASS**,
+kontrole składni helpera i testu **2/2 PASS**. Dodano test integracyjny
+runnera i włączono helper do macierzy offline; bez pełnego checkoutu nie
+uruchomiono tych integracji natywnie. Nie wykonano `npm ci`, rzeczywistych
+emulatorów, live SDK, Android/WWW/PWA ani Actions (limit). Bez zmian
+zależności, schematów, Rules, Room, sekretów i Sources/PDF.
+
+**NEXT:** kompletny checkout i macierz offline, zweryfikowany
+`backend/package-lock.json`, kontrolowane root/backend `npm ci`, Admin/Rules
+Emulator, manualne IAM/billing/TTL/monitoring/Auth/App Check/Gemini/Vertex,
+integracja klientów i wdrożenie. Szczegóły: `backend/LOCAL_ACCEPTANCE_WP07.md`.
+**Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — odseparowane HOME dla demonstracyjnych emulatorów (2026-10-28)
 
 **Status całego WP-07: PARTIAL.** Dwie demonstracyjne bramki Firebase Emulator używają oddzielnych tymczasowych HOME i ustawień konfiguracji gcloud/Firebase/XDG, aby nie dziedziczyć lokalnych plików ADC i sesji CLI. Katalog jest usuwany po zakończeniu lub błędzie. Inne bramki zachowują zwykłe HOME. Projekt pozostaje demo-only. Cache binariów emulatora może wymagać ponownego przygotowania; izolacja nie blokuje ruchu sieciowego ani nie jest odbiorem prawdziwego Admin SDK, Auth/App Check czy IAM.

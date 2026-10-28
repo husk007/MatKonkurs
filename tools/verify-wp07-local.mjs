@@ -2,6 +2,7 @@
 // A passing local check is NOT evidence of manual Firebase/Vertex acceptance.
 import {spawnSync} from 'node:child_process';
 import {withIsolatedEmulatorHome} from './demo-emulator-home.mjs';
+import {assertDemoEmulatorCommand} from './demo-emulator-command-guard.mjs';
 import {statSync} from 'node:fs';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -42,7 +43,7 @@ export function planWp07Checks({full = false, reviewedLockfiles = false} = {}) {
 
 export function assertWp07Checkout(root, {full = false} = {}) {
   const required = ['AGENTS.md', 'ROADMAP.md', 'tools/run-offline-tests.mjs',
-    'tools/demo-emulator-home.mjs'];
+    'tools/demo-emulator-home.mjs', 'tools/demo-emulator-command-guard.mjs'];
   if (full) required.push('package.json', 'package-lock.json',
     'tools/check-root-install-surface.mjs', 'backend/package-lock.json',
     'backend/package.json', 'backend/scripts/check-lockfile.mjs', 'firebase.json',
@@ -83,6 +84,7 @@ export function executeWp07Checks(steps, {
     log(`[WP-07] START ${check.name}`);
     const env = check.project
       ? demoEmulatorEnvironment(environment, check.project) : {...environment};
+    if (check.project) assertDemoEmulatorCommand(check);
     let result;
     try {
       const options = {cwd: root, stdio: 'inherit', env, timeout: 600_000};
