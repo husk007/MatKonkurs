@@ -1,3 +1,29 @@
+## WP-07 — offline syntax sweep dla WWW i CommonJS (2026-10-28)
+
+**WP-07 pozostaje PARTIAL.** Siódma grupa `node tools/run-offline-tests.mjs`
+wykrywa teraz błędy składni nie tylko w `.mjs`, ale także w `.js` i
+`.cjs`. Obejmuje `web/src`, `web/vite.config.js`,
+`tools/firebase/certificate-parser.cjs` i lokalne `tests/*.cjs`,
+obok istniejącego backendu, shared i importera Sources. Kluczowe pliki
+są obowiązkowymi targetami; sprawdzanie przez `node --check`
+**nie importuje** Firebase/Vite/GenAI, nie wykonuje przeglądanych skryptów
+ani nie przekazuje potomkom tokenów operatora.
+
+Faktyczne kontrole: Node.js 22.16.0 na lokalnie odtworzonych,
+identycznych z blobami GitHub modułach/testach: **6/6 PASS**,
+`node --check` **2/2 PASS**. Syntetyczne błędy w JS WWW i CJS
+narzędzia zostały wykryte. **Nie wykonano** pełnej siedmioetapowej
+macierzy na checkoutcie, `npm ci`, Firebase Admin/Rules Emulator,
+Gradle ani usług live. Brakuje zatwierdzonego `backend/package-lock.json`.
+IAM, billing, TTL, monitoring, Auth/App Check, Gemini/Vertex,
+Android/WWW/PWA oraz wdrożenie wymagają ręcznego evidence.
+GitHub Actions celowo pominięto (wyczerpany limit).
+**NEXT:** pełny checkout, `node tools/run-offline-tests.mjs`,
+zweryfikowany lockfile, root/backend `npm ci`, emulatory i manualne bramki.
+**Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — kontrola składni całego backendu bez instalowania SDK (2026-10-28)
 
 **WP-07: PARTIAL.** Macierz offline ma teraz **7 etapów**. Nowe
