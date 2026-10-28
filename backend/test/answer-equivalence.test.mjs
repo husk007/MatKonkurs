@@ -131,3 +131,11 @@ test('independent verifier refuses missing or unsupported question formats', () 
   assert.equal(agree({formatId: 'short_text'}, '  x²  ', 'X²', 'kangur'), true);
   assert.equal(agree({formatId: 'open_reasoning'}, 'A + B', 'a + b', 'omj'), true);
 });
+
+test('blind numeric verifier rejects identical nonnumeric words', () => {
+  const numeric = {formatId:'numeric'};
+  for(const [writer,verifier] of [['owoc','OWOC'],['prawda','prawda'],['brak','Brak']])
+    assert.equal(agree(numeric,writer,verifier,'kangur'),false);
+  for(const [writer,verifier] of [['5','5.0'],['1/2','1/2'],['π','π']])
+    assert.equal(agree(numeric,writer,verifier,'kangur'),true);
+});

@@ -1,3 +1,15 @@
+## WP-07 — treść odpowiedzi numerycznej podczas generowania (2026-10-28)
+
+`numeric` nie może zostać zatwierdzony na podstawie samej
+zgodności dwóch wyrazów. Writer i niezależny verifier nowych arkuszy
+wymagają numerycznego sygnału. Nie jest to matematyczna walidacja
+rozwiązań ani migracja historycznego skorera. Prywatny answer key
+pozostaje na serwerze. Schematy, Firebase Rules, Room, dane dzieci
+i materiały Sources/PDF pozostają bez zmian. Odbiór emulatorowy,
+Auth/App Check i live AI nadal wymagają manualnego evidence.
+
+---
+
 ## WP-07 — unknown generator format fails closed (2026-10-28)
 
 Niezależna walidacja nie uznaje dwóch zgodnych odpowiedzi za dowód

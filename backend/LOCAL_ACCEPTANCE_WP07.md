@@ -1,3 +1,15 @@
+## WP-07 — weryfikacja wartości liczbowej (2026-10-28)
+
+Regresje `numeric` są w `backend/test/numeric-answer-content.test.mjs`,
+`backend/test/answer-equivalence.test.mjs` oraz
+`backend/test/single-choice-answer-guard.test.mjs`.
+Nowy helper: 3/3 Node PASS i 2/2 node --check PASS;
+pełna macierz oraz `npm ci`, oba emulatory i manualne bramki
+nie zostały wykonane. WP-07 PARTIAL.
+Szczegóły: `backend/NUMERIC_CONTENT_WP07.md`.
+
+---
+
 ## WP-07 — dodatkowy preflight obecności jednostek (2026-10-28)
 
 Blind verifier nowych pytań i writer single_choice nie uznają już

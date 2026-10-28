@@ -168,3 +168,10 @@ test('new single-choice generation requires dimensional unit presence', () => {
   assert.equal(accepts('single_choice',money,'5 PLN'),true);
   assert.equal(accepts('single_choice',money,'5'),false);
 });
+
+test('numeric writer cannot publish a word-only key', () => {
+  for (const answer of ['owoc','prawda','brak','x'])
+    assert.equal(hasValidStructuredAnswer('numeric',[],[],answer,'kangur'),false,answer);
+  for (const answer of ['5','1/2','(2,3)','5 cm','π'])
+    assert.equal(hasValidStructuredAnswer('numeric',[],[],answer,'kangur'),true,answer);
+});

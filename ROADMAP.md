@@ -1,3 +1,28 @@
+## WP-07 — odpowiedzi numeric wymagają wartości liczbowej (2026-10-28)
+
+**WP-07 PARTIAL.** Writer nie przyjmuje słownego `owoc` jako
+prywatnego klucza pytania `numeric`; blind verifier nie uznaje
+`owoc`/`OWOC` za poprawne wyłącznie dlatego, że stary scorer
+traktuje je jako ten sam tekst. Wymagana jest cyfra albo samodzielna
+stała symboliczna. Bez zmian historycznej punktacji, schematów,
+Firebase/Room, zależności oraz prywatnych źródeł.
+
+Wykonano: natywne testy nowego helpera Node.js 22.16.0 **3/3 PASS**,
+jego `node --check` **2/2 PASS** i ukierunkowane izolowane próby V8.
+Testy integracyjne dodano, **nie uruchomiono** na pełnym checkoutcie.
+Nie przeprowadzono pełnej macierzy offline, `npm ci`, emulatorów,
+rzeczywistych Gemini/Vertex/Auth/App Check i manualnej akceptacji;
+GitHub Actions celowo pominięto (limit).
+
+**NEXT:** pełny checkout i `node tools/run-offline-tests.mjs`,
+audyt `backend/package-lock.json`, root/backend `npm ci`,
+Firebase Admin/Rules Emulator, następnie ręczne IAM/billing/TTL/
+monitoring/klienci Android/WWW/PWA/deploy.
+Dokument: `backend/NUMERIC_CONTENT_WP07.md`.
+**Nie oznaczać WP-07 jako DONE.**
+
+---
+
 ## WP-07 — jawna jednostka w nowej weryfikacji odpowiedzi (2026-10-28)
 
 **WP-07 PARTIAL.** Legacy skorer uznaje `5 cm` i `5` za odpowiedzi

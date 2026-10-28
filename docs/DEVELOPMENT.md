@@ -1,3 +1,18 @@
+## WP-07 — kontrola zawartości odpowiedzi numeric (2026-10-28)
+
+Nowy backend sprawdza występowanie wartości liczbowej lub stałej
+symbolicznej w kluczu `numeric` i odpowiedzi blind verifiera.
+Wartości czysto tekstowe (`owoc`, `prawda`) są odrzucane.
+Bez zmiany klientowej punktacji, schematów i prywatności.
+Na pełnym checkoutcie uruchomić testy `numeric-answer-content`,
+`answer-equivalence` i `single-choice-answer-guard`, a następnie
+`node tools/run-offline-tests.mjs`. Obecnie wykonano tylko 3/3
+natywne testy nowego helpera oraz 2/2 kontrole składni; nie
+testowano pełnego Firebase/SDK/npm. WP-07 PARTIAL.
+Patrz `backend/NUMERIC_CONTENT_WP07.md`.
+
+---
+
 ## WP-07 — kontrola jednostek w nowej odpowiedzi (2026-10-28)
 
 `backend/src/scalar-unit-presence.mjs` jest sprawdzany przez writer

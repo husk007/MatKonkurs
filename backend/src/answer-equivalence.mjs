@@ -1,6 +1,7 @@
 import {equivalentClientNumericAnswers} from './numeric-answer-equivalence.mjs';
 import {hasAmbiguousScalarBang} from './factorial-scalar-guard.mjs';
 import {mismatchedScalarUnitPresence} from './scalar-unit-presence.mjs';
+import {hasNumericAnswerContent} from './numeric-answer-content.mjs';
 import {isPercentScalar, mismatchedPercentScalar} from './percentage-scalar-guard.mjs';
 import {androidSingleChoiceLetter} from '../../shared/option-letter-alias.mjs';
 import {canonicalOmjStatementAnswer} from './omj-statement-answer.mjs';
@@ -80,7 +81,8 @@ export function independentAnswersAgree(question, privateAnswer, verifiedAnswer,
     case 'numeric':
       // Legacy Android considers 5% equal to 5; independent math verification must not.
       // Percentage-valued numeric keys are refused during new-paper generation.
-      return !isPercentScalar(privateAnswer) && !isPercentScalar(verifiedAnswer) &&
+      return hasNumericAnswerContent(privateAnswer) && hasNumericAnswerContent(verifiedAnswer) &&
+        !isPercentScalar(privateAnswer) && !isPercentScalar(verifiedAnswer) &&
         !mismatchedScalarUnitPresence(privateAnswer, verifiedAnswer) &&
         equivalentClientNumericAnswers(privateAnswer, verifiedAnswer);
     case 'short_text':
