@@ -1,3 +1,11 @@
+## WP-07 — odseparowane HOME dla demonstracyjnych emulatorów (2026-10-28)
+
+**Status całego WP-07: PARTIAL.** Dwie demonstracyjne bramki Firebase Emulator używają oddzielnych tymczasowych HOME i ustawień konfiguracji gcloud/Firebase/XDG, aby nie dziedziczyć lokalnych plików ADC i sesji CLI. Katalog jest usuwany po zakończeniu lub błędzie. Inne bramki zachowują zwykłe HOME. Projekt pozostaje demo-only. Cache binariów emulatora może wymagać ponownego przygotowania; izolacja nie blokuje ruchu sieciowego ani nie jest odbiorem prawdziwego Admin SDK, Auth/App Check czy IAM.
+
+**Testy wykonane:** nowy helper + test w Node.js 22.16.0 — 3/3 PASS, 2/2 kontrole składni PASS, z rzeczywistym potomnym Node i syntetycznym ADC. Testy integracyjne runnera zapisane, lecz nie wykonane na pełnym checkoutcie. Nie wykonano npm ci, Firebase Emulator, Actions (limit), Android/WWW ani usług live. Brakuje audytowanego backend/package-lock.json. Następne: pełna macierz, lockfile/npm, emulatory i manualny odbiór.
+
+---
+
 ## WP-07 — demo-only emulator child environment (2026-10-28)
 
 **PARTIAL.** The WP-07 local acceptance runner now strips inherited

@@ -1,3 +1,27 @@
+## WP-07 — tymczasowy HOME dla Firebase Emulator (2026-10-28)
+
+Po odfiltrowaniu zmiennych chmurowych runner izoluje teraz także **pliki**
+uwierzytelniające z profilu operatora. Każdy proces Firebase CLI w dwóch
+krokach demo ma osobny tymczasowy HOME, USERPROFILE, APPDATA, LOCALAPPDATA,
+XDG_CONFIG_HOME, XDG_DATA_HOME, XDG_CACHE_HOME, XDG_STATE_HOME i
+CLOUDSDK_CONFIG. Katalog jest usuwany po spawnSync, również przy wyjątku.
+Konfiguracja projektu nadal jest wymuszona jako demo-*.
+Zwykłe testy offline i npm ci korzystają z niezmienionego HOME operatora.
+
+**Uwaga:** Firebase CLI może potrzebować ponownego pobrania lub ręcznego
+przygotowania binariów emulatora w izolowanym cache. Nie jest to
+izolacja sieciowa; zależności, proxy, porty, IAM i dostępność emulatorów
+wymagają osobnego odbioru. Nie traktować testu jako autoryzacji
+produkcyjnego projektu.
+
+**Rzeczywista weryfikacja:** nowy samodzielny helper i test uruchomiono
+na Node.js 22.16.0: 3/3 PASS, 2/2 node --check PASS; wykonano proces
+potomny Node i użyto fikcyjnego ADC. Test integracyjny runnera dodano,
+ale bez pełnego checkoutu nie wykonano go natywnie. Nie wykonano npm ci,
+emulatorów, Android/WWW, usług live ani Actions. WP-07 nadal PARTIAL.
+
+---
+
 # WP-07 — lokalne bramki odbioru backendu (PARTIAL)
 
 ## WP-07 — izolacja środowiska uruchamianych emulatorów (2026-10-28)

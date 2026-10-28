@@ -1,6 +1,7 @@
 // Explicit, fail-fast local acceptance gates for WP-07. No cloud deployment.
 // A passing local check is NOT evidence of manual Firebase/Vertex acceptance.
 import {spawnSync} from 'node:child_process';
+import {withIsolatedEmulatorHome} from './demo-emulator-home.mjs';
 import {statSync} from 'node:fs';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -40,7 +41,8 @@ export function planWp07Checks({full = false, reviewedLockfiles = false} = {}) {
 }
 
 export function assertWp07Checkout(root, {full = false} = {}) {
-  const required = ['AGENTS.md', 'ROADMAP.md', 'tools/run-offline-tests.mjs'];
+  const required = ['AGENTS.md', 'ROADMAP.md', 'tools/run-offline-tests.mjs',
+    'tools/demo-emulator-home.mjs'];
   if (full) required.push('package.json', 'package-lock.json',
     'tools/check-root-install-surface.mjs', 'backend/package-lock.json',
     'backend/package.json', 'backend/scripts/check-lockfile.mjs', 'firebase.json',
@@ -83,8 +85,11 @@ export function executeWp07Checks(steps, {
       ? demoEmulatorEnvironment(environment, check.project) : {...environment};
     let result;
     try {
-      result = run(check.command, check.args, {cwd: root, stdio: 'inherit',
-        env, timeout: 600_000});
+      const options = {cwd: root, stdio: 'inherit', env, timeout: 600_000};
+      result = check.project
+        ? withIsolatedEmulatorHome(env, isolatedEnv =>
+          run(check.command, check.args, {...options, env: isolatedEnv}))
+        : run(check.command, check.args, options);
     } catch (error) { result = {error}; }
     if (result?.error || result?.status !== 0) {
       log(`[WP-07] FAIL ${check.name}: ${result?.error?.message ?? `exit ${result?.status ?? 'unknown'}`}`);
