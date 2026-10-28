@@ -1,0 +1,82 @@
+// Parse dependency-free production modules without importing Firebase/GenAI SDKs.
+// A passing syntax sweep does NOT establish dependency, emulator or runtime health.
+import {readdirSync, statSync} from 'node:fs';
+import {spawnSync} from 'node:child_process';
+import {dirname, join, resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {offlineChildEnvironment} from './offline-environment.mjs';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const DIRECTORIES = Object.freeze([
+  'backend/src', 'backend/scripts', 'backend/emulator-tests',
+  'shared', 'tools', 'tools/source-importer/src'
+]);
+const REQUIRED = Object.freeze([
+  'backend/src/generation-core.mjs', 'backend/src/firebase-runtime.mjs',
+  'backend/src/gemini-model-ports.mjs', 'shared/generator-protocol.mjs',
+  'tools/run-offline-tests.mjs', 'tools/source-importer/src/indexer.mjs'
+]);
+
+export function collectOfflineSyntaxFiles(root = ROOT) {
+  const files = [];
+  for (const relativeDir of DIRECTORIES) {
+    const dir = resolve(root, relativeDir);
+    if (!statSync(dir, {throwIfNoEntry: false})?.isDirectory()) {
+      throw new Error(`Missing syntax source directory: ${relativeDir}`);
+    }
+    const found = readdirSync(dir, {withFileTypes: true})
+      .filter(entry => entry.isFile() && entry.name.endsWith('.mjs'))
+      .map(entry => join(dir, entry.name));
+    if (!found.length) throw new Error(`Empty syntax source directory: ${relativeDir}`);
+    files.push(...found);
+  }
+  for (const relativePath of REQUIRED) {
+    if (!statSync(resolve(root, relativePath), {throwIfNoEntry: false})?.isFile()) {
+      throw new Error(`Missing mandatory syntax target: ${relativePath}`);
+    }
+  }
+  return files.sort();
+}
+
+export function checkOfflineSyntaxFiles(files, {
+  run = spawnSync, log = console.log, environment = process.env
+} = {}) {
+  if (!Array.isArray(files) || !files.length || files.some(file => typeof file !== 'string')) {
+    throw new TypeError('Missing syntax targets');
+  }
+  const env = offlineChildEnvironment(environment);
+  let passed = 0;
+  const failed = [];
+  for (const file of files) {
+    let result;
+    try {
+      result = run(process.execPath, ['--check', file], {
+        stdio: ['ignore', 'pipe', 'pipe'], encoding: 'utf8',
+        env, timeout: 10_000, maxBuffer: 1024 * 1024
+      });
+    } catch (error) { result = {error}; }
+    if (!result?.error && result?.status === 0) {
+      passed++;
+    } else {
+      failed.push(file);
+      log(`[syntax] FAIL ${file}: ${result?.error?.message ?? `exit ${result?.status ?? 'unknown'}`}`);
+      if (result?.stderr) log(result.stderr);
+    }
+  }
+  log(`[syntax] ${passed}/${files.length} modules parsed (no imports executed).`);
+  return {passed, failed, total: files.length};
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    if (Number(process.versions.node.split('.')[0]) < 22) {
+      throw new Error('Syntax sweep requires Node >=22');
+    }
+    if (checkOfflineSyntaxFiles(collectOfflineSyntaxFiles()).failed.length) {
+      process.exitCode = 1;
+    }
+  } catch (error) {
+    console.error(`[syntax] PRECHECK FAILED: ${error.message}`);
+    process.exitCode = 1;
+  }
+}
