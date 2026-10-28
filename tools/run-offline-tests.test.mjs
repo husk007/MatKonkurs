@@ -134,8 +134,8 @@ test('actual Node test process cannot run injected NODE_OPTIONS startup hook', t
   const hook = join(root, 'startup.cjs');
   const marker = join(root, 'hook-executed');
   const file = join(root, 'actual.test.mjs');
-  writeFileSync(hook, `require('node:fs').writeFileSync(${JSON.stringify(marker)}, 'executed');\\n`);
-  writeFileSync(file, `import test from 'node:test'; test('real test ran', () => {});\\n`);
+  writeFileSync(hook, `require('node:fs').writeFileSync(${JSON.stringify(marker)}, 'executed');\n`);
+  writeFileSync(file, `import test from 'node:test'; test('real test ran', () => {});\n`);
   const result = executeOfflineSuites([{name: 'real child test', args: ['--test', file]}], {
     root, environment: {...process.env, NODE_OPTIONS: `--require ${hook}`}, log: () => {}
   });
