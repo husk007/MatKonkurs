@@ -1,3 +1,35 @@
+## WP-07 — składnia backendu i modułów wspólnych bez SDK (2026-10-28)
+
+Lokalna macierz `node tools/run-offline-tests.mjs` ma teraz **siedem**
+grup. Nowy etap `node tools/check-offline-syntax.mjs` uruchamia
+`node --check` osobno dla wszystkich plików `.mjs` w
+`backend/src`, `backend/scripts`, `backend/emulator-tests`,
+`shared`, `tools` oraz `tools/source-importer/src`.
+Weryfikuje obecność wymaganych katalogów i kluczowych plików.
+Importy Firebase/GenAI nie są uruchamiane, więc ten etap nie wymaga
+`npm ci`, kont usługowych ani połączenia z chmurą. Podprocesy nie
+dziedziczą `NODE_*`, tokenów czy konfiguracji npm. Pomyślne parsowanie
+**nie** dowodzi poprawności działania modułów lub emulatora.
+
+W tym podpakiecie uruchomiono natywnie Node.js 22.16.0 na identycznych
+z GitHub blobach nowego skryptu i testu: **5/5 PASS**; obie kontrole
+`node --check` **2/2 PASS**. W tym dowodzie użyto tymczasowych fikstur
+ze sztucznym błędem składni i atrap modułów; nie wykonano kompletnej
+macierzy na pełnym checkoutcie. Po pobraniu repo uruchom:
+
+```sh
+node --test tools/check-offline-syntax.test.mjs tools/run-offline-tests.test.mjs
+node tools/run-offline-tests.mjs
+```
+
+Wciąż brak zweryfikowanego `backend/package-lock.json`, root/backend
+`npm ci`, Firebase Admin/Rules Emulator, pełnego Gradle i manualnego
+IAM/billing/TTL/monitoring/Auth/App Check/Gemini/Vertex/Android/WWW/PWA
+oraz wdrożenia. GitHub Actions nie uruchamiano (wyczerpany limit).
+**WP-07 pozostaje PARTIAL.**
+
+---
+
 ## WP-07 — bezpieczeństwo kluczy `distractorReasons` (2026-10-28)
 
 Prywatne mapy uzasadnień na nowych arkuszach mają jawnie sprawdzane
