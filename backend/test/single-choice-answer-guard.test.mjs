@@ -207,3 +207,10 @@ test('new numeric writer rejects malformed interior operators and prose operands
     assert.equal(hasValidStructuredAnswer('numeric', [], [], answer, 'kangur'), true, answer);
   }
 });
+
+test('new numeric writer keeps bounded radicals and mathematical constants', () => {
+  for (const value of ['\u221a(2)', '\u221a(\u03c0)', '\u221a\u03c0', 'x=\u03c0', '\u03c0+e', 'x=\u221a(2)'])
+    assert.equal(hasValidStructuredAnswer('numeric', [], [], value, 'kangur'), true, value);
+  for (const value of ['\u221a(owoc)', '\u221a(2)tekst', '\u03c0+owoc', '\u03c0//e'])
+    assert.equal(hasValidStructuredAnswer('numeric', [], [], value, 'kangur'), false, value);
+});

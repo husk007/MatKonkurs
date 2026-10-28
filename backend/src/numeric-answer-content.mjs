@@ -14,6 +14,12 @@ const INVALID_INTERIOR_OPERATOR = /[+\-\u2212*/^=:\u00d7\u00f7\u00b7]\s*[*/^=:\u
 const PROSE_AFTER_OPERATOR = /[+\-\u2212*/^=:\u00d7\u00f7\u00b7]\s*[\p{L}]{2,}[\p{N}]*(?![\p{L}\p{N}_])(?!\s*\()/u;
 const VARIABLE_ASSIGNMENT = /^[A-Za-z]\s*=\s*[+\-\u2212]?\s*(?:[0-9]|\u221a\s*(?:[0-9]|\u03c0)|\u03c0|e|\u221e)/u;
 
+// Accept a *small* set of common symbolic numeric answers without treating
+// arbitrary model prose or unfinished expressions as mathematical evidence.
+// Deliberately anchored: √(2)secret and π+owoc must never pass.
+const SIMPLE_RADICAL = /^(?:[A-Za-z]\s*=\s*)?[+\-\u2212]?\s*\u221a\s*(?:\(\s*(?:[0-9]+(?:[.,][0-9]+)?|\u03c0|e)\s*\)|\u03c0|e)$/u;
+const SYMBOLIC_EXPRESSION = /^(?:[A-Za-z]\s*=\s*)?[+\-\u2212]?\s*(?:\u03c0|e)(?:\s*[+*/^:\-\u2212]\s*(?:\u03c0|e))*$/u;
+
 // A prefix match is not sufficient when a numeric expression contains
 // unmatched parentheses or brackets (e.g. an unfinished coordinate).
 // Keep the check lexical and bounded; do not evaluate expressions.
@@ -35,5 +41,6 @@ export function hasNumericAnswerContent(value) {
   return answer.length > 0 && !TRAILING_OPERATOR.test(answer) &&
     !INVALID_INTERIOR_OPERATOR.test(answer) && !PROSE_AFTER_OPERATOR.test(answer) &&
     hasBalancedDelimiters(answer) && (EXACT_CONSTANT.test(answer) ||
+    SIMPLE_RADICAL.test(answer) || SYMBOLIC_EXPRESSION.test(answer) ||
     (/[0-9]/u.test(answer) && (NUMERIC_PREFIX.test(answer) || VARIABLE_ASSIGNMENT.test(answer))));
 }

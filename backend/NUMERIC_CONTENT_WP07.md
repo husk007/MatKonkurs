@@ -123,3 +123,37 @@ na pełnym checkoutcie z zależnościami. Brak backend lockfile,
 `npm ci`, pełnej macierzy, emulatorów i manualnego odbioru.
 Bez zmiany historycznej punktacji Android/WWW, danych, sekretów,
 profilów i Sources/PDF. WP-07 PARTIAL.
+
+## WP-07 — zachowanie prostych odpowiedzi symbolicznych (2026-10-28)
+
+**WP-07 PARTIAL.** NOWY backendowy generator akceptuje proste, jednoznaczne
+formy matematyczne, które poprzedni numeryczny preflight błędnie odrzucał:
+√(2), √(π), √π, x=π, π+e, e/π i x=√(2).
+Dwa nowe, zakotwiczone pełnym dopasowaniem wzorce nie interpretują
+dowolnych wyrażeń: √(owoc), √(2)tekst i π+owoc nadal
+są odrzucane. Dotyczy tylko kwalifikacji nowo generowanych odpowiedzi
+`numeric` we writerze i niezależnej weryfikacji; nie dowodzi
+poprawności rachunkowej ani nie zmienia historycznego scoringu.
+Bez zmian wersji kontraktów, zależności, Firestore/Room, Rules,
+uprawnień, aktywnego PublicTest i prywatnych Sources/PDF.
+
+**Wykonano:** Node.js 22.16.0 na lokalnej rekonstrukcji helpera
+zweryfikowanej względem blob SHA GitHub i dwóch istniejących plików
+testów o identycznych SHA: **13/13 PASS** (7 obecnych testów helpera,
+3 istniejące regresje operatorów, 3 nowe testy symboliczne).
+Nowe regresje miały **2/3 PASS przed zmianą**, **3/3 PASS po**.
+Oba nowe pliki miały poprawną składnię `node --check` (**2/2 PASS**);
+19 pozytywnych i 16 negatywnych prób przechodzi też w izolowanym V8.
+Zapisano integracyjne regresje writer/verifier, lecz nie uruchomiono
+ich na pełnym checkoutcie. Nie wykonano `node tools/run-offline-tests.mjs`,
+`npm ci`, Firebase Emulator, Gradle, prawdziwego Gemini/Vertex ani Actions
+(limit). Brak zatwierdzonego `backend/package-lock.json`;
+manualne IAM, billing, TTL, monitoring, Auth/App Check, Android/WWW/PWA
+i wdrożenie pozostają otwarte.
+
+**NEXT:** pełny checkout i macierz offline, zaufany backend lockfile,
+kontrolowane instalacje root/backend i Admin/Rules Emulator,
+następnie produkcyjny odbiór manualny. **WP-07 nie jest DONE.**
+
+---
+

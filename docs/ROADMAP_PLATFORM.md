@@ -922,6 +922,19 @@ Evidence: wspólny kontrakt request/response, walidator, fixture'y, manifest i d
 
 ## WP-07 — Backend generowania z Firebase AI Logic / Gemini
 
+### WP-07: conservative symbolic numeric answers (2026-10-28)
+
+**PARTIAL.** New generator-side numeric preflight now recognizes bounded
+radicals `√(2)`, `√(π)`, `x=√(2)` and simple mathematical constants
+`x=π`, `π+e`, without accepting prose suffixes or arbitrary expressions.
+It is applied by the existing writer key guard and blind verifier while
+preserving the private answer key boundary, legacy scorer and v1 contracts.
+Native Node 22 focused subset: 13/13 PASS on SHA-checked source/tests;
+full checkout, backend lockfile, npm ci, emulators and manual gates pending.
+Actions skipped (quota). See `backend/NUMERIC_CONTENT_WP07.md`.
+
+
+
 ### WP-07: reproducible local acceptance gate (2026-10-26)
 
 **PARTIAL.** `tools/verify-wp07-local.mjs` explicitly separates dependency-free
