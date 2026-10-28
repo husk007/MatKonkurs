@@ -11,9 +11,11 @@ Importy Firebase/GenAI nie są uruchamiane, więc ten etap nie wymaga
 dziedziczą `NODE_*`, tokenów czy konfiguracji npm. Pomyślne parsowanie
 **nie** dowodzi poprawności działania modułów lub emulatora.
 
-W tym podpakiecie uruchomiono natywnie Node.js 22.16.0 na identycznych
-z GitHub blobach nowego skryptu i testu: **5/5 PASS**; obie kontrole
-`node --check` **2/2 PASS**. W tym dowodzie użyto tymczasowych fikstur
+Wykonano natywnie Node.js 22.16.0 na plikach o identycznych SHA z GitHub:
+**15/15 PASS** (5 testów guardu i 10 testów runnera),
+`node --check` **4/4 PASS**. Syntetyczna kompletna macierz:
+**7/7 PASS**, a po wprowadzeniu błędu składni **6/7** z poprawnym
+raportem FAIL. W tym dowodzie użyto tymczasowych fikstur
 ze sztucznym błędem składni i atrap modułów; nie wykonano kompletnej
 macierzy na pełnym checkoutcie. Po pobraniu repo uruchom:
 
