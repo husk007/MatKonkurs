@@ -1,3 +1,9 @@
+## WP-07 — kontrola nowych numerycznych odpowiedzi (2026-10-28)
+
+Podczas lokalnego odbioru na pełnym checkoutcie uruchom także `node --test backend/test/numeric-markup-boundary.test.mjs backend/test/numeric-answer-content.test.mjs backend/test/answer-equivalence.test.mjs`. Nowy preflight odrzuca HTML-like/code-like payload i piktogramy po prefiksie liczbowym; nie zastępuje niezależnego sprawdzenia matematyki, Firebase Emulator ani weryfikacji klienta. W tym podpakiecie wykonano jedynie ukierunkowane **2/2** testy natywne Node i **2/2** kontrole składni na odtworzonym podzbiorze. Wymagania lockfile, zależności i manualne bramki pozostają bez zmian; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — jawne środowisko Node dla npm ci (2026-10-28)
 
 W pełnej sekwencji `node tools/verify-wp07-local.mjs --full

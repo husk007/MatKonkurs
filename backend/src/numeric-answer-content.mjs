@@ -4,6 +4,10 @@
 // New numeric answers must be scoreable by clients, not merely render as numbers.
 // Preserve TAB/LF/CR in multiline quantities; reject invisible format and control marks.
 const HIDDEN_NUMERIC_MARK = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]|\p{Default_Ignorable_Code_Point}/u;
+// Reject markup, code-like delimiters, and pictographs masquerading as a
+// numeric answer. Common mathematical punctuation, units and ° remain valid.
+// This is a lexical quality gate, not HTML escaping or a math expression parser.
+const NONMATH_ANSWER_MARKS = /[<>{}@#\x22\x27\x60\x5c]|\p{Extended_Pictographic}/u;
 const EXACT_CONSTANT = /^[+\-\u2212]?\s*(?:\u03c0|e|\u221e)$/u;
 // A numeral embedded in prose (e.g. "owoc5") is not a numeric answer.
 // This is still only a lexical preflight, not an expression parser.
@@ -40,7 +44,7 @@ function hasBalancedDelimiters(answer) {
 
 export function hasNumericAnswerContent(value) {
   if (typeof value !== 'string' || value.length > 2048 ||
-      HIDDEN_NUMERIC_MARK.test(value)) return false;
+      (HIDDEN_NUMERIC_MARK.test(value) || NONMATH_ANSWER_MARKS.test(value))) return false;
   const answer = value.trim();
   return answer.length > 0 && !TRAILING_OPERATOR.test(answer) &&
     !INVALID_INTERIOR_OPERATOR.test(answer) && !PROSE_AFTER_OPERATOR.test(answer) &&

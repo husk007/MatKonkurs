@@ -1,3 +1,11 @@
+## WP-07 — reject markup-like numeric answer payloads (2026-10-28)
+
+**PARTIAL.** A new-generation numeric private answer or independent blind-verifier response must not qualify merely because a numeric prefix precedes HTML-like markers, code delimiters, @/# labels or pictographs. The shared backend lexical guard now rejects such inputs while allowing ordinary quantities, units, math punctuation and symbolic constants. This is neither an HTML sanitizer nor a mathematical proof; legacy client scoring and stored attempts are unchanged.
+
+Actually run: Node.js 22.16.0 focused native regression **2/2 PASS**, two syntax checks **2/2 PASS** and 29 targeted JS probes. Complete checkout offline suite, trusted backend lockfile, npm ci, Firebase Admin/Rules Emulator and manual cloud/client acceptance **not run**; Actions skipped (quota). No schema, dependency, Firebase rules, Room, child data or private Sources/PDF change. **NEXT:** complete WP-07 local and manual acceptance. **Do not mark DONE.**
+
+---
+
 ## WP-07 — npm NODE_ENV/NODE_PATH preflight (2026-10-28)
 
 **PARTIAL.** Before root/backend npm ci, the existing execution guard
