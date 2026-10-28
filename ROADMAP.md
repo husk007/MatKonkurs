@@ -1,3 +1,32 @@
+## WP-07 — preflight NODE_ENV/NODE_PATH dla instalacji npm (2026-10-28)
+
+**WP-07: PARTIAL.** `tools/npm-execution-guard.mjs` odrzuca teraz
+niepuste `NODE_ENV` i `NODE_PATH` (również inne warianty wielkości
+liter). Zapobiega niejawnej zmianie trybu zależności npm ci
+(`NODE_ENV=production` pomija root devDependencies / Firebase CLI)
+oraz odziedziczeniu alternatywnej ścieżki modułów przez skrypty Node.
+Puste wartości są dozwolone; wcześniejsze kontrole npm config,
+Node loader/TLS i lokalnych `.npmrc` pozostają aktywne.
+Bez zmian w produkcyjnych pakietach, zależnościach, schematach,
+Firestore/Room/Rules, klientach, sekretach i prywatnych Sources/PDF.
+
+**Rzeczywiste testy:** Node.js 22.16.0 na dokładnych kopiach
+zmienionego modułu i testu: przed poprawką **9/11 PASS** (odtworzono
+oba błędy); po poprawce **11/11 PASS**, składnia **2/2 PASS**.
+`NODE_ENV=production npm config get omit` zwrócił `dev`.
+Nie wykonano kompletnej macierzy offline, root/backend `npm ci`,
+Firebase Admin/Rules Emulator, Gradle ani live Gemini/Vertex.
+Actions celowo pominięto (limit). Brak zatwierdzonego
+`backend/package-lock.json`; manualne IAM/billing/TTL/monitoring,
+Auth/App Check, Android/WWW/PWA i deploy nadal wymagane.
+
+**NEXT:** odzyskać pełny checkout, wykonać `node
+tools/run-offline-tests.mjs`, przygotować i zatwierdzić backendowy
+lockfile, przeprowadzić kontrolowane npm ci i Firebase Emulator,
+następnie manualne bramki. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — minimalne środowisko dla testów offline (2026-10-28)
 
 **WP-07 nadal PARTIAL.** Sześć procesów uruchamianych przez `tools/run-offline-tests.mjs`

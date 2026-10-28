@@ -7,7 +7,8 @@ import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const RUNTIME_OVERRIDES = new Set([
-  'NODE_OPTIONS', 'NODE_EXTRA_CA_CERTS', 'NODE_TLS_REJECT_UNAUTHORIZED'
+  'NODE_OPTIONS', 'NODE_PATH', 'NODE_ENV',
+  'NODE_EXTRA_CA_CERTS', 'NODE_TLS_REJECT_UNAUTHORIZED'
 ]);
 
 export function assertSafeNpmExecutionEnvironment({
@@ -26,11 +27,13 @@ export function assertSafeNpmExecutionEnvironment({
     if (upper.startsWith('NPM_CONFIG_')) {
       throw new TypeError('Unreviewed npm environment configuration');
     }
-    // These variables can inject code or alter TLS verification in npm's Node
+    // NODE_PATH can alter module resolution, while NODE_ENV=production makes
+    // npm ci omit the root's devDependencies (including Firebase test tools).
+    // The other flags can inject code or alter TLS verification in npm's Node
     // subprocess. Reject nonempty values; never print their contents.
     if (RUNTIME_OVERRIDES.has(upper) && env[name] !== undefined &&
         String(env[name]).length > 0) {
-      throw new TypeError('Unreviewed Node execution or TLS override');
+      throw new TypeError('Unreviewed Node execution, dependency mode or TLS override');
     }
   }
   // The root/backend .npmrc files are checked by their own preflight guards.

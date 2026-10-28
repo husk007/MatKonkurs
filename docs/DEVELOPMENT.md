@@ -1,3 +1,24 @@
+## WP-07 — jawne środowisko Node dla npm ci (2026-10-28)
+
+W pełnej sekwencji `node tools/verify-wp07-local.mjs --full
+--reviewed-lockfiles` uruchomienie root/backend `npm ci` poprzedza
+`tools/npm-execution-guard.mjs`. Kontrola odrzuca niepuste
+`NODE_ENV` i `NODE_PATH` z dowolną wielkością liter. Pierwsza
+zmienna przy wartości `production` powoduje, że npm pomija pakiety
+dev (w root są m.in. narzędzia testów Firebase); druga modyfikuje
+wyszukiwanie modułów Node. Przed uruchomieniem usuń te odziedziczone
+zmienne lub ustaw je na pusty ciąg, zamiast obchodzić preflight.
+Dotychczasowe blokady npm config, Node loader i TLS są utrzymane.
+
+W Node.js 22.16.0 dwa nowe testy zawiodły na poprzednim guardzie
+(9/11 PASS), a po poprawce **11/11 PASS**; 2/2 node --check PASS.
+Osobno `NODE_ENV=production npm config get omit` zwrócił `dev`.
+Nie wykonywano npm ci, macierzy na pełnym checkoutcie, emulatorów,
+Gradle ani manualnego odbioru. `backend/package-lock.json` nadal
+wymaga zaufanego utworzenia i weryfikacji. Actions pominięto (limit).
+
+---
+
 ## WP-07 — bez sekretów środowiska w podprocesach testów offline (2026-10-28)
 
 `node tools/run-offline-tests.mjs` uruchamia wszystkie sześć grup przez

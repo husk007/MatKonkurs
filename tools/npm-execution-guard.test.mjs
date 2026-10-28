@@ -53,6 +53,25 @@ test('TLS verification bypass and custom roots are blocked', () => {
   }
 });
 
+
+test('NODE_ENV cannot silently omit root dev dependencies during npm ci', () => {
+  for (const name of ['NODE_ENV', 'node_env', 'NoDe_EnV']) {
+    assert.throws(() => assertSafeNpmExecutionEnvironment(clean({
+      env: {[name]: 'production'}
+    })), /Unreviewed Node execution/);
+  }
+  assert.equal(assertSafeNpmExecutionEnvironment(clean({env: {NODE_ENV: ''}})), true);
+});
+
+test('NODE_PATH cannot change Node module resolution during npm install scripts', () => {
+  for (const name of ['NODE_PATH', 'node_path', 'NoDe_PaTh']) {
+    assert.throws(() => assertSafeNpmExecutionEnvironment(clean({
+      env: {[name]: '/unreviewed/modules'}
+    })), /Unreviewed Node execution/);
+  }
+  assert.equal(assertSafeNpmExecutionEnvironment(clean({env: {NODE_PATH: ''}})), true);
+});
+
 test('empty harmless Node flags and ordinary CI env do not trigger a false positive', () => {
   assert.equal(assertSafeNpmExecutionEnvironment(clean({
     env: {NODE_OPTIONS: '', CI: '1', npm_lifecycle_event: 'test', HTTPS_PROXY: ''}
