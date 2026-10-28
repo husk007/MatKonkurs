@@ -8,9 +8,11 @@ bez importowania SDK i bez uruchamiania kodu analizowanych modułów.
 Nie obejmuje kompilacji Kotlin/Gradle, testów Firestore Rules ani
 rozwiązywania zależności npm. Jej sukces nie jest odbiorem WP-07.
 
-Wykonane w tym cyklu: natywne testy nowego modułu na odtworzonych
-fiksturach Node 22.16.0 **5/5 PASS**, składnia **2/2 PASS**.
-Git blob SHA skryptu i testu były identyczne z lokalnie uruchomionymi.
+Wykonane w tym cyklu: testy Node 22.16.0 na fiksturach
+**15/15 PASS** (5 testów nowego modułu + 10 regresji runnera),
+składnia **4/4 PASS**; SHA czterech testowanych plików są identyczne
+z GitHub. Syntetyczny pełny przebieg **7/7 PASS**, kontrolowane
+uszkodzenie składni **6/7 PASS** z raportem FAIL.
 Pełny checkout, cała macierz offline i integracje nie zostały wykonane.
 `backend/package-lock.json` nadal nie istnieje — wygeneruj go w
 zaufanym środowisku, przejrzyj, zweryfikuj i dopiero potem wykonaj
