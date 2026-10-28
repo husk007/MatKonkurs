@@ -20,3 +20,16 @@ test('standalone symbolic constants remain possible', () => {
   for (const answer of ['pi', 'owoc \u03c0', 'brak \u221e', 'xyz e'])
     assert.equal(numeric(answer), false, answer);
 });
+
+test('numerals buried in ordinary words are not numeric answers', () => {
+  for (const answer of ['owoc5', 'OWOC 5', 'odpowiedz: 5', 'brak 1',
+      'NaN5', 'wynik to 2', 'abc=5', '\u221aowoc5', 'pi2'])
+    assert.equal(numeric(answer), false, answer);
+});
+
+test('numeric-leading expressions and single-variable assignments still work', () => {
+  for (const answer of ['5', '-5', '(2,3)', '(-1,2)', '[1,2]', '1/2',
+      '\u221a2', '\u03c0/2', 'e^2', 'x=5', 'Y = -2', 'a = \u221a2',
+      '5 cm', '5 jab\u0142ek', '1 234', '5m\u00b2'])
+    assert.equal(numeric(answer), true, answer);
+});
