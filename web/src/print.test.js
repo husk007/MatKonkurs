@@ -6,14 +6,21 @@ function session({startedAt = 1000, finishedAt = null, result = null} = {}) {
   return {
     startedAt, finishedAt, result,
     exam: {
+      maxPoints: 1,
       profile: {contestId: 'alfik', grade: 3, category: 'test', stage: '1',
         notice: 'Trening', profileVersion: 'v1'},
       questions: [{
-        type: 'numeric', prompt: 'Ile to 2 + 2?', points: 1,
+        id: 'q1', type: 'numeric', prompt: 'Ile to 2 + 2?', points: 1,
         correct: '4', explanation: 'PRYWATNE ROZWIAZANIE', options: [], visual: null
       }]
     }
   };
+}
+
+function completedResult() {
+  return {totalPoints: 1, maxPoints: 1, totalQuestions: 1,
+    correctCount: 1, skippedCount: 0, wrongCount: 0,
+    details: [{id: 'q1', correct: true, skipped: false, points: 1}]};
 }
 
 test('active session can print a paper without exposing answers', () => {
@@ -42,8 +49,24 @@ test('missing, malformed or inconsistent completion metadata cannot unlock solut
   }
 });
 
+test('missing or mismatched scoring details cannot unlock solution export', () => {
+  const valid = completedResult();
+  const malformed = [
+    {}, {totalPoints: 1}, {...valid, totalQuestions: 2},
+    {...valid, maxPoints: 2}, {...valid, details: []},
+    {...valid, details: [{...valid.details[0], id: 'different'}]},
+    {...valid, details: [{...valid.details[0], points: NaN}]},
+    {...valid, skippedCount: 1}
+  ];
+  for (const result of malformed) {
+    const s = session({finishedAt: 2000, result});
+    assert.doesNotThrow(() => printableHtml(s, false));
+    assert.throws(() => printableHtml(s, true), /po zakończeniu testu/);
+  }
+});
+
 test('completed session can export solutions without changing regular print', () => {
-  const s = session({finishedAt: 2000, result: {totalPoints: 1}});
+  const s = session({finishedAt: 2000, result: completedResult()});
   const withoutAnswers = printableHtml(s);
   const withAnswers = printableHtml(s, true);
   assert.doesNotMatch(withoutAnswers, /PRYWATNE ROZWIAZANIE/);
@@ -52,7 +75,7 @@ test('completed session can export solutions without changing regular print', ()
 });
 
 test('print/PDF metadata cannot inject active HTML from grade or points', () => {
-  const s = session({finishedAt: 2000, result: {totalPoints: 1}});
+  const s = session({finishedAt: 2000, result: completedResult()});
   s.exam.profile.grade = '<img src=x onerror="alert(1)">';
   s.exam.questions[0].points = '</h2><script>alert(2)</script>';
   for (const withSolutions of [false, true]) {

@@ -1,3 +1,27 @@
+## WP-07 — spójność zakończenia sesji i wydruku WWW (2026-10-29)
+
+`web/src/session.js` odrzuca nieprawidłowe czasy zakończenia (NaN, Infinity,
+tekst lub czas przed startem) **przed** zapisaniem wyniku, dzięki czemu
+lokalna próba i odpowiedzi pozostają aktywne zamiast utrwalać
+nieodtwarzalny stan. `web/src/print.js` dopuszcza rozwiązania wyłącznie
+przy kompletnym wyniku `evaluateExam`: poprawne metadane czasu,
+sumy/liczniki, długość i identyfikatory szczegółów muszą odpowiadać
+bieżącemu arkuszowi. Druk bez rozwiązań pozostaje możliwy także dla
+niekompletnych danych. Jest to kontrola jakości lokalnego klienta, a nie
+dowód serwerowego zakończenia lub zabezpieczenie przed modyfikacją JS.
+
+Regresje do wykonania w pełnym checkoutcie:
+`node --test web/src/print.test.js web/src/regression.test.js`,
+`node tools/run-offline-tests.mjs`.
+W tej iteracji wykonano 17/17 bezpośrednich scenariuszy w izolowanym V8
+na źródłach kandydackich oraz 18/18 natywnych testów Node 22.16.0
+wyizolowanych bramek i 2/2 `node --check`; nie wykonano powyższych
+testów rzeczywistego checkoutu, `npm ci`, Vite/Chromium, emulatorów
+Firebase, Gradle, usług live ani deploymentu. GitHub Actions pominięto
+z powodu limitu. `backend/package-lock.json` nadal brak; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — regresja metadanych wydruku/PDF WWW (2026-10-29)
 
 Przy zmianach `web/src/print.js` uruchom `node --test web/src/print.test.js` oraz `node --check web/src/print.js`. Test dodatkowo sprawdza, czy spreparowane `grade` i `points` nie tworzą aktywnych znaczników w arkuszu bez odpowiedzi ani w ukończonym arkuszu z rozwiązaniami. W tym cyklu: natywny Node 22.16.0, **4/4 PASS**, składnia **2/2 PASS** na plikach o Git blob SHA zgodnym z branch; zastępczy `renderVisual` obsługiwał wyłącznie `visual:null`. Testowanie prawdziwych diagramów, `window.open`, `document.write` i PDF w przeglądarce pozostaje niewykonane. Brak pełnego checkoutu i `npm ci` (DNS GitHub), emulatorów i live evidence. Nie oznaczać WP-07 jako DONE.

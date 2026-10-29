@@ -31,9 +31,13 @@ export function selectAnswer(session,questionId,value){
 }
 export function finishSession(session,now=Date.now()){
  if(session.finishedAt!==null) return session.result;
- session.result=evaluateExam(session.exam,session.answers);
+ if(!Number.isFinite(session?.startedAt)||session.startedAt<=0||
+   !Number.isFinite(now)||now<session.startedAt)
+   throw Error('Nieprawidłowy czas zakończenia testu.');
+ const result=evaluateExam(session.exam,session.answers);
+ session.result=result;
  session.finishedAt=now;
- return session.result;
+ return result;
 }
 export function toAttempt(session,studentId){
  if(session.finishedAt===null) throw Error('Najpierw zakoncz test.');

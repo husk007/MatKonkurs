@@ -1,3 +1,35 @@
+## WP-07 — spójne świadectwo zakończenia sesji WWW (2026-10-29)
+
+**WP-07 nadal PARTIAL.** Zapis lokalnego zakończenia wymaga skończonego
+znacznika czasu nie wcześniejszego niż początek próby. Niepoprawny zegar
+nie zapisuje częściowego wyniku ani nie usuwa odpowiedzi.
+`printableHtml(session,true)` nie uznaje już pustego obiektu `result`
+za dowód ukończenia; sprawdza strukturę wyniku deterministycznego
+scorera, liczniki, limity i ID szczegółów względem bieżącego arkusza.
+Wydruk bez rozwiązań pozostaje dostępny przy uszkodzonych metadanych.
+Brak zmian kontraktu v1, Room, Firestore, reguł i zależności.
+Nie jest to autorytatywne potwierdzenie zakończenia ani serwerowa
+granica PrivateAnswerKey; klient legacy wciąż posiada odpowiedzi lokalnie.
+
+**Faktyczne kontrole:** 8/8 przypadków bezpośrednich na zmodyfikowanym
+`print.js` i 9/9 na zmodyfikowanym `session.js` w izolowanym V8,
+18/18 natywnych regresji Node.js 22.16.0 oraz 2/2 kontrole składni
+na samodzielnie wyizolowanych bramkach. Przed zmianą pusty `result={}`
+odblokowywał rozwiązania przy poprawnym `finishedAt`.
+Testy `web/src/print.test.js` i `web/src/regression.test.js`
+rozszerzono, ale **nie uruchomiono natywnie na pełnym checkoutcie**
+(DNS GitHub). GitHub Actions pominięto (limit).
+
+**Nadal brakuje:** zweryfikowanego `backend/package-lock.json`,
+pełnej ośmioetapowej macierzy `node tools/run-offline-tests.mjs`,
+root/backend `npm ci`, Firebase Admin/Rules Emulator, IAM/billing/
+TTL/monitoring, Auth/App Check, live Gemini/Vertex, Android/WWW/PWA
+oraz deploymentu. **NEXT:** pełny checkout, obie regresje WWW
+i macierz offline, następnie zweryfikowany backend lockfile, instalacja,
+emulatory i manualny odbiór. Nie oznaczać WP-07 DONE.
+
+---
+
 ## WP-07 — kodowanie metadanych wydruku WWW/PDF (2026-10-29)
 
 **WP-07 nadal PARTIAL.** W `web/src/print.js` `profile.grade` i `question.points` są kodowane przez `escapeHtml`, tak samo jak teksty poleceń, opcji i opisów. Poprzednio spreparowany `grade` mógł utworzyć znacznik `<img onerror>`, a spreparowane `points` znacznik `<script>` w oknie `document.write`. Zabezpieczenie dotyczy wydruku zwykłego i wariantu z rozwiązaniami; istniejąca bramka ukończenia sesji pozostaje bez zmian. Bez zmian schematów, punktacji, Firebase/Room/Rules, Androida, zależności i prywatnych Sources/PDF.
