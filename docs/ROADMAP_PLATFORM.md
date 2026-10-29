@@ -1,3 +1,9 @@
+## WP-07 — WWW account-change fence for indexed history (2026-10-29)
+
+**PARTIAL.** Indexed history reads now check the active account before starting and after the awaited result; delayed index failures cannot flip the fallback mode after logout. Owner-only pagination retains its existing per-page checks. A stale result is rejected with `session/changed`. Added five `cloud-utils-account-switch.test.js` cases. Actual checks: 6/6 targeted V8 probes, 24/24 adapted callbacks across three regression suites; no native Node full checkout, Firebase emulator, npm install, browser, Gradle or deployment due local DNS. No schema, rules, contract, child data, private source or answer-key change; Actions skipped (quota). **NEXT:** full checkout / offline suites / reviewed backend lockfile and complete manual WP-07 gates. Not DONE.
+
+---
+
 ## WP-07 — web SDK error accessor hardening (2026-10-29)
 
 **PARTIAL.** `cloud-utils` fails closed on throwing/revoked/volatile provider error metadata, without coercing untrusted objects to strings. Indexed history fallback still requires genuine Firestore index evidence; known Auth/App Check guidance is static. Original module and two regression suites from the branch: 15/15 focused checks and 19/19 adapted V8 callbacks PASS; no native full-checkout Node, emulator, dependency install, Android or browser evidence. Manual IAM/billing/TTL/monitoring/Auth/App Check/Gemini/Vertex and deployment still pending; backend lockfile remains unreviewed. Actions skipped (quota). No schema/rules/private Sources/answer-key changes. **NEXT:** native `node --test web/src/cloud-utils.test.js web/src/cloud-utils-accessors.test.js`, eight-stage offline matrix, reviewed backend lockfile and full WP-07 gates. Do not mark DONE.
