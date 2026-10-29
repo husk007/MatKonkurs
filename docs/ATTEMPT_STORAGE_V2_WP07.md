@@ -1,3 +1,15 @@
+## Przygotowany odczyt stronicowany obu magazynów, bez SDK i aktywacji (2026-10-29)
+
+`web/src/attempt-snapshot-pages.js` udostępnia `collectCompleteOwnerAttemptSnapshots({ownerUid,sessionIsCurrent,fetchLegacyPage,fetchVersionedPage})`. To **tylko koordynator pobierania**, nie adapter Firestore, bez zapisu lub usuwania. Nie jest importowany przez `firebase.js` i NIE włącza odczytu v2. Każdy callback `fetch*Page({ownerUid,cursor})` musi zwracać zwykłą kopertę `{rows,hasMore,cursor?}`, przy czym `rows` dla legacy mają format `[{id,data}]`, a dla v2 `[{path,data}]`. Gdy `hasMore:true`, wymagane są niepusta strona i nowy kursor. Cursory mogą być obiektami DocumentSnapshot tylko w zaufanym adapterze SDK.
+
+Limit bezpieczeństwa: maksymalnie 100 stron na źródło, 500 pozycji na stronę i 10 000 pozycji łącznie na źródło. Brak pozytywnego zakończenia **obu** źródeł, błąd sieci/indeksu/reguł, powtórzony kursor, niepoprawna koperta lub zmiana sesji odrzuca całe pobranie; częściowa historia nie jest zwracana. `sessionIsCurrent` musi porównywać aktualny obiekt użytkownika Firebase z tym uchwyconym na początku, **nie tylko UID**. Helper nie loguje identyfikatorów ani błędów SDK. `attempt/snapshot-incomplete` i `session/changed` nie powinny prowadzić do zastąpienia cache pustą listą.
+
+**Obowiązki przyszłego adaptera:** każde zapytanie legacy musi zawężać `ownerUserId == ownerUid`; v2 należy pobierać tylko spod potwierdzonych dokumentów uczniów należących do tego samego rodzica, z regułami Firestore i App Check. Kompletność deklaruje adapter — sam helper nie może wykryć kłamliwego `hasMore:false`, podmienionego właściciela ani współbieżnej zmiany danych między stronami. Snapshoty są **niezaufanymi danymi wejściowymi**; przed jakimkolwiek wyświetleniem należy przekazać kompletne `legacyDocuments` i `versionedDocuments` do `reconcileAttemptHistoryDualRead({ownerUid,...})`. Jej błąd musi zachować lokalną historię. Nie wolno przekazywać surowych snapshotów do UI, logów ani publicznego eksportu.
+
+Test: `node --test web/src/attempt-snapshot-pages.test.js`. W izolowanym podzbiorze Node 22.16.0 **11/11 PASS**, kontrole składni **2/2 PASS**; pliki zgodne z SHA GitHub. Pełne testy offline, Firebase SDK/Rules Emulator i Vite nie zostały wykonane. Przed podłączeniem adaptera obowiązuje manualny backup, wdrożenie reguł i autoryzacja pilotażu z poprzednich sekcji. Migracji danych i v2-write nadal nie uruchomiono. **WP-07 PARTIAL.**
+
+---
+
 ## Biblioteczne scalenie dual-read bez aktywacji klientów (2026-10-29)
 
 Nowy moduł `web/src/attempt-dual-read.js` udostępnia czystą funkcję `reconcileAttemptHistoryDualRead({ownerUid, legacyDocuments, versionedDocuments})`. **Nie wysyła zapytań, nie zapisuje dokumentów, nie usuwa rekordów i nie jest jeszcze wywoływany przez WWW/PWA.** Caller musi wcześniej autoryzować odczyt dla jednego konta i dostarczyć **kompletne** snapshoty z `attempts/{attemptId}` (format `[{id,data}]`) oraz `students/{studentId}/attemptsV2/{attemptId}` (format `[{path,data}]`). Nie wolno używać niepełnego stronicowania jako pełnej historii ani uruchamiać odczytu v2 przed zatwierdzeniem reguł i testem emulatorowym.

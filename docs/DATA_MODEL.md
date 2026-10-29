@@ -1,3 +1,9 @@
+## WP-07 — kompletność snapshotów magazynu Attempt (przygotowanie, 2026-10-29)
+
+Przygotowany moduł `web/src/attempt-snapshot-pages.js` zbiera stronicowane, właścicielsko ograniczone **pełne** snapshoty legacy i v2 do późniejszego przekazania istniejącemu `reconcileAttemptHistoryDualRead`. Nie zmienia `Attempt v1`, `RankingCompatibilityKey v1`, Firestore Rules, Room, identyfikatorów ani zapisanych wyników. Dwa uczniowskie `attemptId` mogą pozostać takie same tylko w różnych ścieżkach v2; legacy nadal ma pojedynczy klucz dokumentu. Czysty moduł nie jest źródłem autoryzacji i nie dowodzi spójności wielostronicowego snapshotu w czasie współbieżnych zmian. Zmiana konta lub brak jednej ze stron oznacza odmowę całej operacji, nie częściową migrację i nie wyczyszczenie cache. Wymagany ręczny gate przed runtime integration i v2-write. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — czysty model dual-read Attempt v1 przy ścieżkach legacy/v2 (2026-10-29)
 
 `web/src/attempt-dual-read.js` **nie zmienia schematu ani danych**. Z dwóch kompletnych, właścicielsko ograniczonych snapshotów buduje bez zapisu sumę rekordów `Attempt v1` według `(studentId,attemptId)`. Identyczne legacy/v2 są deduplikowane, lecz sprzeczne kopie blokują cały wynik do ręcznej weryfikacji. Zwracana lista zawiera wyłącznie dokładnie zwalidowane pola Attempt v1, a nie prywatny klucz odpowiedzi. Brak migracji Room/Firestore, dual-read w runtime, v2-write i usunięć. Szczegóły: `docs/ATTEMPT_STORAGE_V2_WP07.md`. **WP-07 PARTIAL.**

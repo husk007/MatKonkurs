@@ -1,3 +1,9 @@
+## WP-07 — granica sesji i pełność przyszłego odczytu Attempt v2 (2026-10-29)
+
+Dla planowanego dual-read dodano niezależny od SDK helper `collectCompleteOwnerAttemptSnapshots`: wywołujący musi dostarczyć zapytania po właścicielu, ograniczone do uczniów tego rodzica, i porównywanie **tożsamości sesji** po każdym `await`. Przy błędzie lub niepełnej stronie pomocnik odmawia przekazania częściowego wyniku i nie wypisuje surowego błędu dostawcy. Nie egzekwuje sam Firestore Rules, nie potwierdza spójności snapshotu w czasie, nie wysyła danych do sieci i nie jest uruchomiony w WWW/Android. Surowe dokumenty z helpera NIE są bezpiecznym payloadem UI — przed użyciem trzeba wykonać istniejący ścisły `reconcileAttemptHistoryDualRead`, bez ujawniania pól klucza odpowiedzi. Reguły, App Check, backup i manualny rollout pozostają obowiązkowe. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — granica zaufania dla przyszłego dual-read Attempt (2026-10-29)
 
 Pure helper `web/src/attempt-dual-read.js` ponownie weryfikuje ownerUid w każdej kopercie oraz identyfikatory dokumentów obu magazynów. Akceptuje wyłącznie jawną allowlistę pól `Attempt v1` i zagnieżdżonego `rankingKey`; odrzuca prywatne odpowiedzi, niezaufane pola, nieprawidłowe gettery/proxy i niezweryfikowaną kwalifikację rankingu. Rozbieżne kopie jednego ucznia i próby nie są automatycznie scalane: neutralny błąd pozostawia dotychczasowy cache bez zmian. To wyłącznie kontrola lokalnych danych **po** autoryzowanym odczycie; nie zastępuje Firestore Rules, Auth, App Check, ochrony zmiany sesji ani testów emulatorowych. Żadne zapytanie, zapis, migracja danych dzieci ani produkcyjny deploy nie miały miejsca. **WP-07 PARTIAL.**

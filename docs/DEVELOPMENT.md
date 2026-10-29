@@ -1,3 +1,11 @@
+## WP-07 — testy nieaktywnego koordynatora stronicowania Attempt (2026-10-29)
+
+Nowy `web/src/attempt-snapshot-pages.js` nie korzysta z Firebase SDK ani nie modyfikuje bieżącego klienta WWW. Na pełnym checkoutcie uruchom `node --test web/src/attempt-snapshot-pages.test.js web/src/attempt-dual-read.test.js`, `node --check web/src/attempt-snapshot-pages.js` i `node tools/run-offline-tests.mjs` (ósma grupa obejmie nowy test). Potem, po zatwierdzeniu zależności, wykonaj Firebase Rules/Admin Emulator i przegląd rzeczywistego stronicowania wyłącznie po właścicielu. Nie używaj niepełnej historii ani zastępczego `slice(0,500)` jako potwierdzenia pełnego snapshotu.
+
+W tym podpakiecie rzeczywiście wykonano w Node.js 22.16.0 test nowego koordynatora `11/11 PASS` i dwie kontrole składni na odtworzonym podzbiorze. SHA obu nowych plików odpowiadają GitHub; pełnego checkoutu, macierzy offline, `npm ci`, emulatorów, builda WWW, Gradle i live Firebase nie wykonano (DNS github.com). GitHub Actions celowo pominięto (limit). Żadnego v2-read/write, backfillu ani deployu nie wykonano. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — regresje przygotowanego dual-read Attempt (2026-10-29)
 
 Na pełnym checkoutcie z Node >= 22 wykonaj `node --test web/src/attempt-dual-read.test.js web/src/attempt-storage-v2.test.js web/src/attempt-identity.test.js`, następnie `node tools/run-offline-tests.mjs` (nowy test trafia automatycznie do ósmej suity `web/src/*.test.js`). Po instalacji zaufanych zależności obowiązkowo uruchom Rules/Admin Emulator na syntetycznych kontach rodziców i dwóch profilach z tym samym attemptId. Przed integracją Firestore SDK sprawdź też pełność obu snapshotów, indeksy, zmianę sesji, konflikt nieidentycznych kopii, zachowanie lokalnego cache i zgodność starych klientów.
