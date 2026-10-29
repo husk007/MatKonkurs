@@ -1,3 +1,11 @@
+## WP-07 — fail-closed collisions of legacy attempt IDs (2026-10-29)
+
+**PARTIAL.** After the local two-part history identity fix, Firestore still persists `attempts/{attemptId}`. To prevent one parent's second pupil from silently overwriting the first, Firestore Rules now require `payload.studentId` to remain unchanged on update. WWW/PWA synchronization acknowledgments and deletion filter by (studentId, attemptId); a read-and-delete transaction checks the stored pupil identity and retries on concurrent edits. Save errors leave the local pending copy intact. This is a compatibility safety gate, **not** a schema migration and **not** a solution allowing two colliding IDs to coexist remotely. Future versioned document IDs and a non-destructive migration must be designed and tested with old clients. No changes to Room, Sources/PDF, private answer keys, child personal data or npm dependencies.
+
+Executed: reconstructed Node 22 focused unit test **7/7 PASS**, helper/test syntax **2/2 PASS**. New complete WWW/Rules regression suites, full offline suite, npm ci, Firebase emulator, Android/WWW browser and live cloud gates remain unexecuted. GitHub Actions deliberately skipped due quota. Backend lockfile and manual security/production evidence remain outstanding. **WP-07 is not DONE.**
+
+---
+
 ## WP-07 — history merge integrity across student profiles (2026-10-29)
 
 **PARTIAL.** WWW/PWA local history deduplication now uses the student ID together with the attempt ID instead of discarding a second pupil's colliding entry. When local and remote copies of one pupil's attempt disagree, the score arithmetic already required for archived statistics decides precedence; coherent wins over contradictory percentages, with local precedence retained on ties. Invalid unique entries remain recoverable. No Attempt v1/Firestore/Room migration or permission changes, and this is **not** a guarantee against document-path ID collisions in Firestore. Focused native Node 22 tests on reconstructed helper: 7/7 PASS, 2/2 syntax; whole checkout/SDK/emulators/Gradle and manual acceptance remain missing. Actions deliberately skipped. **WP-07 not DONE.**
