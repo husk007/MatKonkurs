@@ -1,3 +1,11 @@
+## WP-07 — kodowanie metadanych w oknie wydruku WWW (2026-10-29)
+
+Eksport WWW/PDF tworzy HTML w nowym oknie przez `document.write`. Dwa wcześniej niekodowane pola `profile.grade` i `question.points` mogły w razie spreparowanych danych wprowadzić aktywne znaczniki, mimo kodowania polecenia, opcji i objaśnień. Oba pola przechodzą teraz przez istniejące `escapeHtml` — bez zmiany kontraktu i punktacji. Regresja obejmuje zwykły wydruk oraz wariant z rozwiązaniami po zakończeniu próby; nie osłabiono bramki chroniącej aktywne podejście.
+
+Rzeczywiste kontrole: Node.js 22.16.0, moduł i test identyczne z blobami GitHub, **4/4 testy PASS** i **2/2 `node --check` PASS**, w izolowanym katalogu z atrapą renderera, gdy `visual: null`. Nie wykonywano browser E2E, Vite, kompletnej macierzy, Firebase Emulator, Android/Gradle ani produkcyjnego wdrożenia. Nie zmieniono Room, Firestore, Rules, App Check, prywatnego klucza, materiałów Sources/PDF ani pakietów. Właściwa izolacja answer key wymaga serwerowego PublicTest/PrivateAnswerKey; WP-07 pozostaje **PARTIAL**.
+
+---
+
 ## WP-07 — minimalne środowisko dla lokalnych regresji Node (2026-10-28)
 
 Runner offline nie przekazuje do procesów testowych odziedziczonych

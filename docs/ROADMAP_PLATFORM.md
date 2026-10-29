@@ -1,3 +1,13 @@
+## WP-07 — bezpieczna interpolacja metadanych w wydruku WWW (2026-10-29)
+
+**PARTIAL.** `web/src/print.js` koduje teraz `profile.grade` i `question.points` przed interpolacją w HTML dokumentu `window.open/document.write`. Pozostałe pola tekstowe miały już `escapeHtml`, wizualizacje zachowują odrębną walidację. Test regresyjny symuluje wstrzyknięcie aktywnych znaczników w obu trybach wydruku. Granica aktywnych/ukończonych sesji nie uległa zmianie; lokalny legacy klient nadal przechowuje klucz odpowiedzi.
+
+Wykonano rzeczywiste `node --test web/src/print.test.js` na identycznych GitHub-blobach w Node 22.16.0 (**4/4 PASS**) i `node --check` (**2/2 PASS**) z atrapą `visual.js` dla `visual:null`. Pełny checkout, npm ci, Vite/Chromium, Firebase Emulator, Gradle, live Auth/App Check/Gemini/Vertex i manualne IAM/billing/TTL/monitoring/wdrożenie **nie zostały wykonane**. Zaufany `backend/package-lock.json` nadal niezatwierdzony, Actions pominięte (limit). Nie modyfikowano kontraktów, schematów, Room, reguł, zależności i poufnych źródeł.
+
+**NEXT:** pełna macierz offline na checkoutcie, audyt backend lockfile, kontrolowane instalacje, Firebase Emulator, rzeczywisty eksport w przeglądarce i manualny odbiór. **WP-07 nadal PARTIAL.**
+
+---
+
 ## WP-07 — browser JavaScript and local CommonJS syntax checks (2026-10-28)
 
 **WP-07: PARTIAL.** The existing seventh offline stage now parses
