@@ -1,3 +1,13 @@
+## WP-07 — granica konta podczas operacji Firestore WWW (2026-10-29)
+
+**WP-07 PARTIAL.** Odczyt listy uczniów i rankingów, zapis profilu, zapis próby i usuwanie historii WWW sprawdzają tożsamość bieżącego obiektu Firebase Auth przed oraz po asynchronicznej operacji. Po odczycie rekordu przed kolejnym zapisem/usunięciem sprawdzany jest ponownie właściciel sesji. Odczyt historii również rozróżnia ponowne logowanie na to samo UID (nowy obiekt Auth), zamiast porównywać tylko UID. Spóźnione wyniki są odrzucane przez `session/changed`; nie mogą zostać użyte przez widok nowego konta. `runInAccountSession` nie anuluje już wysłanego żądania ani nie zastępuje Firestore Security Rules i App Check. Nie zmieniono schematów, Room, reguł, kontraktów, zależności, danych dzieci ani prywatnych Sources/PDF.
+
+**Wykonano lokalnie:** natywny Node.js 22.16.0, `node --test web/src/account-session-guard.test.js` na wydzielonym, samodzielnym helperze i jego teście: **6/6 PASS**; `node --check` obu plików: **2/2 PASS**. Kontrole obejmują wylogowanie, zmianę właściciela, ponowne logowanie na to samo UID, odpowiedź spóźnioną i blokadę zapisu po zmianie. Test `firebase.js` z prawdziwym SDK, test przeglądarkowy, pełna macierz offline, root/backend `npm ci`, emulatory i Android/Gradle **nie zostały wykonane** (brak pełnego checkoutu, DNS). GitHub Actions celowo pominięto (limit).
+
+**NEXT:** pełny checkout, testy WWW i `node tools/run-offline-tests.mjs`, zweryfikowany `backend/package-lock.json`, kontrolowane `npm ci`, Firebase Admin/Rules Emulator i ręczne IAM/billing/TTL/monitoring, Auth/App Check, Gemini/Vertex, Android/WWW/PWA oraz deploy. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — prywatne dane w diagnostyce WWW i zmiana konta w trakcie odczytu (2026-10-29)
 
 **WP-07 PARTIAL.** Widok diagnostyczny Ustawień nie pokazuje już surowego `error.code` zwróconego przez Firebase/SDK: rozpoznane kody są jawnie dopuszczone, a pozostałe otrzymują stałą kategorię `unknown`, `app-check` lub `ai`. Także wadliwy getter lub odwołany Proxy nie mogą ujawnić prywatnych ścieżek Sources/PDF, identyfikatorów ani tokenów. Wyodrębniony z SDK koordynator diagnostyki sprawdza niezmienność obiektu bieżącego konta po odczytach App Check, listy uczniów i historii; przy wylogowaniu/przełączeniu konta odrzuca spóźnione dane przez `session/changed`. Sama kontrola nie zmienia uprawnień Firestore ani nie dowodzi działania Firebase Auth/App Check w produkcji.
