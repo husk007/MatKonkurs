@@ -33,7 +33,7 @@ test('missing, malformed or inconsistent completion metadata cannot unlock solut
     {finishedAt: 999, result: {}},
     {finishedAt: 2000, result: null},
     {finishedAt: 2000, result: []},
-    {startedAt: undefined, finishedAt: 2000, result: {}},
+    {startedAt: NaN, finishedAt: 2000, result: {}},
     {startedAt: 0, finishedAt: 2000, result: {}}
   ];
   for (const values of invalid) {
