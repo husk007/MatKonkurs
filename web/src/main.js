@@ -82,10 +82,13 @@ function result() {
 }
 function history() {
   const rows = historyForStudent(), stats = summary(rows);
+  const averageText = stats.counted ? `${stats.average.toFixed(0)}%` : '—';
+  const bestText = stats.counted ? `${stats.best.toFixed(0)}%` : '—';
   return `<h1>Historia i post\u0119py</h1>${profileSelect()}<p class="muted">Synchronizowane s\u0105 podsumowania (ostatnie 500 na konto). Szczeg\u00f3\u0142owe rozwi\u0105zania ostatniego arkusza pozostaj\u0105 na tym urz\u0105dzeniu. Status: <span id="sync-status">${e(state.cloudStatus)}</span>.</p>
   ${cloud.historyReadMode === 'owner-only' ? '<p class="notice">Historia zosta\u0142a odczytana w trybie zast\u0119pczym, bez indeksu z\u0142o\u017conego. Indeks mo\u017ce jeszcze si\u0119 budowa\u0107.</p>' : ''}
-  <div class="stats"><div>Arkusze<strong>${stats.total}</strong></div><div>\u015arednia<strong>${stats.average.toFixed(0)}%</strong></div><div>Najlepszy wynik<strong>${stats.best.toFixed(0)}%</strong></div></div>
+  <div class="stats"><div>Arkusze<strong>${stats.total}</strong></div><div>\u015arednia<strong>${averageText}</strong></div><div>Najlepszy wynik<strong>${bestText}</strong></div></div>
   <p class="muted">To prywatny przegl\u0105d trening\u00f3w. Wynik\u00f3w r\u00f3\u017cnych konkurs\u00f3w i tryb\u00f3w nie nale\u017cy por\u00f3wnywa\u0107 jak jednego rankingu.</p>
+  ${stats.invalidCount ? `<p class="notice">${stats.invalidCount} zapisanych wyników ma niespójną punktację. Rekordy zachowano, ale nie uwzględniono ich w średniej i najlepszym wyniku.</p>` : ''}
   <div class="actions">${state.user ? button('sync', 'Synchronizuj teraz') : ''}${button('export', 'Pobierz kopi\u0119 historii JSON')}</div>
   ${rows.length ? rows.map(row => `<section class="panel"><h2>${e(row.rankingKey.contestId)} \u00b7 Klasa ${e(row.rankingKey.grade)}</h2><p>${e(new Date(row.completedAt).toLocaleString('pl-PL'))} \u00b7 ${e(presentHistoryScore(row))}</p><p class="muted">${row.isDemoOffline ? 'Trening lokalny' : 'Trening AI'} \u00b7 bez rankingu centralnego</p><button class="button" data-delete="${e(row.attemptId)}" ${state.busy ? 'disabled' : ''}>Usu\u0144 ten wynik</button></section>`).join('') : '<section class="panel">Nie ma jeszcze uko\u0144czonych arkuszy dla tego profilu.</section>'}`;
 }
