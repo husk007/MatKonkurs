@@ -4,6 +4,7 @@ import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, quer
 import { initializeAppCheck, ReCaptchaV3Provider, ReCaptchaEnterpriseProvider, getToken } from 'firebase/app-check';
 import { readHistoryWithFallback, errorMessage, collectAccountDiagnostics } from './cloud-utils.js';
 import { runInAccountSession } from './account-session-guard.js';
+import { validAttemptIdentity, assertAttemptDocumentIdentity } from './attempt-identity.js';
 const env = import.meta.env;
 const config = { apiKey: env.VITE_FIREBASE_API_KEY, authDomain: env.VITE_FIREBASE_AUTH_DOMAIN, projectId: env.VITE_FIREBASE_PROJECT_ID, appId: env.VITE_FIREBASE_APP_ID };
 export const configured = Object.values(config).every(Boolean);
@@ -73,20 +74,37 @@ export async function saveAttempt(payload, expectedUid) {
   const user = requireUser();
   if (user.uid !== expectedUid) throw Error('Konto zosta\u0142o zmienione. Zapis wstrzymano.');
   if (!payload || typeof payload.isDemoOffline !== 'boolean' || payload.rankingEligible !== false) throw Error('Przegl\u0105darka nie mo\u017ce publikowa\u0107 wynik\u00f3w rankingowych.');
+  if (!validAttemptIdentity(payload)) throw Error('Nieprawidłowy identyfikator wyniku. Dane lokalne pozostają zachowane.');
   return runInAccountSession(user, () => auth?.currentUser, async check => {
     const student = await getDoc(doc(db, 'students', payload.studentId));
     check();
     if (!student.exists() || student.data().ownerUserId !== user.uid) throw Error('Profil nie nale\u017cy do tego konta.');
-    await setDoc(doc(db, 'attempts', payload.attemptId), { ownerUserId: user.uid, payload });
+    const ref = doc(db, 'attempts', payload.attemptId);
+    try {
+      // The Rules update gate atomically prevents overwriting a different
+      // pupil's legacy document, even when two clients race on one attemptId.
+      await setDoc(ref, { ownerUserId: user.uid, payload });
+    } catch (error) {
+      check();
+      // A normal missing document cannot be pre-read under current Rules.
+      // Diagnose an actual collision only after a failed atomic write.
+      let existing;
+      try { existing = await getDoc(ref); } catch { /* Keep original SDK error. */ }
+      check();
+      if (existing?.exists()) assertAttemptDocumentIdentity(existing.data(), user.uid, payload);
+      throw error;
+    }
   });
 }
-export async function removeAttempt(attemptId) {
+export async function removeAttempt(attemptId, studentId) {
+  const identity = { attemptId, studentId };
+  if (!validAttemptIdentity(identity)) throw Error('Nieprawidłowy identyfikator wyniku.');
   const user = requireUser(), ref = doc(db, 'attempts', attemptId);
   return runInAccountSession(user, () => auth?.currentUser, async check => {
     const snap = await getDoc(ref);
     check();
     if (!snap.exists()) return;
-    if (snap.data().ownerUserId !== user.uid) throw Error('Brak dost\u0119pu.');
+    assertAttemptDocumentIdentity(snap.data(), user.uid, identity);
     await deleteDoc(ref);
   });
 }
