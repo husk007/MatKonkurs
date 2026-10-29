@@ -1,3 +1,9 @@
+## WP-07 — wylogowanie podczas odczytu historii WWW (2026-10-29)
+
+Odczyt historii indeksowanej musi używać tego samego `stillCurrent` co stronicowanie owner-only. Gdy logowanie zmieni się w trakcie `getDocs`, nie wolno wyświetlić spóźnionego wyniku ani zmienić trybu pobierania po błędzie indeksu. Testy: `node --test web/src/cloud-utils.test.js web/src/cloud-utils-accessors.test.js web/src/cloud-utils-account-switch.test.js`. Zapisane pięć nowych przypadków uwzględnia oczekujące Promise, zmianę właściciela, błąd indeksu i zachowanie bez regresji dla aktywnego użytkownika. W środowisku bez działającego DNS GitHub wykonano wyłącznie **24/24 callbacków w adaptowanym V8** (w tym pięć nowych), nie natywny Node, pełny offline runner, emulator ani produkcyjną autoryzację. Bez nowych zależności.
+
+---
+
 ## WP-07 — regresje dostępu do diagnostyki błędów WWW (2026-10-29)
 
 Przy zmianach `web/src/cloud-utils.js` uruchom na pełnym checkoutcie:

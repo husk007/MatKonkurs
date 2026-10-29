@@ -21,15 +21,29 @@ export function isIndexError(error) {
 }
 
 export async function readHistoryWithFallback({ indexed, page, stillCurrent = () => true, onFallback = () => {}, maxPages = 20 }) {
-  try { return await indexed(); }
-  catch (error) { if (!isIndexError(error)) throw error; }
+  // A query can complete after the user has signed out or changed accounts.
+  // The indexed path needs the same ownership fence as fallback pagination.
+  const assertCurrent = () => {
+    if (!stillCurrent()) throw Object.assign(new Error('Konto zostało zmienione.'), { code: 'session/changed' });
+  };
+  assertCurrent();
+  try {
+    const rows = await indexed();
+    assertCurrent();
+    return rows;
+  } catch (error) {
+    assertCurrent();
+    if (!isIndexError(error)) throw error;
+    assertCurrent();
+  }
+  assertCurrent();
   onFallback();
   const rows = [];
   let cursor;
   for (let i = 0; i < maxPages; i++) {
-    if (!stillCurrent()) throw Object.assign(new Error('Konto zosta\u0142o zmienione.'), { code: 'session/changed' });
+    assertCurrent();
     const next = await page(cursor);
-    if (!stillCurrent()) throw Object.assign(new Error('Konto zosta\u0142o zmienione.'), { code: 'session/changed' });
+    assertCurrent();
     rows.push(...next.rows);
     if (!next.hasMore) return rows.sort((a, b) => String(b.completedAt || '').localeCompare(String(a.completedAt || ''))).slice(0, 500);
     if (next.cursor === undefined || next.cursor === cursor) throw new Error('Nieprawid\u0142owy kursor historii.');

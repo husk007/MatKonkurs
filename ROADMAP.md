@@ -1,3 +1,13 @@
+## WP-07 — historia WWW izolowana także przy zmianie konta podczas odczytu (2026-10-29)
+
+**WP-07 PARTIAL.** `readHistoryWithFallback` weryfikuje teraz, czy sesja nadal należy do tego samego użytkownika **przed** zapytaniem indeksowanym, **po** zakończeniu indeksowanego zapytania oraz przed przełączeniem na fallback tylko po właścicielu. Dotychczas ukończone zapytanie indeksowane mogło zwrócić historię poprzedniego konta, a spóźniony błąd indeksu mógł przełączyć stan widoku po wylogowaniu. Przy zmianie konta wynik jest odrzucany z `session/changed`; nie są uruchamiane dodatkowe strony ani callback fallbacku. Poprawne indeksowane i stronicowane odczyty nadal działają. To ochrona stanu klienta, nie zamiennik reguł Firestore i autoryzacji serwera.
+
+**Faktycznie wykonano:** odtworzenie 3 nieprawidłowych zachowań poprzedniego kodu; 6/6 prób funkcjonalnych i 24/24 callbacków z trzech plików testów w **adaptowanym JavaScript V8**, na dokładnych plikach gałęzi GitHub. Dodano 5 natywnych testów Node `web/src/cloud-utils-account-switch.test.js`, ale pełnego `node --test` nie uruchomiono. Próba `git ls-remote` nadal kończy się `Could not resolve host: github.com`, więc bez pełnego checkoutu nie wykonano ośmiu etapów offline, `npm ci`, Vite, Gradle, emulatorów Firebase ani live SDK. GitHub Actions celowo pominięto (limit). Bez zmian schematów, Room/Firestore/Rules, pakietów, klucza odpowiedzi, danych dzieci i prywatnych Sources/PDF.
+
+**NEXT:** pełny checkout, natywne `node --test web/src/cloud-utils*.test.js`, `node tools/run-offline-tests.mjs`, przegląd `backend/package-lock.json`, kontrolowane instalacje i emulatory, a następnie manualny odbiór IAM/billing/TTL/monitoringu, Auth/App Check, Gemini/Vertex, Android/WWW/PWA oraz wdrożenia. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — odporność diagnostyki WWW na wadliwe obiekty błędów (2026-10-29)
 
 **WP-07 PARTIAL.** `web/src/cloud-utils.js` odczytuje `error.code` i `error.message` przez niezależne, ograniczone helpery. Wyjątek z gettera, odwołany `Proxy`, nieprymitywny `code` z własnym `toString` lub zmienny getter nie mogą już wysłać prywatnego komunikatu SDK do interfejsu ani niejawnie odblokować stronicowania historii po błędzie innym niż brak indeksu. Błąd indeksu wymaga wiarygodnego kodu i rozpoznanego sygnału; znane komunikaty Auth/Firestore i App Check zachowują statyczne polskie wskazówki. To **nie** jest audyt wszystkich kanałów logowania ani serwerowa autoryzacja danych.
