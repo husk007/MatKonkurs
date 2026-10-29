@@ -49,3 +49,30 @@ test('invalid finish timestamp leaves a local attempt active and answers intact'
  assert.equal(s.result,result);
  assert.equal(finishSession(s,3000),result);
 });
+
+test('local history export refuses inconsistent completion, but restore recomputes the score', () => {
+ const exam=createExam({contestId:'alfik',grade:3,mode:'short',seed:72});
+ assert.throws(()=>newSession(exam,'u:child',Infinity),/Nieprawidłowy czas rozpoczęcia/);
+ const active=newSession(exam,'u:child',1000);
+ for(const finishedAt of [undefined,'2000',NaN,253402300800000]){
+  const corrupt=structuredClone(active);
+  corrupt.finishedAt=finishedAt;
+  assert.equal(restoreSession(corrupt,'u:child'),null);
+ }
+ assert.throws(()=>finishSession(active,253402300800000),/Nieprawidłowy czas zakończenia/);
+ assert.equal(active.finishedAt,null);
+ const result=finishSession(active,2000);
+ const expectedTotal=result.totalPoints;
+ const exported=toAttempt(active,'child');
+ assert.equal(exported.totalPoints,expectedTotal);
+ assert.equal(exported.rankingEligible,false);
+ active.result.totalPoints+=1;
+ assert.throws(()=>toAttempt(active,'child'),/Nieprawidłowy zapis/);
+ assert.throws(()=>finishSession(active,3000),/Nieprawidłowy zapis/);
+ // Restoring a local snapshot may safely recompute its score from saved answers.
+ const restored=restoreSession(structuredClone(active),'u:child');
+ assert.ok(restored);
+ assert.equal(toAttempt(restored,'child').totalPoints,expectedTotal);
+ restored.answers[exam.questions[0].id]='altered';
+ assert.throws(()=>toAttempt(restored,'child'),/Nieprawidłowy zapis/);
+});

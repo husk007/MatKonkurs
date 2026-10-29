@@ -1,3 +1,30 @@
+## WP-07 — legacy WWW history export completion integrity (2026-10-29)
+
+**PARTIAL.** `web/src/completed-attempt-guard.js` verifies a saved
+completed session against a second deterministic `evaluateExam` pass
+before `toAttempt` exports any offline history. It checks bounded
+timestamps, current question IDs and point maxima, detailed saved
+answers/flags/points, totals, counts and percentages. Active sessions
+and corrupt completions do not produce history records. `finishSession`
+validates before committing; restore re-scores from locally saved
+answers without deleting them. All exported attempts remain
+`rankingEligible:false`. This is a local integrity guard, **not**
+trusted backend proof or isolation of `PrivateAnswerKey`.
+
+Node.js 22.16.0 checks actually executed: 6/6 native guard regressions,
+2/2 reconstructed `session.js` integration with synthetic dependencies,
+3/3 syntax checks, SHA match of three production/tested GitHub blobs.
+Full checkout tests, reviewed backend npm lockfile, npm ci, Firebase
+emulators, browser/Android and live cloud acceptance not run. GitHub
+Actions skipped (quota). No new packages, data schemas, Firestore
+Rules, Room migration, child data or private Sources/PDF exposure.
+
+**NEXT:** full checkout web tests and eight-stage offline matrix,
+trusted backend lockfile, controlled install, emulator and manual
+security/deployment acceptance. **WP-07 not DONE.**
+
+---
+
 ## WP-07 — print scorer consistency gate (2026-10-29)
 
 **PARTIAL.** Legacy WWW solution export now requires internally

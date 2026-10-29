@@ -1,3 +1,30 @@
+## WP-07 — regresje ukończenia i lokalnego eksportu WWW (2026-10-29)
+
+Po pełnym checkoutcie uruchom:
+
+```sh
+node --test web/src/completed-attempt-guard.test.js web/src/regression.test.js web/src/print.test.js
+node tools/run-offline-tests.mjs
+```
+
+Nowa niezależna od npm bramka `completed-attempt-guard.js`
+powinna odrzucać wadliwe daty i niezgodność zapisanego wyniku
+z aktualnymi odpowiedziami, ale zachowywać legalne ujemne
+kary oraz próbę aktywną przy błędnym zegarze. `session.js`
+stosuje ją przed zamknięciem i przed eksportem historii.
+W bieżącym przebiegu **wykonano** 6/6 natywnych testów guarda,
+2/2 syntetycznych testów pełnego modułu `session.js`
+z atrapami innych plików WWW oraz 3/3 kontrole składni.
+Kod modułu, guarda i testu guarda odpowiada blobom GitHub.
+**Nie uruchomiono** pełnego `regression.test.js`, całej
+ośmioetapowej macierzy, instalacji npm, emulacji Firebase,
+builda WWW ani browser E2E — checkout blokuje DNS GitHub.
+Nie powołuj się na te syntetyczne testy jako na dowód
+serwerowej autoryzacji lub gotowości wdrożenia.
+GitHub Actions pominięto (limit); WP-07 nadal PARTIAL.
+
+---
+
 ## WP-07 — spójność szczegółów scoringu w wydruku WWW (2026-10-29)
 
 `web/src/print.js` dopuszcza arkusz z rozwiązaniami tylko przy

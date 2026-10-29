@@ -1,3 +1,42 @@
+## WP-07 — integralność lokalnego eksportu historii WWW (2026-10-29)
+
+**WP-07 pozostaje PARTIAL.** Eksport `toAttempt` nie ufa już samemu
+`finishedAt !== null` ani zapisanej punktacji. Nowy, niezależny od SDK
+walidator sprawdza ograniczony czas rozpoczęcia/zakończenia, unikalność ID
+zadań, sumę maksimum punktowego i zgodność zapisanego wyniku z ponowną
+deterministyczną oceną aktualnych odpowiedzi. Niepełne, nieaktualne lub
+sprzeczne rekordy nie mogą wejść do historii Firestore jako zwykłe próby.
+`finishSession` sprawdza wynik przed zmianą stanu, a `restoreSession`
+odrzuca brakującą lub wadliwą datę ukończenia i przelicza cache wyniku.
+Błędny czas rozpoczęcia zatrzymuje `newSession` przed rezerwacją
+offline. Oryginalne odpowiedzi i próby nie są automatycznie kasowane.
+Nie jest to autorytatywne serwerowe potwierdzenie ukończenia ani
+separacja prywatnego answer key w starym WWW.
+
+**Faktycznie wykonano:** Node.js 22.16.0 — **6/6 PASS** natywnych
+testów nowego guarda na bajtach zgodnych z blobami GitHub, **2/2 PASS**
+syntetycznych testów integracji `session.js` w odtworzonym podzbiorze
+(z atrapami `questions.js` i konkursowych core), **3/3 PASS**
+`node --check`. Dodano regresję do `web/src/regression.test.js`,
+ale pełnego pliku nie uruchomiono. GitHub Actions celowo pominięto
+z powodu limitu.
+
+**Brakuje:** pełnego checkoutu i ośmioetapowej macierzy
+`node tools/run-offline-tests.mjs`, recenzowanego
+`backend/package-lock.json`, root/backend `npm ci`, Firebase Admin
+i Rules Emulator, Vite/przeglądarki, Gradle, IAM/billing/TTL/monitoringu,
+Auth/App Check, Gemini/Vertex, Android/WWW/PWA i wdrożenia.
+Bez zmian kontraktów, Firebase Rules/Room, wersji schematów,
+zależności, danych dzieci i prywatnych Sources/PDF.
+
+**NEXT:** natywne `node --test web/src/completed-attempt-guard.test.js
+web/src/regression.test.js web/src/print.test.js` na pełnym checkoutcie,
+następnie ośmioetapowa macierz offline, zaufany backend lockfile,
+kontrolowane instalacje, emulatory i manualne bramki. Nie oznaczać
+WP-07 jako DONE.
+
+---
+
 ## WP-07 — zgodne świadectwo punktacji przed wydrukiem rozwiązań WWW (2026-10-29)
 
 **WP-07 PARTIAL.** Dla lokalnego eksportu HTML/PDF z rozwiązaniami
