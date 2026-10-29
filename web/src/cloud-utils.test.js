@@ -64,10 +64,16 @@ test('unrecognized errors and synthetic index failures never echo private error 
   new Error(secret),
   {message: secret},
   {code: 'unknown/' + secret, message: secret},
+  {code: 'ai/' + secret, message: secret},
+  {code: 'vertexAI/' + secret, message: secret},
+  {code: '__proto__', message: secret},
+  {code: 'constructor', message: secret},
+  {code: 'toString', message: secret},
   {code: 'history/index-required', message: secret}
  ]) {
   const description = errorMessage(error);
   assert.doesNotMatch(description, /child-988|bearer-secret-example|\/private\/Sources/);
+  assert.equal(typeof description, 'string');
   assert.ok(description.length > 20);
  }
  assert.match(errorMessage({code: 'history/index-required'}), /indeksu Firestore/);
