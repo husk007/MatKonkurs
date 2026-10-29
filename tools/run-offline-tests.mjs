@@ -52,6 +52,7 @@ export function collectOfflineSuites(root = repoRoot) {
     {name: 'Firestore security model static tests', args: ['--test', requireFile(root, 'tests/security-model.static.test.cjs')]},
     {name: 'offline runner regression tests', args: ['--test',
       requireFile(root, 'tools/run-offline-tests.test.mjs'),
+      requireFile(root, 'tools/attempt-backfill/create-only.test.mjs'),
       requireFile(root, 'tools/offline-environment.test.mjs'),
       requireFile(root, 'tools/verify-wp07-local.test.mjs'),
       requireFile(root, 'tools/demo-emulator-home.test.mjs'),
