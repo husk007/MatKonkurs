@@ -1,3 +1,9 @@
+## WP-07 — odrzucanie spóźnionej historii po zmianie konta WWW (2026-10-29)
+
+Samo odfiltrowanie `ownerUserId` w zapytaniu Firestore nie zapobiega opóźnionemu odtworzeniu historii w interfejsie po wylogowaniu. `readHistoryWithFallback` sprawdza aktualną sesję także przed i po ścieżce indeksowanej; przy zmianie konta odrzuca wynik przez `session/changed` i nie przełącza UI na odczyt fallback po starym błędzie indeksu. Odczyt właściciela nadal jest ograniczony regułami Firestore i właścicielskimi filtrami; to dodatkowa granica przeciw wyścigom asynchronicznym, **nie** dowód na kompletną izolację backendu. Nie zmieniono Rules, kolekcji, danych uczniów ani prywatnych materiałów. Regresje: 24/24 testów w adaptowanym V8; brak natywnego środowiska WWW i Firebase Emulator.
+
+---
+
 ## WP-07 — niezaufane akcesory błędów SDK w kliencie WWW (2026-10-29)
 
 Wyświetlane komunikaty WWW są wybierane z ograniczonych, statycznych tekstów. Pola `code` i `message` obiektów SDK nie są już niejawnie rzutowane na napis: nieprymitywne wartości, gettery rzucające wyjątek, odwołane Proxy i bardzo długie wartości są traktowane jako nierozpoznane. Identyfikacja brakującego indeksu wymaga jednocześnie kodu Firestore `failed-precondition` i bezpiecznego tekstowego sygnału indeksu. W jednej operacji `errorMessage` kod jest odczytywany raz, a rozpoznane statyczne kody nie wymagają odczytu niebezpiecznego `message`. Nie przesyłamy surowych ścieżek Sources/PDF, tokenów ani diagnostyki SDK do komunikatu użytkownika.
