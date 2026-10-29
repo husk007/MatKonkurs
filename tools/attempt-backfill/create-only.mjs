@@ -80,7 +80,8 @@ export async function copyLegacyAttemptsCreateOnly({
       approvals?.rulesEmulatorPassed === true && approvals?.rulesDeployed === true &&
       approvals?.operatorAuthorized === true);
     ensure(adapter && typeof adapter.getLegacy === 'function' &&
-      typeof adapter.getV2 === 'function' && typeof adapter.createV2 === 'function');
+      typeof adapter.getV2 === 'function' && typeof adapter.getStudentOwner === 'function' &&
+      typeof adapter.createV2 === 'function');
     for (const candidate of plan.toCreate) {
       const original = legacyDocuments.find(item => item.id === candidate.legacyId);
       const fresh = await adapter.getLegacy(candidate.legacyId);
@@ -88,6 +89,8 @@ export async function copyLegacyAttemptsCreateOnly({
       const identity = { studentId: fresh.data?.payload?.studentId, attemptId: fresh.data?.payload?.attemptId };
       assertSafeEnvelope(fresh.data, ownerUid, identity);
       ensure(versionedAttemptDocumentSegments(identity).join('/') === candidate.targetPath);
+      // Admin SDK bypasses Rules: verify the actual student document owner.
+      ensure((await adapter.getStudentOwner(identity.studentId)) === ownerUid);
       // Refuse an edited source after the private preflight/backup.
       ensure(isDeepStrictEqual(original, fresh));
       ensure((await adapter.getV2(candidate.targetPath)) === null);
