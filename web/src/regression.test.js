@@ -67,12 +67,12 @@ test('local history export refuses inconsistent completion, but restore recomput
  assert.equal(exported.totalPoints,expectedTotal);
  assert.equal(exported.rankingEligible,false);
  active.result.totalPoints+=1;
- assert.throws(()=>toAttempt(active,'child'),/Nieprawidlowy zapis/);
- assert.throws(()=>finishSession(active,3000),/Nieprawidlowy zapis/);
+ assert.throws(()=>toAttempt(active,'child'),/Nieprawidłowy zapis/);
+ assert.throws(()=>finishSession(active,3000),/Nieprawidłowy zapis/);
  // Restoring a local snapshot may safely recompute its score from saved answers.
  const restored=restoreSession(structuredClone(active),'u:child');
  assert.ok(restored);
  assert.equal(toAttempt(restored,'child').totalPoints,expectedTotal);
  restored.answers[exam.questions[0].id]='altered';
- assert.throws(()=>toAttempt(restored,'child'),/Nieprawidlowy zapis/);
+ assert.throws(()=>toAttempt(restored,'child'),/Nieprawidłowy zapis/);
 });
