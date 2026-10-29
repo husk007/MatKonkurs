@@ -1,3 +1,13 @@
+## WP-07 — bezpieczne komunikaty błędów klienta WWW (2026-10-29)
+
+**WP-07 pozostaje PARTIAL.** `web/src/cloud-utils.js` nie ujawnia już dowolnej treści `error.message`, `history/index-required.message` ani niezaufanego `error.code` w komunikatach WWW. Pola błędu mogą zawierać prywatne ścieżki Sources/PDF, identyfikatory uczniów i tokeny. Rozpoznane błędy Firebase Auth, Firestore, App Check i AI zachowują użyteczne, statyczne komunikaty; błędy nierozpoznane są opisywane neutralnie. Mapa komunikatów korzysta z własnych kluczy, więc `constructor`, `toString` i `__proto__` nie są interpretowane jako gotowy komunikat.
+
+**Weryfikacja:** na kodzie modułu odczytanym z GitHub wykonano 12/12 ukierunkowanych prób JavaScript V8, w tym błędy z prywatną ścieżką, tokenem, prefiksem AI i kluczem odziedziczonym. Przed zmianą surowe komunikaty ujawniały dostarczony tekst; po zmianie brak wycieku. Rozszerzono `web/src/cloud-utils.test.js`, ale **nie uruchomiono natywnie** całej suity na pełnym checkoutcie z powodu DNS. GitHub Actions pominięte (limit). Bez zmian kontraktów, zależności, Firestore Rules, Room, profili, danych dzieci i materiałów Sources/PDF.
+
+**NEXT:** pełny checkout, `node --test web/src/cloud-utils.test.js`, ośmioetapowa macierz `node tools/run-offline-tests.mjs`, zaufany `backend/package-lock.json`, kontrolowane `npm ci`, Firebase Admin/Rules Emulator oraz manualny odbiór IAM/billing/TTL/monitoringu, Auth/App Check, Gemini/Vertex, Android/WWW/PWA i wdrożenia. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — integralność lokalnego eksportu historii WWW (2026-10-29)
 
 **WP-07 pozostaje PARTIAL.** Eksport `toAttempt` nie ufa już samemu
