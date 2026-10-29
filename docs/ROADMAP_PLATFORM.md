@@ -1,3 +1,9 @@
+## WP-07 — web SDK error accessor hardening (2026-10-29)
+
+**PARTIAL.** `cloud-utils` fails closed on throwing/revoked/volatile provider error metadata, without coercing untrusted objects to strings. Indexed history fallback still requires genuine Firestore index evidence; known Auth/App Check guidance is static. Original module and two regression suites from the branch: 15/15 focused checks and 19/19 adapted V8 callbacks PASS; no native full-checkout Node, emulator, dependency install, Android or browser evidence. Manual IAM/billing/TTL/monitoring/Auth/App Check/Gemini/Vertex and deployment still pending; backend lockfile remains unreviewed. Actions skipped (quota). No schema/rules/private Sources/answer-key changes. **NEXT:** native `node --test web/src/cloud-utils.test.js web/src/cloud-utils-accessors.test.js`, eight-stage offline matrix, reviewed backend lockfile and full WP-07 gates. Do not mark DONE.
+
+---
+
 ## WP-07 — visual label semantic integrity for Android and WWW (2026-10-29)
 
 **PARTIAL.** Both clients now reject non-text labels, dropped unknown polygon sides, blank required chart/table headings and misleading axis point names (including prototype-like keys). Finite numeric table cells and optional blank cube face captions remain supported. Current shared schemas, Room/Firestore and answer-key separation are unchanged. V8 adapted web regression **9/9 PASS**; Kotlin helper compiled against stubs, **not** full Android/Gradle. Full checkout tests, audited backend lockfile, installs, emulators and manual Firebase/Vertex/client acceptance remain pending. Actions skipped due quota. **NEXT:** complete WP-07 validation; do not mark DONE.
