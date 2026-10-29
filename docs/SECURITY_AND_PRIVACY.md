@@ -1,3 +1,11 @@
+## WP-07 — nieufna punktacja z zapisanej historii WWW (2026-10-29)
+
+W historii WWW zapis lokalny lub zdalny może zawierać stare lub uszkodzone pola. Interpolacja `totalPoints`/`maxPoints` jako surowego HTML stanowiła ryzyko wyświetlenia aktywnego znacznika po odtworzeniu lokalnej historii. `presentHistoryScore` akceptuje wyłącznie skończone liczby i sensowny procent; przy błędnym rekordzie zwraca neutralny opis, a `main.js` dodatkowo koduje wynik przed `innerHTML`. Nie podejmujemy destrukcyjnej migracji ani nie usuwamy historii ucznia. Także nagłówek ukończonego wyniku koduje punktację.
+
+Jest to kontrola prezentacji starych danych, nie autoryzacja Firestore, gwarancja wiarygodności klienta lub server-side scoring. Brak zmian do schematów/Room/Rules/App Check, dzieci, prywatnych Sources/PDF i granicy `PrivateAnswerKey`. Lokalne 7 testów Node dla helpera nie zastępuje testów WWW w prawdziwej przeglądarce i Firebase Emulator.
+
+---
+
 ## WP-07 — odrzucanie odpowiedzi Firestore z poprzedniej sesji WWW (2026-10-29)
 
 Dane listy uczniów, rankingu oraz wyniki operacji `saveStudent`, `saveAttempt` i `removeAttempt` nie powinny zasilać aktualnego widoku po zmianie konta. Wspólny `runInAccountSession` w `web/src/account-session-guard.js` wymaga tego samego obiektu Firebase Auth przed i po pracy asynchronicznej; zapis lub usunięcie po wcześniejszym odczycie wymaga dodatkowej kontroli przed zmianą danych. Historia WWW sprawdza obecnie także ponowne logowanie na ten sam UID, jeżeli instancja użytkownika jest inna. Nieczytelne `auth.currentUser` skutkuje neutralnym `session/changed`, bez kopiowania diagnostyki SDK do interfejsu.
