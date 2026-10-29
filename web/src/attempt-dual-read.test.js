@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { reconcileAttemptHistoryDualRead } from './attempt-dual-read.js';
+
+function attempt(studentId, attemptId = 'shared', points = 4) {
+  return {
+    ownerUserId: 'parent',
+    payload: {
+      schemaVersion: '1.0', attemptId, studentId, testId: 'test-1',
+      rankingKey: {schemaVersion:'1.0', contestId:'kangur', editionId:null,
+        grade:4, category:null, stage:null, mode:'full', scoringModel:'v1', profileVersion:'1'},
+      startPoints:0, earnedPoints:points, totalPoints:points, maxPoints:10,
+      percentage:points*10, correctCount:1, wrongCount:0, skippedCount:0,
+      totalQuestions:1, durationSeconds:90, completedAt:'2026-10-29T10:00:00Z',
+      isDemoOffline:true, rankingEligible:false, source:'web-history-v0'
+    }
+  };
+}
+const legacy = data => ({id:data.payload.attemptId, data});
+const versioned = data => ({path:`students/${data.payload.studentId}/attemptsV2/${data.payload.attemptId}`,data});
+const reconcile = (old=[], next=[], ownerUid='parent') => reconcileAttemptHistoryDualRead({ownerUid,legacyDocuments:old,versionedDocuments:next});
+const rejected = operation => assert.throws(operation, error =>
+  error.code === 'attempt/dual-read-review-required' && !/student-|private|token/.test(error.message));
+
+test('empty private snapshots yield no history', () => {
+  assert.deepEqual(reconcile(), {records:[],legacyOnly:0,versionedOnly:0,mirrored:0});
+});
+test('two pupils with same attempt ID remain distinct across storage paths', () => {
+  const first = attempt('student-1');
+  const second = attempt('student-2');
+  const result = reconcile([legacy(first)], [versioned(second)]);
+  assert.deepEqual(result.records.map(row=>row.studentId).sort(), ['student-1','student-2']);
+  assert.deepEqual([result.legacyOnly,result.versionedOnly,result.mirrored],[1,1,0]);
+});
+test('exact same attempt copied to v2 is included once, even if field order differs', () => {
+  const source=attempt('student-1');
+  const copied={ownerUserId:source.ownerUserId,payload:{...source.payload,
+    rankingKey:{...source.payload.rankingKey}}};
+  const result=reconcile([legacy(source)],[versioned(copied)]);
+  assert.equal(result.records.length,1);
+  assert.equal(result.mirrored,1);
+  assert.equal(result.legacyOnly,0);
+  assert.equal(result.versionedOnly,0);
+});
+test('different score for same student/attempt fails closed without preferring either copy', () => {
+  rejected(()=>reconcile([legacy(attempt('student-1'))], [versioned(attempt('student-1','shared',5))]));
+});
+test('different ranking metadata for a mirrored attempt fails closed', () => {
+  const first=attempt('student-1'), second=attempt('student-1');
+  second.payload.rankingKey.grade=5;
+  rejected(()=>reconcile([legacy(first)],[versioned(second)]));
+});
+test('legacy ID and v2 full path must match payload identity', () => {
+  const data=attempt('student-1');
+  rejected(()=>reconcile([{id:'not-this-attempt',data}],[]));
+  rejected(()=>reconcile([], [{path:'students/student-2/attemptsV2/shared',data}]));
+  rejected(()=>reconcile([], [{path:'attempts/shared',data}]));
+});
+test('duplicate documents in either source fail closed', () => {
+  const data=attempt('student-1');
+  rejected(()=>reconcile([legacy(data),legacy(data)],[]));
+  rejected(()=>reconcile([],[versioned(data),versioned(data)]));
+});
+test('foreign account and mismatch of identity fail closed', () => {
+  const data=attempt('student-1');
+  rejected(()=>reconcile([legacy(data)],[], 'another-parent'));
+  rejected(()=>reconcile([],[versioned({...data,ownerUserId:'another-parent'})]));
+});
+test('private answer fields, client ranking and nonstandard data cannot enter merged history', () => {
+  const modifications=[
+    row=>{row.payload.correctAnswer='private';},
+    row=>{row.payload.rankingKey.solution='private';},
+    row=>{row.payload.rankingEligible=true;},
+    row=>{row.privateAnswerKey='private';},
+    row=>{row.payload.totalPoints=Infinity;},
+    row=>{row.payload.totalQuestions=99;}
+  ];
+  for(const modify of modifications){const data=attempt('student-1');modify(data);rejected(()=>reconcile([legacy(data)],[]));}
+});
+test('malformed segments and unsupported schemas are rejected', () => {
+  for(const studentId of ['.', 'student-/bad', '__bad__','\ud800']) {
+    rejected(()=>reconcile([], [versioned(attempt(studentId))]));
+  }
+  const data=attempt('student-1');data.payload.schemaVersion='2.0';
+  rejected(()=>reconcile([legacy(data)],[]));
+});
+test('throwing getters and revoked proxies return neutral errors', () => {
+  const bad=attempt('student-1');
+  Object.defineProperty(bad.payload, 'totalPoints', {enumerable:true,get(){throw Error('private token');}});
+  rejected(()=>reconcile([legacy(bad)],[]));
+  const proxy=Proxy.revocable(versioned(attempt('student-1')), {});proxy.revoke();
+  rejected(()=>reconcile([], [proxy.proxy]));
+});
+test('inputs are not mutated and returned data is a clean copy', () => {
+  const source=attempt('student-1');
+  const before=JSON.stringify(source);
+  const result=reconcile([legacy(source)],[]);
+  assert.equal(JSON.stringify(source),before);
+  assert.notStrictEqual(result.records[0],source.payload);
+  assert.notStrictEqual(result.records[0].rankingKey,source.payload.rankingKey);
+  result.records[0].rankingKey.grade=12;
+  assert.equal(source.payload.rankingKey.grade,4);
+});
+test('invalid input and incomplete snapshots never produce partial history', () => {
+  rejected(()=>reconcileAttemptHistoryDualRead({ownerUid:'parent',legacyDocuments:[],versionedDocuments:null}));
+  rejected(()=>reconcileAttemptHistoryDualRead({ownerUid:'',legacyDocuments:[],versionedDocuments:[]}));
+  rejected(()=>reconcile([legacy(attempt('student-1'))], [versioned(attempt('student-1','shared',3)),versioned(attempt('student-2','other'))]));
+});
