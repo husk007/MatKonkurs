@@ -1,3 +1,11 @@
+## WP-07 — regresje przygotowanego dual-read Attempt (2026-10-29)
+
+Na pełnym checkoutcie z Node >= 22 wykonaj `node --test web/src/attempt-dual-read.test.js web/src/attempt-storage-v2.test.js web/src/attempt-identity.test.js`, następnie `node tools/run-offline-tests.mjs` (nowy test trafia automatycznie do ósmej suity `web/src/*.test.js`). Po instalacji zaufanych zależności obowiązkowo uruchom Rules/Admin Emulator na syntetycznych kontach rodziców i dwóch profilach z tym samym attemptId. Przed integracją Firestore SDK sprawdź też pełność obu snapshotów, indeksy, zmianę sesji, konflikt nieidentycznych kopii, zachowanie lokalnego cache i zgodność starych klientów.
+
+W tym podpakiecie uruchomiono lokalnie Node.js 22.16.0: `node --test web/src/attempt-dual-read.test.js` **13/13 PASS** i `node --check` dwóch nowych plików **2/2 PASS**. Zależne helpery odtworzono z `main`; Git blob SHA nowych i istniejących plików zweryfikowano z repo. Nie wykonano pełnego checkoutu (DNS GitHub), macierzy offline, `npm ci`, Firebase Emulator/SDK, Android/Gradle, przeglądarki, usług live ani wdrożenia. Actions celowo pominięto (wyczerpany limit). Moduł nie jest aktywny w WWW; **WP-07 PARTIAL**.
+
+---
+
 ## WP-07 — testy biblioteki create-only backfill Attempt v2 (2026-10-29)
 
 Nowa biblioteka `tools/attempt-backfill/create-only.mjs` jest domyślnie dry-run i nie importuje Firebase Admin SDK. Przed użyciem operator musi zapoznać się z `docs/ATTEMPT_STORAGE_V2_WP07.md`, przygotować backup i uzyskać osobne manualne evidence dla Rules Emulator, deployu Rules, autoryzacji oraz zgodności klientów. Żadnego backfillu w tym podpakiecie nie uruchamiano.
