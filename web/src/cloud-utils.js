@@ -62,7 +62,7 @@ export async function readHistoryWithFallback({ indexed, page, stillCurrent = ()
     assertHistorySnapshotSize(rows.length + next.rows.length);
     rows.push(...next.rows);
     if (!next.hasMore) return rows.sort((a, b) => String(b.completedAt || '').localeCompare(String(a.completedAt || '')));
-    if (!next.rows.length || next.cursor === undefined || next.cursor === cursor) throw new Error('Nieprawid\u0142owy kursor historii.');
+    if (next.cursor === undefined || next.cursor === cursor) throw new Error('Nieprawid\u0142owy kursor historii.');
     cursor = next.cursor;
   }
   throw Object.assign(new Error('Historia jest zbyt du\u017ca do odczytu zast\u0119pczego. Poczekaj na zbudowanie indeksu. Dane lokalne pozostaj\u0105 bez zmian.'), { code: 'history/index-required' });
