@@ -84,3 +84,36 @@ test('omitted optional visual structures still use empty defaults', () => {
   assert.equal(renderVisual(null), '');
   assert.equal(renderVisual(undefined), '');
 });
+
+test('model diagram labels must not silently stringify malformed scalars or drop unknown metadata', () => {
+  const malformed = [
+    {type:'polygon', shape:'square', labels:{right:'4'}},
+    {type:'polygon', shape:'square', labels:{top:null}},
+    {type:'bar_chart', categories:[null], values:[2]},
+    {type:'bar_chart', categories:['  '], values:[2]},
+    {type:'table', headers:[{unexpected:true}], rows:[['2']]},
+    {type:'table', headers:['Liczba'], rows:[[null]]},
+    {type:'cube_net', faceLabels:[false]},
+    JSON.parse('{"type":"number_line","min":0,"max":10,"step":1,"points":{"__proto__":2}}'),
+    {type:'matchsticks', text:{hidden:'content'}}
+  ];
+  for (const raw of malformed) {
+    assert.throws(() => normalizeVisual(raw), JSON.stringify(raw));
+    assert.throws(() => renderVisual(raw), JSON.stringify(raw));
+  }
+});
+
+test('valid labeled diagrams still render, including numeric table cells and blank cube faces', () => {
+  const valid = [
+    {type:'polygon', shape:'square', labels:{top:'4 cm', left:'?'}},
+    {type:'bar_chart', categories:['A'], values:[2]},
+    {type:'table', headers:['Liczba'], rows:[[1], ['2'], ['']]},
+    {type:'cube_net', faceLabels:['', 'A', '2']},
+    {type:'number_line', min:0, max:10, step:1, points:{A:2}},
+    {type:'matchsticks', text:'● ●'}
+  ];
+  for (const raw of valid) {
+    assert.equal(normalizeVisual(raw).type, raw.type);
+    assert.match(renderVisual(raw), /question-visual/);
+  }
+});
