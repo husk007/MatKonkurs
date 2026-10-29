@@ -38,11 +38,16 @@ test('large or invalid pagination is explicit, never a silently incomplete resul
 });
 function harness(overrides={}) {
  const out={statuses:[],acked:[],merged:[],saved:[]};
- const args={isCurrent:()=>true,pending:()=>[{attemptId:'1'},{attemptId:'2'}],save:async row=>out.saved.push(row),acknowledge:id=>out.acked.push(id),load:async()=>[{attemptId:'remote'}],merge:rows=>out.merged.push(...rows),status:s=>out.statuses.push(s),...overrides};
+ const args={isCurrent:()=>true,pending:()=>[{attemptId:'1'},{attemptId:'2'}],save:async row=>out.saved.push(row),acknowledge:row=>out.acked.push(row.attemptId),load:async()=>[{attemptId:'remote'}],merge:rows=>out.merged.push(...rows),status:s=>out.statuses.push(s),...overrides};
  return {out,args};
 }
 test('sync finishes its busy state and acknowledges saved attempts',async()=>{
  const {out,args}=harness();await synchronizeAccount(args);assert.deepEqual(out.acked,['1','2']);assert.equal(out.statuses.at(-1),'zsynchronizowano');
+});
+test('sync acknowledgment receives complete student identity for colliding attempt IDs', async () => {
+ const recorded=[];
+ await synchronizeAccount({isCurrent:()=>true,pending:()=>[{attemptId:'a',studentId:'s1'},{attemptId:'a',studentId:'s2'}],save:async()=>{},acknowledge:row=>recorded.push([row.studentId,row.attemptId]),load:async()=>[],merge:()=>{},status:()=>{}});
+ assert.deepEqual(recorded,[['s1','a'],['s2','a']]);
 });
 test('failed upload retains pending item but still loads remote history',async()=>{
  const {out,args}=harness({save:async row=>{if(row.attemptId==='1')throw Error('offline');}});
