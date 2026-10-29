@@ -1,3 +1,9 @@
+## WP-07 — limit kompletności starej historii WWW (2026-10-29)
+
+Bez zmian `Attempt v1`, `schemaVersion`, Firestore Rules, Room i `students/{studentId}/attemptsV2`. Odczyt WWW z legacy `attempts/{attemptId}` nie może już uznać pierwszych 500 rekordów za całą historię, gdy zapytanie zwróciłoby kolejne. Indeksowany odczyt używa sentinel 501 i liczy surowe dokumenty; fallback odrzuca wyniki ponad 500 zamiast zwracać obcięty zbiór. Nie usuwa to rekordów, nie dokonuje migracji i nie rozwiązuje kolizji `attemptId`. Odczyt przekraczający limit wymaga pełnego przyszłego stronicowania v1/v2 oraz zachowania lokalnego cache, a nie częściowego scalenia. Nadal nie ma dowodu spójności wielu stron ani pełności zapytania sortowanego po opcjonalnym `payload.completedAt`. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — kompletność snapshotów magazynu Attempt (przygotowanie, 2026-10-29)
 
 Przygotowany moduł `web/src/attempt-snapshot-pages.js` zbiera stronicowane, właścicielsko ograniczone **pełne** snapshoty legacy i v2 do późniejszego przekazania istniejącemu `reconcileAttemptHistoryDualRead`. Nie zmienia `Attempt v1`, `RankingCompatibilityKey v1`, Firestore Rules, Room, identyfikatorów ani zapisanych wyników. Dwa uczniowskie `attemptId` mogą pozostać takie same tylko w różnych ścieżkach v2; legacy nadal ma pojedynczy klucz dokumentu. Czysty moduł nie jest źródłem autoryzacji i nie dowodzi spójności wielostronicowego snapshotu w czasie współbieżnych zmian. Zmiana konta lub brak jednej ze stron oznacza odmowę całej operacji, nie częściową migrację i nie wyczyszczenie cache. Wymagany ręczny gate przed runtime integration i v2-write. **WP-07 PARTIAL.**

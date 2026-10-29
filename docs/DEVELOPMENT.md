@@ -1,3 +1,11 @@
+## WP-07 — kompletność limitowanej historii WWW (2026-10-29)
+
+Dla legacy Firestore odczyt indeksowany pobiera maksymalnie 501 dokumentów, żeby wykryć wynik ponad 500 przed odfiltrowaniem wadliwych kopert; właścicielski fallback również odmawia przekazania 501. wyniku. Zamiast dotychczasowego niejawnego `.slice(0,500)` rzucany jest `history/too-large` i zachowywany cache/pending. Nie jest to nowy dual-read ani zmiana schematów. Sprawdź `node --test web/src/cloud-utils.test.js`, `node tools/run-offline-tests.mjs`, następnie na zatwierdzonych zależnościach Firebase Emulator i realną integrację sesji/indeksu z >500 próbami testowymi. Osobno przetestuj brak `payload.completedAt`, równoległe zapisy i zgodność starych klientów.
+
+Na dokładnej wersji gałęzi przeprowadzono 12/12 prób V8, ale cztery dopisane testy Node **nie zostały wykonane** (brak pełnego checkoutu przez DNS). `npm ci`, Firebase Emulator, Vite, Gradle, live Firebase i deployment również nie zostały wykonane; Actions pominięto z powodu limitu. WP-07 nadal PARTIAL.
+
+---
+
 ## WP-07 — testy nieaktywnego koordynatora stronicowania Attempt (2026-10-29)
 
 Nowy `web/src/attempt-snapshot-pages.js` nie korzysta z Firebase SDK ani nie modyfikuje bieżącego klienta WWW. Na pełnym checkoutcie uruchom `node --test web/src/attempt-snapshot-pages.test.js web/src/attempt-dual-read.test.js`, `node --check web/src/attempt-snapshot-pages.js` i `node tools/run-offline-tests.mjs` (ósma grupa obejmie nowy test). Potem, po zatwierdzeniu zależności, wykonaj Firebase Rules/Admin Emulator i przegląd rzeczywistego stronicowania wyłącznie po właścicielu. Nie używaj niepełnej historii ani zastępczego `slice(0,500)` jako potwierdzenia pełnego snapshotu.

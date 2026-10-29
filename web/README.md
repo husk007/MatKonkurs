@@ -1,3 +1,7 @@
+## WP-07 — bezstratna granica historii WWW (2026-10-29)
+
+Odczyt indeksowany i fallback nie zwracają już częściowej historii jako pełnej: powyżej 500 rekordów zwracają neutralny błąd, zachowując lokalne wyniki i pending. Indeks ma dodatkowy 501. dokument jako sentinel. To nie jest jeszcze pełna synchronizacja v1/v2 ani migracja. Regresje dodane do `cloud-utils.test.js`; skoncentrowane próby V8 12/12 PASS, pełne testy Node/SDK/Emulator nadal do wykonania. WP-07 PARTIAL.
+
 ## WP-07 — diagnostyka Firebase bez surowych kodów SDK (2026-10-29)
 
 Ustawienia WWW pokazują tylko publiczne, rozpoznane kody błędów (lub neutralne `unknown`/`app-check`/`ai`), nie surowy tekst `error.code` mogący zawierać ścieżki lub dane konta. Gdy użytkownik wyloguje się lub zmieni konto podczas sprawdzania App Check, profili lub historii, spóźniony raport jest odrzucany, a nie przypisywany nowej sesji. Weryfikacja: 8/8 zapisanych regresji w dostosowanym V8, nie pełne natywne testy Node i nie rzeczywiste Firebase. Na pełnym checkoutcie uruchom `node --test web/src/cloud-utils-diagnostics.test.js` i pełną macierz offline. Bez zmian schematów, uprawnień, klucza odpowiedzi i zależności; WP-07 nadal PARTIAL.
@@ -26,7 +30,7 @@ The new explicit AI option invokes Firebase AI Logic through firebase/ai. One ca
 
 Settings now provide database/App Check diagnostics, a real AI connectivity probe, and optional PDF analysis (10 MB maximum). The user explicitly consents before a blank reference PDF is sent to Google AI. Only whitelisted abstract metadata can be confirmed and stored locally; skills from compatible metadata can guide later generation. No source PDF, copied historical questions or private answer key are published to Firestore. URL import and central profile publication are still missing.
 
-History first uses the indexed owner/date query. Only a recognized missing/building-index error enables a paginated owner-filter-only fallback. Permission errors do not broaden reads. Fallback scans at most 2,000 owner records and reports an explicit index requirement instead of silently returning incomplete data. It sorts and returns the latest 500. Failed reads never clear local history; failed uploads remain queued but do not block fetching existing history. Empty, loading and failed student lists are distinct UI states.
+History first uses the indexed owner/date query. Only a recognized missing/building-index error enables a paginated owner-filter-only fallback. Permission errors do not broaden reads. Fallback scans at most 2,000 owner records but rejects a result exceeding 500 instead of silently truncating it. Indexed reads use an extra 501st-document sentinel, checked before filtering invalid envelopes. In both paths, over-limit results return `history/too-large` and preserve local history; complete pagination and missing sort fields still require separate acceptance. Failed reads never clear local history; failed uploads remain queued but do not block fetching existing history. Empty, loading and failed student lists are distinct UI states.
 
 ## Build and activation
 

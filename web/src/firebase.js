@@ -2,7 +2,7 @@ import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, signOut } from 'firebase/auth';
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, runTransaction, query, where, orderBy, limit, startAfter } from 'firebase/firestore';
 import { initializeAppCheck, ReCaptchaV3Provider, ReCaptchaEnterpriseProvider, getToken } from 'firebase/app-check';
-import { readHistoryWithFallback, errorMessage, collectAccountDiagnostics } from './cloud-utils.js';
+import { readHistoryWithFallback, assertHistorySnapshotSize, HISTORY_SYNC_MAX_ROWS, errorMessage, collectAccountDiagnostics } from './cloud-utils.js';
 import { runInAccountSession } from './account-session-guard.js';
 import { validAttemptIdentity, assertAttemptDocumentIdentity } from './attempt-identity.js';
 const env = import.meta.env;
@@ -59,7 +59,13 @@ export async function loadHistory() {
   return readHistoryWithFallback({
     stillCurrent: () => auth?.currentUser === user,
     onFallback: () => { historyReadMode = 'owner-only'; },
-    indexed: async () => payloads(await getDocs(query(col, owner, orderBy('payload.completedAt', 'desc'), limit(500)))),
+    indexed: async () => {
+      // One extra document is a sentinel: never silently truncate a larger
+      // collection before reconciliation with the local/pending history.
+      const snap = await getDocs(query(col, owner, orderBy('payload.completedAt', 'desc'), limit(HISTORY_SYNC_MAX_ROWS + 1)));
+      assertHistorySnapshotSize(snap.size); // Check before filtering malformed documents.
+      return payloads(snap);
+    },
     page: async cursor => {
       // Default document-ID ordering supports cursor pagination with a single
       // owner filter. No composite index and no unscoped collection read.

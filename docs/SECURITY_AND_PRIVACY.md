@@ -1,3 +1,9 @@
+## WP-07 — brak cichego ucięcia historii WWW (2026-10-29)
+
+Legacy `loadHistory` nie może zwracać pozornie kompletnej listy, jeśli zapytanie indeksowane lub fallback widzi ponad 500 rekordów. Sentinel indeksu sprawdza surową liczbę dokumentów **przed** filtrowaniem; fallback odrzuca ponadlimitową listę. Neutralne `history/too-large` nie zawiera ścieżek, identyfikatorów uczniów ani informacji SDK. Synchronizacja po błędzie nie zastępuje lokalnej historii niepełnym wynikiem. Limit nie jest autoryzacją: owner isolation nadal musi zapewniać Firebase Rules/Auth/App Check, a `orderBy` może wykluczyć dokumenty z brakującym polem, więc ten podpakiet nie stanowi dowodu pełnego snapshotu. Nie dotknięto danych dzieci, prywatnych Sources/PDF, klucza odpowiedzi ani produkcji. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — granica sesji i pełność przyszłego odczytu Attempt v2 (2026-10-29)
 
 Dla planowanego dual-read dodano niezależny od SDK helper `collectCompleteOwnerAttemptSnapshots`: wywołujący musi dostarczyć zapytania po właścicielu, ograniczone do uczniów tego rodzica, i porównywanie **tożsamości sesji** po każdym `await`. Przy błędzie lub niepełnej stronie pomocnik odmawia przekazania częściowego wyniku i nie wypisuje surowego błędu dostawcy. Nie egzekwuje sam Firestore Rules, nie potwierdza spójności snapshotu w czasie, nie wysyła danych do sieci i nie jest uruchomiony w WWW/Android. Surowe dokumenty z helpera NIE są bezpiecznym payloadem UI — przed użyciem trzeba wykonać istniejący ścisły `reconcileAttemptHistoryDualRead`, bez ujawniania pól klucza odpowiedzi. Reguły, App Check, backup i manualny rollout pozostają obowiązkowe. **WP-07 PARTIAL.**
