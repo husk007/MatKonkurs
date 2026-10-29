@@ -3,6 +3,7 @@ import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signI
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, query, where, orderBy, limit, startAfter } from 'firebase/firestore';
 import { initializeAppCheck, ReCaptchaV3Provider, ReCaptchaEnterpriseProvider, getToken } from 'firebase/app-check';
 import { readHistoryWithFallback, errorMessage, collectAccountDiagnostics } from './cloud-utils.js';
+import { runInAccountSession } from './account-session-guard.js';
 const env = import.meta.env;
 const config = { apiKey: env.VITE_FIREBASE_API_KEY, authDomain: env.VITE_FIREBASE_AUTH_DOMAIN, projectId: env.VITE_FIREBASE_PROJECT_ID, appId: env.VITE_FIREBASE_APP_ID };
 export const configured = Object.values(config).every(Boolean);
@@ -32,9 +33,11 @@ export function resetPassword(email) { return sendPasswordResetEmail(requireAuth
 export function logout() { return signOut(requireAuth()); }
 export async function listStudents() {
   const user = requireUser();
-  const snap = await getDocs(query(collection(db, 'students'), where('ownerUserId', '==', user.uid)));
-  return snap.docs.map(d => d.data()).filter(s => s.ownerUserId === user.uid && typeof s.studentId === 'string')
-    .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+  return runInAccountSession(user, () => auth?.currentUser, async () => {
+    const snap = await getDocs(query(collection(db, 'students'), where('ownerUserId', '==', user.uid)));
+    return snap.docs.map(d => d.data()).filter(s => s.ownerUserId === user.uid && typeof s.studentId === 'string')
+      .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+  });
 }
 export async function saveStudent(displayName, existing = null) {
   const user = requireUser(), name = String(displayName).trim();
@@ -42,15 +45,18 @@ export async function saveStudent(displayName, existing = null) {
   if (existing && existing.ownerUserId !== user.uid) throw Error('Nieprawid\u0142owy w\u0142a\u015bciciel profilu.');
   const studentId = existing?.studentId || crypto.randomUUID(), now = new Date().toISOString();
   const data = { schemaVersion: '1.0', studentId, ownerUserId: user.uid, displayName: name, createdAt: existing?.createdAt || now, updatedAt: now };
-  await setDoc(doc(db, 'students', studentId), data); return data;
+  return runInAccountSession(user, () => auth?.currentUser, async () => {
+    await setDoc(doc(db, 'students', studentId), data);
+    return data;
+  });
 }
 export async function loadHistory() {
-  const uid = requireUser().uid, col = collection(db, 'attempts');
+  const user = requireUser(), uid = user.uid, col = collection(db, 'attempts');
   const owner = where('ownerUserId', '==', uid);
   historyReadMode = 'indexed';
   const payloads = snap => snap.docs.map(d => d.data()).filter(x => x.ownerUserId === uid && x.payload).map(x => x.payload);
   return readHistoryWithFallback({
-    stillCurrent: () => auth.currentUser?.uid === uid,
+    stillCurrent: () => auth?.currentUser === user,
     onFallback: () => { historyReadMode = 'owner-only'; },
     indexed: async () => payloads(await getDocs(query(col, owner, orderBy('payload.completedAt', 'desc'), limit(500)))),
     page: async cursor => {
@@ -67,24 +73,31 @@ export async function saveAttempt(payload, expectedUid) {
   const user = requireUser();
   if (user.uid !== expectedUid) throw Error('Konto zosta\u0142o zmienione. Zapis wstrzymano.');
   if (!payload || typeof payload.isDemoOffline !== 'boolean' || payload.rankingEligible !== false) throw Error('Przegl\u0105darka nie mo\u017ce publikowa\u0107 wynik\u00f3w rankingowych.');
-  const student = await getDoc(doc(db, 'students', payload.studentId));
-  if (!student.exists() || student.data().ownerUserId !== user.uid) throw Error('Profil nie nale\u017cy do tego konta.');
-  if (auth.currentUser?.uid !== expectedUid) throw Error('Konto zosta\u0142o zmienione.');
-  await setDoc(doc(db, 'attempts', payload.attemptId), { ownerUserId: user.uid, payload });
+  return runInAccountSession(user, () => auth?.currentUser, async check => {
+    const student = await getDoc(doc(db, 'students', payload.studentId));
+    check();
+    if (!student.exists() || student.data().ownerUserId !== user.uid) throw Error('Profil nie nale\u017cy do tego konta.');
+    await setDoc(doc(db, 'attempts', payload.attemptId), { ownerUserId: user.uid, payload });
+  });
 }
 export async function removeAttempt(attemptId) {
-  const user = requireUser(), ref = doc(db, 'attempts', attemptId), snap = await getDoc(ref);
-  if (!snap.exists()) return;
-  if (snap.data().ownerUserId !== user.uid) throw Error('Brak dost\u0119pu.');
-  await deleteDoc(ref);
+  const user = requireUser(), ref = doc(db, 'attempts', attemptId);
+  return runInAccountSession(user, () => auth?.currentUser, async check => {
+    const snap = await getDoc(ref);
+    check();
+    if (!snap.exists()) return;
+    if (snap.data().ownerUserId !== user.uid) throw Error('Brak dost\u0119pu.');
+    await deleteDoc(ref);
+  });
 }
 export async function loadRankings(key) {
-  requireUser(); const filters = [where('rankingEligible', '==', true), where('isDemoOffline', '==', false)];
+  const user = requireUser(), filters = [where('rankingEligible', '==', true), where('isDemoOffline', '==', false)];
   for (const k of ['contestId', 'editionId', 'grade', 'category', 'stage', 'mode', 'scoringModel', 'profileVersion']) {
     if (!(k in key)) throw Error('Niepe\u0142ny klucz rankingu.');
     filters.push(where('rankingKey.' + k, '==', key[k]));
   }
-  return (await getDocs(query(collection(db, 'rankings'), ...filters, orderBy('percentage', 'desc'), limit(50)))).docs.map(d => d.data());
+  return runInAccountSession(user, () => auth?.currentUser, async () =>
+    (await getDocs(query(collection(db, 'rankings'), ...filters, orderBy('percentage', 'desc'), limit(50)))).docs.map(d => d.data()));
 }
 export async function loadProfiles() {
   if (!db) return { items: [], state: 'unconfigured' };
