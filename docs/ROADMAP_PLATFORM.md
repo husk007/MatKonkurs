@@ -1,3 +1,9 @@
+## WP-07 — fail-closed WWW visual numeric inputs (2026-10-29)
+
+**PARTIAL.** Legacy WWW diagram normalization refuses missing/null/boolean/empty/object numeric coordinates and rejects malformed explicitly supplied chart `yMax` instead of inventing zero or a fallback scale. Correct numbers and decimal numeric strings retain their prior meaning. Five Node regressions are checked into `web/src/visual.test.js`; 31/31 focused V8 probes passed on the edited module. Native full-checkout Node, npm, Firebase Emulators, browser, Android and live services were not run (DNS). No schemas, persistence, rules, dependencies or private reference PDFs changed. Actions skipped (quota). NEXT: trusted full checkout and WP-07 acceptance including reviewed backend lockfile, emulator and manual cloud/client evidence. **WP-07 is not DONE.**
+
+---
+
 ## WP-07 — web errors without provider diagnostic leakage (2026-10-29)
 
 Status **PARTIAL**. User-visible web error mapping no longer forwards untrusted SDK messages, synthetic index-fallback messages, arbitrary AI error codes or inherited JavaScript object properties. Known Firebase/Auth/App Check scenarios retain static support hints; unknown diagnostics fail to a neutral message without source paths, tokens or student identifiers. This change does not affect Firebase rules, data ownership, schemas or dependencies.

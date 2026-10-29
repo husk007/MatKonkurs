@@ -1,5 +1,12 @@
 export const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const finite=(n,min,max)=>Number.isFinite(Number(n))&&Number(n)>=min&&Number(n)<=max?Number(n):null;
+// Refuse implicit numeric coercion: null, booleans and empty text are not coordinates.
+const finite=(n,min,max)=>{
+ const valid=typeof n==='number'||(typeof n==='string'&&
+   /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(n.trim()));
+ if(!valid)return null;
+ const value=Number(n);
+ return Number.isFinite(value)&&value>=min&&value<=max?value:null;
+};
 export function normalizeVisual(raw){
  if(raw==null)return null;if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Nieprawidłowa grafika zadania.');
  const type=String(raw.type||'');if(!['grid','clock','number_line','polygon','bar_chart','table','matchsticks','cube_net'].includes(type))throw Error('Nieobsługiwany typ grafiki.');
@@ -23,7 +30,9 @@ export function normalizeVisual(raw){
  } else if(type==='polygon'){
   const shape=String(raw.shape||'');if(!['rectangle','triangle','square','trapezoid','circle'].includes(shape))throw Error('Nieprawidłowy wielokąt.');out.shape=shape;out.labels={};const labels=raw.labels&&typeof raw.labels==='object'?raw.labels:{};for(const k of ['top','left'])if(labels[k]!=null)out.labels[k]=String(labels[k]).slice(0,40);
  } else if(type==='bar_chart'){
-  if(!Array.isArray(raw.categories)||!Array.isArray(raw.values)||raw.categories.length!==raw.values.length||raw.values.length<1||raw.values.length>8)throw Error('Nieprawidłowy wykres.');out.categories=raw.categories.map(x=>String(x).slice(0,30));out.values=raw.values.map(x=>{const n=finite(x,0,100000);if(n===null)throw Error('Nieprawidłowy słupek.');return n});out.yMax=Math.max(...out.values,finite(raw.yMax,0.001,100000)||1);
+  if(!Array.isArray(raw.categories)||!Array.isArray(raw.values)||raw.categories.length!==raw.values.length||raw.values.length<1||raw.values.length>8)throw Error('Nieprawidłowy wykres.');out.categories=raw.categories.map(x=>String(x).slice(0,30));out.values=raw.values.map(x=>{const n=finite(x,0,100000);if(n===null)throw Error('Nieprawidłowy słupek.');return n});const requestedYMax=raw.yMax===undefined?1:finite(raw.yMax,0.001,100000);
+  if(requestedYMax===null)throw Error('Nieprawidłowy zakres wykresu.');
+  out.yMax=Math.max(...out.values,requestedYMax);
  } else if(type==='table'){
   if(!Array.isArray(raw.headers)||!Array.isArray(raw.rows)||raw.headers.length<1||raw.headers.length>5||raw.rows.length>8)throw Error('Nieprawidłowa tabela.');out.headers=raw.headers.map(x=>String(x).slice(0,60));out.rows=raw.rows.map(row=>{if(!Array.isArray(row)||row.length!==out.headers.length)throw Error('Nieprawidłowy wiersz.');return row.map(x=>String(x).slice(0,80))});
  } else if(type==='cube_net'){const labels=Array.isArray(raw.faceLabels)?raw.faceLabels:[];if(labels.length>6)throw Error('Nieprawidłowa siatka sześcianu.');out.faceLabels=labels.map(x=>String(x).slice(0,20));} else { out.text=String(raw.text||'').slice(0,120);if(!out.text)throw Error('Pusta grafika patyczkowa.'); }
