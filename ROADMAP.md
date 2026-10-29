@@ -1,3 +1,31 @@
+## WP-07 — wydruk rozwiązań WWW dopiero po zakończeniu sesji (2026-10-29)
+
+**WP-07 PARTIAL.** W `web/src/print.js` poprawiono bramkę eksportu:
+stare sprawdzenie `finishedAt === null` nie obejmowało brakującej
+wartości, niepoprawnego typu ani niespójnego czasu ukończenia. Wariant
+PDF/druk **z odpowiedziami** wymaga teraz skończonych `startedAt` i
+`finishedAt`, dodatniego czasu rozpoczęcia, `finishedAt >= startedAt`
+oraz obiektu `result`. Zwykły druk pozostaje bez odpowiedzi. Odbiorca
+klienta WWW nadal może lokalnie odczytać istniejący legacy answer key:
+to kontrola eksportu, **nie** serwerowa izolacja klucza.
+
+**Testy:** Node.js 22.16.0 na dokładnych dwóch plikach GitHub
+(potwierdzone blob SHA), z atrapą samego `renderVisual` dla
+`visual:null`: `node --test web/src/print.test.js` **3/3 PASS**,
+`node --check` **2/2 PASS**. Nie wykonano pełnej ośmioetapowej macierzy
+na checkoutcie, builda WWW/Vite, browser E2E, root/backend `npm ci`,
+Firebase Admin/Rules Emulator, Gradle ani usług live. GitHub Actions
+celowo pominięte (limit). Bez nowych zależności, zmian baz, kontraktów,
+sekretów lub publicznych materiałów Sources.
+
+**NEXT:** pobrać pełne repo i uruchomić `node tools/run-offline-tests.mjs`,
+uzyskać i przejrzeć `backend/package-lock.json`, przeprowadzić
+kontrolowane instalacje npm i oba emulatory; nadal wymagane manualne
+IAM, billing, TTL, monitoring, Auth/App Check, Gemini/Vertex,
+Android/WWW/PWA, E2E wydruku i deploy. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — testy logiki WWW/PWA w lokalnej macierzy (2026-10-29)
 
 **WP-07 PARTIAL.** Macierz `node tools/run-offline-tests.mjs` ma teraz osiem

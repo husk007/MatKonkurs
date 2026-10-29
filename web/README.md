@@ -27,3 +27,18 @@ Shared server generator/scorer and private answer-key separation; trusted rankin
 This recovery ran 23 new Node tests of cloud coordination/AI validation, 6 Python configuration-restore tests, and Bash/JavaScript syntax checks. The production Vite build, Android Gradle build, Firebase Emulator, real OAuth/Firestore/App Check and actual Gemini requests were NOT run in this environment. The phone publisher runs the full npm test/build before publishing.
 
 19 local Chromium checks passed at 390x844 and 1366x900: empty profiles, final-answer save, indexed fallback, retry after failure, retained history, token-free diagnostics, two-call AI flow, invalid-AI rejection, PDF confirmation, account isolation after logout and layout overflow. Browser plugin not available. Localhost navigation was blocked by browser policy, so code was loaded into an offline in-memory harness, with mocked SDKs and synthetic questions. These checks are not production integration evidence. The earlier 17-test/print evidence is recorded in WEB_PARITY_RECOVERY.md; it was not rerun against the entire original generator in this recovery. No Actions run was started.
+
+
+## WP-07 — blokada wydruku rozwiązań dla nieukończonej sesji (2026-10-29)
+
+`printableHtml(session, true)` odmawia eksportu klucza, gdy brak poprawnych
+znaczników `startedAt`, `finishedAt` lub obiektu wyniku, a także gdy
+data zakończenia poprzedza rozpoczęcie. Wydruk bez odpowiedzi nie zmienia
+działania; po prawidłowym zakończeniu rozwiązania nadal można drukować.
+`openPrint` wywołuje walidację przed otwarciem okna.
+
+Lokalne regresje: `node --test web/src/print.test.js`; testują aktywną
+sesję, uszkodzone dane oraz zakończoną próbę. Dotychczasowy klient WWW
+nadal przechowuje odpowiedzi w pamięci urządzenia: ta kontrola UI/eksportu
+nie zastępuje serwerowego podziału PublicTest/PrivateAnswerKey z WP-07
+ani ochrony przed modyfikacją kodu JS przez użytkownika. Bez wdrożenia.
