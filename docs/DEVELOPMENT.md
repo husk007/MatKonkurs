@@ -1,3 +1,18 @@
+## WP-07 — regresje prywatnej diagnostyki konta WWW (2026-10-29)
+
+Po pełnym checkoutcie (Node >=22) uruchom:
+
+```sh
+node --test web/src/cloud-utils.test.js web/src/cloud-utils-accessors.test.js web/src/cloud-utils-account-switch.test.js web/src/cloud-utils-diagnostics.test.js
+node --check web/src/cloud-utils.js
+node --check web/src/firebase.js
+node tools/run-offline-tests.mjs
+```
+
+Nowe testy obejmują niejawne ujawnienie surowego `error.code`, rzucające gettery i Proxy, zmianę konta w czasie odczytu App Check, profili ucznia i historii oraz prawidłową prezentację statycznych kategorii błędów. Wykonano **8/8 przypadków w adaptowanym V8 na plikach GitHub**, a nie natywne `node --test`; dodatkowo 16/16 prób funkcjonalnych V8 na kandydacie. Pełny checkout blokuje DNS; root/backend `npm ci`, Firebase Emulator, Vite/browser, Gradle i testy produkcyjne nie zostały wykonane. W przeglądarce z prawdziwym kontem należy sprawdzić diagnostykę, opóźniony App Check i przełączenie konta, upewniając się, że widok nie pokazuje starych danych. Nie osłabiaj zasad Firebase.
+
+---
+
 ## WP-07 — wylogowanie podczas odczytu historii WWW (2026-10-29)
 
 Odczyt historii indeksowanej musi używać tego samego `stillCurrent` co stronicowanie owner-only. Gdy logowanie zmieni się w trakcie `getDocs`, nie wolno wyświetlić spóźnionego wyniku ani zmienić trybu pobierania po błędzie indeksu. Testy: `node --test web/src/cloud-utils.test.js web/src/cloud-utils-accessors.test.js web/src/cloud-utils-account-switch.test.js`. Zapisane pięć nowych przypadków uwzględnia oczekujące Promise, zmianę właściciela, błąd indeksu i zachowanie bez regresji dla aktywnego użytkownika. W środowisku bez działającego DNS GitHub wykonano wyłącznie **24/24 callbacków w adaptowanym V8** (w tym pięć nowych), nie natywny Node, pełny offline runner, emulator ani produkcyjną autoryzację. Bez nowych zależności.

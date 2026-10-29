@@ -1,3 +1,13 @@
+## WP-07 — prywatne dane w diagnostyce WWW i zmiana konta w trakcie odczytu (2026-10-29)
+
+**WP-07 PARTIAL.** Widok diagnostyczny Ustawień nie pokazuje już surowego `error.code` zwróconego przez Firebase/SDK: rozpoznane kody są jawnie dopuszczone, a pozostałe otrzymują stałą kategorię `unknown`, `app-check` lub `ai`. Także wadliwy getter lub odwołany Proxy nie mogą ujawnić prywatnych ścieżek Sources/PDF, identyfikatorów ani tokenów. Wyodrębniony z SDK koordynator diagnostyki sprawdza niezmienność obiektu bieżącego konta po odczytach App Check, listy uczniów i historii; przy wylogowaniu/przełączeniu konta odrzuca spóźnione dane przez `session/changed`. Sama kontrola nie zmienia uprawnień Firestore ani nie dowodzi działania Firebase Auth/App Check w produkcji.
+
+**Rzeczywiście wykonano:** 16/16 skoncentrowanych prób w izolowanym JavaScript V8 na kandydacie oraz **8/8 adaptowanych przypadków z zapisanego pliku testowego** na bajtach modułów gałęzi GitHub; sprawdzono także obecność bezpiecznego połączenia w `firebase.js`. Regresje `web/src/cloud-utils-diagnostics.test.js` zatwierdzono, ale **nie uruchomiono ich natywnie przez `node --test` na pełnym checkoutcie**: lokalny DNS `github.com` pozostaje niedostępny. Pełna ośmioetapowa macierz offline, root/backend `npm ci`, Firebase Emulator, Vite/browser, Gradle i usługi live nie zostały wykonane; GitHub Actions celowo pominięte (limit). Bez zmian zależności, schematów, Room/Firestore/Rules, kluczy odpowiedzi i prywatnych materiałów źródłowych.
+
+**NEXT:** kompletny checkout i natywne `node --test web/src/cloud-utils*.test.js`, `node tools/run-offline-tests.mjs`, przegląd/zatwierdzenie `backend/package-lock.json`, kontrolowane `npm ci`, oba Firebase Emulatory oraz odbiór na realnych kontach z Auth/App Check, IAM/billing/TTL/monitoring, Gemini/Vertex i klientami Android/WWW/PWA. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — historia WWW izolowana także przy zmianie konta podczas odczytu (2026-10-29)
 
 **WP-07 PARTIAL.** `readHistoryWithFallback` weryfikuje teraz, czy sesja nadal należy do tego samego użytkownika **przed** zapytaniem indeksowanym, **po** zakończeniu indeksowanego zapytania oraz przed przełączeniem na fallback tylko po właścicielu. Dotychczas ukończone zapytanie indeksowane mogło zwrócić historię poprzedniego konta, a spóźniony błąd indeksu mógł przełączyć stan widoku po wylogowaniu. Przy zmianie konta wynik jest odrzucany z `session/changed`; nie są uruchamiane dodatkowe strony ani callback fallbacku. Poprawne indeksowane i stronicowane odczyty nadal działają. To ochrona stanu klienta, nie zamiennik reguł Firestore i autoryzacji serwera.

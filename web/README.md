@@ -1,3 +1,7 @@
+## WP-07 — diagnostyka Firebase bez surowych kodów SDK (2026-10-29)
+
+Ustawienia WWW pokazują tylko publiczne, rozpoznane kody błędów (lub neutralne `unknown`/`app-check`/`ai`), nie surowy tekst `error.code` mogący zawierać ścieżki lub dane konta. Gdy użytkownik wyloguje się lub zmieni konto podczas sprawdzania App Check, profili lub historii, spóźniony raport jest odrzucany, a nie przypisywany nowej sesji. Weryfikacja: 8/8 zapisanych regresji w dostosowanym V8, nie pełne natywne testy Node i nie rzeczywiste Firebase. Na pełnym checkoutcie uruchom `node --test web/src/cloud-utils-diagnostics.test.js` i pełną macierz offline. Bez zmian schematów, uprawnień, klucza odpowiedzi i zależności; WP-07 nadal PARTIAL.
+
 ## WP-07 — prawidłowe liczby w diagramach (2026-10-29)
 
 Diagramy zegara, osi i wykresów nie przyjmują już `null`, booleanów ani pustych tekstów jako zera. Jawnie nieprawidłowa skala wykresu jest błędem, a nie cichą korektą. Prawidłowe wartości liczbowe i tekstowe liczby dziesiętne nadal działają. Testy `node --test src/visual.test.js` dodano, lecz nie uruchomiono jeszcze na pełnym checkoutcie. To kontrola jakości lokalnego WWW, nie zastępstwo serwerowej walidacji generatora.

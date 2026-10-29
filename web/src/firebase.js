@@ -2,7 +2,7 @@ import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, signOut } from 'firebase/auth';
 import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, query, where, orderBy, limit, startAfter } from 'firebase/firestore';
 import { initializeAppCheck, ReCaptchaV3Provider, ReCaptchaEnterpriseProvider, getToken } from 'firebase/app-check';
-import { readHistoryWithFallback, errorMessage } from './cloud-utils.js';
+import { readHistoryWithFallback, errorMessage, collectAccountDiagnostics } from './cloud-utils.js';
 const env = import.meta.env;
 const config = { apiKey: env.VITE_FIREBASE_API_KEY, authDomain: env.VITE_FIREBASE_AUTH_DOMAIN, projectId: env.VITE_FIREBASE_PROJECT_ID, appId: env.VITE_FIREBASE_APP_ID };
 export const configured = Object.values(config).every(Boolean);
@@ -93,14 +93,12 @@ export async function loadProfiles() {
     return { items: snap.docs.map(d => d.data()).filter(p => p.schemaVersion === 1 && p.isConfirmed === true && /^[a-fA-F0-9]{64}$/.test(p.contentHash || '')), state: 'ready' };
   } catch (error) { return { items: [], state: 'error', message: errorMessage(error) }; }
 }
-export async function diagnostics() {
-  const checks = { project: config.projectId || 'brak', database: databaseId, auth: auth?.currentUser ? 'zalogowano' : 'brak konta', appCheck: appCheck ? 'skonfigurowano' : 'brak konfiguracji' };
-  if (appCheck) {
-    try { await getToken(appCheck, false); checks.appCheck = 'token potwierdzony'; }
-    catch (error) { checks.appCheck = errorMessage(error); }
-  }
-  try { checks.students = (await listStudents()).length; await loadHistory(); checks.history = historyReadMode; }
-  catch (error) { checks.databaseError = errorMessage(error); checks.code = String(error?.code || 'unknown'); }
-  return checks; // No ID/access/App Check tokens and no child data in diagnostics.
+export function diagnostics() {
+  return collectAccountDiagnostics({
+    currentUser: () => auth?.currentUser ?? null,
+    projectId: config.projectId, databaseId,
+    hasAppCheck: !!appCheck, probeAppCheck: () => getToken(appCheck, false),
+    listStudents, loadHistory, historyMode: () => historyReadMode
+  });
 }
 export const friendlyError = errorMessage;
