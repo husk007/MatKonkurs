@@ -1,3 +1,11 @@
+## WP-07 — web errors without provider diagnostic leakage (2026-10-29)
+
+Status **PARTIAL**. User-visible web error mapping no longer forwards untrusted SDK messages, synthetic index-fallback messages, arbitrary AI error codes or inherited JavaScript object properties. Known Firebase/Auth/App Check scenarios retain static support hints; unknown diagnostics fail to a neutral message without source paths, tokens or student identifiers. This change does not affect Firebase rules, data ownership, schemas or dependencies.
+
+Verification: 12/12 focused V8 probes against the edited production module. The native `web/src/cloud-utils.test.js` regression was committed but not run on a full checkout. Actions intentionally skipped (quota). Still required: complete Node/offline suites, reviewed backend lockfile, controlled npm installation, both Firebase Emulators, production security/IAM/billing/monitoring/App Check/Gemini/Vertex and Android/WWW/PWA acceptance. WP-07 is NOT DONE.
+
+---
+
 ## WP-07 — legacy WWW history export completion integrity (2026-10-29)
 
 **PARTIAL.** `web/src/completed-attempt-guard.js` verifies a saved

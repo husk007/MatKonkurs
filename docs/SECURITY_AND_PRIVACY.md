@@ -1,3 +1,11 @@
+## WP-07 — komunikaty błędów WWW bez danych prywatnych (2026-10-29)
+
+Komunikaty wyświetlane w interfejsie nie powinny bezpośrednio zawierać `error.message` ani nieznanego `error.code` dostawców. Mogą tam trafić adresy prywatnych Sources/PDF, fragmenty ścieżek, identyfikatory uczniów i tokeny. `cloud-utils.errorMessage` korzysta teraz ze statycznych, rozpoznanych komunikatów dla znanych błędów; nieznane błędy, sztuczne błędy indeksu oraz kody `ai/*` i `vertexAI/*` nie ujawniają wartości pól diagnostycznych. Wyszukiwanie w mapie komunikatów obejmuje wyłącznie własne klucze. Nie jest to mechanizm usuwania danych z logów SDK ani ochrona przed wyciekiem w innych kanałach; wymaga odrębnego przeglądu produkcyjnego.
+
+Nie zmieniono zasad dostępu, modeli Firestore/Room, App Check, schematów, prywatnych materiałów źródłowych ani przekazywania odpowiedzi podczas aktywnych testów. Regresję dodano do testów WWW; pełny odbiór Node, emulatorów i przeglądarki nadal pozostaje otwarty. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — spójny eksport historii po ukończeniu WWW (2026-10-29)
 
 Lokalna aplikacja WWW nie uznaje już dowolnego `finishedAt` i
