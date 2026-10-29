@@ -6,6 +6,7 @@ import * as ai from './ai.js';
 import { synchronizeAccount } from './cloud-utils.js';
 import { escapeHtml as e, openPrint } from './print.js';
 import { renderVisual } from './visual.js';
+import { presentHistoryScore } from './history-score-text.js';
 const app = document.querySelector('#app');
 let store;
 try { store = window.localStorage; }
@@ -75,7 +76,7 @@ function answerLabel(q, value, answerKey = false) {
 }
 function result() {
   const s = state.session; if (!s || s.finishedAt === null) return '<p>Najpierw zako\u0144cz arkusz.</p>';
-  return `<h1>Tw\u00f3j wynik</h1><p class="score">${s.result.totalPoints} <span>/ ${s.result.maxPoints} pkt</span></p><p>${s.result.correctCount} poprawnych odpowiedzi; ${s.result.skippedCount} pomini\u0119tych.</p><p class="notice">${e(s.exam.profile.notice)}</p>
+  return `<h1>Tw\u00f3j wynik</h1><p class="score">${e(s.result.totalPoints)} <span>/ ${e(s.result.maxPoints)} pkt</span></p><p>${s.result.correctCount} poprawnych odpowiedzi; ${s.result.skippedCount} pomini\u0119tych.</p><p class="notice">${e(s.exam.profile.notice)}</p>
   <div class="actions">${button('home', 'Kolejny trening', true)}${button('print', 'Arkusz PDF / druk')}${button('solutions', 'Rozwi\u0105zania PDF / druk')}</div>
   ${s.exam.questions.map((q, i) => { const row = s.result.details[i]; return `<section class="panel"><p class="eyebrow">Zadanie ${i + 1} \u00b7 ${row.correct ? 'poprawnie' : row.skipped ? 'pomini\u0119te' : 'sprawd\u017a rozwi\u0105zanie'}</p><h2>${e(q.prompt)}</h2>${renderVisual(q.visual)}<p>Twoja odpowied\u017a: <strong>${e(answerLabel(q, row.answer))}</strong></p><p>Poprawna odpowied\u017a: <strong>${e(answerLabel(q, q.correct, true))}</strong></p><p>${e(q.explanation)}</p></section>`; }).join('')}`;
 }
@@ -86,7 +87,7 @@ function history() {
   <div class="stats"><div>Arkusze<strong>${stats.total}</strong></div><div>\u015arednia<strong>${stats.average.toFixed(0)}%</strong></div><div>Najlepszy wynik<strong>${stats.best.toFixed(0)}%</strong></div></div>
   <p class="muted">To prywatny przegl\u0105d trening\u00f3w. Wynik\u00f3w r\u00f3\u017cnych konkurs\u00f3w i tryb\u00f3w nie nale\u017cy por\u00f3wnywa\u0107 jak jednego rankingu.</p>
   <div class="actions">${state.user ? button('sync', 'Synchronizuj teraz') : ''}${button('export', 'Pobierz kopi\u0119 historii JSON')}</div>
-  ${rows.length ? rows.map(row => `<section class="panel"><h2>${e(row.rankingKey.contestId)} \u00b7 Klasa ${e(row.rankingKey.grade)}</h2><p>${e(new Date(row.completedAt).toLocaleString('pl-PL'))} \u00b7 ${row.totalPoints} / ${row.maxPoints} pkt (${row.percentage.toFixed(0)}%)</p><p class="muted">${row.isDemoOffline ? 'Trening lokalny' : 'Trening AI'} \u00b7 bez rankingu centralnego</p><button class="button" data-delete="${e(row.attemptId)}" ${state.busy ? 'disabled' : ''}>Usu\u0144 ten wynik</button></section>`).join('') : '<section class="panel">Nie ma jeszcze uko\u0144czonych arkuszy dla tego profilu.</section>'}`;
+  ${rows.length ? rows.map(row => `<section class="panel"><h2>${e(row.rankingKey.contestId)} \u00b7 Klasa ${e(row.rankingKey.grade)}</h2><p>${e(new Date(row.completedAt).toLocaleString('pl-PL'))} \u00b7 ${e(presentHistoryScore(row))}</p><p class="muted">${row.isDemoOffline ? 'Trening lokalny' : 'Trening AI'} \u00b7 bez rankingu centralnego</p><button class="button" data-delete="${e(row.attemptId)}" ${state.busy ? 'disabled' : ''}>Usu\u0144 ten wynik</button></section>`).join('') : '<section class="panel">Nie ma jeszcze uko\u0144czonych arkuszy dla tego profilu.</section>'}`;
 }
 function account() {
   if (!state.user) return `<h1>Konto rodzica</h1><p>Dzieci mog\u0105 korzysta\u0107 z profili na Twoim koncie. U\u017cywaj pseudonim\u00f3w, bez nazwisk i danych szko\u0142y.</p>
