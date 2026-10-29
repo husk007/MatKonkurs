@@ -1,3 +1,20 @@
+## WP-07 — spójny eksport historii po ukończeniu WWW (2026-10-29)
+
+Lokalna aplikacja WWW nie uznaje już dowolnego `finishedAt` i
+`result` za podstawę eksportu próby. Daty muszą być poprawnymi
+milisekundami UTC i należeć do obsługiwanego zakresu do roku 9999;
+przed zapisem historii ponownie oceniane są odpowiedzi i sprawdzana
+jest spójność wyników oraz szczegółów arkusza. Zmiana zapobiega
+przypadkowej synchronizacji uszkodzonej historii, ale nie chroni
+przed świadomą manipulacją klientem JavaScript. `rankingEligible`
+pozostaje `false`; serwerowe rozdzielenie `PublicTest` i
+`PrivateAnswerKey`, autoryzację oraz potwierdzanie rankingów
+realizują kolejne etapy platformy. Testy z Firebase Rules,
+App Check i prawdziwym backendem nadal nie zostały wykonane.
+Nie zmieniano danych dzieci, źródłowych PDF ani uprawnień.
+
+---
+
 ## WP-07 — integralność lokalnego wyniku przed eksportem rozwiązań (2026-10-29)
 
 Sam poprawny `finishedAt` i kilka pól scoringu nie wystarczają:
