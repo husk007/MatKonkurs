@@ -1,3 +1,13 @@
+## WP-07 — bezpieczna prezentacja punktacji archiwalnej w WWW/PWA (2026-10-29)
+
+**WP-07 PARTIAL.** W widoku historii pola `totalPoints` i `maxPoints` pochodziły z przechowywanych rekordów, a `mergeHistory` sprawdzał przede wszystkim identyfikator, datę i procent. Wartość tekstowa, np. znacznik HTML w lokalnym zapisie, mogła przejść do interpolacji `innerHTML` bez kodowania. Wprowadzono osobny, niezależny od SDK `presentHistoryScore`: sprawdza liczbowy typ, skończoność, nieujemne maksimum, procent 0–100 i `totalPoints <= maxPoints`, bez uruchamiania konwersji obiektów. Błędny rekord pozostaje w lokalnej historii do wyjaśnienia, ale UI wyświetla neutralną informację zamiast surowej punktacji. Widok wyniku aktywnej sesji koduje również wartości liczbowe. Zapis prawidłowych wyników, ujemne kary, wyniki ułamkowe i schematy pozostają bez zmian.
+
+**Faktyczne kontrole:** Node.js 22.16.0: wyizolowane `node --test web/src/history-score-text.test.js` **7/7 PASS** i `node --check` obu nowych plików **2/2 PASS**; ręczna kontrola miejsca integracji w `web/src/main.js`. Testy obejmują payload z HTML, błędne liczby, obiekt z rzucającym `toString`, getter rzucający, brak wyniku i legalną karę ujemną. Nie uruchomiono całego `main.js` w przeglądarce, pełnego checkoutu / ośmioetapowego `node tools/run-offline-tests.mjs`, `npm ci`, Gradle, obu emulatorów Firebase ani usług live. GitHub Actions celowo pominięto (limit). Bez zmian zależności, Firestore Rules, Room, kontraktów, danych dzieci, prywatnych Sources/PDF i klucza odpowiedzi.
+
+**NEXT:** pełny checkout i natywna macierz WWW/offline, audyt `backend/package-lock.json`, kontrolowane `npm ci`, Firebase Emulator oraz manualne IAM/billing/TTL/monitoring, Auth/App Check, Gemini/Vertex, Android/WWW/PWA i deploy. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — granica konta podczas operacji Firestore WWW (2026-10-29)
 
 **WP-07 PARTIAL.** Odczyt listy uczniów i rankingów, zapis profilu, zapis próby i usuwanie historii WWW sprawdzają tożsamość bieżącego obiektu Firebase Auth przed oraz po asynchronicznej operacji. Po odczycie rekordu przed kolejnym zapisem/usunięciem sprawdzany jest ponownie właściciel sesji. Odczyt historii również rozróżnia ponowne logowanie na to samo UID (nowy obiekt Auth), zamiast porównywać tylko UID. Spóźnione wyniki są odrzucane przez `session/changed`; nie mogą zostać użyte przez widok nowego konta. `runInAccountSession` nie anuluje już wysłanego żądania ani nie zastępuje Firestore Security Rules i App Check. Nie zmieniono schematów, Room, reguł, kontraktów, zależności, danych dzieci ani prywatnych Sources/PDF.
