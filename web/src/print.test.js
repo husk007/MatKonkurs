@@ -50,3 +50,18 @@ test('completed session can export solutions without changing regular print', ()
   assert.match(withAnswers, /PRYWATNE ROZWIAZANIE/);
   assert.match(withAnswers, /Poprawna odpowiedź: 4/);
 });
+
+test('print/PDF metadata cannot inject active HTML from grade or points', () => {
+  const s = session({finishedAt: 2000, result: {totalPoints: 1}});
+  s.exam.profile.grade = '<img src=x onerror="alert(1)">';
+  s.exam.questions[0].points = '</h2><script>alert(2)</script>';
+  for (const withSolutions of [false, true]) {
+    const html = printableHtml(s, withSolutions);
+    assert.doesNotMatch(html, /<img\b|<script\b/i);
+    assert.match(html, /Klasa &lt;img src=x onerror=&quot;alert\(1\)&quot;&gt;/);
+    assert.match(html, /&lt;\/h2&gt;&lt;script&gt;alert\(2\)&lt;\/script&gt;/);
+  }
+  const ordinary = printableHtml(session());
+  assert.match(ordinary, /Klasa 3 \|/);
+  assert.match(ordinary, /Zadanie 1 \(1 pkt\)/);
+});
