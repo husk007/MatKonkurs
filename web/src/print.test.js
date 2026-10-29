@@ -6,7 +6,7 @@ function session({startedAt = 1000, finishedAt = null, result = null} = {}) {
   return {
     startedAt, finishedAt, result,
     exam: {
-      maxPoints: 1,
+      startPoints: 0, maxPoints: 1,
       profile: {contestId: 'alfik', grade: 3, category: 'test', stage: '1',
         notice: 'Trening', profileVersion: 'v1'},
       questions: [{
@@ -18,7 +18,8 @@ function session({startedAt = 1000, finishedAt = null, result = null} = {}) {
 }
 
 function completedResult() {
-  return {totalPoints: 1, maxPoints: 1, totalQuestions: 1,
+  return {startPoints: 0, earnedPoints: 1, totalPoints: 1, maxPoints: 1,
+    percentage: 100, totalQuestions: 1,
     correctCount: 1, skippedCount: 0, wrongCount: 0,
     details: [{id: 'q1', correct: true, skipped: false, points: 1}]};
 }
@@ -56,7 +57,14 @@ test('missing or mismatched scoring details cannot unlock solution export', () =
     {...valid, maxPoints: 2}, {...valid, details: []},
     {...valid, details: [{...valid.details[0], id: 'different'}]},
     {...valid, details: [{...valid.details[0], points: NaN}]},
-    {...valid, skippedCount: 1}
+    {...valid, skippedCount: 1},
+    {...valid, startPoints: 1}, {...valid, earnedPoints: 0},
+    {...valid, totalPoints: 0}, {...valid, percentage: 50},
+    {...valid, correctCount: 0, wrongCount: 1},
+    {...valid, details: [{...valid.details[0], correct: false}]},
+    {...valid, details: [{...valid.details[0], skipped: true}]},
+    {...valid, details: [{...valid.details[0], points: 9}]},
+    {...valid, details: [{...valid.details[0], points: -1}]}
   ];
   for (const result of malformed) {
     const s = session({finishedAt: 2000, result});
@@ -77,14 +85,58 @@ test('completed session can export solutions without changing regular print', ()
 test('print/PDF metadata cannot inject active HTML from grade or points', () => {
   const s = session({finishedAt: 2000, result: completedResult()});
   s.exam.profile.grade = '<img src=x onerror="alert(1)">';
-  s.exam.questions[0].points = '</h2><script>alert(2)</script>';
   for (const withSolutions of [false, true]) {
     const html = printableHtml(s, withSolutions);
-    assert.doesNotMatch(html, /<img\b|<script\b/i);
+    assert.doesNotMatch(html, /<img\b/i);
     assert.match(html, /Klasa &lt;img src=x onerror=&quot;alert\(1\)&quot;&gt;/);
-    assert.match(html, /&lt;\/h2&gt;&lt;script&gt;alert\(2\)&lt;\/script&gt;/);
   }
+  s.exam.questions[0].points = '</h2><script>alert(2)</script>';
+  const html = printableHtml(s, false);
+  assert.doesNotMatch(html, /<script\b/i);
+  assert.match(html, /&lt;\/h2&gt;&lt;script&gt;alert\(2\)&lt;\/script&gt;/);
+  assert.throws(() => printableHtml(s, true), /po zakończeniu testu/);
   const ordinary = printableHtml(session());
   assert.match(ordinary, /Klasa 3 \|/);
   assert.match(ordinary, /Zadanie 1 \(1 pkt\)/);
+});
+
+// A result from evaluateExam contains full accounting, including negative and
+// fractional penalties. Those legitimate score models must keep working.
+test('valid quarter and decisions scoring can still unlock a completed paper', () => {
+  const q = session({finishedAt: 2000, result: null});
+  q.exam.profile.scoring = 'quarter';
+  q.exam.startPoints = 1;
+  q.exam.maxPoints = 4;
+  q.exam.questions[0].points = 3;
+  q.result = {startPoints: 1, earnedPoints: -0.75, totalPoints: 0.25,
+    maxPoints: 4, percentage: 6.25, totalQuestions: 1,
+    correctCount: 0, skippedCount: 0, wrongCount: 1,
+    details: [{id: 'q1', correct: false, skipped: false, points: -0.75}]};
+  assert.match(printableHtml(q, true), /PRYWATNE ROZWIAZANIE/);
+
+  const d = session({finishedAt: 2000, result: null});
+  d.exam.profile.scoring = 'decisions';
+  d.exam.startPoints = 4;
+  d.exam.maxPoints = 8;
+  d.exam.questions[0].points = 4;
+  d.result = {startPoints: 4, earnedPoints: 2, totalPoints: 6,
+    maxPoints: 8, percentage: 75, totalQuestions: 1,
+    correctCount: 0, skippedCount: 0, wrongCount: 1,
+    details: [{id: 'q1', correct: false, skipped: false, points: 2}]};
+  assert.match(printableHtml(d, true), /PRYWATNE ROZWIAZANIE/);
+});
+
+test('duplicate question identifiers and corrupt exam maxPoints fail closed', () => {
+  const s = session({finishedAt: 2000, result: completedResult()});
+  s.exam.questions.push({...s.exam.questions[0]});
+  s.exam.maxPoints = 2;
+  s.result = {...s.result, maxPoints: 2, totalQuestions: 2,
+    correctCount: 2, earnedPoints: 2, totalPoints: 2,
+    details: [...s.result.details, {...s.result.details[0]}]};
+  assert.throws(() => printableHtml(s, true), /po zakończeniu testu/);
+  assert.doesNotThrow(() => printableHtml(s, false));
+  s.exam.questions.pop();
+  s.exam.maxPoints = 20;
+  s.result.maxPoints = 20;
+  assert.throws(() => printableHtml(s, true), /po zakończeniu testu/);
 });

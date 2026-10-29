@@ -1,3 +1,27 @@
+## WP-07 — spójność szczegółów scoringu w wydruku WWW (2026-10-29)
+
+`web/src/print.js` dopuszcza arkusz z rozwiązaniami tylko przy
+wewnętrznie zgodnym wyniku `evaluateExam`: unikalne ID,
+zgodne sumy `startPoints/earnedPoints/totalPoints/maxPoints`,
+procent i liczniki oraz flagi każdej pozycji. Równanie maksimum
+uwzględnia wszystkie punkty z arkusza; legalne ujemne kary
+i punktacja częściowa pozostają możliwe. Dla błędnych metadanych
+zwykły wydruk bez odpowiedzi nadal działa. Ograniczenie dotyczy
+lokalnego legacy WWW, nie jest dowodem autoryzacji zakończenia
+ani zabezpieczeniem przed modyfikacją klienta.
+
+Faktycznie: Node.js 22.16.0, `node --test web/src/print.test.js`
+**7/7 PASS**, `node --check` obu plików **2/2 PASS**
+na dokładnych plikach GitHub z atrapą nieużywanego renderera
+(`visual:null`). Po pełnym checkoutcie uruchom również
+`node --test web/src/regression.test.js` oraz
+`node tools/run-offline-tests.mjs`.
+Nie wykonano całej macierzy, Vite/Chromium, `npm ci`, Firebase
+Emulator, Gradle ani usług live. GitHub Actions pominięto (limit).
+Brak `backend/package-lock.json`; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — spójność zakończenia sesji i wydruku WWW (2026-10-29)
 
 `web/src/session.js` odrzuca nieprawidłowe czasy zakończenia (NaN, Infinity,

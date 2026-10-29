@@ -1,3 +1,36 @@
+## WP-07 — zgodne świadectwo punktacji przed wydrukiem rozwiązań WWW (2026-10-29)
+
+**WP-07 PARTIAL.** Dla lokalnego eksportu HTML/PDF z rozwiązaniami
+`completedResultMatchesExam` wymaga teraz nie tylko czasu, liczby pytań
+i obecności szczegółów, lecz także unikalnych ID, poprawnego maksimum
+arkusza, zgodnych `startPoints`, `earnedPoints`, `totalPoints`,
+`percentage` i liczników wynikających z `details`. Odrzuca
+sprzeczne flagi poprawne/pominięte, niepoprawne zakresy punktów oraz
+pozorne wyniki z błędnymi sumami. Legalne ujemne ćwiartkowe kary
+i częściowe punkty za decyzje pozostają obsługiwane. Druk bez
+rozwiązań pozostaje dostępny; uszkodzone `points` w zadaniu
+nie może odblokować rozwiązań nawet po dodaniu daty zakończenia.
+To nie jest zaufana, serwerowa weryfikacja próby ani izolacja
+`PrivateAnswerKey`: klient legacy nadal przechowuje odpowiedzi lokalnie.
+
+**Wykonano:** Node.js 22.16.0, `node --test web/src/print.test.js`
+**7/7 PASS** i `node --check` pliku modułu i testu **2/2 PASS**,
+na testowanych bajtach identycznych z blobami GitHub; w izolowanym
+podzbiorze `renderVisual` był zastąpiony atrapą dla `visual:null`.
+Nie wykonano natywnie pełnego checkoutu, ośmioetapowej macierzy,
+przeglądarki/Vite, `npm ci`, emulatorów Firebase, Gradle ani usług live.
+GitHub Actions celowo pominięto (limit). Bez zmian schematów, migracji
+Room/Firestore, Rules, danych dzieci, zależności i prywatnych Sources/PDF.
+
+**NEXT:** pełny checkout i `node --test web/src/print.test.js
+web/src/regression.test.js`, następnie `node tools/run-offline-tests.mjs`,
+audyt zaufanego `backend/package-lock.json`, kontrolowane instalacje,
+oba Firebase Emulatory oraz manualny odbiór IAM/billing/TTL/monitoringu,
+Auth/App Check, Gemini/Vertex, urządzeń Android/WWW/PWA i wdrożenia.
+**WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — spójne świadectwo zakończenia sesji WWW (2026-10-29)
 
 **WP-07 nadal PARTIAL.** Zapis lokalnego zakończenia wymaga skończonego

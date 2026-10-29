@@ -1,3 +1,21 @@
+## WP-07 — print scorer consistency gate (2026-10-29)
+
+**PARTIAL.** Legacy WWW solution export now requires internally
+consistent `evaluateExam` totals, percentage, item counters and
+per-question IDs/flags/points, not only completion timestamps.
+Negative quarter penalties and partial decision scoring remain valid;
+ordinary paper print still excludes answers. This is not server-side
+answer-key isolation or an authoritative completion receipt.
+Targeted Node 22 test: **7/7 PASS**; syntax **2/2 PASS** with
+a `visual:null` renderer double. Full repo/offline matrix,
+root/backend npm ci, Firebase emulators, live services and
+manual Android/WWW/PWA acceptance were not run. GitHub Actions
+skipped due to exhausted quota. No schema/dependency/rules changes.
+**NEXT:** full checkout, eight-stage offline suite, trusted backend
+lockfile and complete local/manual WP-07 acceptance.
+
+---
+
 ## WP-07 — bezpieczna interpolacja metadanych w wydruku WWW (2026-10-29)
 
 **PARTIAL.** `web/src/print.js` koduje teraz `profile.grade` i `question.points` przed interpolacją w HTML dokumentu `window.open/document.write`. Pozostałe pola tekstowe miały już `escapeHtml`, wizualizacje zachowują odrębną walidację. Test regresyjny symuluje wstrzyknięcie aktywnych znaczników w obu trybach wydruku. Granica aktywnych/ukończonych sesji nie uległa zmianie; lokalny legacy klient nadal przechowuje klucz odpowiedzi.
