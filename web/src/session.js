@@ -1,6 +1,6 @@
 import {VERSION,evaluateExam,rankingKey} from './questions.js';
 import {validClientTimestamp, validatedAttemptResult} from './completed-attempt-guard.js';
-import {summarizeHistoryScores} from './history-score-text.js';
+import {summarizeHistoryScores, mergeArchivedHistory} from './history-score-text.js';
 import {commitAlfik} from './alfik-core.js';
 import {commitKangur} from './kangur-core.js';
 import {commitLeon} from './leon-core.js';
@@ -71,11 +71,7 @@ export function restoreSession(raw,scope){
  }
  return raw;
 }
-export function mergeHistory(local,remote){
- const unique=new Map();
- for(const row of [...remote,...local]) if(row&&typeof row.attemptId==='string'&&row.rankingKey&&typeof row.completedAt==='string'&&Number.isFinite(row.percentage)) unique.set(row.attemptId,row);
- return [...unique.values()].sort((a,b)=>b.completedAt.localeCompare(a.completedAt));
-}
+export const mergeHistory = mergeArchivedHistory;
 export function summary(history){
  return summarizeHistoryScores(history);
 }

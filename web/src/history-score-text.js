@@ -42,3 +42,30 @@ export function summarizeHistoryScores(rows) {
     average: counted ? sum / counted : 0
   };
 }
+
+
+// The same attempt ID can occur in different pupil histories after a restore.
+// Prefer coherent scoring when local and remote disagree, but retain a uniquely
+// damaged record for recovery instead of silently deleting a pupil's history.
+export function mergeArchivedHistory(local, remote) {
+  const unique = new Map();
+  const add = rows => {
+    if (!Array.isArray(rows)) return;
+    for (const row of rows) {
+      let attemptId, studentId, completedAt, rankingKey, percentage;
+      try {
+        if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
+        ({attemptId, studentId, completedAt, rankingKey, percentage} = row);
+      } catch { continue; }
+      if (typeof attemptId !== 'string' || !attemptId || !rankingKey ||
+          typeof completedAt !== 'string' || !Number.isFinite(percentage)) continue;
+      const key = JSON.stringify([typeof studentId === 'string' ? studentId : null, attemptId]);
+      const coherent = checkedHistoryScore(row) !== null;
+      const previous = unique.get(key);
+      if (!previous || coherent || !previous.coherent) unique.set(key, {row, completedAt, coherent});
+    }
+  };
+  add(remote); // Local wins only when it is as trustworthy as the remote copy.
+  add(local);
+  return [...unique.values()].sort((a, b) => b.completedAt.localeCompare(a.completedAt)).map(x => x.row);
+}

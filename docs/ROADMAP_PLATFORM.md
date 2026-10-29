@@ -1,3 +1,9 @@
+## WP-07 — history merge integrity across student profiles (2026-10-29)
+
+**PARTIAL.** WWW/PWA local history deduplication now uses the student ID together with the attempt ID instead of discarding a second pupil's colliding entry. When local and remote copies of one pupil's attempt disagree, the score arithmetic already required for archived statistics decides precedence; coherent wins over contradictory percentages, with local precedence retained on ties. Invalid unique entries remain recoverable. No Attempt v1/Firestore/Room migration or permission changes, and this is **not** a guarantee against document-path ID collisions in Firestore. Focused native Node 22 tests on reconstructed helper: 7/7 PASS, 2/2 syntax; whole checkout/SDK/emulators/Gradle and manual acceptance remain missing. Actions deliberately skipped. **WP-07 not DONE.**
+
+---
+
 ## WP-07 — trustworthy archived WWW statistics (2026-10-29)
 
 **PARTIAL.** A finite but inconsistent percentage in restored local/remote history (for example 2/10 points and 99%) previously inflated the average/best result despite the score text being escaped. A shared SDK-free guard now verifies the percentage against the legacy scoring formula with a 0.5-point rounding tolerance, rejects zero maxima and unsafe types, and computes aggregate statistics from trusted percentages only. Corrupt records are preserved and counted as archived sheets, but excluded from averages; the UI warns instead of silently showing false performance. With no valid score the average/best display is a dash, not a fabricated 0%. No schema, Room, Firestore Rules, private answer key, Sources/PDF, dependency or child-data changes.
