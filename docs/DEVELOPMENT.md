@@ -1,3 +1,17 @@
+## WP-07 — regresje dostępu do diagnostyki błędów WWW (2026-10-29)
+
+Przy zmianach `web/src/cloud-utils.js` uruchom na pełnym checkoutcie:
+
+```sh
+node --test web/src/cloud-utils.test.js web/src/cloud-utils-accessors.test.js
+node --check web/src/cloud-utils.js
+node tools/run-offline-tests.mjs
+```
+
+Regresje obejmują błędne/niestabilne gettery SDK, odwołany Proxy, niebezpieczną konwersję `code.toString()`, niezawężanie odczytu historii bez prawdziwego sygnału brakującego indeksu i zachowanie statycznych informacji Auth/App Check. W tym cyklu potwierdzono **19/19** callbacków dwóch testów w dostosowanym JavaScript V8 oraz **15/15** ukierunkowanych prób na odczytanym z GitHub module. To **nie** był natywny Node test runner. Pełny checkout blokuje DNS; instalacja, Vite, emulatory, Android oraz ręczny odbiór pozostają niewykonane. GitHub Actions pominięto ze względu na limit, WP-07 nadal PARTIAL.
+
+---
+
 ## WP-07 — pełne etykiety diagramów bez truncation (2026-10-29)
 
 Regresje sprawdzają, czy przekroczenie limitu tytułu/etykiety/komórki tabeli kończy się błędem zamiast utratą części danych oraz czy dokładny limit i brak opcjonalnego tytułu zachowują poprzednie działanie.
