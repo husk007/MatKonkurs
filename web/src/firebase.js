@@ -1,6 +1,6 @@
 import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, signOut } from 'firebase/auth';
-import { getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc, query, where, orderBy, limit, startAfter } from 'firebase/firestore';
+import { getFirestore, collection, doc, getDoc, getDocs, setDoc, runTransaction, query, where, orderBy, limit, startAfter } from 'firebase/firestore';
 import { initializeAppCheck, ReCaptchaV3Provider, ReCaptchaEnterpriseProvider, getToken } from 'firebase/app-check';
 import { readHistoryWithFallback, errorMessage, collectAccountDiagnostics } from './cloud-utils.js';
 import { runInAccountSession } from './account-session-guard.js';
@@ -100,13 +100,17 @@ export async function removeAttempt(attemptId, studentId) {
   const identity = { attemptId, studentId };
   if (!validAttemptIdentity(identity)) throw Error('Nieprawidłowy identyfikator wyniku.');
   const user = requireUser(), ref = doc(db, 'attempts', attemptId);
-  return runInAccountSession(user, () => auth?.currentUser, async check => {
-    const snap = await getDoc(ref);
-    check();
-    if (!snap.exists()) return;
-    assertAttemptDocumentIdentity(snap.data(), user.uid, identity);
-    await deleteDoc(ref);
-  });
+  return runInAccountSession(user, () => auth?.currentUser, async check =>
+    runTransaction(db, async transaction => {
+      // A read/delete transaction prevents a racing delete and recreation of
+      // this legacy ID under another pupil between the ownership check and write.
+      check();
+      const snap = await transaction.get(ref);
+      check();
+      if (!snap.exists()) return;
+      assertAttemptDocumentIdentity(snap.data(), user.uid, identity);
+      transaction.delete(ref);
+    }));
 }
 export async function loadRankings(key) {
   const user = requireUser(), filters = [where('rankingEligible', '==', true), where('isDemoOffline', '==', false)];
