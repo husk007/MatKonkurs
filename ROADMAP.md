@@ -1,3 +1,13 @@
+## WP-07 — odporność diagnostyki WWW na wadliwe obiekty błędów (2026-10-29)
+
+**WP-07 PARTIAL.** `web/src/cloud-utils.js` odczytuje `error.code` i `error.message` przez niezależne, ograniczone helpery. Wyjątek z gettera, odwołany `Proxy`, nieprymitywny `code` z własnym `toString` lub zmienny getter nie mogą już wysłać prywatnego komunikatu SDK do interfejsu ani niejawnie odblokować stronicowania historii po błędzie innym niż brak indeksu. Błąd indeksu wymaga wiarygodnego kodu i rozpoznanego sygnału; znane komunikaty Auth/Firestore i App Check zachowują statyczne polskie wskazówki. To **nie** jest audyt wszystkich kanałów logowania ani serwerowa autoryzacja danych.
+
+**Weryfikacja:** reprodukcja wyjątku przed zmianą; na oryginalnym module po poprawce **15/15** ukierunkowanych prób JavaScript V8 PASS. Na bajtach odpowiadających blobom GitHub wykonano adaptowane callbacki obu plików `web/src/cloud-utils.test.js` i `web/src/cloud-utils-accessors.test.js`: **19/19 PASS**. Adaptowany V8 nie zastępuje natywnego `node --test`. `git clone` nadal nie działa w kontenerze (DNS github.com); nie wykonano pełnej macierzy offline, `npm ci`, Vite/browser, Gradle ani Firebase Emulator. GitHub Actions pominięte z uwagi na wyczerpany limit. Bez zmian kontraktów, schematów, Firestore Rules, Room, zależności, danych dzieci, odpowiedzi i prywatnych Sources/PDF.
+
+**NEXT:** pełny checkout i `node --test web/src/cloud-utils.test.js web/src/cloud-utils-accessors.test.js`, `node tools/run-offline-tests.mjs`; audyt `backend/package-lock.json`, kontrolowane root/backend `npm ci`, Firebase Admin/Rules Emulator oraz manualne IAM/billing/TTL/monitoring, Auth/App Check, Gemini/Vertex, Android/WWW/PWA i wdrożenie. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — bezstratne teksty diagramów Android/WWW (2026-10-29)
 
 **WP-07 PARTIAL.** Parsery Android i WWW wcześniej obcinały napisy po maksymalnej długości. Zbyt długi wymiar, etykieta osi, wartość tabeli albo równanie z patyczków mogły zostać pokazane uczniowi jako niepełne matematycznie dane; tytuł diagramu dodatkowo niejawnie zamieniał null/boolean/obiekt na tekst. Oba klienty odrzucają teraz podane nieprawidłowe tytuły i przekroczenia limitu długości zamiast poprawiać je po cichu. Brak opcjonalnego tytułu, pusta dozwolona etykieta oraz tekst dokładnie mieszczący się w limicie nadal działają.
