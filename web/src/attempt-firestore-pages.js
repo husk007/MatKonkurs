@@ -82,6 +82,7 @@ function readAttemptRows(docs, studentId, ownerUid, seen) {
 
 // Client SDK primitives are injected from firebase/firestore, not installed anew.
 // No collectionGroup queries: v2 is read only under server-verified students.
+// Deleted student parents can leave orphaned v2 records; audit before rollout.
 // Every read includes ownerUserId == ownerUid so Firestore Rules can prove it.
 export async function prepareOwnerAttemptSdkPageReaders({db, sdk, ownerUid, sessionIsCurrent, pageSize = 100} = {}) {
   async function safe(work) {
