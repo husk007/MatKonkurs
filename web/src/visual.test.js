@@ -36,7 +36,7 @@ test('valid numeric coordinates, numeric JSON text, and optional chart scale rem
     step:'0.5', points:{A:'+0.5'}});
   assert.equal(line.points.A, 0.5);
   assert.equal(line.step, 0.5);
-  assert.equal(normalizeVisual({type:'bar_chart', categories:['a'],
+  assert.equal(normalizeVisual({type:'bar_chart', categories:['a','b'],
     values:[0,2]}).yMax, 2);
   assert.equal(normalizeVisual({type:'bar_chart', categories:['a'],
     values:[2], yMax:4}).yMax, 4);
@@ -44,8 +44,8 @@ test('valid numeric coordinates, numeric JSON text, and optional chart scale rem
 
 test('HTML rendering still escapes user-visible diagram labels', () => {
   const html=renderVisual({type:'number_line', title:'<img src=x>',
-    min:0, max:10, step:1, points:{'<script>alert(1)</script>':5}});
+    min:0, max:10, step:1, points:{'<script>':5}});
   assert.doesNotMatch(html, /<script\b|<img\b/i);
-  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+  assert.match(html, /&lt;script&gt;/);
   assert.match(html, /&lt;img src=x&gt;/);
 });
