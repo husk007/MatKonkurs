@@ -1,3 +1,9 @@
+## WP-07 — Firestore client operations isolated across account changes (2026-10-29)
+
+**PARTIAL.** The WWW client now fences account-bound student reads, ranking reads and profile/attempt mutations on the same Firebase Auth user object before and after awaited SDK operations, with a second guard between a record read and a dependent write/delete. The history callback also uses the original Auth user identity rather than only UID, rejecting stale results after sign-out/re-login on the same UID. A stale operation rejects with `session/changed`. No new schema, rule, migration, child data or source material is introduced; the client-side fence cannot replace Firestore Rules or cancel an already sent request. Native Node 22 focused guard tests 6/6 PASS; no full Firebase SDK, browser, emulator or live acceptance. Actions skipped (quota). **NEXT:** complete WP-07 acceptance and verified backend lockfile. Not DONE.
+
+---
+
 ## WP-07 — WWW account-change fence for indexed history (2026-10-29)
 
 **PARTIAL.** Indexed history reads now check the active account before starting and after the awaited result; delayed index failures cannot flip the fallback mode after logout. Owner-only pagination retains its existing per-page checks. A stale result is rejected with `session/changed`. Added five `cloud-utils-account-switch.test.js` cases. Actual checks: 6/6 targeted V8 probes, 24/24 adapted callbacks across three regression suites; no native Node full checkout, Firebase emulator, npm install, browser, Gradle or deployment due local DNS. No schema, rules, contract, child data, private source or answer-key change; Actions skipped (quota). **NEXT:** full checkout / offline suites / reviewed backend lockfile and complete manual WP-07 gates. Not DONE.
