@@ -1,3 +1,9 @@
+## WP-07 — odczyt SDK obu magazynów bez zmiany schematów (2026-10-30)
+
+Przygotowany, **nieaktywny** adapter `web/src/attempt-firestore-pages.js` odczytuje wersjonowane `students/{studentId}/attemptsV2/{attemptId}` tylko dla serwerowo zweryfikowanych uczniów danego właściciela. Legacy `attempts/{attemptId}` jest czytane oddzielnie, przy `ownerUserId == uid`. Surowe rekordy wymagają weryfikacji `reconcileAttemptHistoryDualRead`; adapter nie zmienia envelope `{ownerUserId,payload:Attempt v1}`, `schemaVersion:'1.0'`, Room, Firestore Rules, rankingKey, danych uczniów ani kolekcji. Paginuje dokument-ID, nie polem opcjonalnym `completedAt`. Nie migruje danych, nie usuwa wyników i nie aktywuje dual-read w WWW. Brak spójnego transakcyjnego snapshotu przy równoległych zapisach; potrzebny osobny gate przed wdrożeniem. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — limit kompletności starej historii WWW (2026-10-29)
 
 Bez zmian `Attempt v1`, `schemaVersion`, Firestore Rules, Room i `students/{studentId}/attemptsV2`. Odczyt WWW z legacy `attempts/{attemptId}` nie może już uznać pierwszych 500 rekordów za całą historię, gdy zapytanie zwróciłoby kolejne. Indeksowany odczyt używa sentinel 501 i liczy surowe dokumenty; fallback odrzuca wyniki ponad 500 zamiast zwracać obcięty zbiór. Nie usuwa to rekordów, nie dokonuje migracji i nie rozwiązuje kolizji `attemptId`. Odczyt przekraczający limit wymaga pełnego przyszłego stronicowania v1/v2 oraz zachowania lokalnego cache, a nie częściowego scalenia. Nadal nie ma dowodu spójności wielu stron ani pełności zapytania sortowanego po opcjonalnym `payload.completedAt`. **WP-07 PARTIAL.**
