@@ -8,7 +8,7 @@ export const validClientTimestamp = value => Number.isSafeInteger(value) &&
 const sameNumber = (a, b) => typeof a === 'number' && Number.isFinite(a) &&
   typeof b === 'number' && Number.isFinite(b) &&
   Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
-const fail = () => { throw new TypeError('Nieprawidlowy zapis zakonczonego testu.'); };
+const fail = () => { throw new TypeError('Nieprawidłowy zapis zakończonego testu.'); };
 
 export function validatedAttemptResult(session, evaluateExam) {
   if (!validClientTimestamp(session?.startedAt) ||
