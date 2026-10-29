@@ -1,4 +1,5 @@
 import {VERSION,evaluateExam,rankingKey} from './questions.js';
+import {validClientTimestamp, validatedAttemptResult} from './completed-attempt-guard.js';
 import {commitAlfik} from './alfik-core.js';
 import {commitKangur} from './kangur-core.js';
 import {commitLeon} from './leon-core.js';
@@ -8,6 +9,7 @@ export const storageKey=(scope,kind)=>`matkonkurs-v2:${encodeURIComponent(scope)
 export function readStored(storage,key,fallback){try{return JSON.parse(storage.getItem(key))??fallback;}catch{return fallback;}}
 export function writeStored(storage,key,value){try{storage.setItem(key,JSON.stringify(value));return true;}catch{return false;}}
 export function newSession(exam,scope,now=Date.now(),generationStorage=null){
+ if(!validClientTimestamp(now)) throw Error('Nieprawidłowy czas rozpoczęcia testu.');
  if(['alfik','kangur','leon','omj','olimpus'].includes(exam.profile.contestId)&&exam.isDemoOffline===true){
   if(generationStorage===null&&typeof window!=='undefined'){
    try{generationStorage=window.localStorage}catch{throw Error('Brak dostepu do historii generatora. Nie rozpocz\u0119to testu.')}
@@ -30,18 +32,23 @@ export function selectAnswer(session,questionId,value){
  return true;
 }
 export function finishSession(session,now=Date.now()){
- if(session.finishedAt!==null) return session.result;
- if(!Number.isFinite(session?.startedAt)||session.startedAt<=0||
-   !Number.isFinite(now)||now<session.startedAt)
+ if(session?.finishedAt!==null){
+  validatedAttemptResult(session,evaluateExam);
+  return session.result;
+ }
+ if(!validClientTimestamp(session.startedAt)||!validClientTimestamp(now)||
+   now<session.startedAt)
    throw Error('Nieprawidłowy czas zakończenia testu.');
  const result=evaluateExam(session.exam,session.answers);
+ // Validate before mutating the active session. A bad clock or malformed
+ // scoring snapshot must not silently destroy its saved answers.
+ validatedAttemptResult({...session,finishedAt:now,result},evaluateExam);
  session.result=result;
  session.finishedAt=now;
  return result;
 }
 export function toAttempt(session,studentId){
- if(session.finishedAt===null) throw Error('Najpierw zakoncz test.');
- const {details,...stats}=session.result;
+ const {details,...stats}=validatedAttemptResult(session,evaluateExam);
  return {schemaVersion:'1.0',attemptId:session.exam.id,studentId,testId:session.exam.id,rankingKey:rankingKey(session.exam),...stats,
  durationSeconds:Math.max(0,Math.floor((session.finishedAt-session.startedAt)/1000)),completedAt:new Date(session.finishedAt).toISOString(),isDemoOffline:session.exam.isDemoOffline,rankingEligible:false,source:'shared-v1'};
 }
@@ -52,9 +59,15 @@ export function restoreSession(raw,scope){
  if(!Array.isArray(qs)||!qs.length||qs.length>30||!raw.answers||typeof raw.answers!=='object'||Array.isArray(raw.answers)) return null;
  if(!raw.exam.profile||!['unit','quarter','omj','decisions'].includes(raw.exam.profile.scoring)||!Number.isFinite(raw.exam.startPoints)||!Number.isFinite(raw.exam.maxPoints)||raw.exam.maxPoints<=0)return null;
  if(qs.some(q=>!q||typeof q.id!=='string'||typeof q.prompt!=='string'||!Array.isArray(q.options)||!Number.isFinite(q.points)||q.points<=0||!('correct'in q)||!['single','multi','numeric','tf'].includes(q.type))) return null;
- if(!Number.isInteger(raw.index)||raw.index<0||raw.index>=qs.length||!Number.isFinite(raw.startedAt)||raw.startedAt<=0) return null;
- if(raw.finishedAt!==null&&(!Number.isFinite(raw.finishedAt)||raw.finishedAt<raw.startedAt)) return null;
- if(raw.finishedAt!==null) raw.result=evaluateExam(raw.exam,raw.answers);
+ if(!Number.isInteger(raw.index)||raw.index<0||raw.index>=qs.length||!validClientTimestamp(raw.startedAt)) return null;
+ if(raw.finishedAt!==null&&(!validClientTimestamp(raw.finishedAt)||raw.finishedAt<raw.startedAt)) return null;
+ if(raw.finishedAt!==null) {
+  // Ignore stale cached scoring but retain the original exam and answers.
+  try {
+   raw.result=evaluateExam(raw.exam,raw.answers);
+   validatedAttemptResult(raw,evaluateExam);
+  } catch {return null;}
+ }
  return raw;
 }
 export function mergeHistory(local,remote){
