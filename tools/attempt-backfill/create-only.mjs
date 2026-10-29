@@ -1,0 +1,107 @@
+import { isDeepStrictEqual } from 'node:util';
+import { assertAttemptDocumentIdentity } from '../../web/src/attempt-identity.js';
+import { planLegacyAttemptBackfill, versionedAttemptDocumentSegments } from '../../web/src/attempt-storage-v2.js';
+
+// Privileged operator library, not a CLI or client entry point. No Firebase
+// Admin credentials, network access or writes are initialized on import.
+const ATTEMPT_FIELDS = [
+  'schemaVersion', 'attemptId', 'studentId', 'testId', 'rankingKey',
+  'startPoints', 'earnedPoints', 'totalPoints', 'maxPoints', 'percentage',
+  'correctCount', 'wrongCount', 'skippedCount', 'totalQuestions',
+  'durationSeconds', 'completedAt', 'isDemoOffline', 'rankingEligible', 'source'
+];
+const RANKING_FIELDS = [
+  'schemaVersion', 'contestId', 'editionId', 'grade', 'category', 'stage',
+  'mode', 'scoringModel', 'profileVersion'
+];
+const SOURCES = new Set(['android-room-v3', 'web-history-v0', 'shared-v1']);
+
+function refuse() {
+  return Object.assign(new Error('Migracja historii wymaga przeglądu. Nie wykonano kolejnego zapisu.'), {
+    code: 'attempt/backfill-review-required'
+  });
+}
+function ensure(value) { if (!value) throw refuse(); }
+
+// Reject accessors, prototypes, symbols and extra fields before copying any
+// legacy payload into an owner-readable location. Admin SDK bypasses Rules.
+function exactRecord(value, fields) {
+  ensure(value !== null && typeof value === 'object' && !Array.isArray(value));
+  const proto = Object.getPrototypeOf(value);
+  ensure(proto === Object.prototype || proto === null);
+  const descriptors = Object.getOwnPropertyDescriptors(value);
+  const keys = Reflect.ownKeys(descriptors);
+  ensure(keys.length === fields.length);
+  for (const field of fields) {
+    ensure(Object.hasOwn(descriptors, field) && Object.hasOwn(descriptors[field], 'value'));
+  }
+  return value;
+}
+function finiteNumber(n) { return typeof n === 'number' && Number.isFinite(n); }
+function nonempty(s) { return typeof s === 'string' && s.length > 0; }
+
+function assertSafeEnvelope(envelope, ownerUid, identity) {
+  exactRecord(envelope, ['ownerUserId', 'payload']);
+  assertAttemptDocumentIdentity(envelope, ownerUid, identity);
+  const p = exactRecord(envelope.payload, ATTEMPT_FIELDS);
+  const r = exactRecord(p.rankingKey, RANKING_FIELDS);
+  ensure(p.schemaVersion === '1.0' && p.rankingEligible === false &&
+    typeof p.isDemoOffline === 'boolean' && SOURCES.has(p.source) &&
+    nonempty(p.testId) && nonempty(p.completedAt) && p.completedAt.length <= 64);
+  ensure(r.schemaVersion === '1.0' && nonempty(r.contestId) &&
+    Number.isInteger(r.grade) && r.grade >= 1 && r.grade <= 12 &&
+    nonempty(r.mode) && nonempty(r.scoringModel) && nonempty(r.profileVersion) &&
+    [r.editionId, r.category, r.stage].every(v => v === null || typeof v === 'string'));
+  ensure(['startPoints','earnedPoints','totalPoints','maxPoints','percentage'].every(f => finiteNumber(p[f])) &&
+    p.maxPoints >= 0 && p.percentage >= 0 && p.percentage <= 100);
+  ensure(['correctCount','wrongCount','skippedCount','totalQuestions','durationSeconds'].every(f =>
+    Number.isSafeInteger(p[f]) && p[f] >= 0) &&
+    p.correctCount + p.wrongCount + p.skippedCount === p.totalQuestions);
+  ensure(versionedAttemptDocumentSegments(identity).join('/') ===
+    ['students', identity.studentId, 'attemptsV2', identity.attemptId].join('/'));
+}
+
+// Never run writes without separate backup, Rules Emulator, deployment and
+// authorization evidence. Adapter.createV2 MUST be Firestore Admin doc.create
+// (atomic create-if-absent), never set/update/upsert. An error stops this run.
+export async function copyLegacyAttemptsCreateOnly({
+  ownerUid, legacyDocuments, existingV2Documents, adapter,
+  write = false, approvals = null
+}) {
+  try {
+    const plan = planLegacyAttemptBackfill(legacyDocuments, existingV2Documents, ownerUid);
+    for (const source of legacyDocuments) {
+      const identity = { studentId: source.data.payload.studentId, attemptId: source.data.payload.attemptId };
+      assertSafeEnvelope(source.data, ownerUid, identity);
+    }
+    const counts = { planned: plan.toCreate.length, needsReview: plan.needsReview.length, created: 0, dryRun: true };
+    if (write !== true) return counts;
+    ensure(plan.needsReview.length === 0 && approvals?.backupReviewed === true &&
+      approvals?.rulesEmulatorPassed === true && approvals?.rulesDeployed === true &&
+      approvals?.operatorAuthorized === true);
+    ensure(adapter && typeof adapter.getLegacy === 'function' &&
+      typeof adapter.getV2 === 'function' && typeof adapter.getStudentOwner === 'function' &&
+      typeof adapter.createV2 === 'function');
+    for (const candidate of plan.toCreate) {
+      const original = legacyDocuments.find(item => item.id === candidate.legacyId);
+      const fresh = await adapter.getLegacy(candidate.legacyId);
+      ensure(fresh?.id === candidate.legacyId);
+      const identity = { studentId: fresh.data?.payload?.studentId, attemptId: fresh.data?.payload?.attemptId };
+      assertSafeEnvelope(fresh.data, ownerUid, identity);
+      ensure(versionedAttemptDocumentSegments(identity).join('/') === candidate.targetPath);
+      // Admin SDK bypasses Rules: verify the actual student document owner.
+      ensure((await adapter.getStudentOwner(identity.studentId)) === ownerUid);
+      // Refuse an edited source after the private preflight/backup.
+      ensure(isDeepStrictEqual(original, fresh));
+      ensure((await adapter.getV2(candidate.targetPath)) === null);
+      // Must be an atomic create-if-absent. A race fails closed.
+      const result = await adapter.createV2(candidate.targetPath, fresh.data);
+      ensure(result === true);
+      counts.created += 1;
+    }
+    return { ...counts, dryRun: false };
+  } catch {
+    // SDK failures may contain paths, UIDs or private payloads.
+    throw refuse();
+  }
+}

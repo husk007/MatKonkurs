@@ -39,3 +39,17 @@ npx --no-install firebase emulators:exec --only firestore --project demo-matkonk
 ```
 
 W ograniczonym środowisku bez pełnego checkoutu uruchomiono jedynie izolowane testy nowego helpera w natywnym Node 22.16.0 (**8/8 PASS**) i sprawdzenie składni. **Nie wykonano** Firebase Emulator, całej macierzy offline, instalacji npm, Gradle, przeglądarki ani testów rzeczywistych kont. GitHub Actions celowo pominięto z powodu limitu. Brak potwierdzenia produkcyjnych reguł, autoryzacji/App Check i migracji danych. WP-07 pozostaje PARTIAL.
+
+---
+
+## Przygotowana biblioteka create-only (2026-10-29; bez migracji live)
+
+`tools/attempt-backfill/create-only.mjs` eksportuje `copyLegacyAttemptsCreateOnly`. To **biblioteka dla uprawnionego operatora**, nie CLI ani kod klienta. Import nie uruchamia SDK, połączeń lub zapisów. Domyślnie `write=false`: przeprowadza prywatny preflight i zwraca tylko liczniki `planned`, `needsReview`, `created=0`, `dryRun=true`; nie zwraca danych dzieci ani treści prób.
+
+Przed jakimkolwiek zapisem niezbędne są osobno rzeczywisty backup, testy Rules Emulator, wdrożenie zweryfikowanych Rules i autoryzacja operatora. Parametr `approvals` z polami `backupReviewed`, `rulesEmulatorPassed`, `rulesDeployed`, `operatorAuthorized` ustawionymi na `true` to **deklaracje wywołującego, a nie automatycznie zweryfikowane evidence**. Kod tego PR ich nie potwierdza. Jeśli istnieje choć jeden target v2 do ręcznego przeglądu, cały tryb zapisu zatrzymuje się.
+
+Adapter zaufanego Firestore Admin musi oferować `getLegacy(id)` (wynik `{id,data}`), `getV2(path)` (`null` tylko przy potwierdzonym braku), `getStudentOwner(studentId)` (ownerUserId ze świeżo odczytanego dokumentu ucznia) i `createV2(path,data)` (wyłącznie atomowe `DocumentReference.create`, zwracające `true` po sukcesie). Nigdy `set`, `update`, `upsert` ani ścieżki klientowe. Konieczne jest ograniczenie operacji do jednego zweryfikowanego ownerUid. Admin SDK omija Security Rules — kontrola właściciela ucznia jest więc powtórzona po stronie operatora.
+
+Każdy źródłowy rekord jest ponownie odczytywany i porównywany z preflightem przed zapisem. Niedozwolone dodatkowe pola (w tym prywatne odpowiedzi), zmiana źródła, nieistniejący lub obcy uczeń, podejrzana ścieżka, istniejący target, brak pewności adaptera i konflikt `create` kończą się neutralnym błędem bez ujawniania identyfikatorów. Po błędzie nie ma automatycznego retry. Może istnieć **częściowo ukończona kopia** wcześniejszych rekordów: przed wznowieniem obowiązkowy nowy snapshot i ręczny przegląd v2. Stare rekordy pozostają nietknięte. Ani backfillu, ani deployu w tym WP nie wykonano.
+
+Kontrola: `node --test tools/attempt-backfill/create-only.test.mjs` (13 testów na syntetycznych danych) oraz, dopiero na pełnym checkoutcie, `node tools/run-offline-tests.mjs` i Firebase Rules/Admin Emulator. W całym tym podpakiecie nie było dostępu do produkcyjnych danych dzieci, Firebase SDK ani projektu live. Przed uruchomieniem adaptera na rzeczywistym projekcie wymagana jest osobna ręczna recenzja kontraktów, reguł i backupu.

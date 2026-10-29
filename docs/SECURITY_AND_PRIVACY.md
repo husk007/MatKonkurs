@@ -1,3 +1,12 @@
+## WP-07 — bezpieczny szkielet backfillu Attempt v2 (2026-10-29)
+
+Privileged `tools/attempt-backfill/create-only.mjs` przeprowadza domyślnie **wyłącznie dry-run** i zwraca liczniki bez danych osobowych. Wariant zapisu wymaga ręcznie potwierdzonych backupu, Firebase Rules Emulator, deployu Rules i autoryzacji; same booleany `approvals` nie stanowią weryfikacji tych działań. Nie ma produkcyjnego adaptera ani wywołania Firebase w tym podpakiecie.
+
+Ponieważ Admin SDK omija Security Rules, biblioteka ponownie sprawdza właściciela zarówno kopii Attempt v1, jak i rzeczywistego dokumentu ucznia (`getStudentOwner`). Dodatkowo odrzuca nadmiarowe/niestandardowe pola Attempt/RankingKey, prywatne odpowiedzi i `rankingEligible:true`, zmiany źródła między preflightem i odczytem oraz każdy istniejący v2 target. Jedyna dozwolona operacja zapisu adaptera to atomowe `doc.create`, bez nadpisania i bez automatycznego retry. Błąd nie zwraca surowej diagnostyki SDK ani treści rekordów. Częściowo wykonany przebieg wymaga nowego snapshotu i ręcznego sprawdzenia przed wznowieniem.
+
+Nie zmieniono reguł, schematów, Room, testów w aktywnej sesji, prywatnych Sources/PDF ani dostępu do PrivateAnswerKey. Odbiór uprawnień produkcyjnych, App Check, reguł i danych pozostaje manualny. WP-07 nadal PARTIAL.
+
+---
 ## WP-07 — granica właściciela dla przygotowanej historii v2 (2026-10-29)
 
 Reguły nowego `students/{studentId}/attemptsV2/{attemptId}` wymagają istniejącego, należącego do zalogowanego rodzica dokumentu ucznia, zgodności `payload.studentId` i `payload.attemptId` ze ścieżką, ochrony przed zmianą ucznia na update oraz odrzucenia prób klienta z `rankingEligible:true`. Nie otwierają dostępu do `privateAnswerKeys`, `sourceMetadata` ani Sources/PDF. Stare `attempts/{attemptId}` nadal używają dotychczasowych reguł. Dodatkowy lokalny preflight nie przenosi ani nie loguje danych dzieci; wylicza jedynie ścieżki i rozdziela nowe targety od wymagających przeglądu. Nie przywraca wyników, które zostały już nadpisane w legacy.

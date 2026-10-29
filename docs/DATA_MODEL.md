@@ -1,3 +1,8 @@
+## WP-07 — przygotowana kopia create-only Attempt v1 → magazyn v2 (2026-10-29)
+
+Nowy helper operatora `tools/attempt-backfill/create-only.mjs` potrafi w izolowanych testach przenieść dokument legacy `attempts/{attemptId}` do rozłącznej ścieżki `students/{studentId}/attemptsV2/{attemptId}` wyłącznie przez atomowe utworzenie nieistniejącego dokumentu. Kontroluje pełną listę pól `Attempt v1`/RankingCompatibilityKey, właściciela ucznia oraz niezmienność źródła po preflight. **Nie zmienia wersji schematu** (`Attempt v1`, `schemaVersion: '1.0'`) ani danych Room/WWW; w rzeczywistym Firestore nic nie zapisano. Stary magazyn pozostaje czytelny i nieusunięty. Szczegóły: `docs/ATTEMPT_STORAGE_V2_WP07.md`. **WP-07 PARTIAL.**
+
+---
 ## WP-07 — przygotowany magazyn Attempt v2 (2026-10-29)
 
 Docelowa lokalizacja zapisów ucznia może używać `students/{studentId}/attemptsV2/{attemptId}`, zamiast legacy `attempts/{attemptId}`. Dzięki segmentowi `studentId` identyczne `attemptId` dwóch uczniów nie kolidują. **To wersja układu dokumentów, nie zmiana `Attempt v1` ani jego `schemaVersion: '1.0'`.** Envelope `{ownerUserId,payload}` jest ten sam. Firestore Rules dla nowej ścieżki wymagają własności dokumentu ucznia, zgodności identyfikatorów ścieżki i payloadu, niezmiennego ucznia przy update i braku klientowego statusu `rankingEligible:true`. Dla starszego magazynu reguły i dane pozostają dotychczasowe.

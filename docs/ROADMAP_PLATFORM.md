@@ -1,3 +1,10 @@
+## WP-07 — create-only backfill library prepared, not executed (2026-10-29)
+
+**PARTIAL.** The new operator-only `tools/attempt-backfill/create-only.mjs` follows the previous Attempt v2 path preflight. It defaults to dry-run counters, rejects unexpected/private fields and foreign student ownership, re-reads and compares legacy source, and relies solely on a documented atomic create-if-absent adapter after explicit operator acknowledgements. Those acknowledgements are **not independently verified evidence**. No production Admin SDK adapter, backfill, rules deploy, client switch, contract migration or child data has been run.
+
+Actually verified: Node.js 22.16.0 focused synthetic tests **13/13 PASS** in an isolated checkout subset with matching blob SHAs, two module/test syntax checks. Added test to the existing eight-stage offline matrix, but the full matrix, Firebase emulators, dependency installs, Gradle, browser and cloud acceptance were NOT run due checkout DNS. Actions intentionally skipped due quota. Keep WP-07 PARTIAL. NEXT: full checkout, emulator/manual security gates and reviewed backend lockfile, then controlled nonproduction migration, dual-read and rollback. See `docs/ATTEMPT_STORAGE_V2_WP07.md`.
+
+---
 ## WP-07 — student-scoped Attempt v2 storage preparation (2026-10-29)
 
 **PARTIAL.** A future noncolliding location `students/{studentId}/attemptsV2/{attemptId}` now has owner/student/attempt-bound Firestore Rules and a read-only migration preflight helper with isolated Node tests. Payload remains Attempt v1. Existing `attempts/{attemptId}` writes/reads and Android Room are unchanged; no backfill, client rollout, Rules deployment, npm install or Firebase Emulator acceptance has occurred. The full migration, dual-read, old-client strategy and rollback are specified in `docs/ATTEMPT_STORAGE_V2_WP07.md`. Node 22 isolated helper test 8/8 PASS, syntax 2/2 PASS; Rules Emulator tests committed but not run. Keep WP-07 PARTIAL and all prior dependencies/manual gates intact; Actions intentionally skipped (quota).
