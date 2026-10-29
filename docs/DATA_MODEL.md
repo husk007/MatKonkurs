@@ -1,3 +1,9 @@
+## WP-07 — czysty model dual-read Attempt v1 przy ścieżkach legacy/v2 (2026-10-29)
+
+`web/src/attempt-dual-read.js` **nie zmienia schematu ani danych**. Z dwóch kompletnych, właścicielsko ograniczonych snapshotów buduje bez zapisu sumę rekordów `Attempt v1` według `(studentId,attemptId)`. Identyczne legacy/v2 są deduplikowane, lecz sprzeczne kopie blokują cały wynik do ręcznej weryfikacji. Zwracana lista zawiera wyłącznie dokładnie zwalidowane pola Attempt v1, a nie prywatny klucz odpowiedzi. Brak migracji Room/Firestore, dual-read w runtime, v2-write i usunięć. Szczegóły: `docs/ATTEMPT_STORAGE_V2_WP07.md`. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — przygotowana kopia create-only Attempt v1 → magazyn v2 (2026-10-29)
 
 Nowy helper operatora `tools/attempt-backfill/create-only.mjs` potrafi w izolowanych testach przenieść dokument legacy `attempts/{attemptId}` do rozłącznej ścieżki `students/{studentId}/attemptsV2/{attemptId}` wyłącznie przez atomowe utworzenie nieistniejącego dokumentu. Kontroluje pełną listę pól `Attempt v1`/RankingCompatibilityKey, właściciela ucznia oraz niezmienność źródła po preflight. **Nie zmienia wersji schematu** (`Attempt v1`, `schemaVersion: '1.0'`) ani danych Room/WWW; w rzeczywistym Firestore nic nie zapisano. Stary magazyn pozostaje czytelny i nieusunięty. Szczegóły: `docs/ATTEMPT_STORAGE_V2_WP07.md`. **WP-07 PARTIAL.**
