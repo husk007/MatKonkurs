@@ -1,3 +1,11 @@
+## WP-07 — niezaufane akcesory błędów SDK w kliencie WWW (2026-10-29)
+
+Wyświetlane komunikaty WWW są wybierane z ograniczonych, statycznych tekstów. Pola `code` i `message` obiektów SDK nie są już niejawnie rzutowane na napis: nieprymitywne wartości, gettery rzucające wyjątek, odwołane Proxy i bardzo długie wartości są traktowane jako nierozpoznane. Identyfikacja brakującego indeksu wymaga jednocześnie kodu Firestore `failed-precondition` i bezpiecznego tekstowego sygnału indeksu. W jednej operacji `errorMessage` kod jest odczytywany raz, a rozpoznane statyczne kody nie wymagają odczytu niebezpiecznego `message`. Nie przesyłamy surowych ścieżek Sources/PDF, tokenów ani diagnostyki SDK do komunikatu użytkownika.
+
+Jest to granica prezentacji i obsługi fallbacku historii, **nie** dowód anonimowości logów Firebase, ochrony przed ręcznie zmienionym kodem WWW, izolacji `PrivateAnswerKey` lub produkcyjnego testu reguł i App Check. Nie zmieniono danych dzieci, schematów, Room/Firestore, Rules ani źródeł PDF. Kontrole V8 mają zakres ograniczony; manualne bezpieczeństwo i backend WP-07 pozostają do odbioru.
+
+---
+
 ## WP-07 — brak cichego obcinania matematycznych tekstów grafiki (2026-10-29)
 
 W danych diagramów napisy dłuższe niż limity klienta są odrzucane, a nie skracane: skrót mógł zmienić jednostkę, równanie albo podpis potrzebny do poprawnego rozwiązania zadania. Podany `title` musi być napisem; brak opcjonalnego tytułu pozostaje dozwolony. To ograniczenie integralności prezentacji w Android/WWW, nie dowód poprawności matematycznej ani pełnej izolacji `PrivateAnswerKey`. Nie zmieniono dostępu do Firestore, Room, App Check, danych dzieci ani prywatnych Sources/PDF. Odbiór na urządzeniach, SDK i emulatorach pozostaje otwarty.
