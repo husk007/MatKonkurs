@@ -1,3 +1,11 @@
+## WP-07 — bezpieczne łączenie historii różnych uczniów (2026-10-29)
+
+Po pobraniu prób Firestore historia WWW/PWA była deduplikowana wyłącznie po `attemptId`; dwa profile uczniów z takim samym identyfikatorem mogły wzajemnie wypierać wpisy w lokalnym widoku. Ponadto lokalny rekord z pozornie liczbową, ale niespójną punktacją mógł zastąpić poprawny rekord zdalny o tym samym identyfikatorze. `mergeArchivedHistory` używa teraz pary (studentId, attemptId) oraz tego samego sprawdzenia spójności punktów i procentu, co prezentacja statystyk. Przy identycznej parze poprawny wynik ma pierwszeństwo przed wadliwym; przy równoważnej jakości zachowujemy dotychczasową przewagę danych lokalnych. Pojedynczy uszkodzony wpis nadal pozostaje w historii do wyjaśnienia. Nie dokonujemy destrukcyjnej migracji ani nie zmieniamy schematu `Attempt v1`.
+
+To ochrona lokalnego scalenia, a **nie** naprawa kolizji identyfikatorów dokumentów na serwerze, autoryzacja Firestore ani certyfikacja punktacji. Nadal obowiązują reguły właścicielskie, App Check i zakaz rankingowania niezweryfikowanych prób. Bez zmian danych dzieci, prywatnego klucza odpowiedzi, biblioteki Sources/PDF, Room i Firebase Rules. Skupione testy Node 22 uruchomione na odtworzonych modułach: **7/7 PASS**, kontrola składni **2/2 PASS**; nie uruchomiono całej aplikacji/SDK. WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — niespójne procenty w prywatnej historii WWW (2026-10-29)
 
 Historia przywrócona z lokalnej kopii lub Firestore nie jest autorytatywnym źródłem punktacji. Sam liczbowy typ i zakres 0–100 nie wystarczały: zapisany procent mógł być inny niż wynika z punktów i zawyżać statystyki. `web/src/history-score-text.js` przelicza procent z `totalPoints/maxPoints` według reguły lokalnego legacy scorera, z tolerancją pół punktu procentowego dla starszych zaokrągleń. Widok, średnia i najlepszy wynik nie wykorzystują niespójnego procentu. Wadliwy rekord pozostaje lokalnie (w tym w eksporcie), lecz jest oznaczany jako nieprawidłowy i pomijany w średniej. Przy braku poprawnych rekordów wyświetlane jest „—”, a nie 0% udające ocenę. To ochrona integralności prezentacji, nie serwerowe potwierdzenie wyniku, uwierzytelnienie użytkownika lub zastępstwo Firestore Rules. Nie zmieniono dostępu do klucza odpowiedzi, schematów, Room, danych dzieci ani prywatnych Sources/PDF.

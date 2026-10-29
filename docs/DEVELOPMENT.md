@@ -1,3 +1,11 @@
+## WP-07 — regresja lokalnego łączenia historii WWW (2026-10-29)
+
+Na pełnym checkoutcie Node >=22 uruchom `node --test web/src/history-merge-regression.test.js web/src/history-score-text.test.js web/src/regression.test.js` oraz `node tools/run-offline-tests.mjs`. Ręcznie sprawdź na nieprodukcyjnym koncie z dwoma pseudonimowymi profilami, że odtworzone wpisy z takim samym `attemptId` nie znikają między profilami. Sprawdź też konflikt prawidłowego rekordu Firestore i uszkodzonej lokalnej kopii, bez prawdziwych danych dzieci. To nie dowodzi bezpieczeństwa kolizji identyfikatora `attempts/{attemptId}` przy zapisie do Firestore.
+
+W tym cyklu natywnie wykonano tylko **7/7** skoncentrowanych testów Node 22.16.0 na lokalnie odtworzonym helperze i **2/2** sprawdzenia składni. Pełnego checkoutu, suite WWW, ośmiu etapów offline, `npm ci`, Gradle, emulatorów i usług live nie wykonano (DNS GitHub/npm). Actions nie uruchamiano ze względu na limit. WP-07 nadal PARTIAL.
+
+---
+
 ## WP-07 — odczyt punktacji starej historii WWW (2026-10-29)
 
 Po pełnym checkoutcie (Node >=22) wykonaj `node --test web/src/history-score-text.test.js`, `node --check web/src/main.js` i `node tools/run-offline-tests.mjs`. W ręcznym teście przeglądarkowym sprawdź poprawny wynik ułamkowy i ujemną karę, a następnie w odizolowanym profilu z nieprodukcyjnymi danymi wprowadź błędne tekstowe `totalPoints` lub `maxPoints` w lokalnej historii. Widok nie może interpretować tych wartości jako HTML, wyświetli neutralny opis i nie skasuje historii. Nie używaj rzeczywistych danych dzieci w testach.
