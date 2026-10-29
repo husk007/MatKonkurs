@@ -1,3 +1,13 @@
+## WP-07 — kodowanie metadanych wydruku WWW/PDF (2026-10-29)
+
+**WP-07 nadal PARTIAL.** W `web/src/print.js` `profile.grade` i `question.points` są kodowane przez `escapeHtml`, tak samo jak teksty poleceń, opcji i opisów. Poprzednio spreparowany `grade` mógł utworzyć znacznik `<img onerror>`, a spreparowane `points` znacznik `<script>` w oknie `document.write`. Zabezpieczenie dotyczy wydruku zwykłego i wariantu z rozwiązaniami; istniejąca bramka ukończenia sesji pozostaje bez zmian. Bez zmian schematów, punktacji, Firebase/Room/Rules, Androida, zależności i prywatnych Sources/PDF.
+
+**Faktycznie wykonano:** w Node.js 22.16.0 na dwóch plikach o SHA identycznym z branch GitHub `node --test web/src/print.test.js` **4/4 PASS** oraz `node --check` obu plików **2/2 PASS** (izolowana atrapa `visual.js` dla `visual: null`). Przed poprawką nowa regresja FAIL w izolowanym V8, trzy istniejące PASS. **Nie wykonano:** pełnego checkoutu (DNS github.com), 8-etapowej macierzy offline, `npm ci`, Vite, browser E2E, Gradle, obu Firebase Emulatorów, usług live i wdrożenia. GitHub Actions pominięto (limit). Nie jest to dowód ochrony przed modyfikacją lokalnego klienta ani serwerowej izolacji answer key.
+
+**NEXT:** pełny checkout i `node tools/run-offline-tests.mjs`, zweryfikowany `backend/package-lock.json`, kontrolowane `npm ci`, Firebase Admin/Rules Emulator i testy prawdziwego wydruku w przeglądarce. Manualne IAM, billing, TTL, monitoring, Auth/App Check, Gemini/Vertex, Android/WWW/PWA i deploy nadal otwarte. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — wydruk rozwiązań WWW dopiero po zakończeniu sesji (2026-10-29)
 
 **WP-07 PARTIAL.** W `web/src/print.js` poprawiono bramkę eksportu:
