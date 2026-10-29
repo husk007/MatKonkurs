@@ -1,3 +1,9 @@
+## WP-07 — przed wdrożeniem reguł historii `attempts` (2026-10-29)
+
+Nowa reguła klientowego `update` w `attempts/{attemptId}` odrzuca zmianę `payload.studentId` istniejącego dokumentu. Ma zabezpieczać starszy identyfikator bez zmiany formatu `Attempt v1` i bez kasowania wyników. Przed ręcznym `firebase deploy --only firestore:rules` uruchom test `legacy attempt documents cannot be reassigned` w Firestore Rules Emulator; sprawdź zgodność istniejących klientów i przeanalizuj kolizje z już zapisanej historii. Nie zmieniaj uprawnień do `privateAnswerKeys`, `sourceMetadata` ani prywatnych PDF. Samo `attemptId` nadal nie pozwala zapisać dwóch wyników różnych uczniów w dwóch dokumentach: pełna migracja pozostaje odrębnym zadaniem.
+
+---
+
 ## WP-07 — bezpieczeństwo publikacji z Androida (2026-10-27)
 
 Przed utworzeniem dokumentu w legacy `reference_library_v1` Android
