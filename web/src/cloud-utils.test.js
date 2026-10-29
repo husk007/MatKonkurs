@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isIndexError, readHistoryWithFallback, errorMessage, synchronizeAccount } from './cloud-utils.js';
+import { isIndexError, readHistoryWithFallback, assertHistorySnapshotSize, HISTORY_SYNC_MAX_ROWS, errorMessage, synchronizeAccount } from './cloud-utils.js';
 const indexError = Object.assign(new Error('The query requires an index. create_composite=...'), { code: 'failed-precondition' });
 test('generic failed-precondition is not diagnosed as a missing index', () => {
  assert.equal(isIndexError({code:'failed-precondition',message:'The database does not exist'}),false);
@@ -84,4 +84,35 @@ test('unrecognized errors and synthetic index failures never echo private error 
  assert.match(errorMessage({code: 'history/index-required'}), /indeksu Firestore/);
  assert.match(errorMessage({code: 'permission-denied', message: secret}), /Firestore/);
  assert.match(errorMessage({code: 'auth/network-request-failed', message: secret}), /połączenia/);
+});
+
+test('indexed history refuses 501 records instead of returning a partial history', async () => {
+ const indexed=async()=>Array.from({length:501},(_,id)=>({attemptId:String(id)}));
+ await assert.rejects(()=>readHistoryWithFallback({indexed,page:async()=>{throw Error('must not page');}}),{code:'history/too-large'});
+});
+test('unfiltered indexed sentinel is checked even if one document would be filtered out', () => {
+ assert.equal(HISTORY_SYNC_MAX_ROWS,500);
+ assert.doesNotThrow(()=>assertHistorySnapshotSize(500));
+ assert.throws(()=>assertHistorySnapshotSize(501),{code:'history/too-large'});
+ assert.throws(()=>assertHistorySnapshotSize(NaN),{code:'history/too-large'});
+ assert.match(errorMessage({code:'history/too-large'}),/limit/);
+});
+test('fallback preserves exactly 500 records without slicing and refuses the 501st', async () => {
+ const indexed=async()=>{throw indexError;};
+ let n=0;
+ const page=async()=>{
+   const index=n++;
+   return {rows:Array.from({length:index<5?100:1},(_,i)=>({attemptId:String(index*100+i)})),
+     cursor:String(index),hasMore:index<5};
+ };
+ await assert.rejects(()=>readHistoryWithFallback({indexed,page}),{code:'history/too-large'});
+ let calls=0;
+ const rows=await readHistoryWithFallback({indexed,page:async()=>{
+   const i=calls++;return {rows:Array.from({length:100},(_,j)=>({attemptId:String(i*100+j)})),cursor:String(i),hasMore:i<4};
+ }});
+ assert.equal(rows.length,500);
+ assert.equal(calls,5);
+});
+test('malformed fallback page cannot silently complete the history', async () => {
+ await assert.rejects(()=>readHistoryWithFallback({indexed:async()=>{throw indexError;},page:async()=>({rows:[],hasMore:'false'})}),{code:'history/too-large'});
 });
