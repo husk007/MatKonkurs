@@ -297,6 +297,9 @@ service cloud.firestore {
         resource.data.ownerUserId == request.auth.uid &&
         // Existing eligible attempts are read-only to clients, regardless of origin.
         resource.data.payload.rankingEligible == false &&
+        // Existing document owner/student cannot be silently reassigned by
+        // another child profile reusing the same legacy attemptId.
+        resource.data.payload.studentId == request.resource.data.payload.studentId &&
         validAttemptEnvelope(request.resource.data, attemptId);
     }
 
