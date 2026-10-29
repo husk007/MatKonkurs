@@ -31,3 +31,21 @@ test('PDF HTML never exports solutions from an active test',()=>{const s=newSess
 test('storage failures are explicit and reads recover',()=>{const bad={getItem(){throw Error('denied')},setItem(){throw Error('full')}};assert.deepEqual(readStored(bad,'key',[]),[]);assert.equal(writeStored(bad,'key',{}),false);});
 
 test('Olimpus zero-correct explicit NONE differs from abstention',()=>{const e=createExam({contestId:'olimpus',grade:4,mode:'short',seed:44}),q=e.questions[0],x={...e,questions:[{...q,correct:[]}],startPoints:4,maxPoints:8};const a=evaluateExam(x,{[q.id]:'NONE'});assert.equal(a.details[0].points,4);assert.equal(a.details[0].correct,true);assert.equal(a.totalPoints,8);const b=evaluateExam(x,{});assert.equal(b.details[0].skipped,true);assert.equal(b.totalPoints,4);});
+
+test('invalid finish timestamp leaves a local attempt active and answers intact', () => {
+ const exam=createExam({contestId:'alfik',grade:3,mode:'short',seed:49});
+ const s=newSession(exam,'guest',1000),q=exam.questions[0];
+ assert.equal(selectAnswer(s,q.id,String(q.options[0])),true);
+ const oldAnswer=s.answers[q.id];
+ for(const invalid of [999,NaN,Infinity,'2000',null]){
+  assert.throws(()=>finishSession(s,invalid),/Nieprawidłowy czas/);
+  assert.equal(s.finishedAt,null);
+  assert.equal(s.result,null);
+  assert.equal(s.answers[q.id],oldAnswer);
+ }
+ assert.equal(restoreSession(JSON.parse(JSON.stringify(s)),'guest')?.finishedAt,null);
+ const result=finishSession(s,2000);
+ assert.equal(s.finishedAt,2000);
+ assert.equal(s.result,result);
+ assert.equal(finishSession(s,3000),result);
+});

@@ -1,3 +1,18 @@
+## WP-07 — niepełny wynik nie odblokowuje wydruku rozwiązań (2026-10-29)
+
+W lokalnej aplikacji WWW sama obecność `finishedAt` i dowolnego
+obiektu `result` (np. `{}`) nie wystarcza do eksportu z odpowiedziami.
+Wymagany jest kompletny wynik obejmujący statystyki i wiersze z
+identyfikatorami aktualnych pytań. `finishSession` odmawia zapisu
+zakończenia z błędnym czasem bez usuwania odpowiedzi. To zamyka
+przypadkowe odblokowanie przy uszkodzonym stanie, **nie** chroni przed
+celowym modyfikowaniem kodu lokalnego ani nie zastępuje prywatnego
+serwerowego `PrivateAnswerKey`. Bez zmian schematu, Firestore Rules,
+Room, App Check, danych dzieci i prywatnych Sources/PDF.
+Pełne testy klientów, przeglądarki i backendu pozostają do wykonania.
+
+---
+
 ## WP-07 — kodowanie metadanych w oknie wydruku WWW (2026-10-29)
 
 Eksport WWW/PDF tworzy HTML w nowym oknie przez `document.write`. Dwa wcześniej niekodowane pola `profile.grade` i `question.points` mogły w razie spreparowanych danych wprowadzić aktywne znaczniki, mimo kodowania polecenia, opcji i objaśnień. Oba pola przechodzą teraz przez istniejące `escapeHtml` — bez zmiany kontraktu i punktacji. Regresja obejmuje zwykły wydruk oraz wariant z rozwiązaniami po zakończeniu próby; nie osłabiono bramki chroniącej aktywne podejście.

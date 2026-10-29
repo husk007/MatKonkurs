@@ -1,13 +1,32 @@
 import { renderVisual } from './visual.js';
 export const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const solutionAnswer=q=>q.type==='multi'&&Array.isArray(q.correct)&&q.correct.length===0?'żadna z A-D':Array.isArray(q.correct)?q.type==='tf'?q.correct.join(', '):q.correct.map(i=>String.fromCharCode(65+i)).join(', '):q.correct;
+function completedResultMatchesExam(session) {
+  const questions = session?.exam?.questions;
+  const result = session?.result;
+  return Number.isFinite(session?.startedAt) && session.startedAt > 0
+    && Number.isFinite(session?.finishedAt) && session.finishedAt >= session.startedAt
+    && Array.isArray(questions) && questions.length > 0
+    && result !== null && typeof result === 'object' && !Array.isArray(result)
+    && Number.isFinite(result.totalPoints)
+    && Number.isFinite(result.maxPoints) && result.maxPoints > 0
+    && result.maxPoints === session.exam.maxPoints
+    && result.totalQuestions === questions.length
+    && ['correctCount', 'skippedCount', 'wrongCount'].every(key =>
+      Number.isInteger(result[key]) && result[key] >= 0)
+    && result.correctCount + result.skippedCount + result.wrongCount === questions.length
+    && Array.isArray(result.details) && result.details.length === questions.length
+    && result.details.every((detail, index) =>
+      detail && detail.id === questions[index].id
+      && typeof detail.correct === 'boolean'
+      && typeof detail.skipped === 'boolean'
+      && Number.isFinite(detail.points));
+}
 export function printableHtml(session,solutions=false){
  // Local WWW sessions keep their legacy answer key in memory. The export layer
  // must not unlock that key when a saved session lacks valid completion evidence.
  // This is a client-side safety check, NOT server-side answer-key isolation.
- if(solutions&&(!Number.isFinite(session?.startedAt)||session.startedAt<=0||
-   !Number.isFinite(session?.finishedAt)||session.finishedAt<session.startedAt||
-   !session.result||typeof session.result!=='object'||Array.isArray(session.result)))
+ if (solutions && !completedResultMatchesExam(session))
    throw Error('Rozwiązania są dostępne po zakończeniu testu.');
  const e=escapeHtml,{exam}=session,p=exam.profile;
  const body=exam.questions.map((q,i)=>`<section><h2>Zadanie ${i+1} (${e(q.points)} pkt)</h2><p>${e(q.prompt)}</p>${renderVisual(q.visual)}${['numeric','open_reasoning','short_text'].includes(q.type)?'<p class="space">Odpowied\u017a: ................................................</p>':q.options.map((x,j)=>`<p class="option">${q.type==='tf'?'[ T / N ]':String.fromCharCode(65+j)+'.'} ${e(x)}</p>`).join('')}${q.type==='open_reasoning'&&!solutions?'<p class="space">Uzasadnienie: ..............................................</p>':''}${solutions?`<aside><strong>Rozwi\u0105zanie:</strong> ${e(q.explanation)}<p>Poprawna odpowied\u017a: ${e(solutionAnswer(q))}</p></aside>`:''}</section>`).join('');

@@ -1,3 +1,11 @@
+## WP-07 — spójność lokalnej sesji i wydruku (2026-10-29)
+
+Wersja WWW zachowuje aktywne odpowiedzi, gdy zegar urządzenia
+nie pozwala poprawnie zakończyć testu, oraz wymaga kompletnego wyniku
+przed udostępnieniem wydruku rozwiązań. Arkusz bez odpowiedzi nadal
+można drukować. To nie jest serwerowa izolacja klucza odpowiedzi.
+Pełna weryfikacja przeglądarkowa i integracja z backendem są nadal otwarte.
+
 # MatKonkurs WWW - Firebase/AI recovery 2026-10-09
 
 This is a training client, not Android feature parity and not a trusted contest/ranking backend. A full-length paper or two model calls do not guarantee contest-level difficulty or mathematical correctness.
