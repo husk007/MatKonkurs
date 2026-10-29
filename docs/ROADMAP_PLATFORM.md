@@ -1,3 +1,13 @@
+## WP-07 — nieprawidłowe opcjonalne pola grafik Android/WWW (2026-10-29)
+
+**WP-07 PARTIAL.** Wygenerowany model mógł przesłać np. `filledCells: {}`, `points: []`, `labels: "tekst"` albo `faceLabels: null`. Android i WWW cicho zastępowały takie *obecne, lecz niepoprawne* struktury pustymi listami/mapami; uczeń mógł otrzymać niekompletny rysunek. Oba parsery odrzucają teraz niepoprawny typ obecnego pola. Całkowite pominięcie pola nadal daje dotychczasowy pusty domyślny zbiór; poprawne dane zachowują wynik. Renderer WWW odrzuca też niepoprawny, nienullowy payload `false` / `0` / pusty tekst zamiast po cichu ukrywać rysunek. Poprawne `null` / brak grafiki nadal są dozwolone. Bez migracji, zmian kontraktów, Room/Firestore/Rules, zależności, danych dzieci i prywatnych Sources/PDF.
+
+**Faktyczne kontrole:** na bajtach `web/src/visual.js` z GitHub, po modyfikacji w V8: 11/11 wadliwych payloadów odrzuconych, 10/10 poprawnych/nieobecnych zachowań i 8/8 renderów; poprzednio 8/8 wadliwych kolekcji akceptowano oraz 3/3 błędne falsy payloady pomijano. Fragment składni czterech Kotlinowych bramek `?: if (...) throw ... else ...` skompilowano `kotlinc` na atrapach klas JSONObject, **nie** jest to kompilacja modułu Android. Testy Node i JUnit zostały zapisane, ale pełnego checkoutu nie udało się pobrać (DNS), więc natywnych testów Node, Gradle i emulatora **nie wykonano**. GitHub Actions celowo pominięte (limit).
+
+**NEXT:** pełny checkout, `node --test web/src/visual.test.js web/src/source-visual.test.js`, `node tools/run-offline-tests.mjs`, `gradle --no-daemon testDebugUnitTest`, zweryfikowany `backend/package-lock.json`, `npm ci`, Firebase Emulator i manualne IAM/billing/TTL/monitoring, Auth/App Check, Gemini/Vertex, Android/WWW/PWA oraz wdrożenie. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — fail-closed WWW visual numeric inputs (2026-10-29)
 
 **PARTIAL.** Legacy WWW diagram normalization refuses missing/null/boolean/empty/object numeric coordinates and rejects malformed explicitly supplied chart `yMax` instead of inventing zero or a fallback scale. Correct numbers and decimal numeric strings retain their prior meaning. Five Node regressions are checked into `web/src/visual.test.js`; 31/31 focused V8 probes passed on the edited module. Native full-checkout Node, npm, Firebase Emulators, browser, Android and live services were not run (DNS). No schemas, persistence, rules, dependencies or private reference PDFs changed. Actions skipped (quota). NEXT: trusted full checkout and WP-07 acceptance including reviewed backend lockfile, emulator and manual cloud/client evidence. **WP-07 is not DONE.**
