@@ -40,13 +40,15 @@ export function errorMessage(error) {
     'failed-precondition': 'Firestore zwr\u00f3ci\u0142 failed-precondition. Sam kod nie wskazuje przyczyny. Sprawd\u017a istnienie bazy (default), jej stan i diagnostyk\u0119; nie zmieniaj regu\u0142 na publiczne.',
     'unavailable': 'Baza jest chwilowo niedost\u0119pna. Dane lokalne zosta\u0142y zachowane.',
     'resource-exhausted': 'Wyczerpano limit us\u0142ugi. Spr\u00f3buj ponownie p\u00f3\u017aniej.',
-    'history/index-required': error?.message,
+    'history/index-required': 'Historia jest zbyt du\u017ca do odczytu bez indeksu. Poczekaj na zbudowanie indeksu Firestore. Dane lokalne pozosta\u0142y bez zmian.',
     'session/changed': 'Konto zosta\u0142o zmienione. Wynik operacji nie zosta\u0142 przypisany do nowego konta.'
   };
   if (messages[code]) return messages[code];
   if (/app.?check|attestation/i.test(code + ' ' + (error?.message || ''))) return 'App Check nie potwierdzi\u0142 aplikacji. Sprawd\u017a rejestracj\u0119 aplikacji i konfiguracj\u0119 dostawcy; nie wy\u0142\u0105czaj ochrony.';
   if (/^(?:ai|vertexAI)\//.test(code)) return 'Us\u0142uga AI odrzuci\u0142a wywo\u0142anie (' + code + '). Sprawd\u017a w\u0142\u0105czenie Firebase AI Logic, App Check, dost\u0119pno\u015b\u0107 modelu i limity.';
-  return !code && error?.message ? String(error.message).slice(0, 350) : `Operacja nie powiod\u0142a si\u0119 (${code || 'nieznany b\u0142\u0105d'}). Dane lokalne zosta\u0142y zachowane.`;
+  // SDK error fields may contain private PDF paths, account data or tokens.
+  // Show only recognized, static diagnostics; never echo arbitrary provider text.
+  return 'Operacja nie powiod\u0142a si\u0119. Dane lokalne zosta\u0142y zachowane. Sprawd\u017a po\u0142\u0105czenie i spr\u00f3buj ponownie.';
 }
 
 // A failed upload must not prevent reading already saved history. A failed read
