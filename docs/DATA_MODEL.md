@@ -1,3 +1,11 @@
+## WP-07 — przygotowany magazyn Attempt v2 (2026-10-29)
+
+Docelowa lokalizacja zapisów ucznia może używać `students/{studentId}/attemptsV2/{attemptId}`, zamiast legacy `attempts/{attemptId}`. Dzięki segmentowi `studentId` identyczne `attemptId` dwóch uczniów nie kolidują. **To wersja układu dokumentów, nie zmiana `Attempt v1` ani jego `schemaVersion: '1.0'`.** Envelope `{ownerUserId,payload}` jest ten sam. Firestore Rules dla nowej ścieżki wymagają własności dokumentu ucznia, zgodności identyfikatorów ścieżki i payloadu, niezmiennego ucznia przy update i braku klientowego statusu `rankingEligible:true`. Dla starszego magazynu reguły i dane pozostają dotychczasowe.
+
+Obecnie NIE ma backfillu, dual-read, zapisu v2 w kliencie, migracji Room ani produkcyjnego wdrożenia Rules. Nowy `web/src/attempt-storage-v2.js` to samodzielny preflight prywatnych snapshotów i helper ścieżek, a nie uruchomiony proces migracyjny. Każdy istniejący target wymaga ręcznej decyzji zamiast nadpisania. Szczegóły i rollback: `docs/ATTEMPT_STORAGE_V2_WP07.md`. WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — niezmienna tożsamość ucznia we wpisie `Attempt v1` (2026-10-29)
 
 `Attempt v1` i dokument `attempts/{attemptId}` zachowują schemaVersion 1.0. Dla istniejącego dokumentu Firestore klient nie może przy aktualizacji zmienić `payload.studentId`, nawet jeżeli obie osoby należą do tego samego ownerUserId. UI, bufor pending i lokalna historia WWW rozpoznają próby według pary `studentId` + `attemptId`; operacja usuwania używa transakcji odczyt–kontrola–usuń. Brak migracji Room ani utraty starych danych.

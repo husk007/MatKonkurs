@@ -50,6 +50,18 @@ test('legacy attempt updates retain the original pupil ID', () => {
   assert.match(attempts, /resource\.data\.payload\.studentId\s*==\s*request\.resource\.data\.payload\.studentId/);
 });
 
+test('prepared versioned attempt paths bind owner, parent pupil and document identity', () => {
+  const child = rulesBlock('students/{studentId}/attemptsV2');
+  assert.match(child, /ownsStudent\(studentId\)/);
+  assert.match(child, /isOwner\(resource\.data\)/);
+  assert.match(child, /resource\.data\.payload\.studentId == studentId/);
+  assert.match(child, /resource\.data\.payload\.attemptId == attemptId/);
+  assert.match(child, /request\.resource\.data\.payload\.studentId == studentId/);
+  assert.match(child, /validAttemptEnvelope\(request\.resource\.data, attemptId\)/);
+  assert.match(child, /resource\.data\.payload\.rankingEligible == false/);
+  assert.doesNotMatch(child, /allow read, write: if true/);
+});
+
 test('rankings reject client writes and demo\/offline reads', () => {
   const ranking = rulesBlock('rankings');
   assert.match(ranking, /rankingEligible == true/);

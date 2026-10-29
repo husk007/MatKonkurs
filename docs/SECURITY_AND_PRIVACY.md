@@ -1,3 +1,11 @@
+## WP-07 — granica właściciela dla przygotowanej historii v2 (2026-10-29)
+
+Reguły nowego `students/{studentId}/attemptsV2/{attemptId}` wymagają istniejącego, należącego do zalogowanego rodzica dokumentu ucznia, zgodności `payload.studentId` i `payload.attemptId` ze ścieżką, ochrony przed zmianą ucznia na update oraz odrzucenia prób klienta z `rankingEligible:true`. Nie otwierają dostępu do `privateAnswerKeys`, `sourceMetadata` ani Sources/PDF. Stare `attempts/{attemptId}` nadal używają dotychczasowych reguł. Dodatkowy lokalny preflight nie przenosi ani nie loguje danych dzieci; wylicza jedynie ścieżki i rozdziela nowe targety od wymagających przeglądu. Nie przywraca wyników, które zostały już nadpisane w legacy.
+
+**Nie wykonano** Firebase Rules Emulator, deployu, prawdziwych kont/Auth/App Check, backfillu ani przełączenia klientów. Nowe reguły w repo nie są jeszcze regułami produkcyjnymi; przed rolloutem wymagane testy, przegląd i jawne zatwierdzenie. Plan bezpiecznej migracji: `docs/ATTEMPT_STORAGE_V2_WP07.md`. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — ochrona wyniku innego ucznia przy kolizji `attemptId` (2026-10-29)
 
 Właściciel może posiadać wiele profili uczniów. Historyczna kolekcja `attempts/{attemptId}` nie rozróżnia ich na poziomie ścieżki; w obrębie jednego konta zapisy dla identycznego ID mogły podmienić wynik drugiego dziecka. Nowa Firestore Rule wymusza niezmienność studentId przy update. WWW/PWA odróżnia parę identyfikatorów podczas lokalnego usuwania/potwierdzania synchronizacji, a usunięcie z Firestore odbywa się w transakcji z kontrolą właściciela i ucznia, zapobiegając wyścigowi między odczytem a usunięciem. Przy konflikcie nie ujawnia ścieżek/danych ucznia i nie usuwa oczekującego rekordu.

@@ -1,3 +1,9 @@
+## WP-07 — student-scoped Attempt v2 storage preparation (2026-10-29)
+
+**PARTIAL.** A future noncolliding location `students/{studentId}/attemptsV2/{attemptId}` now has owner/student/attempt-bound Firestore Rules and a read-only migration preflight helper with isolated Node tests. Payload remains Attempt v1. Existing `attempts/{attemptId}` writes/reads and Android Room are unchanged; no backfill, client rollout, Rules deployment, npm install or Firebase Emulator acceptance has occurred. The full migration, dual-read, old-client strategy and rollback are specified in `docs/ATTEMPT_STORAGE_V2_WP07.md`. Node 22 isolated helper test 8/8 PASS, syntax 2/2 PASS; Rules Emulator tests committed but not run. Keep WP-07 PARTIAL and all prior dependencies/manual gates intact; Actions intentionally skipped (quota).
+
+---
+
 ## WP-07 — fail-closed collisions of legacy attempt IDs (2026-10-29)
 
 **PARTIAL.** After the local two-part history identity fix, Firestore still persists `attempts/{attemptId}`. To prevent one parent's second pupil from silently overwriting the first, Firestore Rules now require `payload.studentId` to remain unchanged on update. WWW/PWA synchronization acknowledgments and deletion filter by (studentId, attemptId); a read-and-delete transaction checks the stored pupil identity and retries on concurrent edits. Save errors leave the local pending copy intact. This is a compatibility safety gate, **not** a schema migration and **not** a solution allowing two colliding IDs to coexist remotely. Future versioned document IDs and a non-destructive migration must be designed and tested with old clients. No changes to Room, Sources/PDF, private answer keys, child personal data or npm dependencies.

@@ -1,3 +1,11 @@
+## WP-07 — testy przygotowanego magazynu historii v2 (2026-10-29)
+
+Na pełnym checkoutcie (Node >=22) wykonaj `node --test web/src/attempt-identity.test.js web/src/attempt-storage-v2.test.js`, `node --test tests/security-model.static.test.cjs`, `node tools/run-offline-tests.mjs`, a po kontrolowanym zainstalowaniu zaufanych zależności: `npx --no-install firebase emulators:exec --only firestore --project demo-matkonkurs-rules 'npm run test:firestore'`. Emulator powinien potwierdzić dwa fikcyjne profile z tym samym `attemptId`, osobne dokumenty v2, niezmienność legacy, owner isolation, brak klientowego rankingu, odmowę zmiany ucznia i zakaz ujawnienia answer key. Nie wykonuj eksportu dzieci do publicznego repo.
+
+W tym podpakiecie wykonano **8/8** izolowanych testów natywnego Node 22.16.0 i **2/2** kontrole składni, ale **nie** pełny checkout, reguły w emulatorze, instalacje npm ani deploy. Actions pominięto (limit). Ten kod nie przełącza WWW na v2 i nie migruje danych. Procedura i manualne bramki: `docs/ATTEMPT_STORAGE_V2_WP07.md`. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — regresja kolizji historii WWW/Firestore (2026-10-29)
 
 Przed publikacją zmian Firestore Rules uruchom na pełnym checkoutcie Node >=22:

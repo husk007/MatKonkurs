@@ -357,6 +357,51 @@ test('clients cannot assert ranking eligibility or modify existing eligible atte
   await assertSucceeds(owner.doc('attempts/verified').delete());
 });
 
+test('prepared v2 child paths permit equal attempt IDs for two owned pupils while preserving legacy', async () => {
+  const owner = dbFor(OWNER), other = dbFor(OTHER);
+  await assertSucceeds(owner.doc('students/student-1').set(student()));
+  await assertSucceeds(owner.doc('students/student-2').set(student(OWNER, 'student-2')));
+  const legacy = owner.doc('attempts/attempt-1');
+  const first = owner.doc('students/student-1/attemptsV2/attempt-1');
+  const second = owner.doc('students/student-2/attemptsV2/attempt-1');
+  await assertSucceeds(legacy.set({ ownerUserId: OWNER, payload: attemptPayload() }));
+  await assertSucceeds(first.set({ ownerUserId: OWNER, payload: attemptPayload() }));
+  await assertSucceeds(second.set({
+    ownerUserId: OWNER, payload: attemptPayload({ studentId: 'student-2' }),
+  }));
+  assert.equal((await assertSucceeds(first.get())).data().payload.studentId, 'student-1');
+  assert.equal((await assertSucceeds(second.get())).data().payload.studentId, 'student-2');
+  assert.equal((await assertSucceeds(legacy.get())).data().payload.studentId, 'student-1');
+  await assertFails(other.doc('students/student-1/attemptsV2/attempt-1').get());
+  await assertFails(dbFor().doc('students/student-1/attemptsV2/attempt-1').get());
+  await assertSucceeds(first.delete());
+  assert.equal((await assertSucceeds(second.get())).data().payload.studentId, 'student-2');
+  assert.equal((await assertSucceeds(legacy.get())).data().payload.studentId, 'student-1');
+});
+
+test('prepared v2 paths reject parent/payload mismatch, foreign ownership and uncertified ranking', async () => {
+  const owner = dbFor(OWNER), other = dbFor(OTHER);
+  await assertSucceeds(owner.doc('students/student-1').set(student()));
+  await assertSucceeds(owner.doc('students/student-2').set(student(OWNER, 'student-2')));
+  const first = owner.doc('students/student-1/attemptsV2/attempt-1');
+  await assertSucceeds(first.set({ ownerUserId: OWNER, payload: attemptPayload() }));
+  await assertFails(first.set({ ownerUserId: OWNER, payload: attemptPayload({ studentId: 'student-2' }) }));
+  await assertFails(first.update({ 'payload.studentId': 'student-2' }));
+  await assertFails(owner.doc('students/student-1/attemptsV2/wrong-id').set({
+    ownerUserId: OWNER, payload: attemptPayload(),
+  }));
+  await assertFails(owner.doc('students/student-1/attemptsV2/attempt-2').set({
+    ownerUserId: OWNER, payload: attemptPayload({ attemptId: 'attempt-2', rankingEligible: true }),
+  }));
+  await assertFails(owner.doc('students/student-1/attemptsV2/attempt-2').set({
+    ownerUserId: OWNER, payload: { ...attemptPayload({ attemptId: 'attempt-2' }), correctAnswer: 'A' },
+  }));
+  await assertFails(other.doc('students/student-1/attemptsV2/attempt-2').set({
+    ownerUserId: OTHER, payload: attemptPayload({ attemptId: 'attempt-2' }),
+  }));
+  assert.equal((await assertSucceeds(first.get())).data().payload.studentId, 'student-1');
+});
+
 test('ranking entries are backend-write-only and expose only eligible non-demo records to signed-in clients', async () => {
   await seed('rankings/rank-1', {
     rankingEligible: true,
