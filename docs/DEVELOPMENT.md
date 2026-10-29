@@ -1519,3 +1519,22 @@ na GitHub, ale **nie wykonano** na pełnym checkoutcie. Obie wymagają
 powtórzenia w pełnej macierzy offline; nadal brak zweryfikowanego
 backendowego lockfile, `npm ci` i emulatorowego evidence.
 Nie uruchamiano GitHub Actions (limit).
+
+
+## WP-07 — regresja eksportu rozwiązań WWW (2026-10-29)
+
+Na pełnym checkoutcie Node >=22 uruchom:
+```sh
+node --check web/src/print.js
+node --check web/src/print.test.js
+node --test web/src/print.test.js
+node tools/run-offline-tests.mjs
+```
+
+Izolowane testy nowego `print.test.js` można wykonać z atrapą
+`renderVisual`, gdy w scenariuszach `visual: null`; nie oznacza to
+odbioru rzeczywistego renderera ani działającej przeglądarki. Nie
+uruchamiano pełnego checkoutu, Vite/Chromium, Android, `npm ci`,
+Firebase Emulator ani live Auth/App Check/Vertex/Gemini.
+Zaufany `backend/package-lock.json` i manualne bramki nadal blokują
+pełny odbiór WP-07; Actions pominięte z powodu limitu.
