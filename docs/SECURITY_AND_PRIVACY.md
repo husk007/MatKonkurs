@@ -1,3 +1,11 @@
+## WP-07 — odrzucanie odpowiedzi Firestore z poprzedniej sesji WWW (2026-10-29)
+
+Dane listy uczniów, rankingu oraz wyniki operacji `saveStudent`, `saveAttempt` i `removeAttempt` nie powinny zasilać aktualnego widoku po zmianie konta. Wspólny `runInAccountSession` w `web/src/account-session-guard.js` wymaga tego samego obiektu Firebase Auth przed i po pracy asynchronicznej; zapis lub usunięcie po wcześniejszym odczycie wymaga dodatkowej kontroli przed zmianą danych. Historia WWW sprawdza obecnie także ponowne logowanie na ten sam UID, jeżeli instancja użytkownika jest inna. Nieczytelne `auth.currentUser` skutkuje neutralnym `session/changed`, bez kopiowania diagnostyki SDK do interfejsu.
+
+Ta ochrona zapobiega zużyciu spóźnionego wyniku po stronie klienta. Nie cofa operacji już wysłanej do Firestore i nie zastępuje reguł właścicielskich, Auth, App Check ani zaufanego backendu. Nie zmienia schematów, profili, danych dzieci, Room, treści źródeł PDF ani separacji publicznego testu od prywatnych odpowiedzi. Testy natywne helpera 6/6 PASS; brak testu rzeczywistego SDK/Emulatora i przeglądarki, więc pełny odbiór WP-07 pozostaje otwarty.
+
+---
+
 ## WP-07 — poufność diagnostyki WWW przy zmianie konta (2026-10-29)
 
 Diagnostyka Firebase w Ustawieniach WWW wcześniej dodawała `String(error?.code)` do wyświetlanego JSON. Kod błędu jest niezaufaną wartością SDK i może zawierać prywatną ścieżkę Sources/PDF, token lub identyfikator, mimo że zwykły komunikat jest już bezpieczny. Teraz `diagnosticErrorCode` publikuje wyłącznie stałe, rozpoznane kody albo neutralne kategorie; nie wykonuje niejawnej konwersji obiektów, a błędy getterów i Proxy kończą się `unknown`.
