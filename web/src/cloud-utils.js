@@ -2,6 +2,17 @@
 // SDK diagnostics are untrusted. A throwing getter, revoked Proxy or object
 // with a custom toString must never replace an auth/index error or reach the UI.
 const INDEX_DIAGNOSTIC = /(?:requires? an index|index.*(?:building|not ready)|create_composite)/i;
+export const HISTORY_SYNC_MAX_ROWS = 500;
+function historyTooLarge() {
+  return Object.assign(new Error('Historia jest zbyt duża do bezpiecznego pobrania. Dane lokalne pozostają bez zmian.'), {
+    code: 'history/too-large'
+  });
+}
+// Called also on the *unfiltered* Firestore query size: otherwise an invalid
+// envelope in the sentinel window could conceal later valid attempts.
+export function assertHistorySnapshotSize(count) {
+  if (!Number.isSafeInteger(count) || count < 0 || count > HISTORY_SYNC_MAX_ROWS) throw historyTooLarge();
+}
 function safeErrorCode(error) {
   try {
     const value = error?.code;
@@ -30,6 +41,8 @@ export async function readHistoryWithFallback({ indexed, page, stillCurrent = ()
   try {
     const rows = await indexed();
     assertCurrent();
+    if (!Array.isArray(rows)) throw historyTooLarge();
+    assertHistorySnapshotSize(rows.length);
     return rows;
   } catch (error) {
     assertCurrent();
@@ -44,9 +57,12 @@ export async function readHistoryWithFallback({ indexed, page, stillCurrent = ()
     assertCurrent();
     const next = await page(cursor);
     assertCurrent();
+    if (!next || typeof next !== 'object' || !Array.isArray(next.rows) ||
+        typeof next.hasMore !== 'boolean') throw historyTooLarge();
+    assertHistorySnapshotSize(rows.length + next.rows.length);
     rows.push(...next.rows);
-    if (!next.hasMore) return rows.sort((a, b) => String(b.completedAt || '').localeCompare(String(a.completedAt || ''))).slice(0, 500);
-    if (next.cursor === undefined || next.cursor === cursor) throw new Error('Nieprawid\u0142owy kursor historii.');
+    if (!next.hasMore) return rows.sort((a, b) => String(b.completedAt || '').localeCompare(String(a.completedAt || '')));
+    if (!next.rows.length || next.cursor === undefined || next.cursor === cursor) throw new Error('Nieprawid\u0142owy kursor historii.');
     cursor = next.cursor;
   }
   throw Object.assign(new Error('Historia jest zbyt du\u017ca do odczytu zast\u0119pczego. Poczekaj na zbudowanie indeksu. Dane lokalne pozostaj\u0105 bez zmian.'), { code: 'history/index-required' });
@@ -61,7 +77,7 @@ const PUBLIC_DIAGNOSTIC_CODES = new Set([
   'auth/weak-password', 'auth/invalid-email',
   'auth/too-many-requests', 'auth/network-request-failed',
   'permission-denied', 'failed-precondition', 'unavailable',
-  'resource-exhausted', 'history/index-required', 'session/changed', 'attempt/collision'
+  'resource-exhausted', 'history/index-required', 'history/too-large', 'session/changed', 'attempt/collision'
 ]);
 export function diagnosticErrorCode(error) {
   const code = safeErrorCode(error);
@@ -134,6 +150,7 @@ export function errorMessage(error) {
     'unavailable': 'Baza jest chwilowo niedost\u0119pna. Dane lokalne zosta\u0142y zachowane.',
     'resource-exhausted': 'Wyczerpano limit us\u0142ugi. Spr\u00f3buj ponownie p\u00f3\u017aniej.',
     'history/index-required': 'Historia jest zbyt du\u017ca do odczytu bez indeksu. Poczekaj na zbudowanie indeksu Firestore. Dane lokalne pozosta\u0142y bez zmian.',
+    'history/too-large': 'Historia przekroczyła bezpieczny limit pobierania. Dane lokalne pozostały bez zmian. Wymagane jest pełne stronicowanie.',
     'session/changed': 'Konto zosta\u0142o zmienione. Wynik operacji nie zosta\u0142 przypisany do nowego konta.',
     'attempt/collision': 'Wynik o tym identyfikatorze należy do innego profilu ucznia. Nie nadpisano historii. Dane lokalne pozostają zachowane.'
   };
