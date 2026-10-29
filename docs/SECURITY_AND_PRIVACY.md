@@ -1,3 +1,11 @@
+## WP-07 — niespójne procenty w prywatnej historii WWW (2026-10-29)
+
+Historia przywrócona z lokalnej kopii lub Firestore nie jest autorytatywnym źródłem punktacji. Sam liczbowy typ i zakres 0–100 nie wystarczały: zapisany procent mógł być inny niż wynika z punktów i zawyżać statystyki. `web/src/history-score-text.js` przelicza procent z `totalPoints/maxPoints` według reguły lokalnego legacy scorera, z tolerancją pół punktu procentowego dla starszych zaokrągleń. Widok, średnia i najlepszy wynik nie wykorzystują niespójnego procentu. Wadliwy rekord pozostaje lokalnie (w tym w eksporcie), lecz jest oznaczany jako nieprawidłowy i pomijany w średniej. Przy braku poprawnych rekordów wyświetlane jest „—”, a nie 0% udające ocenę. To ochrona integralności prezentacji, nie serwerowe potwierdzenie wyniku, uwierzytelnienie użytkownika lub zastępstwo Firestore Rules. Nie zmieniono dostępu do klucza odpowiedzi, schematów, Room, danych dzieci ani prywatnych Sources/PDF.
+
+Wykonano izolowane testy native Node 12/12 i kontrolę składni helpera/testu 2/2; pełna aplikacja i Firebase Emulator wymagają osobnego odbioru. WP-07 nadal PARTIAL.
+
+---
+
 ## WP-07 — nieufna punktacja z zapisanej historii WWW (2026-10-29)
 
 W historii WWW zapis lokalny lub zdalny może zawierać stare lub uszkodzone pola. Interpolacja `totalPoints`/`maxPoints` jako surowego HTML stanowiła ryzyko wyświetlenia aktywnego znacznika po odtworzeniu lokalnej historii. `presentHistoryScore` akceptuje wyłącznie skończone liczby i sensowny procent; przy błędnym rekordzie zwraca neutralny opis, a `main.js` dodatkowo koduje wynik przed `innerHTML`. Nie podejmujemy destrukcyjnej migracji ani nie usuwamy historii ucznia. Także nagłówek ukończonego wyniku koduje punktację.

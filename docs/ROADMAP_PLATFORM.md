@@ -1,3 +1,11 @@
+## WP-07 — trustworthy archived WWW statistics (2026-10-29)
+
+**PARTIAL.** A finite but inconsistent percentage in restored local/remote history (for example 2/10 points and 99%) previously inflated the average/best result despite the score text being escaped. A shared SDK-free guard now verifies the percentage against the legacy scoring formula with a 0.5-point rounding tolerance, rejects zero maxima and unsafe types, and computes aggregate statistics from trusted percentages only. Corrupt records are preserved and counted as archived sheets, but excluded from averages; the UI warns instead of silently showing false performance. With no valid score the average/best display is a dash, not a fabricated 0%. No schema, Room, Firestore Rules, private answer key, Sources/PDF, dependency or child-data changes.
+
+Executed: Node 22.16.0 reconstructed focused test suite **12/12 PASS**, syntax **2/2 PASS**, exact helper blob matched GitHub; source-level V8 syntax parse of four updated branch files **4/4 PASS** (imports removed for parse-only). This is not a full checkout test or browser execution. Still missing: complete eight-stage offline suite, reviewed `backend/package-lock.json`, controlled npm installs, Firebase Admin/Rules Emulators, Android/WWW/PWA and live Auth/App Check/Gemini/Vertex plus manual IAM/billing/TTL/monitoring/deployment evidence. GitHub Actions skipped due quota. **Do not mark WP-07 DONE.**
+
+---
+
 ## WP-07 — safe display of archived web scores (2026-10-29)
 
 **PARTIAL.** Legacy history may contain locally restored, malformed point fields. The web history view previously inserted `totalPoints`/`maxPoints` directly into `innerHTML`. The SDK-free `presentHistoryScore` now accepts only finite numeric scores/percentages and emits a neutral label for invalid data; the UI escapes the label, while local records are retained rather than dropped. The completed-result heading escapes its numeric fields too. Native isolated Node 22 helper tests: **7/7 PASS**, syntax checks **2/2 PASS**. No full browser/Android/SDK/emulator/npm/production acceptance, no changed schemas, rules, private answer keys, child data, or Sources/PDF. GitHub Actions skipped due quota. **NEXT:** full offline suite, verified backend lockfile, controlled npm installs, Firebase Emulator and manual cloud/client gates; not DONE.
