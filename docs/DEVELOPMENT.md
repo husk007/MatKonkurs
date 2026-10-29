@@ -2,7 +2,7 @@
 
 Nowa biblioteka `tools/attempt-backfill/create-only.mjs` jest domyślnie dry-run i nie importuje Firebase Admin SDK. Przed użyciem operator musi zapoznać się z `docs/ATTEMPT_STORAGE_V2_WP07.md`, przygotować backup i uzyskać osobne manualne evidence dla Rules Emulator, deployu Rules, autoryzacji oraz zgodności klientów. Żadnego backfillu w tym podpakiecie nie uruchamiano.
 
-Sprawdź na pełnym checkoutcie: `node --test tools/attempt-backfill/create-only.test.mjs`, `node --test tools/run-offline-tests.test.mjs` oraz `node tools/run-offline-tests.mjs`. Zestaw nowego podpakietu jest włączony do istniejącej ósmej? Nie: do siódmej suity `offline runner regression tests`, więc liczba etapów pozostaje **osiem**. Po zatwierdzeniu zależności przeprowadź Firebase Admin/Rules Emulator; dopiero potem rozważ prawdziwy adapter używający wyłącznie atomowego `doc.create`.
+Sprawdź na pełnym checkoutcie: `node --test tools/attempt-backfill/create-only.test.mjs`, `node --test tools/run-offline-tests.test.mjs` oraz `node tools/run-offline-tests.mjs`. Zestaw nowego podpakietu jest włączony do siódmej suity `offline runner regression tests`, więc liczba etapów pozostaje **osiem**. Po zatwierdzeniu zależności przeprowadź Firebase Admin/Rules Emulator; dopiero potem rozważ prawdziwy adapter używający wyłącznie atomowego `doc.create`.
 
 **Wykonano lokalnie** w izolowanym podzbiorze o niezmienionych blobach istniejących helperów: Node 22.16.0, `node --test tools/attempt-backfill/create-only.test.mjs` **13/13 PASS**, `node --check` modułu i testu PASS. Pełnego checkoutu, całego offline runnera, Firebase Emulator, `npm ci`, Android/Gradle, Vite i wdrożenia nie wykonano (DNS GitHub). GitHub Actions celowo pominięto.
 
