@@ -303,6 +303,28 @@ service cloud.firestore {
         validAttemptEnvelope(request.resource.data, attemptId);
     }
 
+    // Prepared v2 storage only: no WWW client switch or live migration yet.
+    // Scoped to a student parent so identical attempt IDs cannot collide
+    // across two profiles of the same owner. Preserve legacy /attempts.
+    match /students/{studentId}/attemptsV2/{attemptId} {
+      allow read, delete: if ownsStudent(studentId) &&
+        isOwner(resource.data) &&
+        resource.data.payload is map &&
+        resource.data.payload.studentId == studentId &&
+        resource.data.payload.attemptId == attemptId;
+      allow create: if ownsStudent(studentId) &&
+        validAttemptEnvelope(request.resource.data, attemptId) &&
+        request.resource.data.payload.studentId == studentId;
+      allow update: if ownsStudent(studentId) &&
+        isOwner(resource.data) &&
+        resource.data.payload is map &&
+        resource.data.payload.studentId == studentId &&
+        resource.data.payload.attemptId == attemptId &&
+        resource.data.payload.rankingEligible == false &&
+        validAttemptEnvelope(request.resource.data, attemptId) &&
+        request.resource.data.payload.studentId == studentId;
+    }
+
     // SkillStat persistence envelope: { ownerUserId, payload: SkillStat v1 }.
     match /skillStats/{statId} {
       allow read, delete: if isOwner(resource.data);
