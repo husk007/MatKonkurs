@@ -1,3 +1,9 @@
+## WP-07 — owner-scoped Firestore SDK read preparation (2026-10-30)
+
+Nieaktywny w runtime adapter `web/src/attempt-firestore-pages.js` wymaga server-only snapshotów i sprawdza niezmienność sesji między await, zweryfikowane dokumenty uczniów, właściciela każdej koperty, ścieżki i kursor jednorazowy. Nie korzysta z collectionGroup ani z client-supplied student IDs; każdy query ma owner filter. Cache, niepełny wynik, zbyt liczne profile, nieznana odpowiedź SDK, obcy właściciel i wylogowanie kończą się neutralną odmową, bez wyświetlania raw błędów lub prywatnych metadanych. **To nie zastępuje Firestore Security Rules, Auth ani App Check** i nie gwarantuje spójności wielu stron przy współbieżnych zmianach. Wynik zawiera prywatne surowe rekordy; dopiero ścisła walidacja dual-read może przygotować bezpieczną historię. Żadnego odczytu live, publikacji Sources/PDF, dostępu do odpowiedzi aktywnego testu, migracji ani deploymentu nie wykonano; obowiązują ręczne bramki WP-07. 13/13 testów atrap adaptera i 11/11 koordynatora na odtworzonym podzbiorze Node PASS, emulatory nieuruchomione. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — brak cichego ucięcia historii WWW (2026-10-29)
 
 Legacy `loadHistory` nie może zwracać pozornie kompletnej listy, jeśli zapytanie indeksowane lub fallback widzi ponad 500 rekordów. Sentinel indeksu sprawdza surową liczbę dokumentów **przed** filtrowaniem; fallback odrzuca ponadlimitową listę. Neutralne `history/too-large` nie zawiera ścieżek, identyfikatorów uczniów ani informacji SDK. Synchronizacja po błędzie nie zastępuje lokalnej historii niepełnym wynikiem. Limit nie jest autoryzacją: owner isolation nadal musi zapewniać Firebase Rules/Auth/App Check, a `orderBy` może wykluczyć dokumenty z brakującym polem, więc ten podpakiet nie stanowi dowodu pełnego snapshotu. Nie dotknięto danych dzieci, prywatnych Sources/PDF, klucza odpowiedzi ani produkcji. **WP-07 PARTIAL.**

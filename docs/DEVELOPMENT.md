@@ -1,3 +1,11 @@
+## WP-07 — nieaktywny SDK page reader Attempt v1/v2 (2026-10-30)
+
+Przygotowano `web/src/attempt-firestore-pages.js`, **niepodłączony** do `firebase.js`. Wariant z wstrzykniętym modularnym Firebase SDK używa wyłącznie `getDocsFromServer`, `where('ownerUserId','==',uid)`, `orderBy(documentId())`, stronicowania po snapshotach i dodatkowego dokumentu-sentinela. Czyta v2 tylko spod zweryfikowanych dokumentów uczniów; nie używa kolekcji zbiorczej. Przed użyciem klient musi posiadać zatwierdzone Rules, backup, testy emulatorowe oraz przygotowany rollback i przekazać wynik przez istniejący `collectCompleteOwnerAttemptSnapshots` i `reconcileAttemptHistoryDualRead`.
+
+Uruchom na pełnym checkoutcie: `node --test web/src/attempt-firestore-pages.test.js web/src/attempt-snapshot-pages.test.js`, `node tools/run-offline-tests.mjs` i testy Firestore Rules/Admin Emulator na nieprodukcyjnych pseudonimach. W tym cyklu faktycznie wykonano **24/24 PASS** w natywnym Node 22.16.0 na odtworzonym podzbiorze (13 nowego adaptera, 11 istniejącego koordynatora), **2/2** kontrole składni; Git SHA nowego kodu i kopii zależnych helperów są zgodne. Nie wykonano pełnego checkoutu z uwagi na DNS GitHub, `npm ci`, pełnej macierzy, emulatorów, prawdziwego SDK, Vite, Gradle ani live. `backend/package-lock.json` nieobecny; GitHub Actions celowo pominięte z powodu limitu. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — kompletność limitowanej historii WWW (2026-10-29)
 
 Dla legacy Firestore odczyt indeksowany pobiera maksymalnie 501 dokumentów, żeby wykryć wynik ponad 500 przed odfiltrowaniem wadliwych kopert; właścicielski fallback również odmawia przekazania 501. wyniku. Zamiast dotychczasowego niejawnego `.slice(0,500)` rzucany jest `history/too-large` i zachowywany cache/pending. Nie jest to nowy dual-read ani zmiana schematów. Sprawdź `node --test web/src/cloud-utils.test.js`, `node tools/run-offline-tests.mjs`, następnie na zatwierdzonych zależnościach Firebase Emulator i realną integrację sesji/indeksu z >500 próbami testowymi. Osobno przetestuj brak `payload.completedAt`, równoległe zapisy i zgodność starych klientów.

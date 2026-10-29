@@ -1,3 +1,11 @@
+## WP-07 — owner-scoped Firestore SDK pagination adapter prepared, not enabled (2026-10-30)
+
+**PARTIAL.** The new `web/src/attempt-firestore-pages.js` injects existing modular Firestore SDK operations, uses server-only reads, owner-scoped student and attempt queries, document-ID pagination with a +1 sentinel, bounded student enumeration and opaque single-use cursors. Versioned attempts are queried only under validated student paths, never with an unrestricted collection-group query. Late Auth responses, cache reads, malformed results and SDK errors fail closed. Raw records are not trusted until the existing dual-read reconciler validates their envelopes. No live Firebase/SDK call, client activation, migration, source upload or Rules deployment occurred. No additional packages or lockfile updates.
+
+Focused Node 22.16.0 tests on a reconstructed SHA-matched subset: **13/13 new SDK-stub tests and 11/11 existing coordinator tests PASS**, plus **2/2** syntax checks. This is not a browser, real SDK, Rules Emulator, full offline matrix or end-to-end result. Backend lockfile and manual WP-07 gates remain outstanding; Actions skipped intentionally due quota. See `docs/ATTEMPT_STORAGE_V2_WP07.md`.
+
+---
+
 ## WP-07 — create-only backfill library prepared, not executed (2026-10-29)
 
 **PARTIAL.** The new operator-only `tools/attempt-backfill/create-only.mjs` follows the previous Attempt v2 path preflight. It defaults to dry-run counters, rejects unexpected/private fields and foreign student ownership, re-reads and compares legacy source, and relies solely on a documented atomic create-if-absent adapter after explicit operator acknowledgements. Those acknowledgements are **not independently verified evidence**. No production Admin SDK adapter, backfill, rules deploy, client switch, contract migration or child data has been run.
