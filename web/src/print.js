@@ -1,26 +1,49 @@
 import { renderVisual } from './visual.js';
 export const escapeHtml=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const solutionAnswer=q=>q.type==='multi'&&Array.isArray(q.correct)&&q.correct.length===0?'żadna z A-D':Array.isArray(q.correct)?q.type==='tf'?q.correct.join(', '):q.correct.map(i=>String.fromCharCode(65+i)).join(', '):q.correct;
+// A locally saved result is not authoritative, but its internal accounting must
+// be complete before the legacy client offers a solutions-only export.
+const samePoints = (a, b) => Number.isFinite(a) && Number.isFinite(b)
+  && Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
 function completedResultMatchesExam(session) {
-  const questions = session?.exam?.questions;
+  const exam = session?.exam;
+  const questions = exam?.questions;
   const result = session?.result;
-  return Number.isFinite(session?.startedAt) && session.startedAt > 0
-    && Number.isFinite(session?.finishedAt) && session.finishedAt >= session.startedAt
-    && Array.isArray(questions) && questions.length > 0
-    && result !== null && typeof result === 'object' && !Array.isArray(result)
-    && Number.isFinite(result.totalPoints)
-    && Number.isFinite(result.maxPoints) && result.maxPoints > 0
-    && result.maxPoints === session.exam.maxPoints
-    && result.totalQuestions === questions.length
-    && ['correctCount', 'skippedCount', 'wrongCount'].every(key =>
-      Number.isInteger(result[key]) && result[key] >= 0)
-    && result.correctCount + result.skippedCount + result.wrongCount === questions.length
-    && Array.isArray(result.details) && result.details.length === questions.length
-    && result.details.every((detail, index) =>
-      detail && detail.id === questions[index].id
-      && typeof detail.correct === 'boolean'
-      && typeof detail.skipped === 'boolean'
-      && Number.isFinite(detail.points));
+  if (!Number.isFinite(session?.startedAt) || session.startedAt <= 0
+      || !Number.isFinite(session?.finishedAt) || session.finishedAt < session.startedAt
+      || !Array.isArray(questions) || questions.length === 0
+      || !questions.every(q => q && typeof q.id === 'string' && q.id.length > 0
+        && Number.isFinite(q.points) && q.points > 0)
+      || new Set(questions.map(q => q.id)).size !== questions.length
+      || !Number.isFinite(exam.startPoints) || exam.startPoints < 0
+      || !Number.isFinite(exam.maxPoints) || exam.maxPoints <= 0
+      || !samePoints(exam.maxPoints, exam.startPoints + questions.reduce((n, q) => n + q.points, 0))
+      || !result || typeof result !== 'object' || Array.isArray(result)
+      || !Array.isArray(result.details) || result.details.length !== questions.length
+      || result.totalQuestions !== questions.length || !samePoints(result.maxPoints, exam.maxPoints)
+      || !samePoints(result.startPoints, exam.startPoints)
+      || !['correctCount', 'skippedCount', 'wrongCount'].every(key =>
+        Number.isInteger(result[key]) && result[key] >= 0)) return false;
+
+  let earned = 0, correct = 0, skipped = 0, wrong = 0;
+  for (const [index, q] of questions.entries()) {
+    const detail = result.details[index];
+    if (!detail || detail.id !== q.id || typeof detail.correct !== 'boolean'
+        || typeof detail.skipped !== 'boolean' || (detail.correct && detail.skipped)
+        || !Number.isFinite(detail.points)
+        || detail.points < -q.points || detail.points > q.points
+        || (detail.skipped && detail.points !== 0)
+        || (detail.correct && !samePoints(detail.points, q.points))) return false;
+    earned += detail.points;
+    if (detail.correct) correct++;
+    else if (detail.skipped) skipped++;
+    else wrong++;
+  }
+  const total = exam.startPoints + earned;
+  const percentage = Math.max(0, Math.min(100, 100 * total / exam.maxPoints));
+  return correct === result.correctCount && skipped === result.skippedCount
+    && wrong === result.wrongCount && samePoints(result.earnedPoints, earned)
+    && samePoints(result.totalPoints, total) && samePoints(result.percentage, percentage);
 }
 export function printableHtml(session,solutions=false){
  // Local WWW sessions keep their legacy answer key in memory. The export layer

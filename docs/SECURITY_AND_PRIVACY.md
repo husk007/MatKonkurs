@@ -1,3 +1,18 @@
+## WP-07 — integralność lokalnego wyniku przed eksportem rozwiązań (2026-10-29)
+
+Sam poprawny `finishedAt` i kilka pól scoringu nie wystarczają:
+widok wydruku z odpowiedziami wymaga kompletnego, wewnętrznie
+zgodnego wyniku deterministycznego scorera i identyfikatorów
+aktualnego arkusza. Błędne sumy, punktacja, liczniki oraz
+sprzeczne flagi zatrzymują wariant z odpowiedziami. Nie jest
+to odporny na manipulację dowód ukończenia testu: WWW legacy nadal
+ma klucz lokalnie; docelowe `PublicTest/PrivateAnswerKey`
+muszą być rozdzielone przez zaufany backend. Żadnych zmian
+reguł Firebase, App Check, prywatnych Sources/PDF ani danych dzieci.
+Pełne testy klientów, przeglądarki i serwera nadal wymagane.
+
+---
+
 ## WP-07 — niepełny wynik nie odblokowuje wydruku rozwiązań (2026-10-29)
 
 W lokalnej aplikacji WWW sama obecność `finishedAt` i dowolnego
