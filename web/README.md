@@ -1,3 +1,7 @@
+## WP-07 — prawidłowe liczby w diagramach (2026-10-29)
+
+Diagramy zegara, osi i wykresów nie przyjmują już `null`, booleanów ani pustych tekstów jako zera. Jawnie nieprawidłowa skala wykresu jest błędem, a nie cichą korektą. Prawidłowe wartości liczbowe i tekstowe liczby dziesiętne nadal działają. Testy `node --test src/visual.test.js` dodano, lecz nie uruchomiono jeszcze na pełnym checkoutcie. To kontrola jakości lokalnego WWW, nie zastępstwo serwerowej walidacji generatora.
+
 ## WP-07 — spójność lokalnej sesji i wydruku (2026-10-29)
 
 Wersja WWW zachowuje aktywne odpowiedzi, gdy zegar urządzenia

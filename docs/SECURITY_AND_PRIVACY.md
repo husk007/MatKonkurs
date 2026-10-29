@@ -1,3 +1,9 @@
+## WP-07 — spójność danych liczbowych diagramów WWW (2026-10-29)
+
+Normalizator `web/src/visual.js` odrzuca teraz dane numeryczne będące `null`, booleanami, pustymi napisami, obiektami lub tablicami: nie są one wiarygodną wartością 0. Wadliwe jawne `yMax` nie jest ukrywane przez domyślną skalę wykresu. Chroni to przed fałszywym przedstawieniem danych uczniowi, nie jest jednak dowodem matematycznej poprawności diagramów AI ani serwerowej izolacji answer key. Poprawne liczby i tekstowe liczby dziesiętne zachowują dotychczasowe odwzorowanie. Regresje Node zapisano; wykonano tylko skoncentrowane próby V8. Żadnych zmian danych uczniów, Firestore, Room, App Check, źródłowych PDF i uprawnień.
+
+---
+
 ## WP-07 — komunikaty błędów WWW bez danych prywatnych (2026-10-29)
 
 Komunikaty wyświetlane w interfejsie nie powinny bezpośrednio zawierać `error.message` ani nieznanego `error.code` dostawców. Mogą tam trafić adresy prywatnych Sources/PDF, fragmenty ścieżek, identyfikatory uczniów i tokeny. `cloud-utils.errorMessage` korzysta teraz ze statycznych, rozpoznanych komunikatów dla znanych błędów; nieznane błędy, sztuczne błędy indeksu oraz kody `ai/*` i `vertexAI/*` nie ujawniają wartości pól diagnostycznych. Wyszukiwanie w mapie komunikatów obejmuje wyłącznie własne klucze. Nie jest to mechanizm usuwania danych z logów SDK ani ochrona przed wyciekiem w innych kanałach; wymaga odrębnego przeglądu produkcyjnego.

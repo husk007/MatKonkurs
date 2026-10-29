@@ -1,3 +1,13 @@
+## WP-07 — liczbowe dane grafik WWW bez cichego zera (2026-10-29)
+
+**WP-07 PARTIAL.** W `web/src/visual.js` brakująca liczba, `null`, boolean, pusty tekst, tablica lub obiekt nie mogą już zostać zinterpretowane jako prawdziwa współrzędna 0 w zegarze, osi liczbowej czy wykresie. Jawnie podane, nieprawidłowe `yMax` kończy się odmową zamiast domyślnego zakresu. Prawidłowe liczby i tekstowe zapisy liczb dziesiętnych pozostają obsługiwane. Regresje `web/src/visual.test.js` zostały dodane.
+
+**Weryfikacja:** 31/31 bezpośrednich prób V8 na zmodyfikowanym module (13 błędnych diagramów odrzuconych, 9 poprawnych semantycznie zgodnych ze starym kodem, 9 renderów); wcześniejszy moduł przyjmował brakujące/boolean współrzędne. Natywnych testów Node na pełnym checkoutcie, ośmioetapowej macierzy, npm ci, emulatorów i przeglądarki **nie uruchomiono** (DNS GitHub/npm). GitHub Actions pominięto (limit). Bez zmian schematów, baz, Firebase Rules, zależności, Androida, materiałów Sources/PDF i prywatnych kluczy odpowiedzi.
+
+**NEXT:** pełny checkout, `node --test web/src/visual.test.js`, `node tools/run-offline-tests.mjs`, zaufany `backend/package-lock.json`, instalacje/emulatory i ręczne bramki WP-07. Nie oznaczać DONE.
+
+---
+
 ## WP-07 — bezpieczne komunikaty błędów klienta WWW (2026-10-29)
 
 **WP-07 pozostaje PARTIAL.** `web/src/cloud-utils.js` nie ujawnia już dowolnej treści `error.message`, `history/index-required.message` ani niezaufanego `error.code` w komunikatach WWW. Pola błędu mogą zawierać prywatne ścieżki Sources/PDF, identyfikatory uczniów i tokeny. Rozpoznane błędy Firebase Auth, Firestore, App Check i AI zachowują użyteczne, statyczne komunikaty; błędy nierozpoznane są opisywane neutralnie. Mapa komunikatów korzysta z własnych kluczy, więc `constructor`, `toString` i `__proto__` nie są interpretowane jako gotowy komunikat.
