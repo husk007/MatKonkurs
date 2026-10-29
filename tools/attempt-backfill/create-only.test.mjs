@@ -1,0 +1,133 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { copyLegacyAttemptsCreateOnly } from './create-only.mjs';
+
+function row(studentId = 'pupil-1', attemptId = 'attempt-1', ownerUserId = 'parent') {
+  return { id: attemptId, data: { ownerUserId, payload: {
+    schemaVersion: '1.0', attemptId, studentId, testId: 'test-1',
+    rankingKey: { schemaVersion: '1.0', contestId: 'kangur', editionId: null,
+      grade: 3, category: null, stage: null, mode: 'training',
+      scoringModel: 'kangur-v1', profileVersion: '1.0' },
+    startPoints: 0, earnedPoints: 2, totalPoints: 2, maxPoints: 10,
+    percentage: 20, correctCount: 1, wrongCount: 0, skippedCount: 1,
+    totalQuestions: 2, durationSeconds: 90, completedAt: '2026-10-29T18:00:00Z',
+    isDemoOffline: true, rankingEligible: false, source: 'web-history-v0'
+  } } };
+}
+const options = legacyDocuments => ({ ownerUid:'parent', legacyDocuments, existingV2Documents:[] });
+const approved = { backupReviewed:true, rulesEmulatorPassed:true, rulesDeployed:true, operatorAuthorized:true };
+const validAdapter = sources => {
+  const created = new Map();
+  return { created,
+    getLegacy: async id => structuredClone(sources.find(s => s.id === id)),
+    getV2: async path => created.get(path) ?? null,
+    createV2: async (path, data) => {
+      if (created.has(path)) throw Error('ALREADY_EXISTS private id');
+      created.set(path, structuredClone(data));
+      return true;
+    }
+  };
+};
+
+test('dry run returns counts only and never calls adapter', async () => {
+  const a = row();
+  const out = await copyLegacyAttemptsCreateOnly({ ...options([a]), adapter: new Proxy({}, {get(){throw Error('called');}}) });
+  assert.deepEqual(out, { planned:1, needsReview:0, created:0, dryRun:true });
+  assert.doesNotMatch(JSON.stringify(out), /pupil|parent|attempt-1/);
+});
+
+test('actual writes require four independent explicit operator acknowledgements', async () => {
+  const sources = [row()]; const adapter = validAdapter(sources);
+  for (const approvals of [null, {}, { backupReviewed:true },
+    { ...approved, rulesEmulatorPassed:false }, { ...approved, rulesDeployed:false },
+    { ...approved, operatorAuthorized:false }]) {
+    await assert.rejects(copyLegacyAttemptsCreateOnly({ ...options(sources), adapter, write:true, approvals }),
+      { code:'attempt/backfill-review-required' });
+  }
+  assert.equal(adapter.created.size, 0);
+});
+
+test('explicitly approved write creates an exact copy with student-specific path', async () => {
+  const sources = [row('pupil-1', 'a'), row('pupil-2', 'b')];
+  const adapter = validAdapter(sources);
+  const out = await copyLegacyAttemptsCreateOnly({ ...options(sources), adapter, write:true, approvals:approved });
+  assert.deepEqual(out, { planned:2, needsReview:0, created:2, dryRun:false });
+  assert.deepEqual(adapter.created.get('students/pupil-1/attemptsV2/a'), sources[0].data);
+  assert.deepEqual(adapter.created.get('students/pupil-2/attemptsV2/b'), sources[1].data);
+  assert.equal(adapter.created.size, 2);
+});
+
+test('existing v2 target is review-only even if identical', async () => {
+  const source = row(); const targetPath = 'students/pupil-1/attemptsV2/attempt-1';
+  const adapter = validAdapter([source]);
+  const preflight = await copyLegacyAttemptsCreateOnly({ ...options([source]), existingV2Documents:[{path:targetPath,data:source.data}] });
+  assert.deepEqual(preflight, { planned:0, needsReview:1, created:0, dryRun:true });
+  await assert.rejects(copyLegacyAttemptsCreateOnly({ ...options([source]), existingV2Documents:[{path:targetPath,data:source.data}], adapter, write:true, approvals:approved }),
+    { code:'attempt/backfill-review-required' });
+  assert.equal(adapter.created.size, 0);
+});
+
+test('a changed legacy source after preflight stops without a write', async () => {
+  const original = row(), changed = structuredClone(original);
+  changed.data.payload.totalPoints = 999;
+  const adapter = validAdapter([changed]);
+  await assert.rejects(copyLegacyAttemptsCreateOnly({ ...options([original]), adapter, write:true, approvals:approved }),
+    { code:'attempt/backfill-review-required' });
+  assert.equal(adapter.created.size, 0);
+});
+
+test('unexpectedly appearing target stops before create', async () => {
+  const source=row(); const adapter=validAdapter([source]);
+  adapter.getV2 = async () => ({data:source.data});
+  await assert.rejects(copyLegacyAttemptsCreateOnly({ ...options([source]), adapter, write:true, approvals:approved }),
+    { code:'attempt/backfill-review-required' });
+  assert.equal(adapter.created.size, 0);
+});
+
+test('a race during atomic create is never retried as upsert', async () => {
+  const source=row(); let called=0; const adapter=validAdapter([source]);
+  adapter.createV2=async () => {called++; throw Error('Already exists: private student path');};
+  await assert.rejects(copyLegacyAttemptsCreateOnly({ ...options([source]), adapter, write:true, approvals:approved }),
+    e => e.code === 'attempt/backfill-review-required' && !e.message.includes('private'));
+  assert.equal(called, 1);
+});
+
+test('foreign owners, duplicates and malformed identity never reach writes', async () => {
+  for (const rows of [[row('a','id','foreign')], [row(),row()], [row('a/b')]]) {
+    const adapter=validAdapter(rows);
+    await assert.rejects(copyLegacyAttemptsCreateOnly({ ...options(rows), adapter, write:true, approvals:approved }),
+      { code:'attempt/backfill-review-required' });
+    assert.equal(adapter.created.size,0);
+  }
+});
+
+test('unexpected private fields and a private answer key are never copied into v2', async () => {
+  for (const mutate of [r => {r.data.payload.correctAnswer='private answer';},
+    r => {r.data.payload.rankingEligible=true;},
+    r => {r.data.payload.rankingKey.secret='token';},
+    r => {delete r.data.payload.source;},
+    r => {r.data.payload.totalPoints=Infinity;},
+    r => {r.data.payload.totalQuestions=999;},
+    r => {r.data.privateAnswerKey={foo:'secret'};}]) {
+    const source=row(); mutate(source); const adapter=validAdapter([source]);
+    await assert.rejects(copyLegacyAttemptsCreateOnly({ ...options([source]), adapter, write:true, approvals:approved }),
+      { code:'attempt/backfill-review-required' });
+    assert.equal(adapter.created.size,0);
+  }
+});
+
+test('getters and revoked proxies fail with neutral error', async () => {
+  const evil=row(); Object.defineProperty(evil.data.payload,'totalPoints',{get(){throw Error('secret-path');}, enumerable:true});
+  const revoked=Proxy.revocable(row(), {}); revoked.revoke();
+  for (const legacyDocuments of [[evil],[revoked.proxy]]) {
+    await assert.rejects(copyLegacyAttemptsCreateOnly({ ...options(legacyDocuments) }),
+      e => e.code==='attempt/backfill-review-required' && !e.message.includes('secret-path'));
+  }
+});
+
+test('adapter returning undefined for missing target is uncertain and denied', async () => {
+  const source=row(); const adapter=validAdapter([source]); adapter.getV2=async()=>undefined;
+  await assert.rejects(copyLegacyAttemptsCreateOnly({ ...options([source]), adapter, write:true, approvals:approved }),
+    { code:'attempt/backfill-review-required' });
+  assert.equal(adapter.created.size,0);
+});
