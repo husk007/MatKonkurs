@@ -1,3 +1,9 @@
+## WP-07 — brak cichego usuwania błędnych diagramów (2026-10-29)
+
+Obecne, lecz błędnie typowane kolekcje danych wizualnych są odrzucane przez Android i WWW zamiast zastępowane pustym schematem. Dotyczy `filledCells`, `points`, `labels` i `faceLabels`. W WWW nienullowy fałszywy payload grafiki nie może być ukrywany przez renderer; brak grafiki `null` nadal jest dozwolony. Chroni to spójność prezentowanego zadania, ale nie dowodzi matematycznej poprawności diagramu i nie zastępuje niezależnej weryfikacji generatora. Bez zmian autoryzacji, prywatnego klucza odpowiedzi, danych uczniów, Firebase, Room, App Check lub Sources/PDF. Pełny odbiór klientów nadal manualny; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — spójność danych liczbowych diagramów WWW (2026-10-29)
 
 Normalizator `web/src/visual.js` odrzuca teraz dane numeryczne będące `null`, booleanami, pustymi napisami, obiektami lub tablicami: nie są one wiarygodną wartością 0. Wadliwe jawne `yMax` nie jest ukrywane przez domyślną skalę wykresu. Chroni to przed fałszywym przedstawieniem danych uczniowi, nie jest jednak dowodem matematycznej poprawności diagramów AI ani serwerowej izolacji answer key. Poprawne liczby i tekstowe liczby dziesiętne zachowują dotychczasowe odwzorowanie. Regresje Node zapisano; wykonano tylko skoncentrowane próby V8. Żadnych zmian danych uczniów, Firestore, Room, App Check, źródłowych PDF i uprawnień.

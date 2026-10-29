@@ -1,3 +1,9 @@
+## WP-07 — regresja parsowania grafik Android/WWW (2026-10-29)
+
+Poprawny brak opcjonalnych `filledCells`, `points`, `labels` lub `faceLabels` nadal oznacza domyślny pusty zbiór, lecz pole **obecne z błędnym typem** ma kończyć normalizację błędem. Nie wolno zamieniać takiego payloadu na pusty diagram. Dotyczy Android `GeneratedVisualParser`, WWW `normalizeVisual` i falsy nienullowych wejść `renderVisual`. W pełnym repo uruchom `node --test web/src/visual.test.js web/src/source-visual.test.js`, `node tools/run-offline-tests.mjs` oraz `gradle --no-daemon testDebugUnitTest`. Kotlinowy fragment guardów przeszedł `kotlinc` na atrapach, V8 wykonał próby jednostkowe, ale testów Node i Androida w pełnym projekcie nie wykonano (DNS). GitHub Actions pominięte (limit). WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — regresje ukończenia i lokalnego eksportu WWW (2026-10-29)
 
 Po pełnym checkoutcie uruchom:

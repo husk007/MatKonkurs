@@ -49,3 +49,38 @@ test('HTML rendering still escapes user-visible diagram labels', () => {
   assert.match(html, /&lt;script&gt;/);
   assert.match(html, /&lt;img src=x&gt;/);
 });
+
+
+test('malformed optional visual structures must not silently disappear', () => {
+  const malformed = [
+    {type:'grid', rows:2, cols:2, filledCells:{}},
+    {type:'grid', rows:2, cols:2, filledCells:null},
+    {type:'number_line', min:0, max:10, step:1, points:[]},
+    {type:'number_line', min:0, max:10, step:1, points:'A=2'},
+    {type:'polygon', shape:'square', labels:[]},
+    {type:'polygon', shape:'square', labels:'top=4'},
+    {type:'cube_net', faceLabels:{}},
+    {type:'cube_net', faceLabels:null}
+  ];
+  for (const raw of malformed) {
+    assert.throws(() => normalizeVisual(raw), JSON.stringify(raw));
+    assert.throws(() => renderVisual(raw), JSON.stringify(raw));
+  }
+  for (const raw of [false, 0, '']) {
+    assert.throws(() => renderVisual(raw));
+  }
+});
+
+test('omitted optional visual structures still use empty defaults', () => {
+  for (const raw of [
+    {type:'grid', rows:2, cols:2},
+    {type:'number_line', min:0, max:10, step:1},
+    {type:'polygon', shape:'square'},
+    {type:'cube_net'}
+  ]) {
+    assert.equal(normalizeVisual(raw).type, raw.type);
+    assert.match(renderVisual(raw), /question-visual/);
+  }
+  assert.equal(renderVisual(null), '');
+  assert.equal(renderVisual(undefined), '');
+});

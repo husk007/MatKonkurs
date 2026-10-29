@@ -1,3 +1,13 @@
+## WP-07 — nieprawidłowe opcjonalne pola grafik Android/WWW (2026-10-29)
+
+**WP-07 PARTIAL.** Wygenerowany model mógł przesłać np. `filledCells: {}`, `points: []`, `labels: "tekst"` albo `faceLabels: null`. Android i WWW cicho zastępowały takie *obecne, lecz niepoprawne* struktury pustymi listami/mapami; uczeń mógł otrzymać niekompletny rysunek. Oba parsery odrzucają teraz niepoprawny typ obecnego pola. Całkowite pominięcie pola nadal daje dotychczasowy pusty domyślny zbiór; poprawne dane zachowują wynik. Renderer WWW odrzuca też niepoprawny, nienullowy payload `false` / `0` / pusty tekst zamiast po cichu ukrywać rysunek. Poprawne `null` / brak grafiki nadal są dozwolone. Bez migracji, zmian kontraktów, Room/Firestore/Rules, zależności, danych dzieci i prywatnych Sources/PDF.
+
+**Faktyczne kontrole:** na bajtach `web/src/visual.js` z GitHub, po modyfikacji w V8: 11/11 wadliwych payloadów odrzuconych, 10/10 poprawnych/nieobecnych zachowań i 8/8 renderów; poprzednio 8/8 wadliwych kolekcji akceptowano oraz 3/3 błędne falsy payloady pomijano. Fragment składni czterech Kotlinowych bramek `?: if (...) throw ... else ...` skompilowano `kotlinc` na atrapach klas JSONObject, **nie** jest to kompilacja modułu Android. Testy Node i JUnit zostały zapisane, ale pełnego checkoutu nie udało się pobrać (DNS), więc natywnych testów Node, Gradle i emulatora **nie wykonano**. GitHub Actions celowo pominięte (limit).
+
+**NEXT:** pełny checkout, `node --test web/src/visual.test.js web/src/source-visual.test.js`, `node tools/run-offline-tests.mjs`, `gradle --no-daemon testDebugUnitTest`, zweryfikowany `backend/package-lock.json`, `npm ci`, Firebase Emulator i manualne IAM/billing/TTL/monitoring, Auth/App Check, Gemini/Vertex, Android/WWW/PWA oraz wdrożenie. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — liczbowe dane grafik WWW bez cichego zera (2026-10-29)
 
 **WP-07 PARTIAL.** W `web/src/visual.js` brakująca liczba, `null`, boolean, pusty tekst, tablica lub obiekt nie mogą już zostać zinterpretowane jako prawdziwa współrzędna 0 w zegarze, osi liczbowej czy wykresie. Jawnie podane, nieprawidłowe `yMax` kończy się odmową zamiast domyślnego zakresu. Prawidłowe liczby i tekstowe zapisy liczb dziesiętnych pozostają obsługiwane. Regresje `web/src/visual.test.js` zostały dodane.
