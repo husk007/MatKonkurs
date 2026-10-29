@@ -1,3 +1,11 @@
+## WP-07 — odczyt punktacji starej historii WWW (2026-10-29)
+
+Po pełnym checkoutcie (Node >=22) wykonaj `node --test web/src/history-score-text.test.js`, `node --check web/src/main.js` i `node tools/run-offline-tests.mjs`. W ręcznym teście przeglądarkowym sprawdź poprawny wynik ułamkowy i ujemną karę, a następnie w odizolowanym profilu z nieprodukcyjnymi danymi wprowadź błędne tekstowe `totalPoints` lub `maxPoints` w lokalnej historii. Widok nie może interpretować tych wartości jako HTML, wyświetli neutralny opis i nie skasuje historii. Nie używaj rzeczywistych danych dzieci w testach.
+
+W tym przebiegu wykonano 7/7 natywnych testów Node 22 na niezależnym helperze i 2/2 kontrole składni jego plików; głównego UI, macierzy offline, emulatorów, `npm ci` i Gradle nie uruchomiono. Actions pominięto ze względu na limit. Cały WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — regresje prywatnej diagnostyki konta WWW (2026-10-29)
 
 Po pełnym checkoutcie (Node >=22) uruchom:

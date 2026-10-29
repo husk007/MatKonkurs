@@ -1,3 +1,9 @@
+## WP-07 — safe display of archived web scores (2026-10-29)
+
+**PARTIAL.** Legacy history may contain locally restored, malformed point fields. The web history view previously inserted `totalPoints`/`maxPoints` directly into `innerHTML`. The SDK-free `presentHistoryScore` now accepts only finite numeric scores/percentages and emits a neutral label for invalid data; the UI escapes the label, while local records are retained rather than dropped. The completed-result heading escapes its numeric fields too. Native isolated Node 22 helper tests: **7/7 PASS**, syntax checks **2/2 PASS**. No full browser/Android/SDK/emulator/npm/production acceptance, no changed schemas, rules, private answer keys, child data, or Sources/PDF. GitHub Actions skipped due quota. **NEXT:** full offline suite, verified backend lockfile, controlled npm installs, Firebase Emulator and manual cloud/client gates; not DONE.
+
+---
+
 ## WP-07 — Firestore client operations isolated across account changes (2026-10-29)
 
 **PARTIAL.** The WWW client now fences account-bound student reads, ranking reads and profile/attempt mutations on the same Firebase Auth user object before and after awaited SDK operations, with a second guard between a record read and a dependent write/delete. The history callback also uses the original Auth user identity rather than only UID, rejecting stale results after sign-out/re-login on the same UID. A stale operation rejects with `session/changed`. No new schema, rule, migration, child data or source material is introduced; the client-side fence cannot replace Firestore Rules or cancel an already sent request. Native Node 22 focused guard tests 6/6 PASS; no full Firebase SDK, browser, emulator or live acceptance. Actions skipped (quota). **NEXT:** complete WP-07 acceptance and verified backend lockfile. Not DONE.
