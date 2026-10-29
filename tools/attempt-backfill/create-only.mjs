@@ -93,7 +93,7 @@ export async function copyLegacyAttemptsCreateOnly({
       ensure((await adapter.getV2(candidate.targetPath)) === null);
       // Must be an atomic create-if-absent. A race fails closed.
       const result = await adapter.createV2(candidate.targetPath, fresh.data);
-      ensure(result !== false);
+      ensure(result === true);
       counts.created += 1;
     }
     return { ...counts, dryRun: false };
