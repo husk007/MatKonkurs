@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {presentHistoryScore} from './history-score-text.js';
+import {presentHistoryScore, summarizeHistoryScores} from './history-score-text.js';
 
 const valid = {totalPoints: 13.5, maxPoints: 20, percentage: 67.5};
 
@@ -23,7 +23,8 @@ test('malformed maximum and percentage do not become display text', () => {
     {...valid,percentage:101},
     {...valid,totalPoints:21},
     {...valid,totalPoints:NaN},
-    {...valid,maxPoints:-2}
+    {...valid,maxPoints:-2},
+    {...valid,maxPoints:0}
   ]) assert.equal(presentHistoryScore(row), 'Nieprawid\u0142owe dane punktacji');
 });
 test('unsafe objects cannot run custom coercion or leak their diagnostics', () => {
@@ -38,4 +39,28 @@ test('throwing getters fail closed', () => {
 test('missing history scores do not throw', () => {
   assert.equal(presentHistoryScore(null), 'Nieprawid\u0142owe dane punktacji');
   assert.equal(presentHistoryScore({}), 'Nieprawid\u0142owe dane punktacji');
+});
+
+test('inconsistent percentages cannot inflate the archived result', () => {
+  assert.equal(presentHistoryScore({totalPoints: 2, maxPoints: 10, percentage: 99}), 'Nieprawidłowe dane punktacji');
+  assert.equal(presentHistoryScore({totalPoints: 0, maxPoints: 10, percentage: 0}), '0 / 10 pkt (0%)');
+});
+test('older whole-percent rounded history remains readable', () => {
+  assert.equal(presentHistoryScore({totalPoints: 12.5, maxPoints: 20, percentage: 63}), '12.5 / 20 pkt (63%)');
+});
+test('history summary ignores inconsistent rows without deleting them', () => {
+  const bad = {totalPoints: 1, maxPoints: 10, percentage: 100};
+  assert.deepEqual(summarizeHistoryScores([valid, bad, {totalPoints: -0.25, maxPoints: 10, percentage: 0}]), {
+    total: 3, counted: 2, invalidCount: 1, best: 67.5, average: 33.75
+  });
+});
+test('an entirely damaged history never reports fabricated averages', () => {
+  assert.deepEqual(summarizeHistoryScores([{...valid,percentage:100}, null]), {
+    total: 2, counted: 0, invalidCount: 2, best: 0, average: 0
+  });
+  assert.deepEqual(summarizeHistoryScores(null), {total:0,counted:0,invalidCount:0,best:0,average:0});
+});
+test('bad getters are excluded from aggregate results', () => {
+  const row = new Proxy(valid, {get(){throw new Error('private source');}});
+  assert.deepEqual(summarizeHistoryScores([valid,row]).invalidCount, 1);
 });
