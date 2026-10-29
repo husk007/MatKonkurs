@@ -1,3 +1,11 @@
+## WP-07 — ochrona wyniku innego ucznia przy kolizji `attemptId` (2026-10-29)
+
+Właściciel może posiadać wiele profili uczniów. Historyczna kolekcja `attempts/{attemptId}` nie rozróżnia ich na poziomie ścieżki; w obrębie jednego konta zapisy dla identycznego ID mogły podmienić wynik drugiego dziecka. Nowa Firestore Rule wymusza niezmienność studentId przy update. WWW/PWA odróżnia parę identyfikatorów podczas lokalnego usuwania/potwierdzania synchronizacji, a usunięcie z Firestore odbywa się w transakcji z kontrolą właściciela i ucznia, zapobiegając wyścigowi między odczytem a usunięciem. Przy konflikcie nie ujawnia ścieżek/danych ucznia i nie usuwa oczekującego rekordu.
+
+Nie jest to serwerowe potwierdzenie punktacji ani migracja klucza dokumentu. Nadal potrzebne Firebase Rules Emulator, kontrola żywych kont, App Check, audyt kolizji istniejących danych i zatwierdzony deploy Rules. Prywatne Sources/PDF i PrivateAnswerKey nie zostały zmienione.
+
+---
+
 ## WP-07 — bezpieczne łączenie historii różnych uczniów (2026-10-29)
 
 Po pobraniu prób Firestore historia WWW/PWA była deduplikowana wyłącznie po `attemptId`; dwa profile uczniów z takim samym identyfikatorem mogły wzajemnie wypierać wpisy w lokalnym widoku. Ponadto lokalny rekord z pozornie liczbową, ale niespójną punktacją mógł zastąpić poprawny rekord zdalny o tym samym identyfikatorze. `mergeArchivedHistory` używa teraz pary (studentId, attemptId) oraz tego samego sprawdzenia spójności punktów i procentu, co prezentacja statystyk. Przy identycznej parze poprawny wynik ma pierwszeństwo przed wadliwym; przy równoważnej jakości zachowujemy dotychczasową przewagę danych lokalnych. Pojedynczy uszkodzony wpis nadal pozostaje w historii do wyjaśnienia. Nie dokonujemy destrukcyjnej migracji ani nie zmieniamy schematu `Attempt v1`.

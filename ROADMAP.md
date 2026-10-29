@@ -1,3 +1,15 @@
+## WP-07 — blokada kolizji identyfikatorów historii WWW/Firestore (2026-10-29)
+
+**WP-07 PARTIAL.** Po PR #202 lokalna historia rozróżnia (studentId, attemptId), lecz obecne Firestore używa ścieżki `attempts/{attemptId}`. Dwa profile uczniów z identycznym attemptId mogły nadpisać jeden dokument tego samego rodzica; usunięcie wpisu przez samo ID mogło skasować wynik drugiego ucznia. Firestore Rules wymagają teraz niezmiennego `payload.studentId` przy update, obok dotychczasowej izolacji owner i zakazu klientowego `rankingEligible:true`. Klient WWW/PWA usuwa historię i potwierdza synchronizację według pary studentId/attemptId, sprawdza tożsamość odczytanego dokumentu przed usunięciem w transakcji oraz nie nadpisuje celowo cudzej próby. Nieudana próba zapisu zachowuje lokalny rekord w kolejce do ponownej obsługi; diagnostyka nie ujawnia prywatnych danych. Bez migracji schematów, bez usuwania starych rekordów, zmian Room, Sources/PDF i answer key.
+
+**Ograniczenie:** dwa różne wpisy o tym samym attemptId nadal NIE mogą współistnieć w legacy kolekcji Firestore — drugi pozostaje lokalny/pending. Pełne rozwiązanie wymaga odrębnej, wersjonowanej migracji kluczy dokumentów, strategii starych klientów oraz zachowania całej historii. Nie deklarować naprawionej dwukierunkowej synchronizacji Android–WWW ani kompletnego WP-07.
+
+**Faktyczne testy:** Node.js 22.16.0 na odtworzonych plikach helpera i testów `node --test` **7/7 PASS**, `node --check` **2/2 PASS**. Dopisane regresje synchronizacji i reguł Firestore wymagają uruchomienia na pełnym checkoutcie. Brak natywnego kompletnego WWW, ośmioetapowej macierzy offline, Firebase Rules/Admin Emulator, `npm ci`, Gradle oraz live Auth/App Check/Gemini/Vertex z powodu DNS `github.com`. GitHub Actions pominięte (limit).
+
+**NEXT:** pełny checkout, `node --test web/src/attempt-identity.test.js web/src/cloud-utils.test.js`, `node tools/run-offline-tests.mjs`, audyt `backend/package-lock.json`, kontrolowane instalacje, Firebase Rules Emulator (kolizja w ramach jednego konta i transakcja usuwania), Admin Emulator; następnie ręczna walidacja IAM/billing/TTL/monitoringu, Auth/App Check/Vertex/Gemini, Android/WWW/PWA i deploy nowych reguł. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — spójne łączenie historii przy odtwarzaniu i synchronizacji WWW/PWA (2026-10-29)
 
 **WP-07 PARTIAL.** Deduplikacja po samym `attemptId` potrafiła usunąć z lokalnego widoku wpis drugiego ucznia o tym samym identyfikatorze. W dodatku odtworzona lokalnie historia z fałszywym procentem mogła nadpisać spójny zdalny wpis tego samego ucznia. `web/src/history-score-text.js` udostępnia wspólny `mergeArchivedHistory`, stosujący klucz (studentId, attemptId) i walidację arytmetyczną punktacji istniejącą już w helperze. W razie konfliktu spójna punktacja wygrywa z niespójną; przy remisie pozostaje pierwszeństwo kopii lokalnej. Unikatowe wadliwe wpisy nie są usuwane. `session.mergeHistory` zachowuje dotychczasowe API. Nie zmieniono schematów, Firestore Rules, Room, backendu, pakietów, Sources/PDF ani prywatnych odpowiedzi. Ta zmiana nie zapewnia globalnej unikalności identyfikatorów dokumentów Firestore.

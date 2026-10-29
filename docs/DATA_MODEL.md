@@ -1,3 +1,11 @@
+## WP-07 — niezmienna tożsamość ucznia we wpisie `Attempt v1` (2026-10-29)
+
+`Attempt v1` i dokument `attempts/{attemptId}` zachowują schemaVersion 1.0. Dla istniejącego dokumentu Firestore klient nie może przy aktualizacji zmienić `payload.studentId`, nawet jeżeli obie osoby należą do tego samego ownerUserId. UI, bufor pending i lokalna historia WWW rozpoznają próby według pary `studentId` + `attemptId`; operacja usuwania używa transakcji odczyt–kontrola–usuń. Brak migracji Room ani utraty starych danych.
+
+Nierozwiązane: Firestore nadal ma jeden dokument na `attemptId`, więc kolizja dwóch uczniów powoduje zachowanie drugiego rekordu lokalnie, nie pełną synchronizację. Potrzebny jest osobny wersjonowany klucz dokumentu, migration/backfill i plan zgodności klientów; nie zamieniać schematu po cichu.
+
+---
+
 ## WP-07 — klucz tożsamości wpisu historii WWW (2026-10-29)
 
 Lokalne łączenie `Attempt v1` nie utożsamia już prób wyłącznie po `attemptId`; w pamięci i cache deduplikacja uwzględnia również `studentId`. Nie zmieniono dokumentowych identyfikatorów Firestore ani wersji schematu i **nie rozwiązuje to** potencjalnego konfliktu dwóch zapisów pod tym samym ścieżkowym identyfikatorem dokumentu `attempts/{attemptId}`. Dla faktycznej migracji do wspólnego źródła prawdy konieczna będzie osobna, wersjonowana decyzja dotycząca globalnej unikalności identyfikatorów. Dane lokalne i Room pozostają bez migracji; wpisy wadliwe zachowujemy, jeśli nie mają poprawnego duplikatu.

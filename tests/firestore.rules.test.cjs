@@ -317,6 +317,19 @@ test('attempts and skill stats are scoped to an owned student', async () => {
   }));
 });
 
+test('legacy attempt documents cannot be reassigned to a second pupil using the same ID', async () => {
+  const owner = dbFor(OWNER);
+  await assertSucceeds(owner.doc('students/student-1').set(student()));
+  await assertSucceeds(owner.doc('students/student-2').set(student(OWNER, 'student-2')));
+  const ref = owner.doc('attempts/attempt-1');
+  await assertSucceeds(ref.set({ownerUserId: OWNER, payload: attemptPayload()}));
+  await assertFails(ref.set({ownerUserId: OWNER, payload: attemptPayload({studentId:'student-2'})}));
+  assert.equal((await assertSucceeds(ref.get())).data().payload.studentId, 'student-1');
+  // Retry for the original pupil is still supported and remains non-ranking.
+  await assertSucceeds(ref.set({ownerUserId: OWNER, payload: attemptPayload()}));
+  assert.equal((await assertSucceeds(ref.get())).data().payload.rankingEligible, false);
+});
+
 test('clients cannot assert ranking eligibility or modify existing eligible attempts', async () => {
   const owner = dbFor(OWNER);
   await assertSucceeds(owner.doc('students/student-1').set(student()));

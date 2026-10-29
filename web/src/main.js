@@ -7,6 +7,7 @@ import { synchronizeAccount } from './cloud-utils.js';
 import { escapeHtml as e, openPrint } from './print.js';
 import { renderVisual } from './visual.js';
 import { presentHistoryScore } from './history-score-text.js';
+import { withoutAttemptIdentity } from './attempt-identity.js';
 const app = document.querySelector('#app');
 let store;
 try { store = window.localStorage; }
@@ -142,7 +143,7 @@ function render() {
   });
   app.querySelector('#student-form')?.addEventListener('submit', ev => { ev.preventDefault(); const name = new FormData(ev.target).get('name'); runAsync(async () => { const uid = state.user.uid, epoch = authEpoch; const s = await cloud.saveStudent(name); if (!validContext(uid, epoch)) return; persist(); state.students = [...state.students, s]; state.studentsStatus = 'ready'; state.studentId = s.studentId; writeStored(store, dataFor('selected'), s.studentId); restore(); state.message = 'Profil zapisany. Mo\u017cesz rozpocz\u0105\u0107 trening.'; }); });
   app.querySelectorAll('[data-rename]').forEach(el => el.onclick = () => { const s = state.students.find(x => x.studentId === el.dataset.rename), name = prompt('Nowy pseudonim', s.displayName); if (name !== null) runAsync(async () => { const uid = state.user.uid, epoch = authEpoch; const updated = await cloud.saveStudent(name, s); if (validContext(uid, epoch)) state.students = state.students.map(x => x.studentId === updated.studentId ? updated : x); }); });
-  app.querySelectorAll('[data-delete]').forEach(el => el.onclick = () => { if (confirm('Usun\u0105\u0107 ten wynik z historii?')) runAsync(() => deleteAttempt(el.dataset.delete)); });
+  app.querySelectorAll('[data-delete]').forEach(el => el.onclick = () => { if (confirm('Usun\u0105\u0107 ten wynik z historii?')) runAsync(() => deleteAttempt(el.dataset.delete, state.studentId)); });
   for (const [id, key] of [['large-text', 'largeText'], ['timer-setting', 'timer']]) app.querySelector('#' + id)?.addEventListener('change', ev => { state.settings[key] = ev.target.checked; writeStored(store, 'matkonkurs-settings-v2', state.settings); render(); });
   app.querySelector('#pdf-form')?.addEventListener('submit', ev => { ev.preventDefault(); const file = new FormData(ev.target).get('pdf'); if (!confirm('Wy\u015blesz ten PDF do Google AI. U\u017cyj pustego arkusza bez danych uczni\u00f3w. Kontynuowa\u0107?')) return; runAsync(async () => { const uid = state.user?.uid, epoch = authEpoch; const analysis = await ai.analyze(file); if (validContext(uid, epoch)) state.analysis = analysis; }); });
 }
@@ -170,7 +171,7 @@ async function sync() {
   record.promise = synchronizeAccount({
     isCurrent: () => validContext(uid, epoch), pending: () => { const rows = readStored(store, key, []); return Array.isArray(rows) ? rows : []; },
     save: row => cloud.saveAttempt(row, uid),
-    acknowledge: id => { const rows = readStored(store, key, []); writeStored(store, key, rows.filter(x => x.attemptId !== id)); },
+    acknowledge: row => { const rows = readStored(store, key, []); writeStored(store, key, withoutAttemptIdentity(rows, row)); },
     load: () => cloud.loadHistory(),
     merge: remote => { state.history = mergeHistory(state.history, remote); writeStored(store, storageKey(uid, 'history'), state.history); },
     status: text => { state.cloudStatus = text; }
@@ -184,15 +185,16 @@ function finish() {
   if (state.user) { const key = dataFor('pending'), rows = readStored(store, key, []); writeStored(store, key, mergeHistory(Array.isArray(rows) ? rows : [], [row])); sync().catch(error => { state.message = cloud.friendlyError(error); }).finally(render); }
   navigate('result');
 }
-async function deleteAttempt(id) {
+async function deleteAttempt(id, studentId) {
   const uid = state.user?.uid, epoch = authEpoch;
+  const identity = { attemptId: id, studentId };
   if (state.user) {
     if (syncing?.uid === uid) await syncing.promise.catch(() => {});
     if (!validContext(uid, epoch)) return;
-    await cloud.removeAttempt(id); if (!validContext(uid, epoch)) return;
-    const key = dataFor('pending'); writeStored(store, key, readStored(store, key, []).filter(x => x.attemptId !== id));
+    await cloud.removeAttempt(id, studentId); if (!validContext(uid, epoch)) return;
+    const key = dataFor('pending'); writeStored(store, key, withoutAttemptIdentity(readStored(store, key, []), identity));
   }
-  state.history = state.history.filter(x => x.attemptId !== id); writeStored(store, dataFor('history'), state.history);
+  state.history = withoutAttemptIdentity(state.history, identity); writeStored(store, dataFor('history'), state.history);
 }
 function runAction(action) {
   if (state.busy) return;

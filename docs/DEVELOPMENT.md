@@ -1,3 +1,20 @@
+## WP-07 — regresja kolizji historii WWW/Firestore (2026-10-29)
+
+Przed publikacją zmian Firestore Rules uruchom na pełnym checkoutcie Node >=22:
+
+```sh
+node --test web/src/attempt-identity.test.js web/src/cloud-utils.test.js
+node --test tests/security-model.static.test.cjs
+node tools/run-offline-tests.mjs
+npx --no-install firebase emulators:exec --only firestore --project demo-matkonkurs-rules 'npm run test:firestore'
+```
+
+Sprawdź dwa różne profile na jednym koncie z tym samym attemptId: zachowanie pierwszego dokumentu, odmowę nadpisania przez drugi, zachowanie jego pending i działanie usuwania wyłącznie właściwego ucznia. Przetestuj równoległe usunięcie/zapis oraz ponowne zalogowanie. Rules Emulator musi być uruchomiony przed deployem. Po usunięciu kolizji nadal nie będą możliwe równoległe dwa różne dokumenty pod jednym legacy ID; potrzeba osobnej migracji.
+
+**W tym przebiegu** wykonano jedynie odtworzony `attempt-identity.test.js` w natywnym Node 22.16.0: **7/7 PASS** i 2 kontrole składni. Powyższej pełnej macierzy, `npm ci`, emulatora, testu przeglądarki i Gradle nie wykonano (DNS github.com). Actions celowo pominięto; `backend/package-lock.json` i ręczny odbiór WP-07 pozostają otwarte. Nie opisuj tej zmiany jako kompletnego rozwiązania migracji historii.
+
+---
+
 ## WP-07 — regresja lokalnego łączenia historii WWW (2026-10-29)
 
 Na pełnym checkoutcie Node >=22 uruchom `node --test web/src/history-merge-regression.test.js web/src/history-score-text.test.js web/src/regression.test.js` oraz `node tools/run-offline-tests.mjs`. Ręcznie sprawdź na nieprodukcyjnym koncie z dwoma pseudonimowymi profilami, że odtworzone wpisy z takim samym `attemptId` nie znikają między profilami. Sprawdź też konflikt prawidłowego rekordu Firestore i uszkodzonej lokalnej kopii, bez prawdziwych danych dzieci. To nie dowodzi bezpieczeństwa kolizji identyfikatora `attempts/{attemptId}` przy zapisie do Firestore.
