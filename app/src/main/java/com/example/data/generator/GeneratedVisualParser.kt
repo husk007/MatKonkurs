@@ -11,7 +11,8 @@ object GeneratedVisualParser {
     private fun label(value:Any?, max:Int, required:Boolean=false, allowNumber:Boolean=false):String {
         if(value !is String && !(allowNumber && value is Number && value.toDouble().isFinite()))
             throw GenerationQualityException("visual-label")
-        val text=value.toString().take(max)
+        val text=value.toString()
+        if(text.length>max) throw GenerationQualityException("visual-label")
         if(required && text.isBlank()) throw GenerationQualityException("visual-label")
         return text
     }
@@ -21,7 +22,8 @@ object GeneratedVisualParser {
     private fun int(obj:JSONObject,key:String,min:Int,max:Int):Int { val n=number(obj,key,min.toDouble(),max.toDouble()); if(n.toInt().toDouble()!=n)throw GenerationQualityException("invalid-visual-$key");return n.toInt() }
     fun parse(obj:JSONObject?):VisualSpec? {
         if(obj==null)return null
-        val type=obj.text("type",30); val title=obj.text("title",120)
+        val type=obj.text("type",30)
+        val title=if(obj.has("title")) label(obj.opt("title"),120).trim() else ""
         val allowed = when(type) {
             "grid" -> setOf("type","title","rows","cols","filledCells")
             "clock" -> setOf("type","title","hours","minutes")

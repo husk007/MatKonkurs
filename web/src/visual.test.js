@@ -117,3 +117,48 @@ test('valid labeled diagrams still render, including numeric table cells and bla
     assert.match(renderVisual(raw), /question-visual/);
   }
 });
+
+test('model diagram text must never be silently truncated or stringified', () => {
+  const invalid = [
+    {type:'clock', hours:10, minutes:30, title:null},
+    {type:'clock', hours:10, minutes:30, title:false},
+    {type:'clock', hours:10, minutes:30, title:{hidden:'text'}},
+    {type:'clock', hours:10, minutes:30, title:'T'.repeat(121)},
+    {type:'polygon', shape:'square', labels:{top:'a'.repeat(41)}},
+    {type:'bar_chart', categories:['c'.repeat(31)], values:[2], yMax:3},
+    {type:'table', headers:['H'.repeat(61)], rows:[['x']]},
+    {type:'table', headers:['H'], rows:[['x'.repeat(81)]]},
+    {type:'cube_net', faceLabels:['a'.repeat(21)]},
+    {type:'matchsticks', text:'a'.repeat(121)}
+  ];
+  for (const raw of invalid) {
+    assert.throws(() => normalizeVisual(raw), JSON.stringify(raw));
+    assert.throws(() => renderVisual(raw), JSON.stringify(raw));
+  }
+});
+
+test('exact visual text limits and absent optional title preserve every character', () => {
+  const valid = [
+    {type:'clock', hours:10, minutes:30},
+    {type:'clock', hours:10, minutes:30, title:''},
+    {type:'clock', hours:10, minutes:30, title:'T'.repeat(120)},
+    {type:'polygon', shape:'square', labels:{top:'a'.repeat(40)}},
+    {type:'bar_chart', categories:['c'.repeat(30)], values:[2], yMax:3},
+    {type:'table', headers:['H'.repeat(60)], rows:[['x'.repeat(80)]]},
+    {type:'cube_net', faceLabels:['a'.repeat(20)]},
+    {type:'matchsticks', text:'a'.repeat(120)}
+  ];
+  for (const raw of valid) {
+    const result = normalizeVisual(raw);
+    assert.equal(result.title, raw.title ?? '');
+    assert.match(renderVisual(raw), /question-visual/);
+    if (raw.labels?.top) assert.equal(result.labels.top, raw.labels.top);
+    if (raw.categories) assert.equal(result.categories[0], raw.categories[0]);
+    if (raw.headers) {
+      assert.equal(result.headers[0], raw.headers[0]);
+      assert.equal(result.rows[0][0], raw.rows[0][0]);
+    }
+    if (raw.faceLabels) assert.equal(result.faceLabels[0], raw.faceLabels[0]);
+    if (raw.text) assert.equal(result.text, raw.text);
+  }
+});
