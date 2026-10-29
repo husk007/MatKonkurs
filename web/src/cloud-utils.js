@@ -52,6 +52,67 @@ export async function readHistoryWithFallback({ indexed, page, stillCurrent = ()
   throw Object.assign(new Error('Historia jest zbyt du\u017ca do odczytu zast\u0119pczego. Poczekaj na zbudowanie indeksu. Dane lokalne pozostaj\u0105 bez zmian.'), { code: 'history/index-required' });
 }
 
+// Only a short allowlist of SDK codes may appear in the Settings diagnostic.
+// Raw provider codes can include private paths, identifiers or token fragments.
+const PUBLIC_DIAGNOSTIC_CODES = new Set([
+  'auth/operation-not-allowed', 'auth/unauthorized-domain',
+  'auth/popup-blocked', 'auth/popup-closed-by-user',
+  'auth/invalid-credential', 'auth/email-already-in-use',
+  'auth/weak-password', 'auth/invalid-email',
+  'auth/too-many-requests', 'auth/network-request-failed',
+  'permission-denied', 'failed-precondition', 'unavailable',
+  'resource-exhausted', 'history/index-required', 'session/changed'
+]);
+export function diagnosticErrorCode(error) {
+  const code = safeErrorCode(error);
+  if (PUBLIC_DIAGNOSTIC_CODES.has(code)) return code;
+  if (/^app.?check\//i.test(code)) return 'app-check';
+  if (/^(?:ai|vertexAI)\//.test(code)) return 'ai';
+  return 'unknown';
+}
+
+// This pure coordinator is intentionally independent of the Firebase SDK.
+// Discard account-specific results when a user changes during an await.
+export async function collectAccountDiagnostics({
+  currentUser, projectId, databaseId, hasAppCheck,
+  probeAppCheck, listStudents, loadHistory, historyMode
+}) {
+  const initialUser = currentUser();
+  const assertCurrent = () => {
+    if (currentUser() !== initialUser) {
+      throw Object.assign(new Error('Konto zostało zmienione.'), {code: 'session/changed'});
+    }
+  };
+  const checks = {
+    project: projectId || 'brak', database: databaseId,
+    auth: initialUser ? 'zalogowano' : 'brak konta',
+    appCheck: hasAppCheck ? 'skonfigurowano' : 'brak konfiguracji'
+  };
+  if (hasAppCheck) {
+    try {
+      await probeAppCheck();
+      assertCurrent();
+      checks.appCheck = 'token potwierdzony';
+    } catch (error) {
+      assertCurrent();
+      checks.appCheck = errorMessage(error);
+    }
+  }
+  try {
+    checks.students = (await listStudents()).length;
+    assertCurrent();
+    await loadHistory();
+    assertCurrent();
+    checks.history = historyMode();
+  } catch (error) {
+    assertCurrent();
+    checks.databaseError = errorMessage(error);
+    checks.code = diagnosticErrorCode(error);
+  }
+  assertCurrent();
+  return checks;
+}
+
 export function errorMessage(error) {
   // Snapshot the error code only once. A volatile SDK accessor cannot cause
   // a second, contradictory classification in the same UI operation.
