@@ -1,3 +1,9 @@
+## WP-07 — visual label semantic integrity for Android and WWW (2026-10-29)
+
+**PARTIAL.** Both clients now reject non-text labels, dropped unknown polygon sides, blank required chart/table headings and misleading axis point names (including prototype-like keys). Finite numeric table cells and optional blank cube face captions remain supported. Current shared schemas, Room/Firestore and answer-key separation are unchanged. V8 adapted web regression **9/9 PASS**; Kotlin helper compiled against stubs, **not** full Android/Gradle. Full checkout tests, audited backend lockfile, installs, emulators and manual Firebase/Vertex/client acceptance remain pending. Actions skipped due quota. **NEXT:** complete WP-07 validation; do not mark DONE.
+
+---
+
 ## WP-07 — nieprawidłowe opcjonalne pola grafik Android/WWW (2026-10-29)
 
 **WP-07 PARTIAL.** Wygenerowany model mógł przesłać np. `filledCells: {}`, `points: []`, `labels: "tekst"` albo `faceLabels: null`. Android i WWW cicho zastępowały takie *obecne, lecz niepoprawne* struktury pustymi listami/mapami; uczeń mógł otrzymać niekompletny rysunek. Oba parsery odrzucają teraz niepoprawny typ obecnego pola. Całkowite pominięcie pola nadal daje dotychczasowy pusty domyślny zbiór; poprawne dane zachowują wynik. Renderer WWW odrzuca też niepoprawny, nienullowy payload `false` / `0` / pusty tekst zamiast po cichu ukrywać rysunek. Poprawne `null` / brak grafiki nadal są dozwolone. Bez migracji, zmian kontraktów, Room/Firestore/Rules, zależności, danych dzieci i prywatnych Sources/PDF.

@@ -1,3 +1,11 @@
+## WP-07 — walidacja opisów diagramów w Androidzie i WWW (2026-10-29)
+
+Uruchom na kompletnym checkoutcie `node --test web/src/visual.test.js web/src/source-visual.test.js`, `node tools/run-offline-tests.mjs` oraz `gradle --no-daemon testDebugUnitTest`. Nowe przypadki sprawdzają, czy `null`, obiekt i boolean nie stają się etykietą, nieobsługiwany klucz wielokąta nie znika, a `__proto__` nie usuwa punktu osi. Kontrole pozytywne obejmują etykiety tekstowe, skończone numeryczne komórki tabeli oraz puste, opcjonalne etykiety siatki sześcianu.
+
+W tym podpakiecie faktycznie odtworzono błąd, uruchomiono **9/9 adaptowanych testów V8** na kodzie zgodnym z blobami GitHub i skompilowano/uruchomiono sam helper Kotlin na atrapach. Nie wykonano pełnego natywnego Node/JUnit, Gradle ani Firebase Emulator; nie ma zatwierdzonego `backend/package-lock.json`. GitHub Actions celowo pominięte. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — regresja parsowania grafik Android/WWW (2026-10-29)
 
 Poprawny brak opcjonalnych `filledCells`, `points`, `labels` lub `faceLabels` nadal oznacza domyślny pusty zbiór, lecz pole **obecne z błędnym typem** ma kończyć normalizację błędem. Nie wolno zamieniać takiego payloadu na pusty diagram. Dotyczy Android `GeneratedVisualParser`, WWW `normalizeVisual` i falsy nienullowych wejść `renderVisual`. W pełnym repo uruchom `node --test web/src/visual.test.js web/src/source-visual.test.js`, `node tools/run-offline-tests.mjs` oraz `gradle --no-daemon testDebugUnitTest`. Kotlinowy fragment guardów przeszedł `kotlinc` na atrapach, V8 wykonał próby jednostkowe, ale testów Node i Androida w pełnym projekcie nie wykonano (DNS). GitHub Actions pominięte (limit). WP-07 pozostaje PARTIAL.
