@@ -20,6 +20,7 @@ function fixture(t) {
   put('tools/source-importer/test/one.test.mjs');
   put('tests/security-model.static.test.cjs', 'const {test}=require("node:test");test("ok",()=>{});\n');
   put('tools/run-offline-tests.test.mjs');
+  put('tools/attempt-backfill/create-only.test.mjs');
   put('tools/offline-environment.test.mjs');
   put('tools/verify-wp07-local.test.mjs');
   put('tools/demo-emulator-home.test.mjs');
@@ -49,7 +50,7 @@ test('collects eight explicit dependency-free suites, including Node-only browse
   assert.equal(plan[1].args.length, 1);
   assert.equal(plan[2].args.length, 3);
   assert.equal(plan[3].args.length, 2);
-  assert.equal(plan[6].args.length, 10);
+  assert.equal(plan[6].args.length, 11);
   assert.equal(plan[7].args.length, 3);
   assert.ok(plan[7].args.every(arg => !arg.endsWith('.mjs')));
   assert.ok(plan.every(s => !s.args.some(arg => arg.includes('emulator-tests') || arg.includes('firestore.rules.test.cjs'))));
