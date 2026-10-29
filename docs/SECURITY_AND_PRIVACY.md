@@ -1,3 +1,13 @@
+## WP-07 — poufność diagnostyki WWW przy zmianie konta (2026-10-29)
+
+Diagnostyka Firebase w Ustawieniach WWW wcześniej dodawała `String(error?.code)` do wyświetlanego JSON. Kod błędu jest niezaufaną wartością SDK i może zawierać prywatną ścieżkę Sources/PDF, token lub identyfikator, mimo że zwykły komunikat jest już bezpieczny. Teraz `diagnosticErrorCode` publikuje wyłącznie stałe, rozpoznane kody albo neutralne kategorie; nie wykonuje niejawnej konwersji obiektów, a błędy getterów i Proxy kończą się `unknown`.
+
+Wyniki asynchronicznych kontroli App Check, liczby profili i odczytu historii nie mogą zostać pokazane po zmianie konta. `collectAccountDiagnostics` odrzuca wtedy całą diagnostykę z `session/changed`; nie zwraca częściowego raportu poprzedniego użytkownika. Jest to ochrona prezentacji i asynchronicznego stanu klienta, a nie zastępstwo Firebase Security Rules, App Check ani testu produkcyjnych uprawnień. Brak zmian danych dzieci, Room/Firestore, schematów, klucza odpowiedzi i prywatnych PDF.
+
+Natywne testy pełnego checkoutu i próby na prawdziwych kontach w przeglądarce pozostają do wykonania. Koncentrowane próby V8 i zapisane regresje są wymienione w ROADMAP.
+
+---
+
 ## WP-07 — odrzucanie spóźnionej historii po zmianie konta WWW (2026-10-29)
 
 Samo odfiltrowanie `ownerUserId` w zapytaniu Firestore nie zapobiega opóźnionemu odtworzeniu historii w interfejsie po wylogowaniu. `readHistoryWithFallback` sprawdza aktualną sesję także przed i po ścieżce indeksowanej; przy zmianie konta odrzuca wynik przez `session/changed` i nie przełącza UI na odczyt fallback po starym błędzie indeksu. Odczyt właściciela nadal jest ograniczony regułami Firestore i właścicielskimi filtrami; to dodatkowa granica przeciw wyścigom asynchronicznym, **nie** dowód na kompletną izolację backendu. Nie zmieniono Rules, kolekcji, danych uczniów ani prywatnych materiałów. Regresje: 24/24 testów w adaptowanym V8; brak natywnego środowiska WWW i Firebase Emulator.
