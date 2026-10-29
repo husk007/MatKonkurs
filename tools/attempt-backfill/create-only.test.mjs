@@ -125,6 +125,12 @@ test('getters and revoked proxies fail with neutral error', async () => {
   }
 });
 
+test('create adapter must explicitly confirm an atomic write', async () => {
+  const source=row(); const adapter=validAdapter([source]); adapter.createV2=async()=>undefined;
+  await assert.rejects(copyLegacyAttemptsCreateOnly({ ...options([source]), adapter, write:true, approvals:approved }),
+    { code:'attempt/backfill-review-required' });
+});
+
 test('adapter returning undefined for missing target is uncertain and denied', async () => {
   const source=row(); const adapter=validAdapter([source]); adapter.getV2=async()=>undefined;
   await assert.rejects(copyLegacyAttemptsCreateOnly({ ...options([source]), adapter, write:true, approvals:approved }),
