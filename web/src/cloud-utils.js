@@ -1,7 +1,23 @@
 // Pure helpers: no credentials, SDK globals, network calls or UI side effects.
+// SDK diagnostics are untrusted. A throwing getter, revoked Proxy or object
+// with a custom toString must never replace an auth/index error or reach the UI.
+const INDEX_DIAGNOSTIC = /(?:requires? an index|index.*(?:building|not ready)|create_composite)/i;
+function safeErrorCode(error) {
+  try {
+    const value = error?.code;
+    return typeof value === 'string' && value.length <= 256
+      ? value.replace(/^firestore\//, '') : '';
+  } catch { return ''; }
+}
+function safeErrorMessage(error) {
+  try {
+    const value = error?.message;
+    return typeof value === 'string' && value.length <= 2048 ? value : '';
+  } catch { return ''; }
+}
 export function isIndexError(error) {
-  return String(error?.code || '').replace(/^firestore\//, '') === 'failed-precondition'
-    && /(?:requires? an index|index.*(?:building|not ready)|create_composite)/i.test(error?.message || '');
+  const code = safeErrorCode(error);
+  return code === 'failed-precondition' && INDEX_DIAGNOSTIC.test(safeErrorMessage(error));
 }
 
 export async function readHistoryWithFallback({ indexed, page, stillCurrent = () => true, onFallback = () => {}, maxPages = 20 }) {
@@ -23,8 +39,10 @@ export async function readHistoryWithFallback({ indexed, page, stillCurrent = ()
 }
 
 export function errorMessage(error) {
-  const code = String(error?.code || '').replace(/^firestore\//, '');
-  if (isIndexError(error)) return 'Indeks historii nie jest jeszcze gotowy. Sprawd\u017a stan indeks\u00f3w Firestore w konsoli.';
+  // Snapshot the error code only once. A volatile SDK accessor cannot cause
+  // a second, contradictory classification in the same UI operation.
+  const code = safeErrorCode(error);
+  if (code === 'failed-precondition' && INDEX_DIAGNOSTIC.test(safeErrorMessage(error))) return 'Indeks historii nie jest jeszcze gotowy. Sprawd\u017a stan indeks\u00f3w Firestore w konsoli.';
   const messages = {
     'auth/operation-not-allowed': 'W Firebase Authentication trzeba w\u0142\u0105czy\u0107 wybran\u0105 metod\u0119 logowania.',
     'auth/unauthorized-domain': 'Dodaj domen\u0119 tej strony do dozwolonych domen Firebase Authentication.',
@@ -44,7 +62,7 @@ export function errorMessage(error) {
     'session/changed': 'Konto zosta\u0142o zmienione. Wynik operacji nie zosta\u0142 przypisany do nowego konta.'
   };
   if (Object.hasOwn(messages, code)) return messages[code];
-  if (/app.?check|attestation/i.test(code + ' ' + (error?.message || ''))) return 'App Check nie potwierdzi\u0142 aplikacji. Sprawd\u017a rejestracj\u0119 aplikacji i konfiguracj\u0119 dostawcy; nie wy\u0142\u0105czaj ochrony.';
+  if (/app.?check|attestation/i.test(code + ' ' + safeErrorMessage(error))) return 'App Check nie potwierdzi\u0142 aplikacji. Sprawd\u017a rejestracj\u0119 aplikacji i konfiguracj\u0119 dostawcy; nie wy\u0142\u0105czaj ochrony.';
   if (/^(?:ai|vertexAI)\//.test(code)) return 'Us\u0142uga AI odrzuci\u0142a wywo\u0142anie. Sprawd\u017a w\u0142\u0105czenie Firebase AI Logic, App Check, dost\u0119pno\u015b\u0107 modelu i limity.';
   // SDK error fields may contain private PDF paths, account data or tokens.
   // Show only recognized, static diagnostics; never echo arbitrary provider text.
