@@ -1,5 +1,6 @@
 import {VERSION,evaluateExam,rankingKey} from './questions.js';
 import {validClientTimestamp, validatedAttemptResult} from './completed-attempt-guard.js';
+import {summarizeHistoryScores} from './history-score-text.js';
 import {commitAlfik} from './alfik-core.js';
 import {commitKangur} from './kangur-core.js';
 import {commitLeon} from './leon-core.js';
@@ -76,6 +77,5 @@ export function mergeHistory(local,remote){
  return [...unique.values()].sort((a,b)=>b.completedAt.localeCompare(a.completedAt));
 }
 export function summary(history){
- const total=history.length;
- return {total,best:total?Math.max(...history.map(x=>x.percentage)):0,average:total?history.reduce((n,x)=>n+x.percentage,0)/total:0};
+ return summarizeHistoryScores(history);
 }
