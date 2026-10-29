@@ -788,3 +788,21 @@ This is not mathematical validation and is not a substitute for a real
 Firebase Auth/App Check/Rules Emulator test or reviewing complete papers.
 Old stored attempts are left untouched. Full integration and manual
 privacy/security evidence remain pending; WP-07 stays PARTIAL.
+
+
+## WP-07 — wydruk WWW: brak rozwiązań przed zakończeniem (2026-10-29)
+
+Eksport PDF/druk to osobna granica ujawnienia. Poprzedni warunek
+`finishedAt === null` przepuszczał stan z pominiętym, błędnym lub
+niezgodnym znacznikiem ukończenia. W `web/src/print.js` eksport
+z rozwiązaniami wymaga teraz skończonych znaczników czasowych,
+`startedAt > 0`, `finishedAt >= startedAt` oraz istniejącego
+nie-tablicowego obiektu `result`. Zwykły wydruk pozostaje bez klucza.
+Sprawdzenie uruchamia się przed otwarciem okna drukowania.
+
+To zabezpieczenie dla starego klienta WWW, nie autoryzacja serwerowa:
+odpowiedzi treningowe nadal znajdują się w danych JS klienta, a
+zmodyfikowany lokalny kod może ominąć warunek. W docelowym WP-07
+PublicTest bez answer key podczas aktywnej próby i zaufany backend
+pozostają obowiązkowe. Nie zmieniono Firestore Rules, schematów,
+Room, danych dzieci ani biblioteki prywatnych Sources.
