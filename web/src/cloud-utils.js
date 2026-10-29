@@ -61,7 +61,7 @@ const PUBLIC_DIAGNOSTIC_CODES = new Set([
   'auth/weak-password', 'auth/invalid-email',
   'auth/too-many-requests', 'auth/network-request-failed',
   'permission-denied', 'failed-precondition', 'unavailable',
-  'resource-exhausted', 'history/index-required', 'session/changed'
+  'resource-exhausted', 'history/index-required', 'session/changed', 'attempt/collision'
 ]);
 export function diagnosticErrorCode(error) {
   const code = safeErrorCode(error);
@@ -134,7 +134,8 @@ export function errorMessage(error) {
     'unavailable': 'Baza jest chwilowo niedost\u0119pna. Dane lokalne zosta\u0142y zachowane.',
     'resource-exhausted': 'Wyczerpano limit us\u0142ugi. Spr\u00f3buj ponownie p\u00f3\u017aniej.',
     'history/index-required': 'Historia jest zbyt du\u017ca do odczytu bez indeksu. Poczekaj na zbudowanie indeksu Firestore. Dane lokalne pozosta\u0142y bez zmian.',
-    'session/changed': 'Konto zosta\u0142o zmienione. Wynik operacji nie zosta\u0142 przypisany do nowego konta.'
+    'session/changed': 'Konto zosta\u0142o zmienione. Wynik operacji nie zosta\u0142 przypisany do nowego konta.',
+    'attempt/collision': 'Wynik o tym identyfikatorze należy do innego profilu ucznia. Nie nadpisano historii. Dane lokalne pozostają zachowane.'
   };
   if (Object.hasOwn(messages, code)) return messages[code];
   if (/app.?check|attestation/i.test(code + ' ' + safeErrorMessage(error))) return 'App Check nie potwierdzi\u0142 aplikacji. Sprawd\u017a rejestracj\u0119 aplikacji i konfiguracj\u0119 dostawcy; nie wy\u0142\u0105czaj ochrony.';
@@ -153,7 +154,7 @@ export async function synchronizeAccount({ isCurrent, pending, save, acknowledge
   try {
     for (const row of pending()) {
       if (!isCurrent()) return;
-      try { await save(row); if (!isCurrent()) return; acknowledge(row.attemptId); }
+      try { await save(row); if (!isCurrent()) return; acknowledge(row); }
       catch (error) { firstError ||= error; }
     }
     if (!isCurrent()) return;
