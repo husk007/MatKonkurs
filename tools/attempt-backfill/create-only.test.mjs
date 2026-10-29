@@ -21,6 +21,7 @@ const validAdapter = sources => {
   return { created,
     getLegacy: async id => structuredClone(sources.find(s => s.id === id)),
     getV2: async path => created.get(path) ?? null,
+    getStudentOwner: async () => 'parent',
     createV2: async (path, data) => {
       if (created.has(path)) throw Error('ALREADY_EXISTS private id');
       created.set(path, structuredClone(data));
@@ -74,6 +75,16 @@ test('a changed legacy source after preflight stops without a write', async () =
   await assert.rejects(copyLegacyAttemptsCreateOnly({ ...options([original]), adapter, write:true, approvals:approved }),
     { code:'attempt/backfill-review-required' });
   assert.equal(adapter.created.size, 0);
+});
+
+test('missing or foreign student ownership blocks privileged copy', async () => {
+  const source=row();
+  for (const owner of [null, undefined, 'other-parent']) {
+    const adapter=validAdapter([source]); adapter.getStudentOwner=async()=>owner;
+    await assert.rejects(copyLegacyAttemptsCreateOnly({ ...options([source]), adapter, write:true, approvals:approved }),
+      { code:'attempt/backfill-review-required' });
+    assert.equal(adapter.created.size, 0);
+  }
 });
 
 test('unexpectedly appearing target stops before create', async () => {
