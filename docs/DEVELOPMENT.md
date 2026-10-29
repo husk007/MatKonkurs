@@ -1,3 +1,9 @@
+## WP-07 — regresja metadanych wydruku/PDF WWW (2026-10-29)
+
+Przy zmianach `web/src/print.js` uruchom `node --test web/src/print.test.js` oraz `node --check web/src/print.js`. Test dodatkowo sprawdza, czy spreparowane `grade` i `points` nie tworzą aktywnych znaczników w arkuszu bez odpowiedzi ani w ukończonym arkuszu z rozwiązaniami. W tym cyklu: natywny Node 22.16.0, **4/4 PASS**, składnia **2/2 PASS** na plikach o Git blob SHA zgodnym z branch; zastępczy `renderVisual` obsługiwał wyłącznie `visual:null`. Testowanie prawdziwych diagramów, `window.open`, `document.write` i PDF w przeglądarce pozostaje niewykonane. Brak pełnego checkoutu i `npm ci` (DNS GitHub), emulatorów i live evidence. Nie oznaczać WP-07 jako DONE.
+
+---
+
 ## WP-07 — testy logiki WWW/PWA w lokalnej macierzy (2026-10-29)
 
 **WP-07 PARTIAL.** Macierz `node tools/run-offline-tests.mjs` ma teraz osiem
