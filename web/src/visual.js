@@ -7,6 +7,14 @@ const finite=(n,min,max)=>{
  const value=Number(n);
  return Number.isFinite(value)&&value>=min&&value<=max?value:null;
 };
+// Labels are model output: never turn null, objects or booleans into visible text.
+const visualLabel=(value,max,required=false,allowNumber=false)=>{
+ if(typeof value!=='string'&&!(allowNumber&&typeof value==='number'&&Number.isFinite(value)))
+  throw Error('Nieprawidłowy opis grafiki.');
+ const text=String(value).slice(0,max);
+ if(required&&!text.trim())throw Error('Pusty opis grafiki.');
+ return text;
+};
 export function normalizeVisual(raw){
  if(raw==null)return null;if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Nieprawidłowa grafika zadania.');
  const type=String(raw.type||'');if(!['grid','clock','number_line','polygon','bar_chart','table','matchsticks','cube_net'].includes(type))throw Error('Nieobsługiwany typ grafiki.');
@@ -26,16 +34,16 @@ export function normalizeVisual(raw){
   const hours=finite(raw.hours,0,23),minutes=finite(raw.minutes,0,59);if(!Number.isInteger(hours)||!Number.isInteger(minutes))throw Error('Nieprawidłowy zegar.');out.hours=hours;out.minutes=minutes;
  } else if(type==='number_line'){
   const min=finite(raw.min,-10000,10000),max=finite(raw.max,-10000,10000),step=finite(raw.step,0.0001,10000);if(min===null||max===null||step===null||max<=min)throw Error('Nieprawidłowa oś.');out.min=min;out.max=max;out.step=step;
-  if(raw.points!==undefined&&(!raw.points||typeof raw.points!=='object'||Array.isArray(raw.points)))throw Error('Nieprawidłowe punkty osi.');const pts=raw.points??{};out.points={};for(const [k,v] of Object.entries(pts)){if(Object.keys(out.points).length>=8)throw Error('Za dużo punktów.');const n=finite(v,min,max);if(n===null||String(k).length>20)throw Error('Nieprawidłowy punkt.');out.points[String(k)]=n}
+  if(raw.points!==undefined&&(!raw.points||typeof raw.points!=='object'||Array.isArray(raw.points)))throw Error('Nieprawidłowe punkty osi.');const pts=raw.points??{};out.points={};for(const [k,v] of Object.entries(pts)){if(Object.keys(out.points).length>=8)throw Error('Za dużo punktów.');const n=finite(v,min,max);if(n===null||!String(k).trim()||String(k).length>20||['__proto__','constructor','prototype'].includes(k))throw Error('Nieprawidłowy punkt.');out.points[String(k)]=n}
  } else if(type==='polygon'){
-  const shape=String(raw.shape||'');if(!['rectangle','triangle','square','trapezoid','circle'].includes(shape))throw Error('Nieprawidłowy wielokąt.');out.shape=shape;out.labels={};if(raw.labels!==undefined&&(!raw.labels||typeof raw.labels!=='object'||Array.isArray(raw.labels)))throw Error('Nieprawidłowe opisy wielokąta.');const labels=raw.labels??{};for(const k of ['top','left'])if(labels[k]!=null)out.labels[k]=String(labels[k]).slice(0,40);
+  const shape=String(raw.shape||'');if(!['rectangle','triangle','square','trapezoid','circle'].includes(shape))throw Error('Nieprawidłowy wielokąt.');out.shape=shape;out.labels={};if(raw.labels!==undefined&&(!raw.labels||typeof raw.labels!=='object'||Array.isArray(raw.labels)))throw Error('Nieprawidłowe opisy wielokąta.');const labels=raw.labels??{};if(Object.keys(labels).some(k=>!['top','left'].includes(k)))throw Error('Nieprawidłowy opis wielokąta.');for(const k of ['top','left'])if(Object.hasOwn(labels,k))out.labels[k]=visualLabel(labels[k],40);
  } else if(type==='bar_chart'){
-  if(!Array.isArray(raw.categories)||!Array.isArray(raw.values)||raw.categories.length!==raw.values.length||raw.values.length<1||raw.values.length>8)throw Error('Nieprawidłowy wykres.');out.categories=raw.categories.map(x=>String(x).slice(0,30));out.values=raw.values.map(x=>{const n=finite(x,0,100000);if(n===null)throw Error('Nieprawidłowy słupek.');return n});const requestedYMax=raw.yMax===undefined?1:finite(raw.yMax,0.001,100000);
+  if(!Array.isArray(raw.categories)||!Array.isArray(raw.values)||raw.categories.length!==raw.values.length||raw.values.length<1||raw.values.length>8)throw Error('Nieprawidłowy wykres.');out.categories=raw.categories.map(x=>visualLabel(x,30,true));out.values=raw.values.map(x=>{const n=finite(x,0,100000);if(n===null)throw Error('Nieprawidłowy słupek.');return n});const requestedYMax=raw.yMax===undefined?1:finite(raw.yMax,0.001,100000);
   if(requestedYMax===null)throw Error('Nieprawidłowy zakres wykresu.');
   out.yMax=Math.max(...out.values,requestedYMax);
  } else if(type==='table'){
-  if(!Array.isArray(raw.headers)||!Array.isArray(raw.rows)||raw.headers.length<1||raw.headers.length>5||raw.rows.length>8)throw Error('Nieprawidłowa tabela.');out.headers=raw.headers.map(x=>String(x).slice(0,60));out.rows=raw.rows.map(row=>{if(!Array.isArray(row)||row.length!==out.headers.length)throw Error('Nieprawidłowy wiersz.');return row.map(x=>String(x).slice(0,80))});
- } else if(type==='cube_net'){if(raw.faceLabels!==undefined&&!Array.isArray(raw.faceLabels))throw Error('Nieprawidłowe opisy ścian.');const labels=raw.faceLabels??[];if(labels.length>6)throw Error('Nieprawidłowa siatka sześcianu.');out.faceLabels=labels.map(x=>String(x).slice(0,20));} else { out.text=String(raw.text||'').slice(0,120);if(!out.text)throw Error('Pusta grafika patyczkowa.'); }
+  if(!Array.isArray(raw.headers)||!Array.isArray(raw.rows)||raw.headers.length<1||raw.headers.length>5||raw.rows.length>8)throw Error('Nieprawidłowa tabela.');out.headers=raw.headers.map(x=>visualLabel(x,60,true));out.rows=raw.rows.map(row=>{if(!Array.isArray(row)||row.length!==out.headers.length)throw Error('Nieprawidłowy wiersz.');return row.map(x=>visualLabel(x,80,false,true))});
+ } else if(type==='cube_net'){if(raw.faceLabels!==undefined&&!Array.isArray(raw.faceLabels))throw Error('Nieprawidłowe opisy ścian.');const labels=raw.faceLabels??[];if(labels.length>6)throw Error('Nieprawidłowa siatka sześcianu.');out.faceLabels=labels.map(x=>visualLabel(x,20));} else { out.text=visualLabel(raw.text,120,true).trim();if(!out.text)throw Error('Pusta grafika patyczkowa.'); }
  return out;
 }
 function svgGrid(v){const s=28,w=v.cols*s,h=v.rows*s,cells=new Set(v.filledCells.map(c=>c.join(',')));let x=`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(v.title||'Siatka')}">`;for(let r=0;r<v.rows;r++)for(let c=0;c<v.cols;c++)x+=`<rect x="${c*s+1}" y="${r*s+1}" width="${s-2}" height="${s-2}" fill="${cells.has(r+','+c)?'#315c6b':'#fff'}" stroke="#17313b"/>`;return x+'</svg>'}
