@@ -1,3 +1,9 @@
+## WP-07 — granica zaufania dla przyszłego dual-read Attempt (2026-10-29)
+
+Pure helper `web/src/attempt-dual-read.js` ponownie weryfikuje ownerUid w każdej kopercie oraz identyfikatory dokumentów obu magazynów. Akceptuje wyłącznie jawną allowlistę pól `Attempt v1` i zagnieżdżonego `rankingKey`; odrzuca prywatne odpowiedzi, niezaufane pola, nieprawidłowe gettery/proxy i niezweryfikowaną kwalifikację rankingu. Rozbieżne kopie jednego ucznia i próby nie są automatycznie scalane: neutralny błąd pozostawia dotychczasowy cache bez zmian. To wyłącznie kontrola lokalnych danych **po** autoryzowanym odczycie; nie zastępuje Firestore Rules, Auth, App Check, ochrony zmiany sesji ani testów emulatorowych. Żadne zapytanie, zapis, migracja danych dzieci ani produkcyjny deploy nie miały miejsca. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — bezpieczny szkielet backfillu Attempt v2 (2026-10-29)
 
 Privileged `tools/attempt-backfill/create-only.mjs` przeprowadza domyślnie **wyłącznie dry-run** i zwraca liczniki bez danych osobowych. Wariant zapisu wymaga ręcznie potwierdzonych backupu, Firebase Rules Emulator, deployu Rules i autoryzacji; same booleany `approvals` nie stanowią weryfikacji tych działań. Nie ma produkcyjnego adaptera ani wywołania Firebase w tym podpakiecie.
