@@ -45,6 +45,11 @@ test('client attempts remain ranking-ineligible and existing eligible attempts s
     /resource\.data\.payload\.rankingEligible\s*==\s*false/);
 });
 
+test('legacy attempt updates retain the original pupil ID', () => {
+  const attempts = rulesBlock('attempts');
+  assert.match(attempts, /resource\.data\.payload\.studentId\s*==\s*request\.resource\.data\.payload\.studentId/);
+});
+
 test('rankings reject client writes and demo\/offline reads', () => {
   const ranking = rulesBlock('rankings');
   assert.match(ranking, /rankingEligible == true/);
