@@ -1,6 +1,7 @@
 package com.example.data.generator
 
 import org.json.JSONObject
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -70,5 +71,41 @@ class GeneratedVisualParserValidationTest {
         for (json in valid) assertNotNull(GeneratedVisualParser.parse(JSONObject(json)))
     }
 
+
+
+    @Test fun titlesAndLabelsMustNotBeSilentlyCut() {
+        val invalid = listOf(
+            """{"type":"clock","hours":10,"minutes":30,"title":null}""",
+            """{"type":"clock","hours":10,"minutes":30,"title":false}""",
+            """{"type":"clock","hours":10,"minutes":30,"title":{"unexpected":true}}""",
+            """{"type":"clock","hours":10,"minutes":30,"title":"${"T".repeat(121)}"}""",
+            """{"type":"polygon","shape":"square","labels":{"top":"${"a".repeat(41)}"}}""",
+            """{"type":"bar_chart","categories":["${"c".repeat(31)}"],"values":[2],"yMax":3}""",
+            """{"type":"table","headers":["${"H".repeat(61)}"],"rows":[["x"]]}""",
+            """{"type":"table","headers":["H"],"rows":[["${"x".repeat(81)}"]]}""",
+            """{"type":"cube_net","faceLabels":["${"a".repeat(21)}"]}""",
+            """{"type":"matchsticks","text":"${"a".repeat(121)}"}"""
+        )
+        for (json in invalid) {
+            assertThrows(GenerationQualityException::class.java) {
+                GeneratedVisualParser.parse(JSONObject(json))
+            }
+        }
+    }
+
+    @Test fun exactlyBoundedTextsArePreserved() {
+        val clock = GeneratedVisualParser.parse(JSONObject(
+            """{"type":"clock","hours":10,"minutes":30,"title":"${"T".repeat(120)}"}"""))
+        assertEquals("T".repeat(120), clock?.title)
+        val polygon = GeneratedVisualParser.parse(JSONObject(
+            """{"type":"polygon","shape":"square","labels":{"top":"${"a".repeat(40)}"}}"""))
+        assertEquals("a".repeat(40), polygon?.polygon?.sideLabels?.get("top"))
+        val table = GeneratedVisualParser.parse(JSONObject(
+            """{"type":"table","headers":["${"H".repeat(60)}"],"rows":[["${"x".repeat(80)}"]]}"""))
+        assertEquals("H".repeat(60), table?.table?.headers?.first())
+        assertEquals("x".repeat(80), table?.table?.rows?.first()?.first())
+        assertEquals("", GeneratedVisualParser.parse(JSONObject(
+            """{"type":"clock","hours":10,"minutes":30}"""))?.title)
+    }
 
 }

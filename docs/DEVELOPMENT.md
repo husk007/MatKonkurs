@@ -1,3 +1,11 @@
+## WP-07 — pełne etykiety diagramów bez truncation (2026-10-29)
+
+Regresje sprawdzają, czy przekroczenie limitu tytułu/etykiety/komórki tabeli kończy się błędem zamiast utratą części danych oraz czy dokładny limit i brak opcjonalnego tytułu zachowują poprzednie działanie.
+
+Na pełnym checkoutcie uruchom `node --test web/src/visual.test.js web/src/source-visual.test.js`, `node tools/run-offline-tests.mjs` oraz `gradle --no-daemon testDebugUnitTest`. Testy z zaszytymi JSON w Android wymagają prawdziwego `org.json` i Gradle; lokalny smoke `kotlinc` samego helpera nie zastępuje tych testów. Dalej obowiązują backend `package-lock.json`, kontrolowane `npm ci`, Firebase Emulator i ręczny odbiór funkcji live. GitHub Actions są pominięte z uwagi na limit.
+
+---
+
 ## WP-07 — walidacja opisów diagramów w Androidzie i WWW (2026-10-29)
 
 Uruchom na kompletnym checkoutcie `node --test web/src/visual.test.js web/src/source-visual.test.js`, `node tools/run-offline-tests.mjs` oraz `gradle --no-daemon testDebugUnitTest`. Nowe przypadki sprawdzają, czy `null`, obiekt i boolean nie stają się etykietą, nieobsługiwany klucz wielokąta nie znika, a `__proto__` nie usuwa punktu osi. Kontrole pozytywne obejmują etykiety tekstowe, skończone numeryczne komórki tabeli oraz puste, opcjonalne etykiety siatki sześcianu.

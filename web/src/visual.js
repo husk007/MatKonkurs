@@ -11,7 +11,8 @@ const finite=(n,min,max)=>{
 const visualLabel=(value,max,required=false,allowNumber=false)=>{
  if(typeof value!=='string'&&!(allowNumber&&typeof value==='number'&&Number.isFinite(value)))
   throw Error('Nieprawidłowy opis grafiki.');
- const text=String(value).slice(0,max);
+ const text=String(value);
+ if(text.length>max)throw Error('Za długi opis grafiki.');
  if(required&&!text.trim())throw Error('Pusty opis grafiki.');
  return text;
 };
@@ -25,7 +26,7 @@ export function normalizeVisual(raw){
   matchsticks:['type','title','text'],cube_net:['type','title','faceLabels']
  }[type];
  if(Object.keys(raw).some(k=>!allowed.includes(k)))throw Error('Niedozwolone pole grafiki.');
- const title=String(raw.title||'').slice(0,120);const out={type,title};
+ const title=raw.title===undefined?'':visualLabel(raw.title,120);const out={type,title};
  if(type==='grid'){
   const rows=finite(raw.rows,2,8),cols=finite(raw.cols,2,8);if(!Number.isInteger(rows)||!Number.isInteger(cols))throw Error('Nieprawidłowa siatka.');
   if(raw.filledCells!==undefined&&!Array.isArray(raw.filledCells))throw Error('Nieprawidłowe pola siatki.');const cells=raw.filledCells??[];if(cells.length>64)throw Error('Za duża siatka.');

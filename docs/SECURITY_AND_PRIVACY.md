@@ -1,3 +1,9 @@
+## WP-07 — brak cichego obcinania matematycznych tekstów grafiki (2026-10-29)
+
+W danych diagramów napisy dłuższe niż limity klienta są odrzucane, a nie skracane: skrót mógł zmienić jednostkę, równanie albo podpis potrzebny do poprawnego rozwiązania zadania. Podany `title` musi być napisem; brak opcjonalnego tytułu pozostaje dozwolony. To ograniczenie integralności prezentacji w Android/WWW, nie dowód poprawności matematycznej ani pełnej izolacji `PrivateAnswerKey`. Nie zmieniono dostępu do Firestore, Room, App Check, danych dzieci ani prywatnych Sources/PDF. Odbiór na urządzeniach, SDK i emulatorach pozostaje otwarty.
+
+---
+
 ## WP-07 — nieprzekłamywanie opisów danych wizualnych (2026-10-29)
 
 Etykiety generowanych diagramów nie mogą powstawać z `null`, booleanów i obiektów przez niejawne rzutowanie na tekst. Parsery Android/WWW odrzucają też nieznane pola `labels` wielokąta oraz nazwy punktów osi mogące zostać pominięte w zwykłym obiekcie JavaScript (np. `__proto__`). To ochrona integralności zadania, nie walidacja jego poprawności matematycznej. Nie zmieniono uprawnień, danych dzieci, Firestore, prywatnych Sources/PDF ani izolacji klucza odpowiedzi. Weryfikacja klienta na realnych urządzeniach i odbiór WP-07 nadal otwarte.

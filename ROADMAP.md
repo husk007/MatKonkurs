@@ -1,3 +1,13 @@
+## WP-07 — bezstratne teksty diagramów Android/WWW (2026-10-29)
+
+**WP-07 PARTIAL.** Parsery Android i WWW wcześniej obcinały napisy po maksymalnej długości. Zbyt długi wymiar, etykieta osi, wartość tabeli albo równanie z patyczków mogły zostać pokazane uczniowi jako niepełne matematycznie dane; tytuł diagramu dodatkowo niejawnie zamieniał null/boolean/obiekt na tekst. Oba klienty odrzucają teraz podane nieprawidłowe tytuły i przekroczenia limitu długości zamiast poprawiać je po cichu. Brak opcjonalnego tytułu, pusta dozwolona etykieta oraz tekst dokładnie mieszczący się w limicie nadal działają.
+
+**Wykonane kontrole:** na źródle WWW zgodnym z blobem GitHub stary parser przyjął 10/10 wadliwych payloadów, nowy odrzucił 10/10, a 8/8 payloadów granicznych przeszło wraz z renderem w izolowanym JavaScript V8. Pomocniczy fragment nowego guarda Kotlin skompilowano przez kotlinc i sprawdzono na zastępczych wartościach (5 odrzuconych, 4 poprawne kontrole), **nie był to build Android/Gradle/JUnit**. Rozszerzono zapisane testy obu klientów; pełne natywne Node/Gradle, osiem etapów offline, root/backend npm ci i Firebase Emulator **nie zostały wykonane** (brak pełnego checkoutu/DNS). GitHub Actions pominięto (limit). Nie zmieniono publicznych/prywatnych kontraktów, bazy Room/Firestore, reguł, zależności, danych dzieci ani prywatnych Sources/PDF.
+
+**NEXT:** pełny checkout, `node --test web/src/visual.test.js web/src/source-visual.test.js`, `node tools/run-offline-tests.mjs`, Android JUnit/Gradle, zweryfikowany `backend/package-lock.json`, kontrolowane `npm ci`, emulator Firebase i manualne IAM/billing/TTL/monitoring, Auth/App Check, Gemini/Vertex oraz odbiór Android/WWW/PWA i wdrożenia. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — integralność opisów tekstowych grafik Android/WWW (2026-10-29)
 
 **WP-07 PARTIAL.** Poprzednie parsowanie mogło wyświetlić `null` lub `[object Object]` jako etykietę słupka/tabeli/ściany sześcianu, zgubić nieobsługiwany klucz etykiety wielokąta i pominąć punkt osi nazwany `__proto__`. Android i WWW odrzucają teraz niepoprawne typy opisów, nieznane klucze `labels`, puste wymagane nagłówki/kategorie i niepoprawne nazwy punktów osi. Zachowano poprawne opisy, puste opcjonalne etykiety ścian i skończone liczby w komórkach tabeli.
