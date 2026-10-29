@@ -1,3 +1,13 @@
+## Biblioteczne scalenie dual-read bez aktywacji klientów (2026-10-29)
+
+Nowy moduł `web/src/attempt-dual-read.js` udostępnia czystą funkcję `reconcileAttemptHistoryDualRead({ownerUid, legacyDocuments, versionedDocuments})`. **Nie wysyła zapytań, nie zapisuje dokumentów, nie usuwa rekordów i nie jest jeszcze wywoływany przez WWW/PWA.** Caller musi wcześniej autoryzować odczyt dla jednego konta i dostarczyć **kompletne** snapshoty z `attempts/{attemptId}` (format `[{id,data}]`) oraz `students/{studentId}/attemptsV2/{attemptId}` (format `[{path,data}]`). Nie wolno używać niepełnego stronicowania jako pełnej historii ani uruchamiać odczytu v2 przed zatwierdzeniem reguł i testem emulatorowym.
+
+Helper wymaga dokładnej allowlisty `Attempt v1`, `RankingCompatibilityKey v1` i koperty `{ownerUserId,payload}`; odrzuca prywatne odpowiedzi, nadmiarowe pola, niezgodne właścicielstwo, niepoprawne ścieżki, getter/proxy, klientowe `rankingEligible:true` i duplikaty w pojedynczym magazynie. Rekordy identyfikuje parą `(studentId,attemptId)`: dwa różne profile mogą mieć to samo `attemptId`. Identyczna kopia legacy/v2 daje jeden rekord i licznik `mirrored`; jakakolwiek różnica w punktacji, metadanych lub rankingu kończy całą operację neutralnym błędem `attempt/dual-read-review-required`. Nic nie jest automatycznie wybierane, poprawiane ani kasowane; caller musi zachować lokalną historię. Zwracane poprawne rekordy są nowymi płaskimi obiektami bez dodatkowych pól; wejście pozostaje nietknięte. Limit wynosi 10 000 dokumentów na źródło — przekroczenie wymaga osobnej strategii pełnego odczytu, a nie ucięcia wyniku.
+
+Testy regresyjne: `node --test web/src/attempt-dual-read.test.js`; wykonywane także przez istniejącą ósmą suitę offline (`web/src/*.test.js`) na **pełnym** checkoutcie. W tym podpakiecie 13/13 testów Node 22.16.0 PASS i 2 kontrole składni PASS w odtworzonym podzbiorze o blob SHA zgodnym z GitHub. Nie wykonano Firebase Emulator, SDK, pełnego offline runnera, npm, Gradle, prawdziwych kont ani deployu. **WP-07 PARTIAL.** Przed podłączeniem w `web/src/firebase.js` potrzebne są zatwierdzone reguły, działający indeks/odczyt v2, obsługa sesji użytkownika, rollback i zgodność starych klientów. Bez v2-write i bez produkcyjnego backfillu.
+
+---
+
 # WP-07 — przygotowanie bezkolizyjnego magazynu historii Attempt (v2)
 
 **Status: PARTIAL / przygotowanie, nie migracja produkcyjna.** Bieżący klient WWW nadal zapisuje i odczytuje z `attempts/{attemptId}`. Android nadal korzysta z Room. Ani aplikacja, ani backend nie zostały automatycznie przełączone; nie ma deployu reguł.
