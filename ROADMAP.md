@@ -1,3 +1,13 @@
+## WP-07 — integralność opisów tekstowych grafik Android/WWW (2026-10-29)
+
+**WP-07 PARTIAL.** Poprzednie parsowanie mogło wyświetlić `null` lub `[object Object]` jako etykietę słupka/tabeli/ściany sześcianu, zgubić nieobsługiwany klucz etykiety wielokąta i pominąć punkt osi nazwany `__proto__`. Android i WWW odrzucają teraz niepoprawne typy opisów, nieznane klucze `labels`, puste wymagane nagłówki/kategorie i niepoprawne nazwy punktów osi. Zachowano poprawne opisy, puste opcjonalne etykiety ścian i skończone liczby w komórkach tabeli.
+
+**Faktyczne kontrole:** na poprzednim `main` sześć przypadków błędnych było akceptowanych (odtworzony błąd). Zmodyfikowany kod WWW i komplet `web/src/visual.test.js` pobrane z gałęzi: **9/9 testów PASS w adaptowanym V8**, dodatkowo 9/9 wadliwych payloadów odrzucono i 6/6 prawidłowych renderów zaakceptowano. Fragment helpera Kotlin skompilowano i uruchomiono przez `kotlinc` na zastępczych klasach, **nie był to Gradle ani JUnit**. Dodano testy Android/WWW; natywnego `node --test`, pełnej macierzy offline, Gradle, `npm ci`, Firebase Emulator oraz usług live **nie wykonano** (brak pełnego checkoutu i DNS). GitHub Actions świadomie pominięto (limit).
+
+Bez zmian kontraktów, schematów, Room/Firestore/Rules, zależności, prywatnych Sources/PDF, danych dzieci i dostępu do klucza odpowiedzi. **NEXT:** pełny checkout i natywne testy obydwu klientów, `node tools/run-offline-tests.mjs`, sprawdzony `backend/package-lock.json`, kontrolowane `npm ci`, Admin/Rules Emulator oraz ręczne IAM/billing/TTL/monitoring, Auth/App Check, Gemini/Vertex, Android/WWW/PWA i wdrożenie. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — nieprawidłowe opcjonalne pola grafik Android/WWW (2026-10-29)
 
 **WP-07 PARTIAL.** Wygenerowany model mógł przesłać np. `filledCells: {}`, `points: []`, `labels: "tekst"` albo `faceLabels: null`. Android i WWW cicho zastępowały takie *obecne, lecz niepoprawne* struktury pustymi listami/mapami; uczeń mógł otrzymać niekompletny rysunek. Oba parsery odrzucają teraz niepoprawny typ obecnego pola. Całkowite pominięcie pola nadal daje dotychczasowy pusty domyślny zbiór; poprawne dane zachowują wynik. Renderer WWW odrzuca też niepoprawny, nienullowy payload `false` / `0` / pusty tekst zamiast po cichu ukrywać rysunek. Poprawne `null` / brak grafiki nadal są dozwolone. Bez migracji, zmian kontraktów, Room/Firestore/Rules, zależności, danych dzieci i prywatnych Sources/PDF.
