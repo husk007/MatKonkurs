@@ -1,3 +1,12 @@
+## WP-07 — testy biblioteki create-only backfill Attempt v2 (2026-10-29)
+
+Nowa biblioteka `tools/attempt-backfill/create-only.mjs` jest domyślnie dry-run i nie importuje Firebase Admin SDK. Przed użyciem operator musi zapoznać się z `docs/ATTEMPT_STORAGE_V2_WP07.md`, przygotować backup i uzyskać osobne manualne evidence dla Rules Emulator, deployu Rules, autoryzacji oraz zgodności klientów. Żadnego backfillu w tym podpakiecie nie uruchamiano.
+
+Sprawdź na pełnym checkoutcie: `node --test tools/attempt-backfill/create-only.test.mjs`, `node --test tools/run-offline-tests.test.mjs` oraz `node tools/run-offline-tests.mjs`. Zestaw nowego podpakietu jest włączony do istniejącej ósmej? Nie: do siódmej suity `offline runner regression tests`, więc liczba etapów pozostaje **osiem**. Po zatwierdzeniu zależności przeprowadź Firebase Admin/Rules Emulator; dopiero potem rozważ prawdziwy adapter używający wyłącznie atomowego `doc.create`.
+
+**Wykonano lokalnie** w izolowanym podzbiorze o niezmienionych blobach istniejących helperów: Node 22.16.0, `node --test tools/attempt-backfill/create-only.test.mjs` **13/13 PASS**, `node --check` modułu i testu PASS. Pełnego checkoutu, całego offline runnera, Firebase Emulator, `npm ci`, Android/Gradle, Vite i wdrożenia nie wykonano (DNS GitHub). GitHub Actions celowo pominięto.
+
+---
 ## WP-07 — testy przygotowanego magazynu historii v2 (2026-10-29)
 
 Na pełnym checkoutcie (Node >=22) wykonaj `node --test web/src/attempt-identity.test.js web/src/attempt-storage-v2.test.js`, `node --test tests/security-model.static.test.cjs`, `node tools/run-offline-tests.mjs`, a po kontrolowanym zainstalowaniu zaufanych zależności: `npx --no-install firebase emulators:exec --only firestore --project demo-matkonkurs-rules 'npm run test:firestore'`. Emulator powinien potwierdzić dwa fikcyjne profile z tym samym `attemptId`, osobne dokumenty v2, niezmienność legacy, owner isolation, brak klientowego rankingu, odmowę zmiany ucznia i zakaz ujawnienia answer key. Nie wykonuj eksportu dzieci do publicznego repo.
