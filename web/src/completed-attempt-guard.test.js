@@ -42,17 +42,17 @@ test('a missing or invalid completion time is never evidence for exporting histo
     MAX_CLIENT_TIMESTAMP_MS + 1, 8_640_000_000_000_001]) {
     const s = session();
     s.finishedAt = value;
-    assert.throws(() => validatedAttemptResult(s, evaluate), /Nieprawidlowy/, String(value));
+    assert.throws(() => validatedAttemptResult(s, evaluate), /Nieprawidłowy/, String(value));
   }
 });
 
 test('a previously completed score must match current saved answers', () => {
   const s = session();
   s.answers.q1 = '6';
-  assert.throws(() => validatedAttemptResult(s, evaluate), /Nieprawidlowy/);
+  assert.throws(() => validatedAttemptResult(s, evaluate), /Nieprawidłowy/);
   s.answers.q1 = '5';
   s.result.details[0].answer = '6';
-  assert.throws(() => validatedAttemptResult(s, evaluate), /Nieprawidlowy/);
+  assert.throws(() => validatedAttemptResult(s, evaluate), /Nieprawidłowy/);
 });
 
 test('corrupt totals, counters and detailed flags cannot be exported', () => {
@@ -70,7 +70,7 @@ test('corrupt totals, counters and detailed flags cannot be exported', () => {
   for (const mutate of mutations) {
     const s = session();
     mutate(s);
-    assert.throws(() => validatedAttemptResult(s, evaluate), /Nieprawidlowy/);
+    assert.throws(() => validatedAttemptResult(s, evaluate), /Nieprawidłowy/);
   }
 });
 
@@ -83,7 +83,7 @@ test('invalid question identifiers and inconsistent maxima fail closed', () => {
   ]) {
     const s = session();
     mutate(s);
-    assert.throws(() => validatedAttemptResult(s, evaluate), /Nieprawidlowy/);
+    assert.throws(() => validatedAttemptResult(s, evaluate), /Nieprawidłowy/);
   }
 });
 
