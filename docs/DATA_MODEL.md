@@ -1,3 +1,20 @@
+## WP-07 — spójność lokalnego Attempt v1 w WWW (2026-10-29)
+
+`Attempt v1`, `Student`, Room i kolekcje Firestore zachowują
+dotychczasowe schematy. Przed wyeksportowaniem lokalnego `Attempt`
+WWW waliduje czas rozpoczęcia/ukończenia, identyfikatory i punkty
+bieżącego arkusza, a następnie porównuje zapisany wynik z ponownym
+przeliczeniem `evaluateExam` na podstawie zapisanych odpowiedzi.
+Pola punktacji i liczników wysyłane do historii pochodzą z tego
+ponownego przeliczenia. Wadliwa próba pozostaje lokalnie do diagnozy,
+zamiast po cichu zapisać nieprawdziwą historię. Odtwarzanie
+ukończonej próby może przeliczyć przestarzały cache punktacji,
+nie modyfikując odpowiedzi. Wszystkie takie próby pozostają
+`rankingEligible: false`: nie są dowodem wyniku zweryfikowanego
+przez zaufany backend. Nie ma migracji ani destrukcyjnego resetu.
+
+---
+
 ## WP-07 — walidacja nazw kluczy `distractorReasons` (2026-10-28)
 
 `PrivateAnswerKey v1` zachowuje dotychczasowy schemat. W nowej
