@@ -1,3 +1,9 @@
+## WP-07 — nieprzekłamywanie opisów danych wizualnych (2026-10-29)
+
+Etykiety generowanych diagramów nie mogą powstawać z `null`, booleanów i obiektów przez niejawne rzutowanie na tekst. Parsery Android/WWW odrzucają też nieznane pola `labels` wielokąta oraz nazwy punktów osi mogące zostać pominięte w zwykłym obiekcie JavaScript (np. `__proto__`). To ochrona integralności zadania, nie walidacja jego poprawności matematycznej. Nie zmieniono uprawnień, danych dzieci, Firestore, prywatnych Sources/PDF ani izolacji klucza odpowiedzi. Weryfikacja klienta na realnych urządzeniach i odbiór WP-07 nadal otwarte.
+
+---
+
 ## WP-07 — brak cichego usuwania błędnych diagramów (2026-10-29)
 
 Obecne, lecz błędnie typowane kolekcje danych wizualnych są odrzucane przez Android i WWW zamiast zastępowane pustym schematem. Dotyczy `filledCells`, `points`, `labels` i `faceLabels`. W WWW nienullowy fałszywy payload grafiki nie może być ukrywany przez renderer; brak grafiki `null` nadal jest dozwolony. Chroni to spójność prezentowanego zadania, ale nie dowodzi matematycznej poprawności diagramu i nie zastępuje niezależnej weryfikacji generatora. Bez zmian autoryzacji, prywatnego klucza odpowiedzi, danych uczniów, Firebase, Room, App Check lub Sources/PDF. Pełny odbiór klientów nadal manualny; WP-07 PARTIAL.
