@@ -57,3 +57,20 @@ test('logout during a write cannot acknowledge or render data to the new account
 test('App Check failure is explicit and no debug token is printed',()=>{
  const s=errorMessage({code:'appCheck/fetch-status-error',message:'secret-token-123'});assert.match(s,/App Check/);assert.doesNotMatch(s,/secret-token/);
 });
+
+test('unrecognized errors and synthetic index failures never echo private error payloads', () => {
+ const secret = '/private/Sources/child-988.pdf bearer-secret-example';
+ for (const error of [
+  new Error(secret),
+  {message: secret},
+  {code: 'unknown/' + secret, message: secret},
+  {code: 'history/index-required', message: secret}
+ ]) {
+  const description = errorMessage(error);
+  assert.doesNotMatch(description, /child-988|bearer-secret-example|\/private\/Sources/);
+  assert.ok(description.length > 20);
+ }
+ assert.match(errorMessage({code: 'history/index-required'}), /indeksu Firestore/);
+ assert.match(errorMessage({code: 'permission-denied', message: secret}), /Firestore/);
+ assert.match(errorMessage({code: 'auth/network-request-failed', message: secret}), /połączenia/);
+});
