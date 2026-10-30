@@ -1,3 +1,11 @@
+## WP-07 — tylko agregaty przy porównywaniu historii legacy i v2 (2026-10-30)
+
+`inspectAttemptMirrorCoverage` wymaga przekazanej przez operatora zaufanej instancji Firestore Admin. Moduł nie jest eksportowany do WWW/Android/Callable, nie tworzy połączenia, nie zapisuje danych i zwraca jedynie siedem wartości zbiorczych: liczniki obu magazynów, zgodnych kopii, konfliktów, braków v1/v2 i flagę przeglądu. Identyfikatory uczniów, UID, ścieżki, treści prób i prywatne odpowiedzi służą wyłącznie do chwilowego porównania w pamięci; nie są zwracane ani logowane. Prywatne pola, gettery, błędne metadane i niekompletny odczyt kończą się neutralnym błędem.
+
+Zgodność kopii **nie dowodzi aktualnego prawa dostępu rodzica**, integralności punktacji, pełnego audytu danych ani spójności transakcyjnej. Admin SDK omija Firestore Rules. Nie wykonywano audytu live. Przed wykorzystaniem operatorskim obowiązkowe: niezależny backup i audyt rodziców, zgoda, IAM, Firebase Rules/Admin Emulator, koszty, monitoring, kompatybilność klientów, rollback i ręczne wdrożenie. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — prywatny audyt historii legacy bez ujawniania danych (2026-10-30)
 
 Przygotowana biblioteka Admin SDK `inspectLegacyAttemptAdminInventory` nie daje klientom dodatkowych praw. Przegląda niefiltrowane `attempts` wyłącznie w zaufanym kontekście operatora i porównuje `ownerUserId` starego wyniku z aktualnym dokumentem ucznia. Zwraca tylko agregaty dotyczące brakujących rodziców i zmian właściciela; nie zapisuje ani nie loguje UID, nazw, wyników, odpowiedzi, źródeł czy ścieżek. Błąd Firestore, niespójne liczniki/rewizje lub nieprawidłowe koperty dają neutralną odmowę bez częściowej kopii danych.
