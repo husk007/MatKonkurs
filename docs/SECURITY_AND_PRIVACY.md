@@ -1,3 +1,11 @@
+## WP-07 — ponowna kontrola właściciela listy uczniów (2026-10-30)
+
+Przygotowany, nadal **nieaktywny** klientowy odczyt historii v1/v2 nie może ufać liście `students` pobranej wyłącznie na początku stronicowania. Po wszystkich stronach wykonuje drugi odczyt wyłącznie z serwera, z filtrem `ownerUserId`, i wymaga identycznego zbioru ID oraz jawnego potwierdzenia właściciela, `fromCache:false`, `hasPendingWrites:false` i ciągłości sesji Auth. Zniknięcie, zmiana właściciela, pojawienie się dziecka lub podmiana przy stałym count oznacza neutralną odmowę bez wydania częściowej historii. Nie ma dodatkowego pola danych dziecka, uprawnień do prywatnych Sources/PDF lub answer keys ani zmian reguł i schematu.
+
+Drugi odczyt **nie daje transakcyjnej spójności**, nie zastępuje server-side Rules/App Check i nie rozwiązuje osieroconych v2. Brak przeglądu produkcyjnych właścicieli, IAM, backupu, emulatorowych testów z rzeczywistym SDK, kompatybilności klientów, monitoringu i procedury przywracania; włączenie czytnika nadal wymaga manualnego zatwierdzenia. Weryfikacja w tej zmianie to adaptowane JS V8 64/64 PASS, nie natywny Node/Firebase Emulator. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — regresja metadanych niezatwierdzonych zapisów (2026-10-30)
 
 Nawet odczyt `getDocsFromServer` może zawierać lokalne, oczekujące zapisy. Przygotowany adapter wymaga `fromCache === false` i `hasPendingWrites === false` dla zapytania **oraz każdego dokumentu**; brak metadanych jest odmową. Złożone testy na fikcyjnych rekordach były wcześniej oparte na niekompletnej atrapie. Fixture dostosowano do prawdziwego kontraktu, a trzy nowe regresje sprawdzają brak częściowego ujawnienia historii przy pending legacy, pending v2 i brakującym polu zatwierdzenia. Nie włączono nowej funkcji do klienta, nie zmieniono Firestore Rules/App Check ani danych dzieci. Testy V8 nie zastępują ręcznego odbioru Firebase Emulator, IAM, backupu i kompatybilności klientów. WP-07 PARTIAL.
