@@ -1,3 +1,13 @@
+## Walidacja punktacji przed create-only backfill (2026-10-30)
+
+**WP-07 PARTIAL — biblioteka nadal nieaktywna produkcyjnie.** `tools/attempt-backfill/create-only.mjs` używa teraz tej samej funkcji `isCoherentAttemptScore` co przygotowany odczyt v1/v2. Przed planem dry-run i przed każdym ewentualnym `doc.create` odrzuca rekordy ze sprzecznym `totalPoints/maxPoints/percentage`, zerowym maksimum lub punktami większymi od maksimum. Dopuszcza archiwalne zaokrąglenie do całych procentów (tolerancja 0.500001 p.p.) i ujemne punkty po karach tylko przy 0%. Żadna próba nie jest automatycznie korygowana, usuwana ani nadpisywana; błąd pozostaje neutralny, bez identyfikatorów dzieci. Także niepoprawny pojedynczy rekord zatrzymuje preflight danego wsadu. Pozostałe wymagania `doc.create`, owner check i czterech zgód operatora nie zmieniły się.
+
+**Faktycznie sprawdzono:** lokalnie odtworzone dokładne bloby istniejących helperów i nowego modułu (Git blob SHA zgodny z GitHub), Node.js 22.16.0: 16/16 testów `tools/attempt-backfill/create-only.test.mjs` PASS, w tym trzy nowe regresje. Na poprzedniej implementacji dwie nowe regresje FAIL, po poprawce PASS. Kontrola składni modułu i testu PASS. To odizolowany podzbiór repozytorium, **nie** pełny checkout ani Firebase Emulator; nie przeprowadzono backfillu, nie użyto produkcyjnych danych i nie uruchamiano GitHub Actions.
+
+**Gate przed użyciem:** pełna macierz `node tools/run-offline-tests.mjs`, zaufany `backend/package-lock.json` i kontrolowane `npm ci`, Rules/Admin Emulator, prywatny backup, audyt właścicieli i osieroconych v2, wdrożenie reguł, autoryzacja operatora, zgodność starszych klientów, plan rollback oraz manualne Auth/App Check/IAM/billing/TTL/monitoring i odbiór Android/WWW. Żadnej migracji live przed tymi evidence.
+
+---
+
 ## Integralność procentu przed przyszłym dual-read (2026-10-30)
 
 Biblioteczny reconciler `web/src/attempt-dual-read.js` stosuje `isCoherentAttemptScore` do **każdego** rekordowego `Attempt v1` ze starego i wersjonowanego magazynu. Sprawdza skończone `totalPoints/maxPoints/percentage`, dodatnie maksimum, wynik nie większy od maksimum oraz procent odpowiadający `clamp(total/max * 100, 0..100)` z tolerancją 0.500001 dla zaokrąglonych starszych wpisów. Ujemny wynik po karach pozostaje dopuszczalny wyłącznie przy 0%. Zerowe maksimum nie daje weryfikowalnego procentu i wymaga ręcznego przeglądu. Nie wymuszamy `startPoints + earnedPoints = totalPoints`, ponieważ historyczne zasady punktacji konkursów mogą mieć odmienną semantykę.
