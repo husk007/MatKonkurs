@@ -177,3 +177,23 @@ test('invalid operator entry point refuses before reads', async () => {
   await denied(() => inspectAttemptMigrationAdminPreflight());
   await denied(() => inspectAttemptMigrationAdminPreflight({db:{collection() {throw Error('secret');}}}));
 });
+
+test('operator db getter is refused without execution or private error leakage', async () => {
+  let evaluated = 0;
+  const input = Object.defineProperty({}, 'db', {get() {
+    evaluated++;
+    throw Error('private-child-secret');
+  }});
+  await denied(() => inspectAttemptMigrationAdminPreflight(input));
+  assert.equal(evaluated, 0);
+});
+
+test('inherited operator db getter is refused before reading Firestore', async () => {
+  let evaluated = 0;
+  const proto = Object.defineProperty({}, 'db', {get() {
+    evaluated++;
+    throw Error('private-child-secret');
+  }});
+  await denied(() => inspectAttemptMigrationAdminPreflight(Object.create(proto)));
+  assert.equal(evaluated, 0);
+});

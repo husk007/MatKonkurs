@@ -1,3 +1,16 @@
+## WP-07 — regresje getterów argumentów preflight (2026-10-30)
+
+Nowe przypadki w `tools/attempt-backfill/admin-preflight-summary.test.mjs` oraz `admin-migration-preflight.test.mjs` wymagają neutralnej odmowy dla getterów własnych i odziedziczonych, bez ich uruchomienia i bez ujawnienia surowego wyjątku. Na pełnym zaufanym checkoutcie (Node >=22):
+
+```sh
+node --test tools/attempt-backfill/admin-preflight-summary.test.mjs tools/attempt-backfill/admin-migration-preflight.test.mjs
+node tools/run-offline-tests.mjs
+```
+
+Faktycznie wykonano lokalnie Node.js 22.16.0: **1/5 PASS przed poprawką, 5/5 PASS po poprawce** w skoncentrowanej suicie odtworzonej z dwóch plików produkcyjnych o identycznych SHA blob jak `main` przed zmianą, z atrapami tylko trzech importowanych skanerów (nie były wywoływane); **2/2 `node --check` PASS**. Testów repozytorium rozszerzonych o regresje **nie uruchomiono natywnie** — checkout blokuje DNS. Nie wykonano pełnego runnera, `npm ci`, zaufanego `backend/package-lock.json`, Firebase SDK/Emulator, Gradle/Vite ani live. GitHub Actions pominięto (limit). Żaden manualny gate nie został zaliczony; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — natywny test integracji preflight do wykonania na pełnym checkoutcie (2026-10-30)
 
 ```sh

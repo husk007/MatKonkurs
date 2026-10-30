@@ -31,8 +31,10 @@ function sum(...values) {
   return total;
 }
 
-export function summarizeAttemptAdminPreflight({legacy, versioned, mirror} = {}) {
+export function summarizeAttemptAdminPreflight(options = {}) {
   try {
+    // Read own data properties inside the neutral-error boundary.
+    const {legacy, versioned, mirror} = readReport(options, ['legacy', 'versioned', 'mirror']);
     const l = readReport(legacy, ['scanned', 'linked', 'missingStudent', 'ownerMismatch', 'reviewRequired']);
     const v = readReport(versioned, ['scanned', 'linked', 'missingStudent', 'ownerMismatch', 'reviewRequired']);
     const m = readReport(mirror, ['scannedLegacy', 'scannedV2', 'mirrored', 'conflicting',

@@ -1,3 +1,11 @@
+## WP-07 — neutralne wejście argumentów operatorskiego audytu (2026-10-30)
+
+**WP-07 PARTIAL.** Usunięto destrukturyzację `{legacy,versioned,mirror}` oraz `{db}` z parametrów dwóch wyłącznie operatorskich funkcji preflight: gettery argumentów mogły wykonywać się *przed* `try` i ujawniać surowy wyjątek. Teraz sprawdzane są własne deskryptory danych wewnątrz neutralnego `catch`; własne/odziedziczone gettery są odrzucane bez wykonania. Dodano cztery natywne regresje do istniejących testów modułów, bez zmiany formatu wyników, licznika, uprawnień, historii ani Firebase Rules.
+
+**Kontrole wykonane:** Node.js 22.16.0 na ręcznie odtworzonych dwóch dokładnych modułach produkcyjnych (oryginalne blob SHA `810a25d9a0c57f4f65dd7be984214d503844ce82` i `2b0fa5a914c3c3431b10a2971a35d3359fa1b2d0`), trzy pozostałe importy zastąpiono niewywoływanymi atrapami. Skoncentrowany `node --test`: **1/5 PASS przed**, **5/5 PASS po**; `node --check` **2/2 PASS**. Nie wykonano pełnych nowych testów repo na checkoutcie, 8-etapowego offline runnera, `npm ci`, Firebase Admin/Rules Emulator, Gradle/Vite ani live (DNS). GitHub Actions celowo pominięto. **NEXT:** pełny Node/offline runner, zweryfikowany `backend/package-lock.json`, Firebase Admin/Rules Emulator na fikcyjnych danych, kontrola IAM/Auth/App Check, audyt rzeczywistych właścicieli i backup, zgodność starych klientów, monitoring/rollback i zgoda operatora. Migracja v1/v2 pozostaje nieaktywna; nie oznaczać WP-07 DONE.
+
+---
+
 ## WP-07 — test integracji trzech audytów na fikcyjnych dokumentach (2026-10-30)
 
 **WP-07 PARTIAL.** Dodano `tools/attempt-backfill/admin-migration-preflight.test.mjs` z ośmioma scenariuszami wykonywanymi na tych samych trzech rzeczywistych adapterach `inspectLegacyAttemptAdminInventory`, `inspectAttemptV2AdminInventory` oraz `inspectAttemptMirrorCoverage`. Test używa wyłącznie syntetycznego, read-only dubla Admin Firestore: puste magazyny, zgodne kopie, osieroconych/przeniesionych uczniów, konflikty kopii, podkolekcję tego samego attemptId innego ucznia, zmianę rewizji/rodzica oraz błędy SDK. Potwierdza jedynie zagregowany raport, niezmienne `manualApprovalRequired: true` i neutralne odmowy. Test dodano do istniejącego 8-etapowego runnera offline wraz z aktualizacją fikcyjnego checkoutu i liczby wymaganych testów.
