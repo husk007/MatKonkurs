@@ -1,3 +1,9 @@
+## WP-07 — odmowa kopii niespójnych wyników do Firestore v2 (2026-10-30)
+
+Privileged create-only backfill nie przenosi już wyniku z poprawnymi typami liczbowymi, lecz fałszywym procentem (np. 2/10 i 99%) ani wyniku z zerowym maksimum lub punktami ponad maksimum. `isCoherentAttemptScore` jest wspólną kontrolą dla nieaktywnego reconciler i przyszłej migracji; działa przed dry-run i przed ponownym odczytem źródła przy zapisie. Odmowa nie zwraca ścieżek, ID uczniów, prywatnych odpowiedzi ani surowych błędów SDK. Stary wpis pozostaje nietknięty, operator musi go osobno zweryfikować. Nie utworzono nowej ścieżki uprawnień, nie wdrożono Rules, nie wykonywano backfillu ani nie aktywowano v2. Testy natywne w izolowanym podzbiorze: 16/16 PASS; Firebase Emulator i manualne bramki pozostają wymagane.
+
+---
+
 ## WP-07 — walidowana granica odczytu owner-scoped (2026-10-30)
 
 Nowy, **niewłączony w runtime** `collectValidatedOwnerAttemptHistory` (moduł `web/src/attempt-validated-read.js`) nie pozwala wywołującemu przypadkowo pominąć walidatora: łączy pobranie stron v1/v2 wyłącznie po właścicielu, sprawdzenie kompletności i ścisłe filtrowanie `Attempt v1`. Zwraca tylko oczyszczone rekordy, nigdy raw `DocumentSnapshot` ani `{ownerUserId,payload}`; neutralizuje błędy dostawcy i zachowuje zmianę sesji jako odrębny bezpieczny status. `sessionIsCurrent` ma być związane z obiektem Auth, nie samym UID; parametry z UI nie mogą zastępować tożsamości rodzica. Testy 8/8 w adaptowanym V8 z blobów GitHub, a nie w emulatorze. Nie zmieniono reguł ani usług live. Security Rules, App Check, testy współbieżności, backup, ręczny deploy i zgodność starych klientów pozostają obowiązkowe. Wielozapytaniowe wyniki nadal nie stanowią transakcyjnego snapshotu. **WP-07 PARTIAL.**
