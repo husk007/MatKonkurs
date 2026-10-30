@@ -42,11 +42,13 @@ export async function collectValidatedOwnerAttemptHistory(options = {}) {
       ownerUid, sessionIsCurrent, ...readers
     });
     assertCurrent(sessionIsCurrent);
-    await readers.confirmStudentRoster();
-    assertCurrent(sessionIsCurrent);
     const validated = reconcileAttemptHistoryDualRead({
       ownerUid, legacyDocuments, versionedDocuments
     });
+    assertCurrent(sessionIsCurrent);
+    // A legacy result with the old owner's UID is not trustworthy when its
+    // pupil has since been removed or transferred to another owner's roster.
+    await readers.confirmStudentRoster(validated.records.map(record => record.studentId));
     assertCurrent(sessionIsCurrent);
     return validated;
   } catch {

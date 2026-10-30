@@ -1,3 +1,9 @@
+## WP-07 — stary owner UID nie poświadcza własności ucznia (2026-10-30)
+
+Historyczna próba w `attempts/{attemptId}` może zachować poprzedni `ownerUserId`, nawet gdy jej uczeń został usunięty albo przeniesiony do innego konta. Dlatego przygotowany, nieaktywny odczyt v1/v2 porównuje zweryfikowane `payload.studentId` każdego wyniku z pełną listą uczniów bieżącego właściciela oraz ponownie potwierdza tę listę z serwera. Obce/osierocone wyniki nie opuszczają kontrolera; neutralna odmowa nie usuwa danych ani nie modyfikuje Room/cache. To nie jest nowa reguła Firestore ani zastępstwo dla Auth/App Check, Rules, backupu, audytu osieroconych danych, zgodności starych klientów i manualnej decyzji o migracji. Zapytania nie są transakcyjne. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — ponowna kontrola właściciela listy uczniów (2026-10-30)
 
 Przygotowany, nadal **nieaktywny** klientowy odczyt historii v1/v2 nie może ufać liście `students` pobranej wyłącznie na początku stronicowania. Po wszystkich stronach wykonuje drugi odczyt wyłącznie z serwera, z filtrem `ownerUserId`, i wymaga identycznego zbioru ID oraz jawnego potwierdzenia właściciela, `fromCache:false`, `hasPendingWrites:false` i ciągłości sesji Auth. Zniknięcie, zmiana właściciela, pojawienie się dziecka lub podmiana przy stałym count oznacza neutralną odmowę bez wydania częściowej historii. Nie ma dodatkowego pola danych dziecka, uprawnień do prywatnych Sources/PDF lub answer keys ani zmian reguł i schematu.

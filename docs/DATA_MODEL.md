@@ -1,3 +1,9 @@
+## WP-07 — weryfikacja przypisania ucznia bez zmiany formatu historii (2026-10-30)
+
+Nie zmieniono `Attempt v1`, `ownerUserId`, `payload.studentId`, `schemaVersion:'1.0'`, ścieżek legacy/`attemptsV2`, Room ani Firestore Rules. Przygotowany klientowy dual-read sprawdza, czy każdy zweryfikowany historyczny rekord należy do **aktualnego** profilu ucznia odczytanego dla właściciela, a potem ponownie potwierdza zestaw uczniów. Wynik starego konta po przeniesieniu/usunięciu dziecka wymaga audytu operatora; kod go nie kopiuje, nie migruje i nie usuwa. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — walidacja daty zakończenia Attempt v1 (2026-10-30)
 
 Kontrakt Attempt v1 pozostaje bez zmian: completedAt ma format date-time. Nieaktywne narzędzia przygotowujące dual-read i create-only backfill weryfikują rzeczywisty kalendarz oraz jawny offset RFC3339 (Z lub +HH:MM/-HH:MM), przed użyciem rekordu. Sortowanie przygotowanego dual-read uwzględnia offset i ułamki sekund, aby historia dwóch urządzeń nie mieszała chronologii. Wadliwe starsze dokumenty pozostają w źródle i wymagają przeglądu; brak automatycznej konwersji, usuwania lub zmiany Room/Rules. WP-07 PARTIAL.
