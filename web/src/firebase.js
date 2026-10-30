@@ -66,23 +66,23 @@ export async function loadHistory() {
     fetchStudentRoster: () => getDocsFromServer(query(collection(db, 'students'),
       where('ownerUserId', '==', uid), limit(201))),
     fetchLegacyAttempts: () => readHistoryWithFallback({
-    stillCurrent: () => auth?.currentUser === user,
-    onFallback: () => { historyReadMode = 'owner-only'; },
-    indexed: async () => {
-      // One extra document is a sentinel: never silently truncate a larger
-      // collection before reconciliation with the local/pending history.
-      const snap = await getDocs(query(col, owner, orderBy('payload.completedAt', 'desc'), limit(HISTORY_SYNC_MAX_ROWS + 1)));
-      assertHistorySnapshotSize(snap.size); // Check before filtering malformed documents.
-      return payloads(snap);
-    },
-    page: async cursor => {
-      // Default document-ID ordering supports cursor pagination with a single
-      // owner filter. No composite index and no unscoped collection read.
-      const constraints = [owner, limit(100)];
-      if (cursor) constraints.push(startAfter(cursor));
-      const snap = await getDocs(query(col, ...constraints));
-      return { rows: payloads(snap), cursor: snap.docs.at(-1), hasMore: snap.size === 100 };
-    }
+      stillCurrent: () => auth?.currentUser === user,
+      onFallback: () => { historyReadMode = 'owner-only'; },
+      indexed: async () => {
+        // One extra document is a sentinel: never silently truncate a larger
+        // collection before reconciliation with the local/pending history.
+        const snap = await getDocs(query(col, owner, orderBy('payload.completedAt', 'desc'), limit(HISTORY_SYNC_MAX_ROWS + 1)));
+        assertHistorySnapshotSize(snap.size); // Check before filtering malformed documents.
+        return payloads(snap);
+      },
+      page: async cursor => {
+        // Default document-ID ordering supports cursor pagination with a single
+        // owner filter. No composite index and no unscoped collection read.
+        const constraints = [owner, limit(100)];
+        if (cursor) constraints.push(startAfter(cursor));
+        const snap = await getDocs(query(col, ...constraints));
+        return { rows: payloads(snap), cursor: snap.docs.at(-1), hasMore: snap.size === 100 };
+      }
     })
   });
 }
