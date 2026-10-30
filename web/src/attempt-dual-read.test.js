@@ -106,3 +106,26 @@ test('invalid input and incomplete snapshots never produce partial history', () 
   rejected(()=>reconcileAttemptHistoryDualRead({ownerUid:'',legacyDocuments:[],versionedDocuments:[]}));
   rejected(()=>reconcile([legacy(attempt('student-1'))], [versioned(attempt('student-1','shared',3)),versioned(attempt('student-2','other'))]));
 });
+
+test('incoherent archived scoring fails closed in both legacy and versioned storage', () => {
+  const mutations = [
+    row => { row.percentage = 99; },
+    row => { row.totalPoints = 11; row.percentage = 100; },
+    row => { row.maxPoints = 0; row.totalPoints = 0; row.percentage = 0; }
+  ];
+  for (const mutate of mutations) {
+    const source = attempt('student-1');
+    mutate(source.payload);
+    rejected(() => reconcile([legacy(source)], []));
+    rejected(() => reconcile([], [versioned(source)]));
+  }
+  const rounded = attempt('student-1');
+  rounded.payload.totalPoints = 1;
+  rounded.payload.maxPoints = 3;
+  rounded.payload.percentage = 33;
+  assert.equal(reconcile([legacy(rounded)], []).records.length, 1);
+  const penalty = attempt('student-1');
+  penalty.payload.totalPoints = -2;
+  penalty.payload.percentage = 0;
+  assert.equal(reconcile([], [versioned(penalty)]).records.length, 1);
+});

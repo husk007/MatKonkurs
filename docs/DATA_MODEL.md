@@ -1,3 +1,9 @@
+## WP-07 — integralność procentu przy nieaktywnym dual-read (2026-10-30)
+
+Bez zmiany `Attempt v1`, `schemaVersion:'1.0'`, struktury dokumentów, Room i Firestore Rules. Przed wejściem wyniku do przygotowanego sumatora v1/v2 odrzuca się niespójne `totalPoints/maxPoints/percentage` zgodnie z tolerancją punktacji historycznej (0.500001 p.p.). Zerowy `maxPoints` lub nadwyżka ponad maksimum wymaga ręcznego przeglądu. Stare rekordy nie są zmieniane ani usuwane; brak aktywacji kodu w aplikacji i produkcji. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — odczyt v1/v2 po wspólnej walidacji (2026-10-30)
 
 Nieaktywny `web/src/attempt-validated-read.js` składa istniejące moduły odczytu owner-scoped stron legacy `attempts/{attemptId}` oraz `students/{studentId}/attemptsV2/{attemptId}`, kontroli pełności i walidacji `Attempt v1`. Jedynie zweryfikowane rekordy i liczniki `legacyOnly/versionedOnly/mirrored` są zwracane; surowych kopert nie udostępnia się UI. Nie zmienia to `Attempt v1 schemaVersion: '1.0'`, Firestore Rules, indeksów, danych, Room ani działającego klienta. Brak transakcyjnej spójności wielu stron i audytu osieroconych podkolekcji. Bez migracji lub v2-write; manualny rollout jest blokowany do czasu testów Rules Emulator, backupu i weryfikacji starych klientów. WP-07 pozostaje PARTIAL.
