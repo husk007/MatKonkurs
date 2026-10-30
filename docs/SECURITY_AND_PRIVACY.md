@@ -1,6 +1,6 @@
 ## WP-07 — odmowa kopii niespójnych wyników do Firestore v2 (2026-10-30)
 
-Privileged create-only backfill nie przenosi już wyniku z poprawnymi typami liczbowymi, lecz fałszywym procentem (np. 2/10 i 99%) ani wyniku z zerowym maksimum lub punktami ponad maksimum. `isCoherentAttemptScore` jest wspólną kontrolą dla nieaktywnego reconciler i przyszłej migracji; działa przed dry-run i przed ponownym odczytem źródła przy zapisie. Odmowa nie zwraca ścieżek, ID uczniów, prywatnych odpowiedzi ani surowych błędów SDK. Stary wpis pozostaje nietknięty, operator musi go osobno zweryfikować. Nie utworzono nowej ścieżki uprawnień, nie wdrożono Rules, nie wykonywano backfillu ani nie aktywowano v2. Testy natywne w izolowanym podzbiorze: 16/16 PASS; Firebase Emulator i manualne bramki pozostają wymagane.
+Privileged create-only backfill nie przenosi już wyniku z poprawnymi typami liczbowymi, lecz fałszywym procentem (np. 2/10 i 99%) ani wyniku z zerowym maksimum lub punktami ponad maksimum. `isCoherentAttemptScore` jest wspólną kontrolą dla nieaktywnego reconciler i przyszłej migracji; działa przed zwróceniem wyniku dry-run i ponownie na świeżo pobranym źródle przy zapisie. Odmowa nie zwraca ścieżek, ID uczniów, prywatnych odpowiedzi ani surowych błędów SDK. Stary wpis pozostaje nietknięty, operator musi go osobno zweryfikować. Nie utworzono nowej ścieżki uprawnień, nie wdrożono Rules, nie wykonywano backfillu ani nie aktywowano v2. Testy natywne w izolowanym podzbiorze: 16/16 PASS; Firebase Emulator i manualne bramki pozostają wymagane.
 
 ---
 
