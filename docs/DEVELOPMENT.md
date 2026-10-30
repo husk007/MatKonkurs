@@ -1,3 +1,16 @@
+## WP-07 — niepotwierdzone zapisy w odczycie historii (2026-10-30)
+
+Po pełnym checkoutcie z Node >= 22 uruchom:
+```sh
+node --test web/src/attempt-firestore-pages.test.js web/src/attempt-validated-read.test.js
+node tools/run-offline-tests.mjs
+```
+Testy obejmują `getDocsFromServer` z `fromCache:false`, ale `hasPendingWrites:true` na odpowiedzi zapytania lub dokumencie, brak pola `hasPendingWrites`, odczyt legacy przerwany po wcześniejszej stronie oraz dotychczasową paginację i izolację kont. Przed aktywacją odczytu wykonaj na **fikcyjnych kontach w Firebase Rules Emulator** test pending writes i scenariuszy wylogowania, po zatwierdzeniu prawdziwego SDK i obu lockfile; testy lokalne nie potwierdzają zachowania live.
+
+W tej iteracji wykonano 17/17 adaptowanych testów V8 na rzeczywistych źródłach z GitHub; nowe regresje na poprzednim kodzie: 13/17. **Nie uruchomiono** pełnej natywnej suity Node, offline runnera, `npm ci`, Firebase Emulator, Androida/Gradle, Vite/przeglądarki ani live (git/clone blokuje DNS). Brakuje zaufanego `backend/package-lock.json`; GitHub Actions świadomie pominięto z powodu limitu. WP-07 nadal PARTIAL.
+
+---
+
 ## WP-07 — testy walidacji czasu Attempt (2026-10-30)
 
 Na Node >=22 i pełnym checkoutcie: node --test web/src/attempt-completed-at.test.js web/src/attempt-dual-read.test.js tools/attempt-backfill/create-only.test.mjs, następnie node tools/run-offline-tests.mjs. Nowa niezależna suita sprawdza daty przestępne, odrzucenie kalendarzowych normalizacji Date, jawny offset, chronologię przesuniętych stref i precyzję podmilisekundową. Regresje na obu integracjach sprawdzają odrzucenie nieważnej daty przed migracją oraz kolejność sortowania. Wykonano natywnie jedynie 4/4 testów nowego helpera na lokalnym podzbiorze, plus node --check; pełny checkout blokuje DNS GitHub. Nie twierdzić, że wykonano pełny Node test, npm ci, lockfile backendu, Admin/Rules Emulator, Gradle/Vite lub live. Actions pominięte z powodu limitu.

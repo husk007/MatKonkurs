@@ -30,14 +30,19 @@ function sdkAvailable(sdk) {
     'startAfter', 'getDocsFromServer'].every(name => typeof sdk[name] === 'function');
 }
 
-// getDocsFromServer is deliberate: an offline cache window cannot certify a
-// complete owner-scoped snapshot, even with an extra pagination sentinel.
+// A server query alone does not prove that every returned row is committed:
+// Firestore can overlay local pending writes. Never certify such records as
+// complete owner history, even if fromCache is false.
 async function serverDocs(sdk, queryRef, sessionIsCurrent) {
   assertSession(sessionIsCurrent);
   const snapshot = await sdk.getDocsFromServer(queryRef);
   assertSession(sessionIsCurrent);
   if (!snapshot || !Array.isArray(snapshot.docs) ||
-      snapshot.metadata?.fromCache !== false || snapshot.size !== snapshot.docs.length) throw refused();
+      snapshot.metadata?.fromCache !== false ||
+      snapshot.metadata?.hasPendingWrites !== false ||
+      snapshot.size !== snapshot.docs.length ||
+      snapshot.docs.some(doc => doc?.metadata?.fromCache !== false ||
+        doc?.metadata?.hasPendingWrites !== false)) throw refused();
   return snapshot.docs;
 }
 

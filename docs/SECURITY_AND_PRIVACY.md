@@ -1,3 +1,9 @@
+## WP-07 — potwierdzone zapisy przed udostępnieniem historii (2026-10-30)
+
+Nieaktywny czytnik Firestore Attempt v1/v2 nie może uznać `fromCache:false` za wystarczający dowód, że wszystkie dane zostały zapisane po stronie serwera. Odrzuca `hasPendingWrites:true` i brak `hasPendingWrites:false` na QuerySnapshot i każdym dokumencie. Błąd nie ujawnia identyfikatorów dzieci ani prywatnych treści i nie zastępuje dostępnej historii częściową kopią. Jest to warunek jakości przyszłego odczytu, **nie autoryzacja**: Firestore Rules/Auth/App Check, kontrola właściciela, backup, audyt danych i manualny rollout pozostają odrębne. Bez zmian kluczy odpowiedzi, Sources/PDF, uprawnień, schematów lub aktywnej aplikacji. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — granica czasu ukończenia w historii i migracji (2026-10-30)
 
 Pole completedAt w prywatnych wynikach nie jest zaufane tylko dlatego, że ma typ string. Przed przygotowywanym odczytem v1/v2 i operatorskim backfill jest wymagany poprawny czas z offsetem RFC3339. Nieprawidłowy dzień, brak strefy lub nieczytelny czas powodują odmowę całego wsadu (neutralny komunikat), bez przepisywania rekordów lub ujawnienia danych dzieci. Odczyt chronologiczny porównuje rzeczywiste chwile UTC, nie lokalne napisy. Bez zmian w uruchomionym kliencie, Security Rules, App Check, IAM lub private answer keys; ręczna autoryzacja i backup nadal konieczne.

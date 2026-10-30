@@ -8,8 +8,10 @@ function fixture() {
   const calls = [];
   let hook = async () => {};
   let fromCache = false;
+  let pendingWrites = false;
   const add = (path, id, data) => {
-    records.set(path, [...(records.get(path) ?? []), {id, ref:{path:path + '/' + id}, data:() => data}]);
+    records.set(path, [...(records.get(path) ?? []), {id, ref:{path:path + '/' + id},
+      metadata:{fromCache:false,hasPendingWrites:false}, data:() => data}]);
   };
   const sdk = {
     collection: (_db, ...segments) => ({path:segments.join('/')}),
@@ -32,7 +34,7 @@ function fixture() {
       if (after) docs = docs.filter(d=>d.id.localeCompare(after.cursor.id)>0);
       const cap = query.constraints.find(c=>c.type==='limit');
       if (cap) docs = docs.slice(0,cap.count);
-      return {docs,size:docs.length,metadata:{fromCache}};
+      return {docs,size:docs.length,metadata:{fromCache,hasPendingWrites:pendingWrites}};
     }
   };
   const student = (id,owner='parent') => add('students',id,{studentId:id,ownerUserId:owner});
@@ -40,7 +42,13 @@ function fixture() {
   const v2 = (studentId,id,owner='parent') => add('students/' + studentId + '/attemptsV2',id,{ownerUserId:owner,payload:{studentId,attemptId:id}});
   const make = (overrides={}) => prepareOwnerAttemptSdkPageReaders({db:{},sdk,ownerUid:'parent',sessionIsCurrent:()=>true,...overrides});
   const collect = async (overrides={}) => collectCompleteOwnerAttemptSnapshots({ownerUid:'parent',sessionIsCurrent:()=>true,...await make(),...overrides});
-  return {sdk,add,student,legacy,v2,make,collect,calls,hook:setter => {hook=setter;}, cache:val=>{fromCache=val;}};
+  return {sdk,add,student,legacy,v2,make,collect,calls,
+    hook:setter => {hook=setter;}, cache:val=>{fromCache=val;},
+    pending:val=>{pendingWrites=val;},
+    docPending:(path,id,val)=>{
+      const doc=records.get(path)?.find(row=>row.id===id);
+      if (doc) doc.metadata.hasPendingWrites=val;
+    }};
 }
 async function rejects(fn, code='attempt/sdk-read-failed') {
   await assert.rejects(fn, error => error?.code === code && !/token|secret|pupil\.pdf|Sources/.test(error.message));
@@ -115,6 +123,30 @@ test('bad student binding or unsafe path refuses complete read', async () => {
     const f=fixture(); f.add('students',id,data);
     await rejects(()=>f.make());
   }
+});
+
+test('pending local writes in the students query cannot certify server history', async () => {
+  const f=fixture();f.student('a');f.pending(true);
+  await rejects(()=>f.make());
+  assert.deepEqual(f.calls.map(query=>query.ref.path),['students']);
+});
+
+test('a pending legacy page refuses the entire dual-source snapshot', async () => {
+  const f=fixture();f.student('a');f.legacy('one');f.v2('a','two');
+  f.hook(async query=>{if(query.ref.path==='attempts') f.pending(true);});
+  await rejects(()=>f.collect(),'attempt/snapshot-incomplete');
+  assert.ok(!f.calls.some(query=>query.ref.path==='students/a/attemptsV2'));
+});
+
+test('uncommitted document metadata is rejected even if the query claims committed', async () => {
+  const f=fixture();f.student('a');
+  f.docPending('students','a',true);
+  await rejects(()=>f.make());
+});
+
+test('missing pending-write metadata is not evidence of a committed server result', async () => {
+  const f=fixture();f.student('a');f.pending(undefined);
+  await rejects(()=>f.make());
 });
 
 test('a cache snapshot cannot be certified as complete', async () => {
