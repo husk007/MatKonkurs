@@ -1,3 +1,11 @@
+## WP-07 — lokalna regresja integralności przed backfill (2026-10-30)
+
+Na pełnym checkoutcie (Node >= 22) uruchom `node --test tools/attempt-backfill/create-only.test.mjs`, a następnie `node tools/run-offline-tests.mjs`. Testy obejmują odmowę dla procentu niezgodnego z punktami, zerowego maksimum, przekroczenia maksimum, tolerancję historycznych procentów i ujemne punkty po karach. Import bez-zależnościowego `web/src/attempt-score-integrity.js` nie dodaje pakietu npm.
+
+W tym podpakiecie faktycznie przeprowadzono lokalnie 16/16 testów Node 22.16.0 oraz kontrole składni na odtworzonym zestawie źródeł (SHA modułów zgodne z GitHub), a dwie regresje na poprzednim kodzie poprawnie wykazały brak zabezpieczenia. **Nie** był to kompletny checkout, Firebase Rules/Admin Emulator, test realnego SDK, `npm ci`, Gradle ani test żywej usługi. GitHub Actions pominięto z powodu limitu. Biblioteka nadal nie jest narzędziem do automatycznej migracji: wymagane pozostają backup, Rules deploy, audyt uprawnień i ręczna zgoda operatora.
+
+---
+
 ## WP-07 — testy złożonego odczytu v1/v2 (2026-10-30)
 
 W repo znajduje się nowy, **nieaktywny** moduł `web/src/attempt-validated-read.js` i `web/src/attempt-validated-read.test.js`. Na pełnym checkoutcie Node >=22 uruchom:
