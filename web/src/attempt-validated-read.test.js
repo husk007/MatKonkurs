@@ -61,6 +61,15 @@ function fixture() {
     db: {}, sdk, ownerUid: 'parent', sessionIsCurrent: () => session, ...overrides
   });
   return {student, legacy, versioned, read, calls,
+    removeStudent: id => records.set('students',
+      (records.get('students') ?? []).filter(row => row.id !== id)),
+    reassignStudent: (id, owner) => {
+      const row = records.get('students')?.find(row => row.id === id);
+      if (row) {
+        const data = row.data();
+        row.data = () => ({...data, ownerUserId: owner});
+      }
+    },
     setSession: value => {session = value;},
     setCache: value => {cache = value;},
     setPending: value => {pendingWrites = value;},
@@ -88,7 +97,7 @@ test('only validated records leave the composed read; copies deduplicate and chi
   assert.ok(result.records.every(row => !Object.hasOwn(row, 'ownerUserId') &&
     !Object.hasOwn(row, 'correctAnswer') && !Object.hasOwn(row, 'solution')));
   assert.deepEqual(f.calls.map(q => q.ref.path),
-    ['students', 'attempts', 'students/s1/attemptsV2', 'students/s2/attemptsV2']);
+    ['students', 'attempts', 'students/s1/attemptsV2', 'students/s2/attemptsV2', 'students']);
   assert.ok(f.calls.every(q => q.constraints.some(c =>
     c.type === 'where' && c.name === 'ownerUserId' && c.value === 'parent')));
 });
@@ -186,4 +195,52 @@ test('missing commit metadata is not accepted by the composed reader', async () 
   const f = fixture();
   f.student('s1'); f.setPending(undefined);
   await refused(() => f.read());
+});
+
+test('student deletion or owner reassignment during v2 pagination rejects the entire union', async () => {
+  for (const mutation of ['delete', 'reassign']) {
+    const f = fixture(); f.student('s1'); f.versioned(attempt('s1'));
+    f.setHook(async query => {
+      if (query.ref.path === 'students/s1/attemptsV2') {
+        if (mutation === 'delete') f.removeStudent('s1');
+        else f.reassignStudent('s1', 'other-owner');
+      }
+    });
+    await refused(() => f.read());
+    assert.equal(f.calls.filter(q => q.ref.path === 'students').length, 2);
+  }
+});
+
+test('a new or swapped child cannot be silently omitted from an owner history scan', async () => {
+  for (const mutation of ['add', 'swap']) {
+    const f = fixture(); f.student('s1'); f.versioned(attempt('s1'));
+    f.setHook(async query => {
+      if (query.ref.path === 'students/s1/attemptsV2') {
+        if (mutation === 'swap') f.removeStudent('s1');
+        f.student('s2');
+      }
+    });
+    await refused(() => f.read());
+    assert.equal(f.calls.filter(q => q.ref.path === 'students').length, 2);
+  }
+});
+
+test('logout during the final owner roster confirmation does not return history', async () => {
+  const f = fixture(); f.student('s1'); f.versioned(attempt('s1'));
+  let rosterReads = 0;
+  f.setHook(async query => {
+    if (query.ref.path === 'students' && ++rosterReads === 2) f.setSession(false);
+  });
+  await refused(() => f.read(), 'session/changed');
+  assert.equal(rosterReads, 2);
+});
+
+test('pending writes on the final student roster read are not verified server history', async () => {
+  const f = fixture(); f.student('s1'); f.versioned(attempt('s1'));
+  let rosterReads = 0;
+  f.setHook(async query => {
+    if (query.ref.path === 'students' && ++rosterReads === 2) f.setPending(true);
+  });
+  await refused(() => f.read());
+  assert.equal(rosterReads, 2);
 });
