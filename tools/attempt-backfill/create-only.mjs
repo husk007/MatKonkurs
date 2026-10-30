@@ -86,8 +86,12 @@ export async function copyLegacyAttemptsCreateOnly({
     ensure(adapter && typeof adapter.getLegacy === 'function' &&
       typeof adapter.getV2 === 'function' && typeof adapter.getStudentOwner === 'function' &&
       typeof adapter.createV2 === 'function');
-    for (const candidate of plan.toCreate) {
+    // A late invalid source, foreign owner or existing v2 target must not
+    // cause writes of earlier candidates solely because of batch ordering.
+    // This is a preflight, NOT an atomic multi-document transaction.
+    const verifyCandidate = async candidate => {
       const original = legacyDocuments.find(item => item.id === candidate.legacyId);
+      ensure(original !== undefined);
       const fresh = await adapter.getLegacy(candidate.legacyId);
       ensure(fresh?.id === candidate.legacyId);
       const identity = { studentId: fresh.data?.payload?.studentId, attemptId: fresh.data?.payload?.attemptId };
@@ -95,11 +99,18 @@ export async function copyLegacyAttemptsCreateOnly({
       ensure(versionedAttemptDocumentSegments(identity).join('/') === candidate.targetPath);
       // Admin SDK bypasses Rules: verify the actual student document owner.
       ensure((await adapter.getStudentOwner(identity.studentId)) === ownerUid);
-      // Refuse an edited source after the private preflight/backup.
+      // Refuse edited sources or unexpected destinations.
       ensure(isDeepStrictEqual(original, fresh));
       ensure((await adapter.getV2(candidate.targetPath)) === null);
-      // Must be an atomic create-if-absent. A race fails closed.
-      const result = await adapter.createV2(candidate.targetPath, fresh.data);
+      return fresh.data;
+    };
+    // All deterministic conflicts are checked before the very first create.
+    for (const candidate of plan.toCreate) await verifyCandidate(candidate);
+    for (const candidate of plan.toCreate) {
+      // The preflight can become stale. Recheck each record immediately before
+      // atomic doc.create; a concurrent failure can still leave prior creates.
+      const data = await verifyCandidate(candidate);
+      const result = await adapter.createV2(candidate.targetPath, data);
       ensure(result === true);
       counts.created += 1;
     }
