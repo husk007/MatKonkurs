@@ -23,6 +23,8 @@ function fixture(t) {
   put('tools/attempt-backfill/create-only.test.mjs');
   put('tools/attempt-backfill/audit-v2-parents.test.mjs');
   put('tools/attempt-backfill/admin-v2-inventory.test.mjs');
+  put('tools/attempt-backfill/admin-legacy-inventory.test.mjs');
+  put('tools/attempt-backfill/admin-mirror-coverage.test.mjs');
   put('tools/offline-environment.test.mjs');
   put('tools/verify-wp07-local.test.mjs');
   put('tools/demo-emulator-home.test.mjs');
@@ -52,7 +54,7 @@ test('collects eight explicit dependency-free suites, including Node-only browse
   assert.equal(plan[1].args.length, 1);
   assert.equal(plan[2].args.length, 3);
   assert.equal(plan[3].args.length, 2);
-  assert.equal(plan[6].args.length, 13);
+  assert.equal(plan[6].args.length, 14);
   assert.equal(plan[7].args.length, 3);
   assert.ok(plan[7].args.every(arg => !arg.endsWith('.mjs')));
   assert.ok(plan.every(s => !s.args.some(arg => arg.includes('emulator-tests') || arg.includes('firestore.rules.test.cjs'))));
