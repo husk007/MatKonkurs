@@ -1,3 +1,13 @@
+## WP-07 — łączny audyt operatorski przed migracją historii (2026-10-30)
+
+**WP-07 PARTIAL.** Dodano nieaktywny, wyłącznie odczytowy `inspectAttemptMigrationAdminPreflight({db})` oraz niezależny sumator raportów. Operator uruchamia kolejno istniejące trzy audyty: legacy vs aktualny właściciel, v2 vs aktualny właściciel i kompletność kopii v1/v2. Wynik zawiera tylko zbiorcze liczniki i stałe `manualApprovalRequired: true`. Sumator wymusza zgodne liczebności między niezależnymi skanami, poprawną arytmetykę kategorii i spójne flagi przeglądu; rozbieżność lub błąd SDK kończą się neutralną odmową bez zwrotu danych dzieci.
+
+**Weryfikacja rzeczywista:** Node.js 22.16.0, test nowego czystego sumatora `node --test tools/attempt-backfill/admin-preflight-summary.test.mjs` — **9/9 PASS** w lokalnie odtworzonym podzbiorze; `node --check` obu nowych modułów i testu — **3/3 PASS**. Nie wykonano kompletnego offline runnera ani testu integracji trzech rzeczywistych skanerów z SDK (DNS blokuje checkout); żadnego Firebase Emulator, `npm ci`, zatwierdzonego `backend/package-lock.json`, Gradle/Vite czy produkcyjnego odczytu. Actions celowo pominięte (limit).
+
+**Ograniczenia i NEXT:** trzy kolejne audyty **nie tworzą transakcyjnego snapshotu**; zgodne liczniki nie wykluczają zmian o identycznej liczebności między skanami. Wynik `reviewRequired: false` nie pozwala automatycznie kasować starych dokumentów ani aktywować migracji. Wymagane pełne testy offline, Admin/Rules Emulator na fikcyjnych kontach, niezależny backup i audyt aktualnych właścicieli, IAM/Auth/App Check, zgodność starych klientów, monitoring/rollback, zaufany lockfile backendu i ręczna zgoda operatora. Nie zmieniono Firestore Rules, Room, kontraktów, schematów, sekretów ani rzeczywistych danych. **WP-07 pozostaje PARTIAL.**
+
+---
+
 ## WP-07 — operatorskie porównanie kompletności kopii historii v1/v2 (2026-10-30)
 
 **WP-07 PARTIAL.** Dodano nieaktywną, read-only bibliotekę `inspectAttemptMirrorCoverage({db})` dla zaufanego Admin SDK. Porównuje niefiltrowane `attempts` z `collectionGroup('attemptsV2')` po parze `studentId,attemptId` i pełnej kopercie, rozróżnia zgodne kopie, konflikty, rekordy tylko legacy i tylko v2 (także osierocone podkolekcje). Zwraca wyłącznie liczniki, bez UID, nazw, ścieżek, danych dzieci i prywatnych odpowiedzi. Dwa skany na magazyn i porównanie ścieżek/`updateTime` oraz `count()` przed/po odrzucają część niekompletnych lub zmieniających się odczytów; limit 20 tys. na magazyn. Żadnego zapisu, migracji, rozłączenia kont ani deployu.

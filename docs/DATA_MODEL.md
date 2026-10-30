@@ -1,3 +1,9 @@
+## WP-07 — operatorowe zestawienie niezależnych audytów (2026-10-30)
+
+`inspectAttemptMigrationAdminPreflight` nie dodaje dokumentów, pól ani kolekcji. Zestawia liczniki z `attempts/{attemptId}`, `students/{studentId}/attemptsV2/{attemptId}` i bieżących rodziców `students/{studentId}`, bez modyfikacji Attempt v1 (`schemaVersion: '1.0'`), Room ani Firestore Rules. Spójność liczników nie jest gwarancją transakcyjną ani pozwoleniem na usuwanie legacy. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — porównywanie historii v1/v2 bez zmiany schematów (2026-10-30)
 
 Nowa, tylko operatorska biblioteka `inspectAttemptMirrorCoverage` porównuje koperty istniejących `attempts/{attemptId}` i `students/{studentId}/attemptsV2/{attemptId}` po parze `studentId,attemptId` oraz pełnym payloadzie. Zwraca wyłącznie liczniki zgodnych kopii, konfliktów i rekordów występujących tylko w jednym magazynie. Nie zmienia `Attempt v1`, `schemaVersion:'1.0'`, dokumentów `students`, Room, reguł, indeksów ani wersji kontraktów. Nie usuwa, nie kopiuje i nie zatwierdza żadnych danych. Potwierdzenie właściciela rodzica i rzeczywista migracja pozostają osobnymi bramkami WP-07 PARTIAL.

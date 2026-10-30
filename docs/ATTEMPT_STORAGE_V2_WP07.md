@@ -1,3 +1,11 @@
+## WP-07 — trzy niezależne audyty w jednym, read-only preflight (2026-10-30)
+
+`tools/attempt-backfill/admin-migration-preflight.mjs` kolejno uruchamia `inspectLegacyAttemptAdminInventory`, `inspectAttemptV2AdminInventory` i `inspectAttemptMirrorCoverage` na jednej, przekazanej przez uprawnionego operatora instancji `db`. Sumator `admin-preflight-summary.mjs` odrzuca niezgodne liczniki magazynów, niespójne sumy i fałszywe flagi; zwraca wyłącznie zbiorcze kategorie zgodności kopii i aktualnych rodziców. Nawet zero konfliktów daje `manualApprovalRequired: true`: skany są sekwencyjne, nie transakcyjne; wynik nie zatwierdza migracji, usuwania ani wdrożenia Rules.
+
+W lokalnie odtworzonym podzbiorze wykonano natywne 9/9 testów Node 22.16.0 sumatora i trzy `node --check`. Pełny checkout, integracja z prawdziwym SDK/Emulator, macierz offline, zaufany lockfile backendu, `npm ci`, Android/WWW i live pozostają niezweryfikowane. Wymagane backup, IAM/Auth/App Check, fikcyjne konta w Emulator, zgodność starszych klientów, monitoring, rollback i zgoda operatora. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — odczytowy audyt pokrycia migracji v1 → v2 (2026-10-30)
 
 `inspectAttemptMirrorCoverage({db})` w `tools/attempt-backfill/admin-mirror-coverage.mjs` jest nieaktywną biblioteką **wyłącznie dla zaufanego operatora Admin SDK**. Nie inicjalizuje SDK, nie ładuje poświadczeń, nie pisze do Firestore i nie udostępnia danych dzieci klientom. Czyta bez filtrów `attempts` oraz `collectionGroup('attemptsV2')` (wraz z osieroconymi podkolekcjami), porównuje pełne, zwykłe koperty po parze `(studentId,attemptId)` i zwraca wyłącznie agregaty `scannedLegacy/scannedV2/mirrored/conflicting/legacyOnly/versionedOnly/reviewRequired`. Klucz z innego profilu z takim samym `attemptId` **nie** jest kopią tego samego wyniku. Prywatne pola odpowiedzi, gettery, wadliwe ścieżki i payloady powodują neutralną odmowę.

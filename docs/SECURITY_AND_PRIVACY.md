@@ -1,3 +1,9 @@
+## WP-07 — zbiorczy, nietransakcyjny preflight operatorski (2026-10-30)
+
+Nowy operator-only `inspectAttemptMigrationAdminPreflight` składa wyniki trzech istniejących skanów Admin SDK; odrzuca sprzeczne liczniki i zwraca wyłącznie agregaty. Nie loguje identyfikatorów ani danych dzieci, nie ujawnia prywatnych kluczy, nie zmienia kolekcji i nie rozszerza uprawnień klienta. Błędy SDK lub niespójne raporty dają neutralny wyjątek. **Każdy** wynik zawiera `manualApprovalRequired: true`, również bez anomalii. Skany następują po sobie i nie są transakcyjne — właściciel może zmienić się między nimi, co wymaga niezależnego backupu i kontroli operatora. Firebase Admin SDK omija Firestore Rules; zgodność izolacji klientów musi być oddzielnie sprawdzona w Rules Emulator. Brak jakiegokolwiek uruchomienia live/produkcyjnego oraz brak nowych sekretów. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — tylko agregaty przy porównywaniu historii legacy i v2 (2026-10-30)
 
 `inspectAttemptMirrorCoverage` wymaga przekazanej przez operatora zaufanej instancji Firestore Admin. Moduł nie jest eksportowany do WWW/Android/Callable, nie tworzy połączenia, nie zapisuje danych i zwraca jedynie siedem wartości zbiorczych: liczniki obu magazynów, zgodnych kopii, konfliktów, braków v1/v2 i flagę przeglądu. Identyfikatory uczniów, UID, ścieżki, treści prób i prywatne odpowiedzi służą wyłącznie do chwilowego porównania w pamięci; nie są zwracane ani logowane. Prywatne pola, gettery, błędne metadane i niekompletny odczyt kończą się neutralnym błędem.

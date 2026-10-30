@@ -1,3 +1,16 @@
+## WP-07 — łączny read-only preflight właścicieli i kopii v1/v2 (2026-10-30)
+
+Na pełnym checkoutcie z Node >=22 wykonaj:
+```sh
+node --test tools/attempt-backfill/admin-preflight-summary.test.mjs
+node --check tools/attempt-backfill/admin-preflight-summary.mjs
+node --check tools/attempt-backfill/admin-migration-preflight.mjs
+node tools/run-offline-tests.mjs
+```
+`inspectAttemptMigrationAdminPreflight({db})` nie ma CLI, inicjalizacji Firebase, obsługi kluczy ani zapisów. Zaufany operator musi sam wstrzyknąć uwierzytelniony Firestore Admin SDK po zatwierdzeniu uprawnień. Wspólny raport sumuje audyty właściciela legacy/v2 i pokrycia lustrzanych kopii; rozbieżne liczniki odrzuca neutralnie. Nie jest dowodem snapshotu ani zatwierdzeniem migracji. W izolowanym podzbiorze wykonano 9/9 testów Node sumatora i 3/3 kontrole składni. Nie wykonano pełnego checkoutu/runnera, SDK/Emulator, `npm ci` ani wdrożenia. Actions pominięte, WP-07 PARTIAL.
+
+---
+
 ## WP-07 — sprawdzenie lustrzanych kopii historii bez instalacji SDK (2026-10-30)
 
 Na pełnym checkoutcie z Node >=22 wykonaj:
