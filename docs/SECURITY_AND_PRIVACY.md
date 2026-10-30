@@ -1,3 +1,9 @@
+## WP-07 — dwufazowy create-only backfill, brak transakcyjności (2026-10-30)
+
+Zanim operatorski `copyLegacyAttemptsCreateOnly` zapisze choć jeden `Attempt v2`, weryfikuje całą partię: właściciela, kompletność/zgodność koperty, identyfikator, punktację, niezmienność źródła i brak celu. W drugim przebiegu każda pozycja jest ponownie sprawdzana tuż przed create-only. Nie wolno wnioskować z tego o atomowości: po pierwszym `doc.create` późniejsza awaria może zostawić część wyników. Nie jest wykonywany rollback, a ponowne uruchomienie wymaga niezależnej oceny już utworzonych dokumentów. Żadnych identyfikatorów dzieci lub wyjątków Admin SDK w komunikacie, logach i kliencie; prawa właściciela i zapisy wymagają dalszych osobnych kontroli IAM, Rules Emulator, backupu i zgód operatora. Moduł nie jest aktywny ani dostępny z Android/WWW.
+
+---
+
 ## WP-07 — potwierdzanie właściciela i rewizji rodzica (2026-10-30)
 
 Pierwszy skan dokumentów `attemptsV2` może wykorzystać właściciela profilu, który został zmieniony przed końcem audytu. Dlatego operatorska inwentaryzacja przechowuje tymczasowo w pamięci status i znacznik `updateTime` rodziców oraz sprawdza je ponownie po drugim skanie wyników. Zmiana właściciela, profilu lub istnienia rodzica odrzuca cały wynik neutralnym błędem. Prywatne identyfikatory, ścieżki i właściciele nie opuszczają funkcji; dodatkowe odczyty muszą odbywać się wyłącznie pod zaufanym IAM Admin SDK, nigdy w kliencie. Brak atomowej izolacji i manualny obowiązek kontroli Rules, App Check, backupu oraz rollbacku pozostają bez zmian. WP-07 PARTIAL.
