@@ -1,3 +1,11 @@
+## WP-07 — aktywna historia legacy tylko z zatwierdzonych stron serwera (2026-10-30)
+
+Bieżący odczyt WWW/PWA `attempts/{attemptId}` używa teraz `getDocsFromServer` zarówno dla zapytania indeksowanego, jak i stronicowanego fallbacku. `confirmedLegacyAttemptPage` przed odczytaniem danych któregokolwiek dokumentu wymaga `fromCache === false` i `hasPendingWrites === false` na całej stronie oraz na **każdym** dokumencie. Brak metadanych, niezgodne ID/ścieżka, obcy `ownerUserId` i niepoprawna koperta odrzucają całą historię neutralnym błędem; lokalne/pending wyniki nie są usuwane. Zapobiega to uznaniu lokalnego niezapisanej jeszcze próby za wynik potwierdzony w chmurze.
+
+To nadal wyłącznie zabezpieczenie **nowego klienta**, a nie zmiana Firestore Rules. Starsze klienty/direct SDK nadal mogą odczytywać dokumenty po historycznym `ownerUserId`, niezależnie od obecnego właściciela ucznia. Nie wykonano transakcyjnego snapshotu, testów Rules/Admin Emulator, wdrożenia ani migracji. Przed zmianą reguł: backup, audyt osieroconych wyników, zgodność zapytań starych klientów, IAM/Auth/App Check, emulator, rollback i ręczny odbiór. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — aktywny odczyt historii legacy sprawdza bieżącego właściciela (2026-10-30)
 
 Aktywne WWW/PWA nie powinno ufać samemu archiwalnemu `ownerUserId` w `attempts/{attemptId}`: po usunięciu lub przeniesieniu ucznia taki dokument nadal może wskazywać dawnego właściciela. `loadHistory` używa teraz `readCurrentOwnerLegacyHistory`: najpierw i na końcu pobiera przez `getDocsFromServer` owner-scoped listę `students`, wymaga potwierdzonych metadanych (bez cache i pending writes), nie więcej niż 200 profili i identycznego zestawu `studentId`. Każdy zwracany wynik musi dotyczyć ucznia z tej listy. Przy niezgodności nie zwraca żadnego zdalnego wyniku, nie zmienia lokalnej historii ani kolejki pending, nie przekazuje identyfikatorów dziecka lub komunikatu SDK. Sesja jest porównywana przez obiekt Auth, a nie samo UID.
