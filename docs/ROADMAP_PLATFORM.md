@@ -1,3 +1,9 @@
+## WP-07 — revision-confirmed Attempt v2 inventory (2026-10-30)
+
+**PARTIAL.** The operator-only Admin SDK inventory now requires two complete collection-group streams with identical document paths and Firestore `updateTime` metadata, in addition to counts before and after. This detects edits and equal-count replacements observed between reads, but is not a transactional snapshot and doubles scan reads. No writes, schema changes, live migration or client activation. Actual verification: 12/12 adapted V8 test callbacks plus 10/10 focused probes; no native full-repo Node, real SDK, emulator, verified backend lockfile or manual gates. GitHub Actions skipped due quota. Continue WP-07 acceptance using `docs/ATTEMPT_STORAGE_V2_WP07.md`.
+
+---
+
 ## WP-07 — create-only backfill odrzuca niespójne archiwalne wyniki (2026-10-30)
 
 **PARTIAL.** Operator-only biblioteka backfill korzysta teraz ze wspólnego `isCoherentAttemptScore` również podczas preflightu i ponownego odczytu: fałszywy procent, `maxPoints=0` lub nadwyżka punktów nie przechodzą do magazynu v2. Akceptowane są zachowane zaokrąglenia i ujemne punkty po karach przy 0%. Nie ma deployu, zmiany reguł, danych lub nowych zależności. Natywne testy Node 22.16.0: 16/16 PASS w odtworzonym podzbiorze; brak pełnego offline runnera, Firebase Emulator i manualnego evidence. `backend/package-lock.json` nadal wymaga przeglądu/utworzenia po dostępie do zaufanego npm. GitHub Actions pominięto. Szczegóły: `docs/ATTEMPT_STORAGE_V2_WP07.md`.
