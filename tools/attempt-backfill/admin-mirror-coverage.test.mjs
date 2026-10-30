@@ -94,6 +94,7 @@ test('legacy-only and versioned-only records are reported as aggregate counters'
 test('changed or partial scan and changed counts fail closed', async () => {
   for (const patch of [
     {oldAgain: []}, {nextAgain: []},
+    {oldAgain: [legacy('replacement')]}, {nextAgain: [v2('replacement')]},
     {oldAgain:[{...legacy(),updateTime:time(2)}]},
     {nextAgain:[{...v2(),updateTime:time(2)}]},
     {oldCounts:[1,2]}, {nextCounts:[1,2]},
