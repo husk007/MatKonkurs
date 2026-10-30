@@ -1,3 +1,9 @@
+## WP-07 — rewizje rodziców bez zmian schematu (2026-10-30)
+
+Operacja tylko do odczytu `inspectAttemptV2AdminInventory` potwierdza teraz również serwerowe rewizje i istnienie dokumentów `students/{studentId}` przed zakończeniem raportu agregatów. Nie zmienia `Attempt v1`, koperty `attemptsV2`, pól `ownerUserId`, `schemaVersion`, Room, reguł Firestore ani wymagań migracji. Dwukrotne odczyty nie zapewniają izolacji transakcyjnej. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — potwierdzanie wersji odczytu bez zmiany schematu (2026-10-30)
 
 Sciezka `students/{studentId}/attemptsV2/{attemptId}`, koperta `{ownerUserId,payload:Attempt v1}`, `schemaVersion:'1.0'`, Room, Firestore Rules i kontrakty pozostaja niezmienione. Nieaktywny operatorski skaner Admin SDK zapamietuje sciezki i serwerowe `DocumentSnapshot.updateTime` z pierwszego odczytu i w drugim potwierdza identyczny zestaw dokumentow i rewizje. Nie modyfikuje danych; zwraca tylko liczniki. Nie jest to transakcyjny snapshot, migracja danych ani gotowy mechanizm synchronizacji klientow. WP-07 PARTIAL.

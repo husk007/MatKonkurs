@@ -12,11 +12,13 @@ const item = (studentId, attemptId, owner) => {
 };
 const student = (id, owner = 'parent') => ({studentId: id, ownerUserId: owner, displayName: 'private-child'});
 
-function fixture({items = [], secondItems = items, parents = {},
+function fixture({items = [], secondItems = items, parents = {}, secondParents = parents,
+  parentTimes = {}, secondParentTimes = parentTimes,
   counts = [items.length, items.length], failAt = null} = {}) {
   const events = [];
   let reads = 0;
   let streams = 0;
+  const parentReads = new Map();
   const query = {
     count() {
       events.push('count');
@@ -48,8 +50,13 @@ function fixture({items = [], secondItems = items, parents = {},
       return {path, get: async () => {
         if (failAt === 'parent') throw Error('secret-token');
         const id = path.split('/')[1];
-        const exists = Object.hasOwn(parents, id);
-        return {id, ref: {path}, exists, data: () => parents[id]};
+        const pass = parentReads.get(id) ?? 0;
+        parentReads.set(id, pass + 1);
+        const source = pass === 0 ? parents : secondParents;
+        const times = pass === 0 ? parentTimes : secondParentTimes;
+        const exists = Object.hasOwn(source, id);
+        const updateTime = Object.hasOwn(times, id) ? times[id] : {seconds: 300, nanoseconds: 1};
+        return {id, ref: {path}, exists, ...(exists ? {updateTime} : {}), data: () => source[id]};
       }};
     },
     set() {throw Error('unexpected write');},
@@ -78,13 +85,14 @@ test('unfiltered collection-group sees shared attempt ID and deleted parents', a
   assert.ok(!['alice','bob','deleted','changed','private-child','students/'].some(s => JSON.stringify(result).includes(s)));
   assert.equal(f.events.filter(x => x === 'count-read').length,2);
   assert.deepEqual(f.events.filter(x => x.startsWith('doc:')).sort(),
-    ['doc:students/alice','doc:students/bob','doc:students/changed','doc:students/deleted']);
+    ['doc:students/alice','doc:students/alice','doc:students/bob','doc:students/bob',
+      'doc:students/changed','doc:students/changed','doc:students/deleted','doc:students/deleted']);
 });
 
-test('a repeated student is read only once within one audit', async () => {
+test('a repeated student is read once per pass and rechecked', async () => {
   const f = fixture({items: [item('alice','one'),item('alice','two')],parents:{alice:student('alice')}});
   assert.equal((await inspectAttemptV2AdminInventory({db:f.db})).linked,2);
-  assert.deepEqual(f.events.filter(x=>x === 'doc:students/alice'),['doc:students/alice']);
+  assert.deepEqual(f.events.filter(x=>x === 'doc:students/alice'),['doc:students/alice','doc:students/alice']);
 });
 
 test('a silently truncated stream never yields a partial inventory', async () => {
@@ -167,4 +175,40 @@ test('confirmation scan must be a complete async iterable', async () => {
     return {...query, stream() { return ++scans === 1 ? query.stream() : []; }};
   }};
   await denied(() => inspectAttemptV2AdminInventory({db}));
+});
+
+test('parent deletion and recreation between scans invalidate unchanged attempt history', async () => {
+  const a = item('alice','a');
+  for (const [parents, secondParents] of [
+    [{alice:student('alice')}, {}],
+    [{}, {alice:student('alice')}]
+  ]) {
+    await denied(() => inspectAttemptV2AdminInventory({db: fixture({
+      items:[a], parents, secondParents, counts:[1,1]
+    }).db}));
+  }
+});
+
+test('parent revision and owner change invalidate an otherwise stable inventory', async () => {
+  const parents = {alice:student('alice')};
+  for (const secondParentTimes of [
+    {alice: {seconds:300,nanoseconds:2}},
+    {alice:null},
+    {alice:{seconds:300,nanoseconds:1000000000}}
+  ]) {
+    await denied(() => inspectAttemptV2AdminInventory({db: fixture({
+      items:[item('alice','a')], parents, secondParentTimes
+    }).db}));
+  }
+  await denied(() => inspectAttemptV2AdminInventory({db: fixture({
+    items:[item('alice','a')], parents, secondParents:{alice:student('alice','another')}
+  }).db}));
+});
+
+test('invalid revision of an existing parent fails before publishing a report', async () => {
+  for (const parentTimes of [{alice:undefined},{alice:{seconds:'300',nanoseconds:1}}]) {
+    await denied(() => inspectAttemptV2AdminInventory({db:fixture({
+      items:[item('alice','a')],parents:{alice:student('alice')},parentTimes
+    }).db}));
+  }
 });

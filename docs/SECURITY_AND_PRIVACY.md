@@ -1,3 +1,9 @@
+## WP-07 — potwierdzanie właściciela i rewizji rodzica (2026-10-30)
+
+Pierwszy skan dokumentów `attemptsV2` może wykorzystać właściciela profilu, który został zmieniony przed końcem audytu. Dlatego operatorska inwentaryzacja przechowuje tymczasowo w pamięci status i znacznik `updateTime` rodziców oraz sprawdza je ponownie po drugim skanie wyników. Zmiana właściciela, profilu lub istnienia rodzica odrzuca cały wynik neutralnym błędem. Prywatne identyfikatory, ścieżki i właściciele nie opuszczają funkcji; dodatkowe odczyty muszą odbywać się wyłącznie pod zaufanym IAM Admin SDK, nigdy w kliencie. Brak atomowej izolacji i manualny obowiązek kontroli Rules, App Check, backupu oraz rollbacku pozostają bez zmian. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — tymczasowe sprawdzanie rewizji historii w Admin SDK (2026-10-30)
 
 Dwukrotny operatorski skan wszystkich `attemptsV2` chwilowo przechowuje tylko w pamieci sciezki i `DocumentSnapshot.updateTime`; sprawdza je ponownie, aby wykryc czesc edycji i podmian przy niezmienionej liczbie rekordow. Mapy metadanych ani tresc wynikow nie trafiaja do odpowiedzi, logow, kodu klienta czy repo; zwracane sa tylko zagregowane liczniki. Brak poprawnego updateTime, duplikat, uciecie lub blad powoduje neutralna odmowe. Dwa skany nie dowodza spojnosci transakcyjnej, a Admin SDK omija reguly klienta. Wymagany pozostaje backup, weryfikacja IAM/indeksow, Rules/App Check, prawdziwy emulator, rollback i reczna zgoda operatora. Bez deployu i audytu live. WP-07 PARTIAL.
