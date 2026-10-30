@@ -1,3 +1,13 @@
+## WP-07 — bezpieczne deskryptory wierszy dual-read v1/v2 (2026-10-30)
+
+**WP-07 PARTIAL.** Nieaktywny w produkcyjnym WWW reconciler `web/src/attempt-dual-read.js` sprawdza teraz własne deskryptory zewnętrznego wiersza `{id,data}` lub `{path,data}` przed odczytem `data`, `id` i `path`. Wcześniej getter opakowania mógł uruchomić kod dostawcy i zostać zaakceptowany, nawet gdy właściwy payload był poprawny. Wiersze z accessorami, polami nadmiarowymi, symbolami lub niestandardowym prototypem są odrzucane bez przekazywania historii do klienta; plain objects z prototypem `null` pozostają zgodne. Nie zmieniono `Attempt v1`, Room, Firestore Rules, zależności, eksportu, danych ani granicy prywatnych odpowiedzi. Nie aktywowano dual-read.
+
+**Faktyczne kontrole:** 17/17 przypadków PASS na dokładnych źródłach GitHub w izolowanym JavaScript V8 (14 dotychczasowych testów i trzy nowe); bez poprawki 15/17 PASS, dwie regresje FAIL. Przeniesiono `node:test` na lekki lokalny harness i użyto uproszczonych asercji JSON dla fixture'ów, więc **to nie jest natywny Node ani kompletna macierz offline**. Pełny checkout nadal blokuje DNS `github.com`; bez `node tools/run-offline-tests.mjs`, `npm ci`, zweryfikowanego `backend/package-lock.json`, Firebase Admin/Rules Emulator, Gradle/Vite/browser i live. Actions nie uruchamiano (limit).
+
+**NEXT:** pełny checkout i natywne `node --test web/src/attempt-dual-read.test.js` oraz cały runner offline, następnie Firebase Rules/Admin Emulator i ręczny backup, audyt właścicieli, IAM, Auth/App Check, zgodność starych klientów, billing/TTL/monitoring, rollback i zatwierdzenie operatora przed aktywacją v2. Inspekcja deskryptorów nie zabezpiecza przed pułapkami złośliwego JS Proxy; adapter nadal musi być zaufany. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — blokada getterów w prywatnym eksporcie backfill (2026-10-30)
 
 **WP-07 PARTIAL.** Operatorska biblioteka `tools/attempt-backfill/create-only.mjs` weryfikuje teraz własne deskryptory pól *przed* odczytaniem `id`, `data`, `payload`, `studentId`, `attemptId` i `rankingKey`. Dotyczy to eksportu legacy, inwentaryzacji istniejących celów v2 i świeżych danych zwróconych przez adapter przy preflight oraz bezpośrednio przed `doc.create`. Zwykłe JS gettery nie są uruchamiane podczas tych kontroli; nieprzezroczyste rekordy są odrzucane neutralnym błędem. Dotąd getter pola `source.data` mógł zostać wywołany i mimo to przejść dry-run. Nie rozszerzono uprawnień, nie zmieniono schematów, Room, Firestore Rules, zależności, UI ani procedury czterech zgód operatora.

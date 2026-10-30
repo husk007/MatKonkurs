@@ -1,3 +1,7 @@
+## WP-07 — deskryptory zewnętrznych wierszy historii (2026-10-30)
+
+Przygotowany, nieaktywny `reconcileAttemptHistoryDualRead` odrzuca opakowania `{id,data}` i `{path,data}` z getterami jeszcze przed dostępem do `id`, `path` lub `data`. Wcześniej getter wiersza mógł wykonać kod i dopiero potem przekazać prawidłowy payload. Walidacja współdzieli istniejący mechanizm dokładnego kopiowania rekordów, a błędy pozostają neutralne, bez ścieżek, UID, rozwiązań i danych uczniów. Sprawdzenie deskryptorów nie eliminuje skutków ubocznych JS Proxy ani nie zastępuje zaufanego SDK, Firestore Rules, App Check, pełnego testu emulatorowego i ręcznego rollout gate. Brak zmian schematów i danych, brak aktywacji v2; WP-07 PARTIAL.
+
 ## WP-07 — inspekcja wejścia backfill bez uruchamiania accessorów (2026-10-30)
 
 Uprzywilejowany create-only backfill sprawdza deskryptory rekordów i kopert zanim odczyta ich pola. Wcześniejszy odczyt `source.data` mógł uruchomić getter z wejścia operatora przed walidacją. Teraz zwykłe gettery legacy, istniejącego v2 i wyników `getLegacy` są odrzucane bez wykonania, a surowe błędy i dane dzieci nie trafiają do komunikatu. Weryfikacja nie obejmuje skutków ubocznych pułapek JS `Proxy` ani nie zastępuje zaufanego SDK, IAM, Auth/App Check, Rules Emulator, backupu i ręcznego odbioru. Przed produkcją nadal niezbędne są atomowe create-if-absent, niezależny audyt i procedura częściowego niepowodzenia. Zero migracji live; WP-07 PARTIAL.

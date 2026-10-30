@@ -129,3 +129,29 @@ test('incoherent archived scoring fails closed in both legacy and versioned stor
   penalty.payload.percentage = 0;
   assert.equal(reconcile([], [versioned(penalty)]).records.length, 1);
 });
+
+test('legacy wrapper getter is rejected without executing user code', () => {
+  const value = attempt('student-1');
+  const row = legacy(value);
+  let calls = 0;
+  Object.defineProperty(row, 'data', {enumerable:true, get() { calls++; return value; }});
+  rejected(() => reconcile([row], []));
+  assert.equal(calls, 0);
+});
+
+test('versioned wrapper id/path accessors are rejected before dereference', () => {
+  const value = attempt('student-1');
+  for (const field of ['data','path']) {
+    const row = versioned(value), expected = row[field];
+    let calls = 0;
+    Object.defineProperty(row, field, {enumerable:true, get() { calls++; return expected; }});
+    rejected(() => reconcile([], [row]));
+    assert.equal(calls, 0);
+  }
+});
+
+test('plain null-prototype document wrappers are accepted', () => {
+  const data = attempt('student-1');
+  assert.equal(reconcile([Object.assign(Object.create(null), legacy(data))], []).legacyOnly, 1);
+  assert.equal(reconcile([], [Object.assign(Object.create(null), versioned(data))]).versionedOnly, 1);
+});
