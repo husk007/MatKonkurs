@@ -1,3 +1,11 @@
+## WP-07 — testy read-only adaptera Admin inwentaryzacji (2026-10-30)
+
+Na pelnym checkoutcie (Node >= 22) uruchom `node --test tools/attempt-backfill/admin-v2-inventory.test.mjs tools/attempt-backfill/audit-v2-parents.test.mjs`, nastepnie `node tools/run-offline-tests.mjs`. Nowy test jest ujety w siodmej z osmiu suit. Wymaga tylko wstrzyknietej atrapy Firestore Admin, bez sieci i poswiadczen. Kod biblioteczny `inspectAttemptV2AdminInventory({db})` wymaga osobno zatwierdzonej, zaufanej instancji Admin SDK; nie dodawaj kluczy do repo ani nie uruchamiaj na produkcji w ramach automatycznych testow. Dla emulatora sprawdz count/stream/count, brak rodzica, utrate pelnosci skanu, zmiane rekordow miedzy odczytami i owner mismatch; pozostaw dane testowe prywatne.
+
+Faktycznie wykonano izolowane 9/9 testow Node.js 22.16.0 oraz 2/2 kontrole skladni nowych plikow. Pelnego checkoutu, osmiu suit, Firebase Admin/Rules Emulator, npm ci/lockfile, Android/Gradle, WWW/Vite, produkcji i deployu nie wykonano; brak DNS GitHub. GitHub Actions nie uruchamiano. **WP-07 PARTIAL**.
+
+---
+
 ## WP-07 — kontrola osieroconych dokumentów v2 (2026-10-30)
 
 Po pełnym checkoutcie Node >=22 uruchom `node --test tools/attempt-backfill/audit-v2-parents.test.mjs`, następnie `node tools/run-offline-tests.mjs`. Test tworzy wyłącznie fikcyjne koperty i atrapę asynchronicznej enumeracji. **Wykonano 8/8 natywnych testów PASS i 2/2 kontroli składni** w izolowanym podzbiorze, nie w pełnym checkoutcie. Audyt live nie jest tu włączony: zaufany operator Admin SDK musi osobno zapewnić kompletny, niefiltrowany `collectionGroup('attemptsV2')` (w tym osierocone podkolekcje), odczyty `getStudent` i prywatną kontrolę spójności. Nie uruchamiano rzeczywistych danych, emulatorów, `npm ci`, Gradle, Vite ani Actions. Manualne bramki WP-07 pozostają w mocy.
