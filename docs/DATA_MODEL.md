@@ -1,3 +1,9 @@
+## WP-07 — spójność punktacji przed kopią Attempt v1 do v2 (2026-10-30)
+
+Bez zmiany `Attempt v1`, wersji schematu, ścieżek dokumentów ani Room. Biblioteka create-only backfill weryfikuje teraz arytmetykę `totalPoints/maxPoints/percentage` tym samym sprawdzonym helperem co przyszły dual-read, zanim w ogóle dopuści plan albo kolejny zapis. Niespójny wynik oznacza manualny przegląd bez zmiany starych rekordów; zachowano tolerancję zaokrąglania i punktów ujemnych po karach. Brak produkcyjnej migracji i zmiany reguł Firebase. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — integralność procentu przy nieaktywnym dual-read (2026-10-30)
 
 Bez zmiany `Attempt v1`, `schemaVersion:'1.0'`, struktury dokumentów, Room i Firestore Rules. Przed wejściem wyniku do przygotowanego sumatora v1/v2 odrzuca się niespójne `totalPoints/maxPoints/percentage` zgodnie z tolerancją punktacji historycznej (0.500001 p.p.). Zerowy `maxPoints` lub nadwyżka ponad maksimum wymaga ręcznego przeglądu. Stare rekordy nie są zmieniane ani usuwane; brak aktywacji kodu w aplikacji i produkcji. **WP-07 PARTIAL.**

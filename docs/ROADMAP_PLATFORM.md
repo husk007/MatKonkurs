@@ -1,3 +1,9 @@
+## WP-07 — create-only backfill odrzuca niespójne archiwalne wyniki (2026-10-30)
+
+**PARTIAL.** Operator-only biblioteka backfill korzysta teraz ze wspólnego `isCoherentAttemptScore` również podczas preflightu i ponownego odczytu: fałszywy procent, `maxPoints=0` lub nadwyżka punktów nie przechodzą do magazynu v2. Akceptowane są zachowane zaokrąglenia i ujemne punkty po karach przy 0%. Nie ma deployu, zmiany reguł, danych lub nowych zależności. Natywne testy Node 22.16.0: 16/16 PASS w odtworzonym podzbiorze; brak pełnego offline runnera, Firebase Emulator i manualnego evidence. `backend/package-lock.json` nadal wymaga przeglądu/utworzenia po dostępie do zaufanego npm. GitHub Actions pominięto. Szczegóły: `docs/ATTEMPT_STORAGE_V2_WP07.md`.
+
+---
+
 ## WP-07 — owner-scoped Firestore SDK pagination adapter prepared, not enabled (2026-10-30)
 
 **PARTIAL.** The new `web/src/attempt-firestore-pages.js` injects existing modular Firestore SDK operations, uses server-only reads, owner-scoped student and attempt queries, document-ID pagination with a +1 sentinel, bounded student enumeration and opaque single-use cursors. Versioned attempts are queried only under validated student paths, never with an unrestricted collection-group query. Late Auth responses, cache reads, malformed results and SDK errors fail closed. Raw records are not trusted until the existing dual-read reconciler validates their envelopes. No live Firebase/SDK call, client activation, migration, source upload or Rules deployment occurred. No additional packages or lockfile updates.

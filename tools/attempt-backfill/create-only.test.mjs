@@ -148,3 +148,46 @@ test('adapter returning undefined for missing target is uncertain and denied', a
     { code:'attempt/backfill-review-required' });
   assert.equal(adapter.created.size,0);
 });
+
+test('incoherent archived percentages fail before dry-run plan and before any create', async () => {
+  const bad = row('private-student', 'private-attempt');
+  bad.data.payload.percentage = 99; // 2 / 10 can never be 99%.
+  let adapterTouched = false;
+  const adapter = new Proxy({}, { get() { adapterTouched = true; throw Error('private info'); } });
+  for (const write of [false, true]) {
+    await assert.rejects(copyLegacyAttemptsCreateOnly({ ...options([bad]), adapter, write, approvals:approved }),
+      error => error.code === 'attempt/backfill-review-required' &&
+        !JSON.stringify(error).includes('private-student') && !error.message.includes('private'));
+  }
+  assert.equal(adapterTouched, false);
+});
+
+test('invalid zero maximum and points above maximum are never backfilled', async () => {
+  for (const mutate of [
+    payload => { payload.maxPoints = 0; payload.totalPoints = 0; payload.percentage = 0; },
+    payload => { payload.totalPoints = 11; payload.percentage = 100; },
+    payload => { payload.totalPoints = 2; payload.percentage = 19; }
+  ]) {
+    const bad = row(); mutate(bad.data.payload);
+    const adapter = validAdapter([bad]);
+    await assert.rejects(copyLegacyAttemptsCreateOnly({ ...options([bad]), adapter, write:true, approvals:approved }),
+      { code:'attempt/backfill-review-required' });
+    assert.equal(adapter.created.size, 0);
+  }
+});
+
+test('historical rounded percentages and negative penalties remain copyable', async () => {
+  const rounded = row('pupil-1', 'rounded');
+  rounded.data.payload.totalPoints = 2;
+  rounded.data.payload.maxPoints = 3;
+  rounded.data.payload.percentage = 67;
+  const penalty = row('pupil-2', 'negative');
+  penalty.data.payload.totalPoints = -1;
+  penalty.data.payload.maxPoints = 10;
+  penalty.data.payload.percentage = 0;
+  const inputs = [rounded, penalty];
+  const adapter = validAdapter(inputs);
+  const counts = await copyLegacyAttemptsCreateOnly({ ...options(inputs), adapter, write:true, approvals:approved });
+  assert.deepEqual(counts, { planned:2, needsReview:0, created:2, dryRun:false });
+  assert.equal(adapter.created.size, 2);
+});

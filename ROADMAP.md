@@ -1,3 +1,13 @@
+## WP-07 — spójna punktacja przed bezstratnym backfill Attempt v1 → v2 (2026-10-30)
+
+**WP-07 PARTIAL.** Operator-only `tools/attempt-backfill/create-only.mjs` odrzuca teraz archiwalne rekordy ze sprzecznym `totalPoints/maxPoints/percentage`, zerowym maksimum albo przekroczeniem maksimum **przed zwróceniem wyniku** dry-run oraz ponownie po odczycie źródła przed potencjalnym `doc.create`. Wykorzystuje istniejący `web/src/attempt-score-integrity.js`, wspólny z nieaktywnym odczytem v1/v2. Zaokrąglenia historycznych procentów (±0.500001 p.p.) i ujemne wyniki po karach przy 0% pozostają obsługiwane. Błąd zatrzymuje cały preflight bez modyfikacji danych i bez ujawniania identyfikatorów dzieci. Nie zmieniono kontraktów, Room, Firestore Rules, danych, pakietów npm, uprawnień ani kluczy odpowiedzi; nie aktywowano v2.
+
+**Faktyczne kontrole:** Node.js 22.16.0 w izolowanym odtworzeniu czterech zależnych modułów o blob SHA zgodnych z GitHub: `node --test tools/attempt-backfill/create-only.test.mjs` **16/16 PASS** (13 istniejących, 3 nowe), `node --check` modułu i testu PASS. Dwie nowe negatywne regresje FAIL na poprzednim kodzie i PASS po zmianie. Nie był to pełny checkout; `node tools/run-offline-tests.mjs`, `npm ci`, `backend/package-lock.json`, Firebase Admin/Rules Emulator, Vite/browser, Gradle i usługi live nie zostały uruchomione. GitHub Actions świadomie pominięto (limit).
+
+**NEXT:** pełny checkout i ośmioetapowa macierz offline, zaufany lockfile backendu, kontrolowane testy Firebase Emulator z fikcyjnymi wynikami oraz audyt osieroconych v2 i współbieżności. Przed faktyczną migracją: ręczny backup, przegląd właścicieli, deploy Rules, autoryzacja operatora, zgodność starych klientów i rollback. Pozostają też IAM/billing/TTL/monitoring, Auth/App Check, Gemini/Vertex i odbiór Android/WWW/PWA. Szczegóły: `docs/ATTEMPT_STORAGE_V2_WP07.md`. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — kontrola punktacji przed połączeniem historii v1/v2 (2026-10-30)
 
 **WP-07 PARTIAL.** Rozszerzono **nieaktywny w runtime** reconciler `web/src/attempt-dual-read.js` o czystą walidację zgodności `totalPoints/maxPoints/percentage` (`web/src/attempt-score-integrity.js`), zgodną z tolerancją procentu całkowitego historii WWW. Wynik 2/10 opisany jako 99%, wynik ponad maksimum, nieokreślone maksimum 0 i nieprawidłowe liczby nie mogą wejść do wspólnej historii, nawet jeśli obydwa magazyny zawierają identycznie wadliwą kopię. Ujemne punkty po karach nadal mogą oznaczać 0%; oryginalny rekord jest zachowany w Firestore i lokalnym cache, a pełny odczyt jest odrzucany. Nie naprawiamy ani nie kasujemy danych, nie nadajemy ranking eligibility.
