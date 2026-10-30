@@ -1,3 +1,11 @@
+## WP-07 — historia tylko z potwierdzonych serwerowo snapshotów (2026-10-30)
+
+Przygotowany odczyt Attempt v1/v2 przez Firestore SDK `getDocsFromServer` wymaga teraz `SnapshotMetadata.fromCache === false` **oraz** `hasPendingWrites === false` dla odpowiedzi QuerySnapshot i każdego dokumentu. Lokalna operacja zapisu może być widoczna w snapshotach zanim zostanie zatwierdzona przez serwer; nie wolno takiego rezultatu przedstawiać jako kompletnej historii synchronizowanej. Brak lub wadliwa wartość metadanych oznacza neutralną odmowę, bez używania częściowego wyniku w UI. Kontrola nie zastępuje Firestore Rules, transakcyjnego snapshotu, zabezpieczenia przed jednoczesnymi zmianami ani weryfikacji ownera.
+
+Dopisano cztery regresje do `web/src/attempt-firestore-pages.test.js`: pending w liście uczniów, pending w legacy po pierwszym odczycie, pending pojedynczego dokumentu oraz brak metadanych. W adaptowanym V8 17/17 PASS, poprzedni kod 13/17 PASS; pełny natywny Node, Firebase Emulator, prawdziwe SDK, wdrożenie i dane produkcyjne nie były uruchamiane. Odczyt pozostaje **niepodłączony** do aktywnej aplikacji. Test i manualne bramki przed przełączeniem opisano w dokumentacji rozwoju. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — poprawna chronologia przy dual-read i create-only (2026-10-30)
 
 Wymaganie Attempt v1 completedAt date-time jest walidowane przez wspólny, zależnościowo lekki parser RFC3339. Akceptowane są poprawne daty z jawnym offsetem oraz ułamkami sekund; niepoprawne dni (np. 30 lutego), lokalne czasy bez offsetu i nie-ISO tekst są odrzucane, bez samodzielnej naprawy starych rekordów. Nieaktywny dual-read używa porównania chwil UTC (również dla różnych stref i dokładności ułamkowej) przy porządkowaniu historii; operatorski backfill wymaga tej samej walidacji przed etapem zapisu. Dokładne dane uczniów i źródłowe koperty nie trafiają do logów ani klienta.
