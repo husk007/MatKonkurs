@@ -1,3 +1,11 @@
+## WP-07 — bezpieczne deskryptory w rekordach operatorskiego backfillu (2026-10-30)
+
+`copyLegacyAttemptsCreateOnly` odmawia przetwarzania eksportu legacy i istniejących celów v2 zawierających JS accessor na polach wykorzystywanych do ustalenia tożsamości. Przed czytaniem wartości sprawdza deskryptory zewnętrznego wiersza, koperty i pól tożsamości; ta sama bramka obowiązuje przy każdym `getLegacy` przed zapisem. Dla źródła legacy wymagany jest dokładny zestaw pól `{id,data}` i zweryfikowany `Attempt v1`; dla już istniejącego v2 nadal wystarczy sprawdzenie potrzebnych do preflight pól `studentId/attemptId`, bez czytania reszty rekordu. Dopuszczony pozostaje zwykły rekord o prototypie `null`. Błąd jest neutralny i nie zwraca ścieżek ani danych dzieci.
+
+Regresje w `create-only.test.mjs` sprawdzają gettery na `row.data`, `envelope.payload`, `studentId`, `rankingKey`, `existingV2.path` i świeżym `getLegacy`: mają zostać odrzucone **bez wywołania gettera**, także przy `write:true`. W adaptowanym V8 28/28 PASS; identyczne testy na starym kodzie 25/28 PASS, a trzy nowe scenariusze ujawniły problem. Brak natywnej pełnej suity Node, Firebase Emulator i wdrożenia. Inspekcja własnych deskryptorów **nie** jest zabezpieczeniem przed skutkami ubocznymi pułapek złośliwego `Proxy`; używaj zaufanego operatora i danych SDK. Brak transakcji wsadu i możliwość częściowego `doc.create` nie zmieniły się; nie uruchamiano migracji, nadal wymagane manualne zgody oraz audyt, backup i rollback. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — stabilna kopia wejścia dla uprzywilejowanego backfillu (2026-10-30)
 
 `copyLegacyAttemptsCreateOnly` po weryfikacji pól odłącza głęboką kopię wszystkich źródeł jeszcze **przed pierwszym asynchronicznym wywołaniem** adaptera. W dalszych kontrolach porównuje świeżo pobrane dokumenty do niezmiennego dla przebiegu punktu odniesienia. Do `createV2` trafia nowa kopia z tego punktu, a nie referencja do `getLegacy` mogąca zmienić się po walidacji. Chroni to przed dwoma konkretnymi błędami: podmianą wyeksportowanego obiektu przez kod wywołujący i modyfikacją świeżego obiektu po jego sprawdzeniu, lecz **nie** przed zmianami rzeczywistego dokumentu Firestore po ostatnim odczycie. Wynik błędnego wsadu pozostaje neutralny i nie zawiera danych dzieci.
