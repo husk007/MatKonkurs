@@ -1,3 +1,15 @@
+## WP-07 — pełny preflight wsadu przed pierwszym create-only backfill (2026-10-30)
+
+**WP-07 PARTIAL.** Operatorska, nieaktywna biblioteka `tools/attempt-backfill/create-only.mjs` sprawdza teraz **wszystkich** kandydatów do migracji legacy → `students/{studentId}/attemptsV2/{attemptId}` przed pierwszym zapisem. Weryfikuje ponownie tożsamość, pełny payload, punktację, brak zmian względem eksportu, właściciela dokumentu ucznia i brak docelowego rekordu. Jeśli późniejszy element wsadu jest uszkodzony, zmienił właściciela lub ma już cel, wcześniej poprawne wpisy **nie są** w takim przebiegu zapisywane tylko ze względu na kolejność. Po przejściu pełnego preflight każda pozycja jest ponownie odczytywana i sprawdzana bezpośrednio przed atomowym `doc.create`, więc zmiana po preflight również powoduje odmowę. Nie dodano nowych zależności ani zmian schematów, reguł, Room lub klienta.
+
+**Ograniczenie:** to dwa cykle odczytów w trybie `write:true`, nie transakcja wielodokumentowa. Konkurencyjna zmiana lub błąd **w czasie** drugiego cyklu może pozostawić utworzone wcześniej dokumenty; brak automatycznego rollbacku. Operator musi zinwentaryzować częściowe wyniki i używać create-if-absent, nigdy upsert. Wymagane pozostają cztery jawne zgody oraz wcześniejszy backup, Firestore Rules/Admin Emulator, właścicielski audyt, IAM, Auth/App Check, zgodność starszych klientów, monitoring, billing, TTL i plan powrotu.
+
+**Faktycznie wykonano:** Node.js 22.16.0 w ręcznie odtworzonym podzbiorze kodu produkcyjnego ze stubami trzech modułów zależnych: 7/7 scenariuszy PASS, 2/2 `node --check` PASS. Reprodukcja poprzedniej jednoprzebiegowej implementacji: regresja późniejszego uszkodzonego rekordu dała oczekiwany FAIL (częściowy zapis), nowa implementacja PASS. Dodano pięć regresji do repozytoryjnej suity `create-only.test.mjs`, ale **nie uruchomiono** całej natywnej suity na pełnym checkoutcie z prawdziwymi zależnościami. `git clone` zablokowany DNS, brak ośmiu suit `node tools/run-offline-tests.mjs`, zweryfikowanego `backend/package-lock.json`/`npm ci`, Firebase Emulator, Gradle, Vite, live, migracji i wdrożenia. GitHub Actions celowo pominięto (limit).
+
+**NEXT:** pełny checkout i natywne 21 testów backfill oraz cała macierz offline, zaufany backend lockfile, Admin/Rules Emulator na danych fikcyjnych, również awaria podczas drugiej fazy; przed pilotażem spełnić manualne bramki. **WP-07 pozostaje PARTIAL.**
+
+---
+
 ## WP-07 — powtórne potwierdzenie rodziców Attempt v2 (2026-10-30)
 
 **WP-07 PARTIAL.** Operator-only `inspectAttemptV2AdminInventory` nie opiera się już na jednym odczycie `students/{studentId}` podczas dwukrotnego skanu `attemptsV2`. Zapamiętuje dla każdego unikalnego ucznia istnienie rodzica, serwerowe `updateTime` oraz właściciela, a po drugim skanie wyników pobiera rodzica ponownie i odrzuca zmianę rewizji/właściciela, usunięcie lub utworzenie profilu w trakcie audytu. Brak `updateTime` istniejącego rodzica także oznacza odmowę. Odczyty są niefiltrowane, wyłącznie operatorskie i bez zapisów; tylko anonimowe liczniki mogą opuścić moduł. Na ucznia przypadają teraz dwa odczyty dokumentu rodzica zamiast jednego.
