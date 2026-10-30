@@ -244,3 +244,12 @@ test('pending writes on the final student roster read are not verified server hi
   await refused(() => f.read());
   assert.equal(rosterReads, 2);
 });
+
+test('legacy history for a deleted or transferred pupil is not owner-scoped history', async () => {
+  for (const state of ['deleted', 'transferred']) {
+    const f = fixture();
+    if (state === 'transferred') f.student('s1', 'new-parent');
+    f.legacy(attempt('s1', 'old-attempt')); // stale ownerUserId remains 'parent'
+    await refused(() => f.read());
+  }
+});
