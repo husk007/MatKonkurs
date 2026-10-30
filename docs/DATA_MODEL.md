@@ -1,3 +1,9 @@
+## WP-07 — odczyt v1/v2 po wspólnej walidacji (2026-10-30)
+
+Nieaktywny `web/src/attempt-validated-read.js` składa istniejące moduły odczytu owner-scoped stron legacy `attempts/{attemptId}` oraz `students/{studentId}/attemptsV2/{attemptId}`, kontroli pełności i walidacji `Attempt v1`. Jedynie zweryfikowane rekordy i liczniki `legacyOnly/versionedOnly/mirrored` są zwracane; surowych kopert nie udostępnia się UI. Nie zmienia to `Attempt v1 schemaVersion: '1.0'`, Firestore Rules, indeksów, danych, Room ani działającego klienta. Brak transakcyjnej spójności wielu stron i audytu osieroconych podkolekcji. Bez migracji lub v2-write; manualny rollout jest blokowany do czasu testów Rules Emulator, backupu i weryfikacji starych klientów. WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — odczyt SDK obu magazynów bez zmiany schematów (2026-10-30)
 
 Przygotowany, **nieaktywny** adapter `web/src/attempt-firestore-pages.js` odczytuje wersjonowane `students/{studentId}/attemptsV2/{attemptId}` tylko dla serwerowo zweryfikowanych uczniów danego właściciela. Legacy `attempts/{attemptId}` jest czytane oddzielnie, przy `ownerUserId == uid`. Surowe rekordy wymagają weryfikacji `reconcileAttemptHistoryDualRead`; adapter nie zmienia envelope `{ownerUserId,payload:Attempt v1}`, `schemaVersion:'1.0'`, Room, Firestore Rules, rankingKey, danych uczniów ani kolekcji. Paginuje dokument-ID, nie polem opcjonalnym `completedAt`. Nie migruje danych, nie usuwa wyników i nie aktywuje dual-read w WWW. Brak spójnego transakcyjnego snapshotu przy równoległych zapisach; potrzebny osobny gate przed wdrożeniem. WP-07 PARTIAL.

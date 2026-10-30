@@ -1,3 +1,18 @@
+## WP-07 — testy złożonego odczytu v1/v2 (2026-10-30)
+
+W repo znajduje się nowy, **nieaktywny** moduł `web/src/attempt-validated-read.js` i `web/src/attempt-validated-read.test.js`. Na pełnym checkoutcie Node >=22 uruchom:
+
+```sh
+node --test web/src/attempt-validated-read.test.js web/src/attempt-firestore-pages.test.js web/src/attempt-snapshot-pages.test.js web/src/attempt-dual-read.test.js
+node tools/run-offline-tests.mjs
+```
+
+Dopiero po zweryfikowaniu zaufanych zależności i lockfile testuj Firebase Rules/Admin Emulator z fikcyjnymi rodzicami oraz dwiema historiami o tym samym `attemptId`. Uwzględnij stronicowanie ponad limit, współbieżne zmiany między stronami, cache/serwer, wylogowanie i ponowne logowanie na to samo UID, indeks, usunięte dokumenty uczniów i osierocone v2. Bez testów i manualnych bramek nie importuj helpera do `firebase.js`.
+
+**W tym cyklu rzeczywiście wykonano tylko:** 8/8 regresji na dokładnych plikach branch GitHub po adaptacji z `node:test` do JavaScript V8, z kompilacją składni modułów w pamięci. To nie jest natywny Node i nie zastępuje emulatora. Pełny checkout zablokowany DNS `github.com`; nie wykonano `npm ci`, backend lockfile, pełnego offline runnera, Vite/browser, Gradle, SDK/Rules/Admin Emulator, produkcji ani deployu. GitHub Actions celowo pominięto (limit), brak nowej zależności npm. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — nieaktywny SDK page reader Attempt v1/v2 (2026-10-30)
 
 Przygotowano `web/src/attempt-firestore-pages.js`, **niepodłączony** do `firebase.js`. Wariant z wstrzykniętym modularnym Firebase SDK używa wyłącznie `getDocsFromServer`, `where('ownerUserId','==',uid)`, `orderBy(documentId())`, stronicowania po snapshotach i dodatkowego dokumentu-sentinela. Czyta v2 tylko spod zweryfikowanych dokumentów uczniów; nie używa kolekcji zbiorczej. Przed użyciem klient musi posiadać zatwierdzone Rules, backup, testy emulatorowe oraz przygotowany rollback i przekazać wynik przez istniejący `collectCompleteOwnerAttemptSnapshots` i `reconcileAttemptHistoryDualRead`.

@@ -1,0 +1,150 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { collectValidatedOwnerAttemptHistory } from './attempt-validated-read.js';
+
+function attempt(studentId, attemptId = 'same', points = 4, owner = 'parent') {
+  return {
+    ownerUserId: owner,
+    payload: {
+      schemaVersion: '1.0', attemptId, studentId, testId: 'test-1',
+      rankingKey: { schemaVersion: '1.0', contestId: 'kangur', editionId: null,
+        grade: 4, category: null, stage: null, mode: 'full', scoringModel: 'v1', profileVersion: '1' },
+      startPoints: 0, earnedPoints: points, totalPoints: points, maxPoints: 10,
+      percentage: points * 10, correctCount: 1, wrongCount: 0, skippedCount: 0,
+      totalQuestions: 1, durationSeconds: 90, completedAt: '2026-10-29T10:00:00Z',
+      isDemoOffline: true, rankingEligible: false, source: 'web-history-v0'
+    }
+  };
+}
+function fixture() {
+  const records = new Map();
+  const calls = [];
+  let onQuery = async () => {};
+  let cache = false;
+  let session = true;
+  const add = (collectionPath, id, data) => {
+    const rows = records.get(collectionPath) ?? [];
+    rows.push({ id, ref: {path: collectionPath + '/' + id}, data: () => data });
+    records.set(collectionPath, rows);
+  };
+  const sdk = {
+    collection: (_db, ...parts) => ({path: parts.join('/')}),
+    where: (name, operator, value) => ({type: 'where', name, operator, value}),
+    documentId: () => '__name__',
+    orderBy: name => ({type: 'order', name}),
+    limit: count => ({type: 'limit', count}),
+    startAfter: cursor => ({type: 'after', cursor}),
+    query: (ref, ...constraints) => ({ref, constraints}),
+    async getDocsFromServer(query) {
+      calls.push(query);
+      await onQuery(query);
+      let docs = [...(records.get(query.ref.path) ?? [])];
+      for (const item of query.constraints.filter(c => c.type === 'where')) {
+        assert.equal(item.operator, '==');
+        docs = docs.filter(row => row.data()[item.name] === item.value);
+      }
+      docs.sort((a, b) => a.id.localeCompare(b.id));
+      const after = query.constraints.find(c => c.type === 'after');
+      if (after) docs = docs.filter(row => row.id.localeCompare(after.cursor.id) > 0);
+      const cap = query.constraints.find(c => c.type === 'limit');
+      if (cap) docs = docs.slice(0, cap.count);
+      return {docs, size: docs.length, metadata: {fromCache: cache}};
+    }
+  };
+  const student = (id, owner = 'parent') =>
+    add('students', id, {studentId: id, ownerUserId: owner});
+  const legacy = row => add('attempts', row.payload.attemptId, row);
+  const versioned = row => add('students/' + row.payload.studentId + '/attemptsV2', row.payload.attemptId, row);
+  const read = overrides => collectValidatedOwnerAttemptHistory({
+    db: {}, sdk, ownerUid: 'parent', sessionIsCurrent: () => session, ...overrides
+  });
+  return {student, legacy, versioned, read, calls,
+    setSession: value => {session = value;},
+    setCache: value => {cache = value;},
+    setHook: fn => {onQuery = fn;}};
+}
+async function refused(work, code = 'attempt/verified-read-failed') {
+  await assert.rejects(work, error => error?.code === code &&
+    !/secret|Sources|student-|pupil\.pdf/.test(error.message));
+}
+
+test('only validated records leave the composed read; copies deduplicate and child IDs do not collide', async () => {
+  const f = fixture();
+  f.student('s1'); f.student('s2'); f.student('other', 'intruder');
+  f.legacy(attempt('s1'));
+  f.versioned(attempt('s1'));
+  f.versioned(attempt('s2'));
+  f.versioned(attempt('other', 'private', 4, 'intruder'));
+  const result = await f.read();
+  assert.deepEqual([result.legacyOnly, result.versionedOnly, result.mirrored], [0, 1, 1]);
+  assert.deepEqual(result.records.map(row => row.studentId).sort(), ['s1', 's2']);
+  assert.ok(result.records.every(row => !Object.hasOwn(row, 'ownerUserId') &&
+    !Object.hasOwn(row, 'correctAnswer') && !Object.hasOwn(row, 'solution')));
+  assert.deepEqual(f.calls.map(q => q.ref.path),
+    ['students', 'attempts', 'students/s1/attemptsV2', 'students/s2/attemptsV2']);
+  assert.ok(f.calls.every(q => q.constraints.some(c =>
+    c.type === 'where' && c.name === 'ownerUserId' && c.value === 'parent')));
+});
+
+test('inconsistent duplicate is refused rather than choosing either score', async () => {
+  const f = fixture(); f.student('s1');
+  f.legacy(attempt('s1')); f.versioned(attempt('s1', 'same', 5));
+  await refused(() => f.read());
+});
+
+test('private answer fields and self-certified ranking cannot leave the owner boundary', async () => {
+  for (const mutate of [
+    row => {row.payload.correctAnswer = 'secret';},
+    row => {row.payload.rankingEligible = true;},
+    row => {row.payload.rankingKey.solution = 'secret';}
+  ]) {
+    const f = fixture(); f.student('s1');
+    const row = attempt('s1'); mutate(row); f.versioned(row);
+    await refused(() => f.read());
+  }
+});
+
+test('complete pagination uses sentinel and stays owner-scoped across both sources', async () => {
+  const f = fixture(); f.student('s1');
+  for (const id of ['a', 'b', 'c']) f.legacy(attempt('s1', id));
+  for (const id of ['d', 'e']) f.versioned(attempt('s1', id));
+  const result = await f.read({pageSize: 1});
+  assert.equal(result.records.length, 5);
+  assert.equal(f.calls.filter(q => q.ref.path === 'attempts').length, 3);
+  assert.ok(f.calls.filter(q => q.ref.path !== 'students').every(q =>
+    q.constraints.some(c => c.type === 'limit' && c.count === 2)));
+});
+
+test('logout during a pending SDK page never returns previously read records', async () => {
+  const f = fixture(); f.student('s1'); f.legacy(attempt('s1'));
+  f.setHook(async query => {if (query.ref.path === 'attempts') f.setSession(false);});
+  await refused(() => f.read(), 'session/changed');
+});
+
+test('server-only contract rejects cached snapshots and malformed configuration', async () => {
+  const f = fixture(); f.student('s1'); f.setCache(true);
+  await refused(() => f.read());
+  const g = fixture();
+  await refused(() => g.read({ownerUid: ''}));
+  await refused(() => g.read({sessionIsCurrent: null}));
+  assert.equal(g.calls.length, 0);
+});
+
+test('unexpected provider exceptions and getters cannot disclose private details', async () => {
+  const f = fixture(); f.student('s1');
+  f.setHook(async query => {
+    if (query.ref.path === 'attempts') {
+      const err = new Error('secret /Sources/pupil.pdf');
+      Object.defineProperty(err, 'code', {get() {throw Error('secret getter');}});
+      throw err;
+    }
+  });
+  await refused(() => f.read());
+});
+
+test('empty verified history is legitimate and does not trigger any mutations', async () => {
+  const f = fixture();
+  assert.deepEqual(await f.read(), {
+    records: [], legacyOnly: 0, versionedOnly: 0, mirrored: 0
+  });
+});
