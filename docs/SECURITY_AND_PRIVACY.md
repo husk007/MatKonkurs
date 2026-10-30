@@ -1,3 +1,11 @@
+## WP-07 — prywatny audyt historii legacy bez ujawniania danych (2026-10-30)
+
+Przygotowana biblioteka Admin SDK `inspectLegacyAttemptAdminInventory` nie daje klientom dodatkowych praw. Przegląda niefiltrowane `attempts` wyłącznie w zaufanym kontekście operatora i porównuje `ownerUserId` starego wyniku z aktualnym dokumentem ucznia. Zwraca tylko agregaty dotyczące brakujących rodziców i zmian właściciela; nie zapisuje ani nie loguje UID, nazw, wyników, odpowiedzi, źródeł czy ścieżek. Błąd Firestore, niespójne liczniki/rewizje lub nieprawidłowe koperty dają neutralną odmowę bez częściowej kopii danych.
+
+Dwukrotne skanowanie **nie** stanowi transakcji, niezależnego backupu ani gwarancji wykrycia wszystkich zmian. Skrypt nie zmienia `firestore.rules`; starszy klient nadal może wykorzystywać historyczne `ownerUserId` w regułach legacy. Przed dowolnym produkcyjnym audytem: uprawnienia minimalne, zgoda operatora, backup, kontrola prywatności, emulator na fikcyjnych danych i limit kosztów. Przed migracją/rolloutem nadal: zgodność Android/WWW/PWA, IAM/Auth/App Check, monitoring, rollback i ręczny odbiór. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — aktywna historia legacy tylko z zatwierdzonych stron serwera (2026-10-30)
 
 Bieżący odczyt WWW/PWA `attempts/{attemptId}` używa teraz `getDocsFromServer` zarówno dla zapytania indeksowanego, jak i stronicowanego fallbacku. `confirmedLegacyAttemptPage` przed odczytaniem danych któregokolwiek dokumentu wymaga `fromCache === false` i `hasPendingWrites === false` na całej stronie oraz na **każdym** dokumencie. Brak metadanych, niezgodne ID/ścieżka, obcy `ownerUserId` i niepoprawna koperta odrzucają całą historię neutralnym błędem; lokalne/pending wyniki nie są usuwane. Zapobiega to uznaniu lokalnego niezapisanej jeszcze próby za wynik potwierdzony w chmurze.

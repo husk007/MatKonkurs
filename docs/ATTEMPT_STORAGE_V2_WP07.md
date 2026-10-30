@@ -1,3 +1,13 @@
+## WP-07 — read-only audyt aktualnego właściciela historii legacy (2026-10-30)
+
+Nowa biblioteka operatorska `tools/attempt-backfill/admin-legacy-inventory.mjs` eksportuje `inspectLegacyAttemptAdminInventory({db})`; nie ma CLI, credential loadera, inicjalizacji Admin SDK ani operacji zapisu. Przekazany przez uprawnionego operatora `db` musi być zaufaną instancją Admin Firestore. Moduł czyta **bez filtrowania właściciela** `collection('attempts')` i dla każdego wpisu potwierdza `payload.attemptId`, `payload.studentId`, `ownerUserId` oraz bieżący dokument `students/{studentId}`. Zwraca jedynie pięć agregatów: `scanned`, `linked`, `missingStudent`, `ownerMismatch`, `reviewRequired`. Brak wydruku danych dzieci, ID, ścieżek i treści prób.
+
+`count().get()` przed i po sprawdzeniu, dwukrotny `stream()` oraz `updateTime` dokumentów i rodziców wykrywają ucięte odczyty, wiele równoczesnych zmian i podmianę wyników o stałym count. Limit wynosi 20 000 dokumentów; błędy i niekompletne dowody kończą się neutralną odmową, a nie częściowym raportem. To **nie** jest atomowy snapshot, backup, audyt zgodności całego Attempt v1, dowód braku innych osieroconych podkolekcji ani test bezpieczeństwa Firestore Rules. Moduł nie może być uruchamiany na danych produkcyjnych bez niezależnego zatwierdzenia administratora, kopii zapasowej, polityki dostępu i kontroli kosztów. Niczego automatycznie nie przenosi ani nie kasuje.
+
+Test lokalny: `node --test tools/attempt-backfill/admin-legacy-inventory.test.mjs`. Następny etap: potwierdzony `backend/package-lock.json`, pełne testy Node, Firebase Rules/Admin Emulator na fikcyjnych kontach, weryfikacja zapytań starych klientów i plan bezstratnej migracji do `attemptsV2`. Zmiana reguł/rollout produkcyjny pozostają bramką MANUAL. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — aktywna historia legacy: wyłącznie zatwierdzone snapshoty (2026-10-30)
 
 `web/src/firebase.js` dotąd pobierał właściwe próby przez `getDocs`, które może uwzględniać cache i oczekujące lokalne zapisy, choć lista uczniów była pobierana przez `getDocsFromServer`. Oba odczyty stron historii (`indexed` oraz owner-scoped `page`) korzystają teraz z `getDocsFromServer`; nowa granica `confirmedLegacyAttemptPage` najpierw sprawdza całą stronę i każdy dokument pod kątem `fromCache:false` i `hasPendingWrites:false`, a dopiero potem czyta koperty. Kontroluje też ścieżkę `attempts/{attemptId}`, spójność `payload.attemptId`, `studentId` i właściciela. W razie odmowy zwraca neutralny błąd przez istniejącą bramkę historii, bez publikacji części stron lub utraty lokalnej kopii.

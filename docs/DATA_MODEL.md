@@ -1,3 +1,9 @@
+## WP-07 — nieinwazyjna inwentaryzacja historii v1 (2026-10-30)
+
+Nowy audyt `inspectLegacyAttemptAdminInventory` **nie zmienia** schematu `Attempt v1`, `schemaVersion: '1.0'`, `attempts/{attemptId}`, `students/{studentId}`, `attemptsV2`, Room ani reguł Firestore. Zestawia historyczny `ownerUserId` koperty z aktualnym `ownerUserId` dokumentu ucznia i zwraca tylko liczby. Utrata/przeniesienie ucznia pozostaje zadaniem ręcznej oceny; bez automatycznej zmiany właściciela, migracji czy kasowania rekordów. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — weryfikacja przypisania ucznia bez zmiany formatu historii (2026-10-30)
 
 Nie zmieniono `Attempt v1`, `ownerUserId`, `payload.studentId`, `schemaVersion:'1.0'`, ścieżek legacy/`attemptsV2`, Room ani Firestore Rules. Przygotowany klientowy dual-read sprawdza, czy każdy zweryfikowany historyczny rekord należy do **aktualnego** profilu ucznia odczytanego dla właściciela, a potem ponownie potwierdza zestaw uczniów. Wynik starego konta po przeniesieniu/usunięciu dziecka wymaga audytu operatora; kod go nie kopiuje, nie migruje i nie usuwa. WP-07 PARTIAL.

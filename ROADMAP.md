@@ -1,3 +1,13 @@
+## WP-07 — operatorska inwentaryzacja osieroconych historii legacy (2026-10-30)
+
+**WP-07 PARTIAL.** Dodano zależnościowo niezależne, wyłącznie odczytowe `inspectLegacyAttemptAdminInventory({db})` dla zaufanego Firebase Admin SDK. Niefiltrowane `attempts/{attemptId}` są porównywane z aktualnym `students/{studentId}`; raport zwraca **tylko** `scanned/linked/missingStudent/ownerMismatch/reviewRequired`, bez UID, nazw, kluczy, pełnych wyników i źródeł. Limit 20 tys., `count()` przed/po, dwie kompletne enumeracje z porównaniem ścieżek oraz serwerowych `updateTime` i powtórna kontrola rewizji rodziców pozwalają odrzucać część niekompletnych/zbieżnych odczytów. Nie ma transakcyjnego snapshotu ani automatycznej naprawy, usuwania czy migracji; import modułu nie tworzy połączenia z Firebase.
+
+**Wykonane lokalnie:** Node.js 22.16.0 — `node --test tools/attempt-backfill/admin-legacy-inventory.test.mjs` **9/9 PASS** i dwa `node --check` (moduł/test) **2/2 PASS** na nowych plikach w izolowanym katalogu. Pełny checkout i `node tools/run-offline-tests.mjs` są nadal niedostępne przez DNS; bez rzeczywistego Admin/Rules Emulator, `npm ci`, zatwierdzonego `backend/package-lock.json`, Android/WWW/Gradle, live, wdrożenia i manualnego evidence. Actions celowo pominięte (limit).
+
+**NEXT:** uruchomić pełne offline testy i Admin/Rules Emulator na fikcyjnych rodzinach, udokumentować backup i niezależny audyt z rzeczywistych danych w trybie tylko do odczytu dopiero po zgodzie operatora; zweryfikować starszych klientów i serwerowe uprawnienia legacy oraz plan bezstratnej migracji. IAM/Auth/App Check, monitoring, rollback, wdrożenie reguł i ręczna autoryzacja pozostają wymagane. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — aktywna historia WWW tylko z zatwierdzonych stron Firestore (2026-10-30)
 
 **WP-07 PARTIAL.** Poprzedni aktywny odczyt WWW/PWA potwierdzał aktualną przynależność ucznia przez serwerowe listy `students`, ale pobierał same strony historii legacy `attempts` przez `getDocs`, co mogło uwzględnić lokalny cache/oczekujące zapisy. Oba warianty (indeksowany i stronicowany fallback) korzystają teraz z `getDocsFromServer`; nowy `confirmedLegacyAttemptPage` przed `doc.data()` sprawdza cały QuerySnapshot i wszystkie DocumentSnapshot: `fromCache === false`, `hasPendingWrites === false`, pełny rozmiar, spójną ścieżkę/ID/właściciela i identyfikator ucznia. Błąd odmawia udostępnienia **całej** historii, nie nadpisuje lokalnych/pending wyników i nie ujawnia szczegółów SDK. Zabezpieczenie działa w aktualnym kliencie, bez zmiany kontraktu Attempt v1, Room, reguł, indeksów, zależności, migracji v2 lub danych produkcyjnych.
