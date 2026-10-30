@@ -1,3 +1,16 @@
+## WP-07 — testy przypisania historycznego wyniku do aktualnego właściciela (2026-10-30)
+
+Przygotowany czytnik v1/v2 odrzuca teraz wyniki historyczne, których `studentId` nie należy do potwierdzonej listy uczniów aktualnego właściciela, nawet gdy `ownerUserId` archiwum wskazuje stare konto. Zanim włączysz go do WWW, uruchom natywnie na pełnym checkoutcie:
+
+```sh
+node --test web/src/attempt-validated-read.test.js web/src/attempt-firestore-pages.test.js
+node tools/run-offline-tests.mjs
+```
+
+Następnie na fikcyjnych danych w Rules/Admin Emulator przetestuj przeniesienie i usunięcie dziecka **przed** pierwszym odczytem, zmianę pomiędzy stronami, brakujące podkolekcje, zgodność starych klientów i ewentualne retry. W tym przebiegu wykonano tylko 35/35 adaptowanych callbacków V8 (poprzedni kod 33/35); natywnych Node, pełnego checkoutu, SDK/Emulator, `npm ci`, Gradle/Vite ani live nie uruchomiono. `backend/package-lock.json` pozostaje nieobecny. Nie traktować przygotowanego adaptera jako produkcyjnego bez backupu, IAM/Auth/App Check, audytu danych i ręcznej zgody. Actions pominięte celowo (limit).
+
+---
+
 ## WP-07 — test końcowej listy uczniów przy złożonym odczycie historii (2026-10-30)
 
 Przygotowany odczyt Attempt v1/v2 przed zwróceniem wyniku ponownie sprawdza owner-scoped listę uczniów po pobraniu wszystkich stron. Regresje w `web/src/attempt-validated-read.test.js` symulują usunięcie/zmianę właściciela ucznia, nowego ucznia i podmianę o tej samej liczbie dokumentów, wylogowanie podczas końcowego zapytania oraz lokalne `hasPendingWrites:true`. Czytnik ma odmówić całej historii, nie zwrócić częściowego wyniku. Zapytanie potwierdzające również musi być wyłącznie serwerowe.
