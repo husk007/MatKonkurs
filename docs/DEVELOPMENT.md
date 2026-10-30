@@ -1,3 +1,9 @@
+## WP-07 — kontrola osieroconych dokumentów v2 (2026-10-30)
+
+Po pełnym checkoutcie Node >=22 uruchom `node --test tools/attempt-backfill/audit-v2-parents.test.mjs`, następnie `node tools/run-offline-tests.mjs`. Test tworzy wyłącznie fikcyjne koperty i atrapę asynchronicznej enumeracji. **Wykonano 8/8 natywnych testów PASS i 2/2 kontroli składni** w izolowanym podzbiorze, nie w pełnym checkoutcie. Audyt live nie jest tu włączony: zaufany operator Admin SDK musi osobno zapewnić kompletny, niefiltrowany `collectionGroup('attemptsV2')` (w tym osierocone podkolekcje), odczyty `getStudent` i prywatną kontrolę spójności. Nie uruchamiano rzeczywistych danych, emulatorów, `npm ci`, Gradle, Vite ani Actions. Manualne bramki WP-07 pozostają w mocy.
+
+---
+
 ## WP-07 — lokalna regresja integralności przed backfill (2026-10-30)
 
 Na pełnym checkoutcie (Node >= 22) uruchom `node --test tools/attempt-backfill/create-only.test.mjs`, a następnie `node tools/run-offline-tests.mjs`. Testy obejmują odmowę dla procentu niezgodnego z punktami, zerowego maksimum, przekroczenia maksimum, tolerancję historycznych procentów i ujemne punkty po karach. Import bez-zależnościowego `web/src/attempt-score-integrity.js` nie dodaje pakietu npm.

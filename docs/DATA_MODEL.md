@@ -1,3 +1,9 @@
+## WP-07 — audyt dokumentów rodzica dla Attempt v2 (2026-10-30)
+
+Przygotowany operator-only `auditVersionedAttemptParents` analizuje kompletną, prywatną enumerację `collectionGroup('attemptsV2')`, włącznie z podkolekcjami bez istniejącego rodzica `students/{studentId}`. Potwierdza zgodność `students/{studentId}/attemptsV2/{attemptId}` z `payload.studentId/attemptId`, właściciela koperty i aktualnego dokumentu ucznia. Brak rodzica oraz zmiana właściciela to wyłącznie zagregowane kategorie do ręcznego przeglądu; nie wprowadza zmian w schemacie `Attempt v1`, Firestore, Room ani ścieżkach. Nieaktywny kod, bez przetwarzania live i bez zapisów; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — spójność punktacji przed kopią Attempt v1 do v2 (2026-10-30)
 
 Bez zmiany `Attempt v1`, wersji schematu, ścieżek dokumentów ani Room. Biblioteka create-only backfill weryfikuje teraz arytmetykę `totalPoints/maxPoints/percentage` tym samym sprawdzonym helperem co przyszły dual-read, zanim w ogóle dopuści plan albo kolejny zapis. Niespójny wynik oznacza manualny przegląd bez zmiany starych rekordów; zachowano tolerancję zaokrąglania i punktów ujemnych po karach. Brak produkcyjnej migracji i zmiany reguł Firebase. **WP-07 PARTIAL.**
