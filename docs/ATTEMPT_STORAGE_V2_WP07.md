@@ -1,3 +1,11 @@
+## WP-07 — poprawna chronologia przy dual-read i create-only (2026-10-30)
+
+Wymaganie Attempt v1 completedAt date-time jest walidowane przez wspólny, zależnościowo lekki parser RFC3339. Akceptowane są poprawne daty z jawnym offsetem oraz ułamkami sekund; niepoprawne dni (np. 30 lutego), lokalne czasy bez offsetu i nie-ISO tekst są odrzucane, bez samodzielnej naprawy starych rekordów. Nieaktywny dual-read używa porównania chwil UTC (również dla różnych stref i dokładności ułamkowej) przy porządkowaniu historii; operatorski backfill wymaga tej samej walidacji przed etapem zapisu. Dokładne dane uczniów i źródłowe koperty nie trafiają do logów ani klienta.
+
+Nie zmieniono schematu Firestore, Room, reguł, uprawnień i produkcyjnego odczytu. Przygotowanie nie uruchamia migracji ani nie rozwiązuje problemu atomowego snapshotu. Przed aktywacją nadal obowiązują backup, audyt właścicieli, Firebase Admin/Rules Emulator, IAM, Auth/App Check, kompatybilność starszych klientów, plan rollback i ręczny odbiór. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — walidacja opakowania dokumentu w odczycie v1/v2 (2026-10-30)
 
 Nieaktywny `reconcileAttemptHistoryDualRead` zanim zacznie odczytywać `doc.data`, `doc.id` lub `doc.path`, wymaga dokładnie dwóch własnych pól danych odpowiedniego typu dokumentu. Akceptuje zwykłe i `null`-prototypowe obiekty, odrzuca gettery, symbole i nadmiarowe pola, nie wywołując getterów. Dotyczy tylko czystego połączenia historii, bez migracji, dopuszczenia rankingu, zapisu v2, Rules i zmian schematu. Izolowane 17/17 testów V8 PASS; poprzednia wersja 15/17 (dwa wykryte błędy). Pełna natywna macierz, Rules/Admin Emulator oraz manualne backup/IAM/Auth/App Check/rollback wciąż niepotwierdzone. Nie mylić inspekcji deskryptorów z ochroną przed pułapkami JS Proxy. WP-07 PARTIAL.

@@ -1,6 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { assertAttemptDocumentIdentity } from '../../web/src/attempt-identity.js';
 import { isCoherentAttemptScore } from '../../web/src/attempt-score-integrity.js';
+import { isValidAttemptCompletedAt } from '../../web/src/attempt-completed-at.js';
 import { planLegacyAttemptBackfill, versionedAttemptDocumentSegments } from '../../web/src/attempt-storage-v2.js';
 
 // Privileged operator library, not a CLI or client entry point. No Firebase
@@ -49,7 +50,7 @@ function assertSafeEnvelope(envelope, ownerUid, identity) {
   assertAttemptDocumentIdentity(envelope, ownerUid, identity);
   ensure(p.schemaVersion === '1.0' && p.rankingEligible === false &&
     typeof p.isDemoOffline === 'boolean' && SOURCES.has(p.source) &&
-    nonempty(p.testId) && nonempty(p.completedAt) && p.completedAt.length <= 64);
+    nonempty(p.testId) && isValidAttemptCompletedAt(p.completedAt));
   ensure(r.schemaVersion === '1.0' && nonempty(r.contestId) &&
     Number.isInteger(r.grade) && r.grade >= 1 && r.grade <= 12 &&
     nonempty(r.mode) && nonempty(r.scoringModel) && nonempty(r.profileVersion) &&

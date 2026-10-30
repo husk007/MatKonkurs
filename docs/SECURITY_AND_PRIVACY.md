@@ -1,3 +1,9 @@
+## WP-07 — granica czasu ukończenia w historii i migracji (2026-10-30)
+
+Pole completedAt w prywatnych wynikach nie jest zaufane tylko dlatego, że ma typ string. Przed przygotowywanym odczytem v1/v2 i operatorskim backfill jest wymagany poprawny czas z offsetem RFC3339. Nieprawidłowy dzień, brak strefy lub nieczytelny czas powodują odmowę całego wsadu (neutralny komunikat), bez przepisywania rekordów lub ujawnienia danych dzieci. Odczyt chronologiczny porównuje rzeczywiste chwile UTC, nie lokalne napisy. Bez zmian w uruchomionym kliencie, Security Rules, App Check, IAM lub private answer keys; ręczna autoryzacja i backup nadal konieczne.
+
+---
+
 ## WP-07 — deskryptory zewnętrznych wierszy historii (2026-10-30)
 
 Przygotowany, nieaktywny `reconcileAttemptHistoryDualRead` odrzuca opakowania `{id,data}` i `{path,data}` z getterami jeszcze przed dostępem do `id`, `path` lub `data`. Wcześniej getter wiersza mógł wykonać kod i dopiero potem przekazać prawidłowy payload. Walidacja współdzieli istniejący mechanizm dokładnego kopiowania rekordów, a błędy pozostają neutralne, bez ścieżek, UID, rozwiązań i danych uczniów. Sprawdzenie deskryptorów nie eliminuje skutków ubocznych JS Proxy ani nie zastępuje zaufanego SDK, Firestore Rules, App Check, pełnego testu emulatorowego i ręcznego rollout gate. Brak zmian schematów i danych, brak aktywacji v2; WP-07 PARTIAL.

@@ -155,3 +155,31 @@ test('plain null-prototype document wrappers are accepted', () => {
   assert.equal(reconcile([Object.assign(Object.create(null), legacy(data))], []).legacyOnly, 1);
   assert.equal(reconcile([], [Object.assign(Object.create(null), versioned(data))]).versionedOnly, 1);
 });
+
+test('invalid calendar and timezone-less timestamps require manual history review', () => {
+  for (const completedAt of ['2026-02-30T10:00:00Z', '2026-10-30T10:00:00',
+    '2026-10-30T25:00:00Z', 'not-a-date']) {
+    const source = attempt('student-1');
+    source.payload.completedAt = completedAt;
+    rejected(() => reconcile([legacy(source)], []));
+    rejected(() => reconcile([], [versioned(source)]));
+  }
+});
+
+test('prepared dual-read sorts by actual instant across timezone offsets', () => {
+  const earlier = attempt('student-1', 'a');
+  earlier.payload.completedAt = '2026-10-30T12:00:00+02:00';
+  const later = attempt('student-2', 'b');
+  later.payload.completedAt = '2026-10-30T11:30:00Z';
+  const result = reconcile([legacy(earlier)], [versioned(later)]);
+  assert.deepEqual(result.records.map(r => r.studentId), ['student-2', 'student-1']);
+});
+
+test('prepared dual-read retains ordering below millisecond precision', () => {
+  const earlier = attempt('student-1', 'a');
+  earlier.payload.completedAt = '2026-10-30T10:00:00.123456789Z';
+  const later = attempt('student-2', 'b');
+  later.payload.completedAt = '2026-10-30T10:00:00.123456790Z';
+  assert.deepEqual(reconcile([legacy(earlier)], [versioned(later)])
+    .records.map(r => r.studentId), ['student-2', 'student-1']);
+});

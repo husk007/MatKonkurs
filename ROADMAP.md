@@ -1,3 +1,13 @@
+## WP-07 — zgodna walidacja daty i chronologii Attempt v1/v2 (2026-10-30)
+
+**WP-07 PARTIAL.** Przygotowany, jeszcze nieaktywny dual-read oraz operatorski create-only backfill używają wspólnej walidacji completedAt jako rzeczywistego punktu w czasie (RFC3339: obowiązkowy offset, poprawna data i czas, maks. 64 znaki). Niewłaściwy dzień miesiąca, data bez strefy lub przypadkowy tekst nie przechodzą już do historii v2; rekord wymaga manualnego przeglądu, ale nie jest kasowany. Dual-read sortuje po chwili UTC, a nie leksykograficznie po różnych offsetach; zachowuje dowolną dozwoloną precyzję części sekundy. Nie zmieniono Attempt v1, Room, Firestore Rules, backendowego schematu, SDK, zależności, sekretów ani aktywnego WWW.
+
+**Rzeczywiście uruchomiono:** Node.js 22.16.0 — 4/4 testy nowego niezależnego parsera PASS, node --check parsera PASS, na lokalnym podzbiorze. Dalsze testy integracyjne dual-read/backfill zapisano w repozytorium, ale pełna natywna macierz z zależnościami nie została jeszcze uruchomiona; git ls-remote GitHub blokuje DNS. Nie wykonano npm ci, zweryfikowanego backend/package-lock.json, Firebase Rules/Admin Emulator, Gradle/Vite, klientów ani live. GitHub Actions pominięto celowo z powodu limitu. Manualne evidence nie zostało wykonane.
+
+**NEXT:** na pełnym checkoutcie uruchomić node --test web/src/attempt-completed-at.test.js web/src/attempt-dual-read.test.js tools/attempt-backfill/create-only.test.mjs i node tools/run-offline-tests.mjs; potem kontrolowany Firebase Rules/Admin Emulator z fikcyjnymi danymi. Przed migracją wymagane backup, IAM, Rules, Auth/App Check, zgodność starych klientów, billing/TTL/monitoring, rollback i ręczna zgoda operatora. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — bezpieczne deskryptory wierszy dual-read v1/v2 (2026-10-30)
 
 **WP-07 PARTIAL.** Nieaktywny w produkcyjnym WWW reconciler `web/src/attempt-dual-read.js` sprawdza teraz własne deskryptory zewnętrznego wiersza `{id,data}` lub `{path,data}` przed odczytem `data`, `id` i `path`. Wcześniej getter opakowania mógł uruchomić kod dostawcy i zostać zaakceptowany, nawet gdy właściwy payload był poprawny. Wiersze z accessorami, polami nadmiarowymi, symbolami lub niestandardowym prototypem są odrzucane bez przekazywania historii do klienta; plain objects z prototypem `null` pozostają zgodne. Nie zmieniono `Attempt v1`, Room, Firestore Rules, zależności, eksportu, danych ani granicy prywatnych odpowiedzi. Nie aktywowano dual-read.
