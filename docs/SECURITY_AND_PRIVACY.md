@@ -1,3 +1,9 @@
+## WP-07 — kopia referencyjna danych przed asynchronicznym backfill (2026-10-30)
+
+Po weryfikacji danych operatorski backfill odłącza kopię źródłowych rekordów przed pierwszym `await`, a do `doc.create` przekazuje odrębny sprawdzony payload. Mutacja obiektów wejścia lub świeżych snapshotów w trakcie pracy adaptera nie może już niejawnie przesunąć podstawy porównania ani przemycić zmienionego payloadu. Błąd nadal oznacza neutralną odmowę bez ścieżek i danych ucznia. Nie zapewnia to izolacji Firestore, wycofania częściowego wsadu ani autoryzacji operacji: wymagane są backup, owner/IAM audit, Rules/Admin Emulator, Auth/App Check i ręczne zgody. Kod nadal nie jest używany w kliencie; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — dwufazowy create-only backfill, brak transakcyjności (2026-10-30)
 
 Zanim operatorski `copyLegacyAttemptsCreateOnly` zapisze choć jeden `Attempt v2`, weryfikuje całą partię: właściciela, kompletność/zgodność koperty, identyfikator, punktację, niezmienność źródła i brak celu. W drugim przebiegu każda pozycja jest ponownie sprawdzana tuż przed create-only. Nie wolno wnioskować z tego o atomowości: po pierwszym `doc.create` późniejsza awaria może zostawić część wyników. Nie jest wykonywany rollback, a ponowne uruchomienie wymaga niezależnej oceny już utworzonych dokumentów. Żadnych identyfikatorów dzieci lub wyjątków Admin SDK w komunikacie, logach i kliencie; prawa właściciela i zapisy wymagają dalszych osobnych kontroli IAM, Rules Emulator, backupu i zgód operatora. Moduł nie jest aktywny ani dostępny z Android/WWW.

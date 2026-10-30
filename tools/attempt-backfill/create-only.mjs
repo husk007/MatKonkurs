@@ -73,11 +73,18 @@ export async function copyLegacyAttemptsCreateOnly({
   write = false, approvals = null
 }) {
   try {
-    const plan = planLegacyAttemptBackfill(legacyDocuments, existingV2Documents, ownerUid);
-    for (const source of legacyDocuments) {
-      const identity = { studentId: source.data.payload.studentId, attemptId: source.data.payload.attemptId };
-      assertSafeEnvelope(source.data, ownerUid, identity);
-    }
+    // Snapshot the private export synchronously, before the first adapter await.
+    // A caller/SDK may otherwise mutate the same objects during preflight.
+    ensure(Array.isArray(legacyDocuments));
+    const baseline = legacyDocuments.map(source => {
+      const id = source?.id;
+      const data = source?.data;
+      const identity = { studentId: data?.payload?.studentId, attemptId: data?.payload?.attemptId };
+      assertSafeEnvelope(data, ownerUid, identity);
+      return structuredClone({ id, data });
+    });
+    const plan = planLegacyAttemptBackfill(baseline, existingV2Documents, ownerUid);
+    const initialById = new Map(baseline.map(source => [source.id, source]));
     const counts = { planned: plan.toCreate.length, needsReview: plan.needsReview.length, created: 0, dryRun: true };
     if (write !== true) return counts;
     ensure(plan.needsReview.length === 0 && approvals?.backupReviewed === true &&
@@ -90,7 +97,7 @@ export async function copyLegacyAttemptsCreateOnly({
     // cause writes of earlier candidates solely because of batch ordering.
     // This is a preflight, NOT an atomic multi-document transaction.
     const verifyCandidate = async candidate => {
-      const original = legacyDocuments.find(item => item.id === candidate.legacyId);
+      const original = initialById.get(candidate.legacyId);
       ensure(original !== undefined);
       const fresh = await adapter.getLegacy(candidate.legacyId);
       ensure(fresh?.id === candidate.legacyId);
@@ -100,9 +107,10 @@ export async function copyLegacyAttemptsCreateOnly({
       // Admin SDK bypasses Rules: verify the actual student document owner.
       ensure((await adapter.getStudentOwner(identity.studentId)) === ownerUid);
       // Refuse edited sources or unexpected destinations.
-      ensure(isDeepStrictEqual(original, fresh));
+      ensure(isDeepStrictEqual(original, structuredClone({ id: fresh.id, data: fresh.data })));
       ensure((await adapter.getV2(candidate.targetPath)) === null);
-      return fresh.data;
+      // Never pass a mutable SDK/caller reference to the privileged writer.
+      return structuredClone(original.data);
     };
     // All deterministic conflicts are checked before the very first create.
     for (const candidate of plan.toCreate) await verifyCandidate(candidate);

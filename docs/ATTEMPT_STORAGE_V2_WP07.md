@@ -1,3 +1,11 @@
+## WP-07 — stabilna kopia wejścia dla uprzywilejowanego backfillu (2026-10-30)
+
+`copyLegacyAttemptsCreateOnly` po weryfikacji pól odłącza głęboką kopię wszystkich źródeł jeszcze **przed pierwszym asynchronicznym wywołaniem** adaptera. W dalszych kontrolach porównuje świeżo pobrane dokumenty do niezmiennego dla przebiegu punktu odniesienia. Do `createV2` trafia nowa kopia z tego punktu, a nie referencja do `getLegacy` mogąca zmienić się po walidacji. Chroni to przed dwoma konkretnymi błędami: podmianą wyeksportowanego obiektu przez kod wywołujący i modyfikacją świeżego obiektu po jego sprawdzeniu, lecz **nie** przed zmianami rzeczywistego dokumentu Firestore po ostatnim odczycie. Wynik błędnego wsadu pozostaje neutralny i nie zawiera danych dzieci.
+
+Trzy nowe regresje dodano do testów create-only: mutacja wejścia podczas `getLegacy`, mutacja zwróconego obiektu podczas `getV2` oraz legalne obiekty z prototypem `null`. W adaptowanym V8 24/24 PASS, dwie pierwsze na poprzednim kodzie FAIL; nie wykonano natywnego Node z pełnego checkoutu, prawdziwego Admin SDK ani emulatora. Nadal istnieje możliwość częściowego zapisu po pierwszym `doc.create`, więc procedura operatora musi przewidywać niezależny audyt i ręczny restart bez upsertu. Brak migracji danych rzeczywistych, klienta i produkcyjnego wdrożenia. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — kontrola całego wsadu create-only przed pierwszym zapisem (2026-10-30)
 
 Dotychczas operator-only `copyLegacyAttemptsCreateOnly` sprawdzał i od razu zapisywał kolejne rekordy. Gdy drugi rekord okazywał się zmieniony, niepoprawny lub należał już do innego właściciela, pierwszy mógł być skopiowany mimo negatywnego wyniku całego przebiegu. Teraz `write:true` wymaga najpierw poprawnego preflight **wszystkich** `toCreate`: świeży odczyt źródła i porównanie z eksportem, identyfikacja ucznia, właściciel, pełna walidacja danych i `getV2(path) === null`. Dopiero potem jest możliwe pierwsze `createV2`; przed każdą operacją kontrole są ponawiane, a adapter nadal musi używać atomowego Firestore `doc.create` bez `set/update/upsert`.

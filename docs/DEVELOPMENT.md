@@ -1,3 +1,9 @@
+## WP-07 — test wejścia niezależnego od referencji (2026-10-30)
+
+Po pełnym checkoutcie Node >=22 uruchom `node --test tools/attempt-backfill/create-only.test.mjs`, `node --check tools/attempt-backfill/create-only.mjs`, `node tools/run-offline-tests.mjs`; następnie Firebase Admin/Rules Emulator na fikcyjnych danych. Nowe przypadki weryfikują, że zmiana przekazanej tablicy rekordów między `await` nie modyfikuje bazowego eksportu, a mutacja obiektu `getLegacy` po sprawdzeniu nie trafia do `doc.create`. Trzeci przypadek zachowuje dozwolony obiekt bez prototypu. W tej iteracji rzeczywiście uruchomiono 24/24 adaptowanych testów JavaScript V8 (21 istniejących i 3 nowe; dwie regresje FAIL przed poprawką), bez natywnego Node i bez emulatora. Brak pełnego checkoutu przez DNS, zależności backend/lockfile i manualne evidence niezweryfikowane. Actions nie uruchamiano.
+
+---
+
 ## WP-07 — testy pełnego preflight create-only (2026-10-30)
 
 Na pełnym checkoutcie z Node >= 22 uruchom `node --test tools/attempt-backfill/create-only.test.mjs`, `node --check tools/attempt-backfill/create-only.mjs` i `node tools/run-offline-tests.mjs`. Pięć nowych regresji sprawdza: wadliwy późniejszy rekord, późniejszy konflikt właściciela/celu, kolejność dwóch odczytów wszystkich kandydatów, zmianę między preflight a zapisem oraz jawną możliwość częściowego zapisu przy awarii w fazie drugiej. Emulator Admin/Rules z prawdziwym SDK musi osobno sprawdzić transakcyjną semantykę `doc.create`, właściciela i zachowanie częściowego wsadu; nie używać produkcyjnej bazy ani rzeczywistych danych dzieci.

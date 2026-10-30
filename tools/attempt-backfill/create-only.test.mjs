@@ -272,3 +272,51 @@ test('preflight cannot guarantee atomicity when a later write-time read fails', 
     !error.message.includes('private'));
   assert.equal(adapter.created.size, 1); // operator must reconcile; no rollback claimed
 });
+
+test('live caller input mutation during getLegacy cannot redefine verified snapshot', async () => {
+  const sources = [row('pupil-1', 'a'), row('pupil-2', 'b')];
+  const adapter = validAdapter(sources);
+  adapter.getLegacy = async id => {
+    if (id === 'b') {
+      sources[1].data.payload.totalPoints = 3;
+      sources[1].data.payload.percentage = 30;
+    }
+    return structuredClone(sources.find(s => s.id === id));
+  };
+  await assert.rejects(copyLegacyAttemptsCreateOnly({
+    ...options(sources), adapter, write: true, approvals: approved
+  }), { code: 'attempt/backfill-review-required' });
+  assert.equal(adapter.created.size, 0);
+});
+
+test('late mutation of an SDK snapshot after validation cannot poison create payload', async () => {
+  const sources = [row()];
+  const adapter = validAdapter(sources);
+  let latest;
+  adapter.getLegacy = async id => (latest = structuredClone(sources.find(s => s.id === id)));
+  let reads = 0;
+  adapter.getV2 = async () => {
+    if (++reads === 2) {
+      latest.data.payload.totalPoints = 3;
+      latest.data.payload.percentage = 30;
+    }
+    return null;
+  };
+  const done = await copyLegacyAttemptsCreateOnly({
+    ...options(sources), adapter, write: true, approvals: approved
+  });
+  assert.equal(done.created, 1);
+  assert.equal(adapter.created.get('students/pupil-1/attemptsV2/attempt-1').payload.percentage, 20);
+});
+
+test('null-prototype plain input still copies after independent snapshot normalization', async () => {
+  const source = row();
+  source.data.payload.rankingKey = Object.assign(Object.create(null), source.data.payload.rankingKey);
+  source.data.payload = Object.assign(Object.create(null), source.data.payload);
+  source.data = Object.assign(Object.create(null), source.data);
+  const adapter = validAdapter([source]);
+  const out = await copyLegacyAttemptsCreateOnly({
+    ...options([source]), adapter, write: true, approvals: approved
+  });
+  assert.equal(out.created, 1);
+});
