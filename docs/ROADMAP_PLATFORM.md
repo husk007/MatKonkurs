@@ -1,3 +1,9 @@
+## WP-07 — bieżący właściciel musi posiadać każdego ucznia z historii (2026-10-30)
+
+**PARTIAL, przygotowane bez aktywacji.** Skomponowany czytnik v1/v2 waliduje znormalizowane `studentId` wobec początkowej oraz końcowej serwerowej listy uczniów właściciela. Sam archiwalny `ownerUserId` nie daje prawa do wyniku po usunięciu lub przeniesieniu ucznia. Brak członkostwa blokuje cały odczyt, nigdy nie zmienia ani nie kasuje danych. 35/35 adaptowanych callbacków V8 PASS, wcześniej 33/35; brak natywnego Node/Emulator i manualnego evidence. Dalej: pełna macierz offline, backend lockfile/SDK, fikcyjny Rules Emulator i bramki migracji; WP-07 nie jest DONE.
+
+---
+
 ## WP-07 — końcowy odczyt listy uczniów podczas przygotowanego dual-read (2026-10-30)
 
 **PARTIAL.** Nieużywany przez aplikację adapter właściciela pobiera ponownie `students` po stronicowanych odczytach historii. Weryfikuje identyczny zestaw uczniów, powiązanie ownera, sesję i serwerowe metadane zatwierdzenia; odrzuca usunięcie, zmianę ownera, dodanie albo zamianę ucznia w trakcie odczytu. Nie jest to transakcyjny Firestore snapshot i nie upoważnia do migracji. Brak zmian schematu, Rules, Room, zależności i aktywnego odczytu. **64/64 adaptowanych testów V8 PASS**, 4 sondy starej/nowej wersji; brak natywnego pełnego Node, Firebase Admin/Rules Emulator, zaufanego `backend/package-lock.json`, `npm ci`, live oraz manualnych bramek. GitHub Actions pominięto (limit). **NEXT:** pełna macierz offline, fikcyjny emulator, ręczny audyt/backup/IAM/Rules/App Check, zgodność starych klientów i rollback. WP-07 pozostaje PARTIAL.
