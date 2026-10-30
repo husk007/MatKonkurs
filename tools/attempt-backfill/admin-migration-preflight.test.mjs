@@ -1,0 +1,179 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {inspectAttemptMigrationAdminPreflight} from './admin-migration-preflight.mjs';
+
+// A deliberately small, read-only Admin SDK test double. Unlike isolated
+// summary tests it executes the three real inventory adapters in sequence.
+// All records and identities are synthetic; no Firebase credentials or I/O.
+const timestamp = (seconds = 100) => ({seconds, nanoseconds: 1});
+const attempt = (studentId, attemptId, owner = 'owner', points = 5) => ({
+  ownerUserId: owner,
+  payload: {schemaVersion: '1.0', studentId, attemptId, totalPoints: points,
+    maxPoints: 10, percentage: points * 10}
+});
+const student = (studentId, ownerUserId = 'owner') => ({studentId, ownerUserId});
+const legacy = (id, pupil = 'kid', owner = 'owner', points = 5) => ({
+  id, exists: true, ref: {path: `attempts/${id}`}, updateTime: timestamp(),
+  data: () => attempt(pupil, id, owner, points)
+});
+const versioned = (id, pupil = 'kid', owner = 'owner', points = 5) => ({
+  id, exists: true, ref: {path: `students/${pupil}/attemptsV2/${id}`},
+  updateTime: timestamp(), data: () => attempt(pupil, id, owner, points)
+});
+
+function fixture({old = [], v2 = [], parents = {}, streamRows = null,
+  errorAt = null, changedParentAt = null} = {}) {
+  const calls = [];
+  const scans = {legacy: 0, v2: 0};
+  const parentReads = new Map();
+  const query = (kind, items) => ({
+    count() {
+      calls.push(`${kind}:count`);
+      return {get: async () => {
+        if (errorAt === `${kind}:count`) throw Error('private-child-secret');
+        return {data: () => ({count: items.length})};
+      }};
+    },
+    stream() {
+      const number = ++scans[kind];
+      calls.push(`${kind}:stream:${number}`);
+      const rows = streamRows?.(kind, number, items) ?? items;
+      return (async function* () {
+        for (const row of rows) {
+          if (errorAt === `${kind}:stream` || errorAt === `${kind}:stream:${number}`) throw Error('private-child-secret');
+          yield row;
+        }
+      })();
+    },
+    where() {throw Error('unfiltered audit must not be narrowed');}
+  });
+  const qOld = query('legacy', old);
+  const qV2 = query('v2', v2);
+  const db = {
+    collection(name) {
+      assert.equal(name, 'attempts');
+      return qOld;
+    },
+    collectionGroup(name) {
+      assert.equal(name, 'attemptsV2');
+      return qV2;
+    },
+    doc(path) {
+      calls.push(`student:read`);
+      assert.match(path, /^students\/[^/]+$/);
+      return {path, get: async () => {
+        if (errorAt === 'student:get') throw Error('private-child-secret');
+        const id = path.split('/')[1];
+        const number = (parentReads.get(id) ?? 0) + 1;
+        parentReads.set(id, number);
+        const current = changedParentAt?.(id, number, parents) ?? parents;
+        const exists = Object.hasOwn(current, id);
+        return {id, exists, ref: {path},
+          ...(exists ? {updateTime: timestamp(300)} : {}),
+          data: () => current[id]};
+      }};
+    },
+    set() {throw Error('read-only audit attempted a write');},
+    update() {throw Error('read-only audit attempted a write');},
+    delete() {throw Error('read-only audit attempted a write');}
+  };
+  return {db, calls, scans};
+}
+
+function denied(run) {
+  return assert.rejects(run, e => e?.code === 'attempt/admin-preflight-incomplete' &&
+    e.message === 'Administrative attempt audit requires further verification.' &&
+    !/private-child|secret|students\//i.test(e.message));
+}
+
+function noPrivateFields(report) {
+  assert.equal(report.manualApprovalRequired, true);
+  assert.deepEqual(Object.keys(report).sort(), [
+    'scannedLegacy', 'scannedV2', 'mirrored', 'conflicting',
+    'legacyOnly', 'versionedOnly', 'missingStudentsLegacy',
+    'ownerMismatchLegacy', 'missingStudentsV2', 'ownerMismatchV2',
+    'reviewRequired', 'manualApprovalRequired'
+  ].sort());
+  assert.ok(!/kid|\"owner\"|\"new-owner\"|payload|correctAnswer|solution|rubric|students\/|private/i.test(
+    JSON.stringify(report)));
+}
+
+test('real three-adapter preflight accepts empty stores but never grants approval', async () => {
+  const f = fixture();
+  const result = await inspectAttemptMigrationAdminPreflight({db: f.db});
+  noPrivateFields(result);
+  assert.equal(result.reviewRequired, false);
+  assert.equal(result.scannedLegacy, 0);
+  assert.deepEqual(f.scans, {legacy: 4, v2: 4});
+});
+
+test('identical v1/v2 envelopes and current parents give count-only report', async () => {
+  const f = fixture({old: [legacy('a'), legacy('b', 'second')],
+    v2: [versioned('a'), versioned('b', 'second')],
+    parents: {kid: student('kid'), second: student('second')}});
+  const result = await inspectAttemptMigrationAdminPreflight({db: f.db});
+  noPrivateFields(result);
+  assert.equal(result.mirrored, 2);
+  assert.equal(result.scannedLegacy, 2);
+  assert.equal(result.reviewRequired, false);
+  assert.deepEqual(f.scans, {legacy: 4, v2: 4});
+  assert.equal(f.calls.filter(x => x === 'student:read').length, 8);
+});
+
+test('orphan and transferred pupil are reported only as aggregate review counts', async () => {
+  const f = fixture({old: [legacy('a', 'deleted'), legacy('b', 'moved', 'former')],
+    v2: [versioned('a', 'deleted'), versioned('b', 'moved', 'former')],
+    parents: {moved: student('moved', 'new-owner')}});
+  const report = await inspectAttemptMigrationAdminPreflight({db: f.db});
+  noPrivateFields(report);
+  assert.deepEqual([report.missingStudentsLegacy, report.missingStudentsV2,
+    report.ownerMismatchLegacy, report.ownerMismatchV2], [1, 1, 1, 1]);
+  assert.equal(report.reviewRequired, true);
+  assert.equal(report.mirrored, 2);
+});
+
+test('conflicts and versioned-only result do not count as mirrored', async () => {
+  const f = fixture({old: [legacy('a')],
+    v2: [versioned('a', 'kid', 'owner', 7), versioned('a', 'other')],
+    parents: {kid: student('kid'), other: student('other')}});
+  const report = await inspectAttemptMigrationAdminPreflight({db: f.db});
+  noPrivateFields(report);
+  assert.deepEqual([report.mirrored, report.conflicting,
+    report.legacyOnly, report.versionedOnly], [0, 1, 0, 1]);
+  assert.equal(report.reviewRequired, true);
+});
+
+test('revision drift in mirror confirmation fails closed despite stable counts', async () => {
+  const f = fixture({old: [legacy('a')], v2: [versioned('a')], parents: {kid:student('kid')},
+    streamRows: (kind, count, rows) => kind === 'legacy' && count === 4
+      ? [{...rows[0], updateTime:timestamp(101)}] : rows});
+  await denied(() => inspectAttemptMigrationAdminPreflight({db:f.db}));
+  assert.deepEqual(f.scans, {legacy: 4, v2: 3});
+});
+
+test('a parent changing during its inventory is never reported as verified', async () => {
+  const f = fixture({old: [legacy('a')], v2: [versioned('a')],
+    parents: {kid: student('kid')},
+    changedParentAt: (id, read, original) => read === 2
+      ? {kid:student('kid', 'other-owner')} : original});
+  await denied(() => inspectAttemptMigrationAdminPreflight({db:f.db}));
+  assert.equal(f.scans.legacy, 2);
+  assert.equal(f.scans.v2, 0);
+});
+
+test('all three adapter failures are neutral and no downstream step runs', async () => {
+  for (const [stage, errorAt] of [
+    ['legacy', 'legacy:count'], ['v2', 'v2:count'], ['mirror', 'v2:stream:3']
+  ]) {
+    const f = fixture({old: [legacy('a')], v2: [versioned('a')],
+      parents: {kid:student('kid')}, errorAt});
+    await denied(() => inspectAttemptMigrationAdminPreflight({db:f.db}));
+    if (stage === 'legacy') assert.equal(f.scans.v2, 0);
+    if (stage === 'v2') assert.equal(f.scans.legacy, 2);
+  }
+});
+
+test('invalid operator entry point refuses before reads', async () => {
+  await denied(() => inspectAttemptMigrationAdminPreflight());
+  await denied(() => inspectAttemptMigrationAdminPreflight({db:{collection() {throw Error('secret');}}}));
+});

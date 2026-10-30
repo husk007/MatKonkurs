@@ -1,3 +1,13 @@
+## WP-07 — test integracji trzech audytów na fikcyjnych dokumentach (2026-10-30)
+
+**WP-07 PARTIAL.** Dodano `tools/attempt-backfill/admin-migration-preflight.test.mjs` z ośmioma scenariuszami wykonywanymi na tych samych trzech rzeczywistych adapterach `inspectLegacyAttemptAdminInventory`, `inspectAttemptV2AdminInventory` oraz `inspectAttemptMirrorCoverage`. Test używa wyłącznie syntetycznego, read-only dubla Admin Firestore: puste magazyny, zgodne kopie, osieroconych/przeniesionych uczniów, konflikty kopii, podkolekcję tego samego attemptId innego ucznia, zmianę rewizji/rodzica oraz błędy SDK. Potwierdza jedynie zagregowany raport, niezmienne `manualApprovalRequired: true` i neutralne odmowy. Test dodano do istniejącego 8-etapowego runnera offline wraz z aktualizacją fikcyjnego checkoutu i liczby wymaganych testów.
+
+**Faktyczne kontrole:** `node --check tools/attempt-backfill/admin-migration-preflight.test.mjs` w Node.js 22.16.0 — PASS na lokalnym pliku o blob SHA zgodnym z gałęzią; **8/8 PASS** w izolowanym harnessie JavaScript V8, który wykonał pobrane z GitHub rzeczywiste moduły produkcyjne i nowy test ze sztucznym `node:test`/`assert` oraz zgodnościowym porównaniem obiektów. **Nie jest to natywny test Node ani Firebase SDK/Emulator.** Bez pełnego checkoutu (DNS github.com) nie wykonano natywnego `node --test` całej integracji, `node tools/run-offline-tests.mjs`, `npm ci`, zatwierdzonego `backend/package-lock.json`, Gradle/Vite ani testów live. GitHub Actions pominięte zgodnie z limitem.
+
+**Granice:** read-only fake nie dowodzi spójnego transakcyjnie snapshotu, rzeczywistych uprawnień Rules ani zachowania Admin SDK na usługach; nie zmieniono migracji, danych, reguł, kontraktów, Room, sekretów i nie aktywowano v2. **NEXT:** pełny Node/offline runner na zaufanym checkoutcie, prawdziwy Firebase Admin/Rules Emulator na fikcyjnych kontach, lockfile po `npm ci`, backup/audyt rzeczywistych właścicieli, IAM/Auth/App Check, zgodność starszych klientów, monitoring/rollback i ręczna zgoda operatora. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — łączny audyt operatorski przed migracją historii (2026-10-30)
 
 **WP-07 PARTIAL.** Dodano nieaktywny, wyłącznie odczytowy `inspectAttemptMigrationAdminPreflight({db})` oraz niezależny sumator raportów. Operator uruchamia kolejno istniejące trzy audyty: legacy vs aktualny właściciel, v2 vs aktualny właściciel i kompletność kopii v1/v2. Wynik zawiera tylko zbiorcze liczniki i stałe `manualApprovalRequired: true`. Sumator wymusza zgodne liczebności między niezależnymi skanami, poprawną arytmetykę kategorii i spójne flagi przeglądu; rozbieżność lub błąd SDK kończą się neutralną odmową bez zwrotu danych dzieci.

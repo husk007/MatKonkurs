@@ -1,3 +1,11 @@
+## WP-07 — test połączenia trzech audytów (2026-10-30)
+
+Nowy test `tools/attempt-backfill/admin-migration-preflight.test.mjs` uruchamia rzeczywistą sekwencję skanerów legacy, v2 i lustrzanych kopii z fikcyjną, wyłącznie odczytową implementacją metod `collection`, `collectionGroup`, `doc`, `count`, `stream` i `get`. Sprawdza identyczne kopie, osieroconych uczniów, zmianę właściciela, konflikt oraz brak wydawania zgody przy `reviewRequired:false`; błędny/zmieniony snapshot daje neutralny błąd. Nie dotyka rzeczywistych danych ani schematów.
+
+Po uzyskaniu pełnego checkoutu uruchom `node --test tools/attempt-backfill/admin-migration-preflight.test.mjs` i `node tools/run-offline-tests.mjs`; nowy plik jest obowiązkowy w siódmym pakiecie testów. Test ze sztucznym SDK **nie zastępuje** Firebase Admin/Rules Emulator, transakcyjnej spójności ani rzeczywistego odczytu operatora. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — trzy niezależne audyty w jednym, read-only preflight (2026-10-30)
 
 `tools/attempt-backfill/admin-migration-preflight.mjs` kolejno uruchamia `inspectLegacyAttemptAdminInventory`, `inspectAttemptV2AdminInventory` i `inspectAttemptMirrorCoverage` na jednej, przekazanej przez uprawnionego operatora instancji `db`. Sumator `admin-preflight-summary.mjs` odrzuca niezgodne liczniki magazynów, niespójne sumy i fałszywe flagi; zwraca wyłącznie zbiorcze kategorie zgodności kopii i aktualnych rodziców. Nawet zero konfliktów daje `manualApprovalRequired: true`: skany są sekwencyjne, nie transakcyjne; wynik nie zatwierdza migracji, usuwania ani wdrożenia Rules.

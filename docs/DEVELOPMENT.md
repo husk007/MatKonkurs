@@ -1,3 +1,15 @@
+## WP-07 — natywny test integracji preflight do wykonania na pełnym checkoutcie (2026-10-30)
+
+```sh
+node --check tools/attempt-backfill/admin-migration-preflight.test.mjs
+node --test tools/attempt-backfill/admin-migration-preflight.test.mjs
+node tools/run-offline-tests.mjs
+```
+
+Ósmy testowy scenariusz obejmuje także odmowę przy nieprawidłowym obiekcie `db`; pozostałe sprawdzają działanie trzech rzeczywistych adapterów z fikcyjnymi `DocumentSnapshot`. Rejestracja w siódmym pakiecie offline runnera oraz jego fikcyjnym checkoutcie została zaktualizowana. **Uruchomiono tylko pierwszy `node --check` (PASS) i osobny harness V8 8/8 PASS**, nie powyższe dwa polecenia testowe Node na pełnym repozytorium (DNS). Wymagane pozostają Firebase Admin/Rules Emulator na fikcyjnych kontach, lockfile z zaufanego `npm ci` i manualne bramki WP-07. Actions nie uruchamiano.
+
+---
+
 ## WP-07 — łączny read-only preflight właścicieli i kopii v1/v2 (2026-10-30)
 
 Na pełnym checkoutcie z Node >=22 wykonaj:
