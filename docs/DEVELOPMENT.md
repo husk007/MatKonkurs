@@ -1,3 +1,11 @@
+## WP-07 — testy pełnego preflight create-only (2026-10-30)
+
+Na pełnym checkoutcie z Node >= 22 uruchom `node --test tools/attempt-backfill/create-only.test.mjs`, `node --check tools/attempt-backfill/create-only.mjs` i `node tools/run-offline-tests.mjs`. Pięć nowych regresji sprawdza: wadliwy późniejszy rekord, późniejszy konflikt właściciela/celu, kolejność dwóch odczytów wszystkich kandydatów, zmianę między preflight a zapisem oraz jawną możliwość częściowego zapisu przy awarii w fazie drugiej. Emulator Admin/Rules z prawdziwym SDK musi osobno sprawdzić transakcyjną semantykę `doc.create`, właściciela i zachowanie częściowego wsadu; nie używać produkcyjnej bazy ani rzeczywistych danych dzieci.
+
+W tym przebiegu wykonano 7/7 lokalnych testów izolowanego algorytmu ze stubami zależności i 2/2 kontrole składni (Node 22.16.0), a jedną regresję potwierdzono przez FAIL na starszym algorytmie. Pięć dopisanych testów repozytorium nie zostało jeszcze uruchomionych w pełnym środowisku. Git clone blokowany DNS; bez `npm ci`, backend lockfile, Firestore Emulator, Gradle, Vite, live i Actions (limit). Nie deklarować WP-07 DONE.
+
+---
+
 ## WP-07 — regresja zmieniającego się profilu rodzica (2026-10-30)
 
 Na pełnym checkoutcie z Node >=22 uruchom `node --test tools/attempt-backfill/admin-v2-inventory.test.mjs tools/attempt-backfill/audit-v2-parents.test.mjs`, `node --check tools/attempt-backfill/admin-v2-inventory.mjs` i `node tools/run-offline-tests.mjs`. Atrapa rodzica ma teraz `updateTime` dla istniejących dokumentów; każdy unikalny rodzic jest odczytywany dwa razy. Testy obejmują także usunięcie/odtworzenie profilu, zmianę rewizji i właściciela przy niezmienionych danych `attemptsV2`. W tej zmianie 15/15 testów Node PASS oraz 5/5 kontroli składni na ręcznie odtworzonym podzbiorze zależności, bez pełnego checkoutu. Obowiązkowy kolejny etap: prawdziwe Firebase Admin/Rules Emulator na danych fikcyjnych oraz pełna macierz offline, lockfile backendu i manualne bramki bezpieczeństwa. Bez Actions (limit). WP-07 PARTIAL.
