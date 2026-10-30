@@ -1,3 +1,13 @@
+## WP-07 — potwierdzenie niezmienionej listy uczniów przed złożeniem historii (2026-10-30)
+
+Nieaktywny czytnik `collectValidatedOwnerAttemptHistory` po kompletnych stronach Attempt v1 i Attempt v2 uruchamia `confirmStudentRoster`. Drugi, owner-scoped `getDocsFromServer` zapytuje `students` z tą samą granicą 201 pozycji. Przed zwróceniem historii żąda identycznego zbioru identyfikatorów, poprawnego `studentId`/`ownerUserId`, serwerowego `fromCache === false`, `hasPendingWrites === false` (również na dokumentach) i niezmienionej sesji użytkownika. Zmiana właściciela, usunięcie, dodanie albo podmiana ucznia z niezmienionym count przerywa odczyt z neutralnym kodem. Nie ujawnia prywatnych identyfikatorów i nie zmienia lokalnego cache.
+
+**Ograniczenia:** dwie listy uczniów nie są transakcyjnym snapshotem Firestore; usunięcie i odtworzenie identycznego profilu między odczytami oraz zmiany samych dokumentów Attempt nadal wymagają osobnej ochrony. Zapytanie powoduje dodatkowy koszt, ale nie wywołuje zapisu ani nie aktywuje v2 w runtime. Dotychczasowy operatorski audyt osieroconych v2 pozostaje odrębną manualną bramką; klient nie używa `collectionGroup` do ujawniania osieroconych danych.
+
+Kontrole kodu (nie na pełnym checkoutcie): **64/64 PASS** adaptowanych przypadków JavaScript V8 w 4 zestawach testów, z prawdziwymi źródłami 8 modułów GitHub, lecz zamienioną obsługą ESM/`node:test`. Cztery sondy regresji potwierdziły naruszenie w poprzednim kodzie i odmowę po zmianie. Brak natywnej macierzy Node, Firebase Rules/Admin Emulator, real SDK, `backend/package-lock.json`/`npm ci`, testów Android/WWW i wdrożenia. GitHub Actions celowo pominięte. Backup, IAM, Auth/App Check, Rules deployment, zgodność starszych klientów, obserwowalność, rollback i pisemny odbiór nadal wymagane. WP-07 **PARTIAL**.
+
+---
+
 ## WP-07 — zgodna atrapa metadanych w złożonym odczycie (2026-10-30)
 
 Po dodaniu weryfikacji `SnapshotMetadata.hasPendingWrites === false` przygotowana suita `web/src/attempt-validated-read.test.js` nadal zwracała stare atrapy Firestore, bez tego pola w QuerySnapshot i bez `metadata` w DocumentSnapshot. W efekcie pozytywne scenariusze kończyły się błędem przed kontrolą właściwej historii. Atrapa ma teraz jawne `fromCache:false` i `hasPendingWrites:false` na dokumentach oraz to samo pole w zapytaniu. Dodano trzy negatywne scenariusze złożonego odczytu: niezatwierdzone zapytanie legacy, niezatwierdzony dokument v2 i brak informacji o zatwierdzeniu. Wszystkie odmawiają ujawnienia historii.
