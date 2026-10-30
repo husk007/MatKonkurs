@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { assertAttemptDocumentIdentity } from '../../web/src/attempt-identity.js';
+import { isCoherentAttemptScore } from '../../web/src/attempt-score-integrity.js';
 import { planLegacyAttemptBackfill, versionedAttemptDocumentSegments } from '../../web/src/attempt-storage-v2.js';
 
 // Privileged operator library, not a CLI or client entry point. No Firebase
@@ -57,6 +58,9 @@ function assertSafeEnvelope(envelope, ownerUid, identity) {
   ensure(['correctCount','wrongCount','skippedCount','totalQuestions','durationSeconds'].every(f =>
     Number.isSafeInteger(p[f]) && p[f] >= 0) &&
     p.correctCount + p.wrongCount + p.skippedCount === p.totalQuestions);
+  // Keep privileged create-only migration aligned with the future dual-read:
+  // do not copy archival scores that the validated reader would reject.
+  ensure(isCoherentAttemptScore(p));
   ensure(versionedAttemptDocumentSegments(identity).join('/') ===
     ['students', identity.studentId, 'attemptsV2', identity.attemptId].join('/'));
 }
