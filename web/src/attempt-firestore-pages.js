@@ -158,10 +158,15 @@ export async function prepareOwnerAttemptSdkPageReaders({db, sdk, ownerUid, sess
     // The initial student list can become stale while pages are fetched.
     // A final server query rejects child deletion, reassignment or addition,
     // including an equal-sized replacement. This is not an atomic snapshot.
-    const confirmStudentRoster = () => safe(async () => {
+    const confirmStudentRoster = attemptStudentIds => safe(async () => {
+      const expected = new Set(ids);
+      // A matching ownerUserId on a legacy attempt does not establish current
+      // student ownership. Require every validated subject in this roster.
+      if (!Array.isArray(attemptStudentIds) ||
+          !attemptStudentIds.every(studentId => typeof studentId === 'string' &&
+            expected.has(studentId))) throw refused();
       const fresh = await serverDocs(sdk, studentsQuery(), sessionIsCurrent);
       if (fresh.length !== ids.length) throw refused();
-      const expected = new Set(ids);
       const confirmed = new Set();
       for (const row of fresh) {
         const id = checkStudent(row, ownerUid);
