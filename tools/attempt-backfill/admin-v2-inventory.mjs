@@ -11,9 +11,17 @@ function refused() {
   });
 }
 
-// Two unfiltered collection-group counts detect common silent truncation and
-// concurrent count changes. Matching counts are NOT a consistent snapshot:
-// replacements or edits between reads can still go unnoticed.
+function documentRevision(snapshot) {
+  const timestamp = snapshot?.updateTime;
+  if (!timestamp || !Number.isSafeInteger(timestamp.seconds) ||
+      !Number.isInteger(timestamp.nanoseconds) || timestamp.nanoseconds < 0 ||
+      timestamp.nanoseconds >= 1000000000) throw refused();
+  return `${timestamp.seconds}:${timestamp.nanoseconds}`;
+}
+
+// Counts and two complete metadata scans detect truncation, same-count
+// replacements and writes observed between passes. This remains a best-effort
+// inventory, NOT a transactionally consistent Firestore snapshot.
 export async function inspectAttemptV2AdminInventory({db} = {}) {
   try {
     if (!db || typeof db.collectionGroup !== 'function' || typeof db.doc !== 'function') throw refused();
@@ -30,6 +38,7 @@ export async function inspectAttemptV2AdminInventory({db} = {}) {
       return count;
     };
 
+    const revisions = new Map();
     const before = await getCount();
     const result = await auditVersionedAttemptParents({
       scanAllV2: async function* () {
@@ -38,7 +47,10 @@ export async function inspectAttemptV2AdminInventory({db} = {}) {
         for await (const snapshot of documents) {
           if (!snapshot || snapshot.exists !== true ||
               typeof snapshot.ref?.path !== 'string' || typeof snapshot.data !== 'function') throw refused();
-          yield {path: snapshot.ref.path, data: snapshot.data()};
+          const path = snapshot.ref.path;
+          if (revisions.has(path)) throw refused();
+          revisions.set(path, documentRevision(snapshot));
+          yield {path, data: snapshot.data()};
         }
       },
       getStudent: async studentId => {
@@ -53,6 +65,20 @@ export async function inspectAttemptV2AdminInventory({db} = {}) {
         return {id: snapshot.id, data: snapshot.data()};
       }
     });
+    // Equal counts can hide a delete+insert or an edit. Verify the precise
+    // path set and server update timestamps in a second read-only stream.
+    const confirmation = query.stream();
+    if (!confirmation || typeof confirmation[Symbol.asyncIterator] !== 'function') throw refused();
+    const confirmed = new Set();
+    for await (const snapshot of confirmation) {
+      if (!snapshot || snapshot.exists !== true ||
+          typeof snapshot.ref?.path !== 'string') throw refused();
+      const path = snapshot.ref.path;
+      if (!revisions.has(path) || confirmed.has(path) ||
+          revisions.get(path) !== documentRevision(snapshot)) throw refused();
+      confirmed.add(path);
+    }
+    if (confirmed.size !== revisions.size || revisions.size !== result.scanned) throw refused();
     const after = await getCount();
     if (before !== result.scanned || after !== result.scanned) throw refused();
     return result;
