@@ -1,3 +1,4 @@
+import {readAdminEntryOptions} from './admin-entry-options.mjs';
 // Read-only, operator-only audit of legacy attempts/{attemptId} documents.
 // Caller supplies a trusted, preconfigured Firebase Admin Firestore instance.
 // Importing this module neither obtains credentials nor reads/writes Firestore.
@@ -33,8 +34,9 @@ function revision(snapshot) {
 
 // Count/stream/parent rechecks detect many incomplete or concurrent inventories,
 // but cannot provide transactional isolation. Report is aggregate-only.
-export async function inspectLegacyAttemptAdminInventory({db} = {}) {
+export async function inspectLegacyAttemptAdminInventory(options = {}) {
   try {
+    const {db} = readAdminEntryOptions(options, ['db']);
     ensure(db && typeof db.collection === 'function' && typeof db.doc === 'function');
     const query = db.collection('attempts');
     ensure(query && typeof query.count === 'function' && typeof query.stream === 'function');

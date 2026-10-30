@@ -118,3 +118,18 @@ test('invalid Admin entrypoint and stream protocol refuse', async () => {
     count:()=>({get:async()=>({data:()=>({count:0})})}),stream:()=>[]
   })}}));
 });
+
+test('direct operator entry rejects accessor options before executing them', async () => {
+  let executed = 0;
+  const hostile = Object.defineProperty({}, 'db', {get() {
+    executed++;
+    throw new Error('private-child-secret-token');
+  }});
+  await denied(() => inspectLegacyAttemptAdminInventory(hostile));
+  assert.equal(executed, 0);
+  // An inherited accessor must not be read either.
+  await denied(() => inspectLegacyAttemptAdminInventory(Object.create(hostile)));
+  assert.equal(executed, 0);
+  // Only the declared own data fields are allowed.
+  await denied(() => inspectLegacyAttemptAdminInventory({db: {}, debug: true}));
+});

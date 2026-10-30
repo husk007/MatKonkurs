@@ -82,3 +82,18 @@ test('untrusted scan or lookup failure never emits a partial count', async () =>
     getStudent:async()=>{throw Error('secret-token');}
   }));
 });
+
+test('direct operator entry rejects accessor options before executing them', async () => {
+  let executed = 0;
+  const hostile = Object.defineProperty({getStudent: async () => null}, 'scanAllV2', {get() {
+    executed++;
+    throw new Error('private-child-secret-token');
+  }});
+  await rejected(() => auditVersionedAttemptParents(hostile));
+  assert.equal(executed, 0);
+  // An inherited accessor must not be read either.
+  await rejected(() => auditVersionedAttemptParents(Object.create(hostile)));
+  assert.equal(executed, 0);
+  // Only the declared own data fields are allowed.
+  await rejected(() => auditVersionedAttemptParents({scanAllV2: async function* () {}, getStudent: async () => null, debug: true}));
+});

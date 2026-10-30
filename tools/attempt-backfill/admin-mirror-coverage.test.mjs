@@ -133,3 +133,18 @@ test('both stream and count SDK failures return neutral refusal', async () => {
   }
   await denied(() => inspectAttemptMirrorCoverage());
 });
+
+test('direct operator entry rejects accessor options before executing them', async () => {
+  let executed = 0;
+  const hostile = Object.defineProperty({}, 'db', {get() {
+    executed++;
+    throw new Error('private-child-secret-token');
+  }});
+  await denied(() => inspectAttemptMirrorCoverage(hostile));
+  assert.equal(executed, 0);
+  // An inherited accessor must not be read either.
+  await denied(() => inspectAttemptMirrorCoverage(Object.create(hostile)));
+  assert.equal(executed, 0);
+  // Only the declared own data fields are allowed.
+  await denied(() => inspectAttemptMirrorCoverage({db: {}, debug: true}));
+});

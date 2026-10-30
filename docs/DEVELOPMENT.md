@@ -1,3 +1,14 @@
+## WP-07 — wejścia bez getterów w czterech audytach operatorskich (2026-10-31)
+
+Na zaufanym, kompletnym checkoutcie z Node >= 22:
+```sh
+node --test tools/attempt-backfill/admin-legacy-inventory.test.mjs tools/attempt-backfill/admin-v2-inventory.test.mjs tools/attempt-backfill/admin-mirror-coverage.test.mjs tools/attempt-backfill/audit-v2-parents.test.mjs
+node tools/run-offline-tests.mjs
+```
+Każdy z czterech zestawów ma nową regresję: getter parametru nie może się wykonać, niestandardowy prototyp i nieoczekiwane pola muszą zakończyć się neutralną odmową. W tej iteracji **nie uruchomiono** tych rozszerzonych testów na całym repo (DNS). Faktycznie uruchomiono tylko izolowany, natywny test `readAdminEntryOptions` w Node.js 22.16.0 (**6/6 PASS**) i `node --check` helpera (PASS); statycznie porównano podłączenie czterech eksportów. To nie potwierdza Firebase SDK ani pełnej zgodności integracyjnej. Brak `npm ci`, `backend/package-lock.json`, Emulatorów, Gradle/Vite oraz operacji live. Actions pominięte (limit). WP-07 PARTIAL.
+
+---
+
 ## WP-07 — regresje getterów argumentów preflight (2026-10-30)
 
 Nowe przypadki w `tools/attempt-backfill/admin-preflight-summary.test.mjs` oraz `admin-migration-preflight.test.mjs` wymagają neutralnej odmowy dla getterów własnych i odziedziczonych, bez ich uruchomienia i bez ujawnienia surowego wyjątku. Na pełnym zaufanym checkoutcie (Node >=22):

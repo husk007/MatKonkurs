@@ -1,3 +1,9 @@
+## WP-07 — argumenty operatora bez accessorów przed skanem (2026-10-31)
+
+Przy bezpośrednim użyciu czterech bibliotek operatorskich wejście jest sprawdzane przez `readAdminEntryOptions` wewnątrz neutralnego `try/catch`. Dopuszczalne są zwykłe własne pola danych `{db}` (trzy skanery) oraz `{scanAllV2, getStudent}` (audyt rodziców); nie dopuszcza się getterów, odziedziczonych wartości i dodatkowych pól. Tylko zaufany administrator dostarcza prawdziwą instancję Firestore Admin. Nie zmieniono zakresu enumeracji, limitu 20 tys., neutralnych raportów, bramek manualnych ani ścieżek v1/v2. Testy regresji dodano do już istniejącej macierzy offline; w tej iteracji wykonano natywnie jedynie 6/6 testów samego helpera, nie pełnego repo, SDK ani emulatorów. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — test połączenia trzech audytów (2026-10-30)
 
 Nowy test `tools/attempt-backfill/admin-migration-preflight.test.mjs` uruchamia rzeczywistą sekwencję skanerów legacy, v2 i lustrzanych kopii z fikcyjną, wyłącznie odczytową implementacją metod `collection`, `collectionGroup`, `doc`, `count`, `stream` i `get`. Sprawdza identyczne kopie, osieroconych uczniów, zmianę właściciela, konflikt oraz brak wydawania zgody przy `reviewRequired:false`; błędny/zmieniony snapshot daje neutralny błąd. Nie dotyka rzeczywistych danych ani schematów.

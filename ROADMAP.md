@@ -1,3 +1,13 @@
+## WP-07 — neutralne argumenty czterech bezpośrednich audytów Admin (2026-10-31)
+
+**WP-07 PARTIAL.** Bezpośrednie wywołania `inspectLegacyAttemptAdminInventory`, `inspectAttemptV2AdminInventory`, `inspectAttemptMirrorCoverage` i `auditVersionedAttemptParents` miały destrukturyzację argumentów w sygnaturze, przed własnym `try/catch`. Własny getter `db` albo `scanAllV2` mógł uruchomić się i przekazać surowy wyjątek z danymi prywatnymi. Wspólny `readAdminEntryOptions` czyta wyłącznie własne deskryptory danych wewnątrz granicy neutralizacji błędów; odrzuca accessory, prototypy niestandardowe, symbole i nieoczekiwane klucze. Dopisano regresje dla czterech eksportów. Zwykłe wywołania ze stałymi, zaufanymi parametrami pozostają zgodne. Nie zmieniono skanowania, agregatów, kontraktów, baz, reguł, Room, uprawnień ani migracji.
+
+**Wykonane kontrole:** Node.js 22.16.0 — natywny izolowany test nowego helpera **6/6 PASS**, `node --check` helpera PASS; sprawdzenie statyczne podłączenia wszystkich czterech eksportów do helpera. **Nie wykonano** natywnie rozszerzonych testów czterech skanerów ani pełnego `node tools/run-offline-tests.mjs` (DNS nie pozwala sklonować repozytorium); brak `npm ci`, zweryfikowanego `backend/package-lock.json`, Firebase Admin/Rules Emulator, Gradle, Vite i produkcyjnego audytu. Actions pominięte (limit). Test helpera nie jest dowodem działania rzeczywistego SDK.
+
+**NEXT:** pełny checkout i natywne testy czterech adapterów oraz ośmiostopniowy offline runner; zaufany backend lockfile, Firebase Admin/Rules Emulator na syntetycznych danych, a przed migracją: backup, audyt właścicieli, IAM/Auth/App Check, zgodność starszych klientów, monitoring/rollback i ręczna zgoda operatora. Nie aktywowano v2 i nie oznaczać WP-07 DONE.
+
+---
+
 ## WP-07 — neutralne wejście argumentów operatorskiego audytu (2026-10-30)
 
 **WP-07 PARTIAL.** Usunięto destrukturyzację `{legacy,versioned,mirror}` oraz `{db}` z parametrów dwóch wyłącznie operatorskich funkcji preflight: gettery argumentów mogły wykonywać się *przed* `try` i ujawniać surowy wyjątek. Teraz sprawdzane są własne deskryptory danych wewnątrz neutralnego `catch`; własne/odziedziczone gettery są odrzucane bez wykonania. Dodano cztery natywne regresje do istniejących testów modułów, bez zmiany formatu wyników, licznika, uprawnień, historii ani Firebase Rules.

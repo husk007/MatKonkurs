@@ -1,3 +1,4 @@
+import {readAdminEntryOptions} from './admin-entry-options.mjs';
 import { versionedAttemptDocumentSegments } from '../../web/src/attempt-storage-v2.js';
 
 // Privileged, read-only inventory checker, NOT an SDK adapter or a migration.
@@ -26,8 +27,9 @@ function requireRecord(value, required, exact = false) {
 // getStudent(id) MUST be an Admin-backed lookup returning {id,data} or null.
 // Only aggregate counts leave this function, never IDs, paths or raw records.
 // A successful scan is not a transactionally consistent Firestore snapshot.
-export async function auditVersionedAttemptParents({scanAllV2, getStudent} = {}) {
+export async function auditVersionedAttemptParents(options = {}) {
   try {
+    const {scanAllV2, getStudent} = readAdminEntryOptions(options, ['scanAllV2', 'getStudent']);
     if (typeof scanAllV2 !== 'function' || typeof getStudent !== 'function') throw refused();
     const stream = scanAllV2();
     if (!stream || typeof stream[Symbol.asyncIterator] !== 'function') throw refused();

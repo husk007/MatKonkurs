@@ -1,3 +1,11 @@
+## WP-07 — bezpośrednie wejścia czterech audytów Admin (2026-10-31)
+
+Wszystkie cztery eksporty operatorskie (`inspectLegacyAttemptAdminInventory`, `inspectAttemptV2AdminInventory`, `inspectAttemptMirrorCoverage`, `auditVersionedAttemptParents`) pobierają teraz argumenty **po wejściu do neutralnego try/catch** przez wspólny odczyt własnych deskryptorów danych. Getter `db`, `scanAllV2` albo `getStudent` nie jest wykonywany; odrzucane są także pola symboliczne, dodatkowe i odziedziczone. Błędy otrzymują dotychczasowe neutralne kody odpowiednich audytów. Proxy z własnymi pułapkami refleksji pozostaje niezaufanym obiektem — nie używać go w operacjach administracyjnych.
+
+Moduły nie przyjmują poświadczeń, nie tworzą połączeń, nie zapisują prób, nie ujawniają nazw dzieci ani prywatnych odpowiedzi. To poprawka granicy argumentów, nie przegląd IAM ani dowód bezpieczeństwa Firebase Rules; Admin SDK omija reguły klientowe. Bez nowych uprawnień, deploymentu i produkcyjnego audytu. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — neutralne błędy na wejściu operatorskiego preflight (2026-10-30)
 
 Parametry `summarizeAttemptAdminPreflight` i `inspectAttemptMigrationAdminPreflight` są teraz pobierane z **własnych deskryptorów danych dopiero wewnątrz bloku neutralizacji błędów**. Wcześniejsza destrukturyzacja argumentu w deklaracji funkcji uruchamiała getter `legacy` lub `db` przed `try`; wyjątek mógł przekazać dalej treść błędu, w tym dane prywatne. Zwykłe i odziedziczone gettery są teraz odrzucane bez ich wykonania. Nie jest to pełna ochrona przed efektami ubocznymi Proxy ani alternatywa dla zaufanego Admin SDK.

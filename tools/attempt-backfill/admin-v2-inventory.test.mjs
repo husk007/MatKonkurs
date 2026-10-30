@@ -212,3 +212,18 @@ test('invalid revision of an existing parent fails before publishing a report', 
     }).db}));
   }
 });
+
+test('direct operator entry rejects accessor options before executing them', async () => {
+  let executed = 0;
+  const hostile = Object.defineProperty({}, 'db', {get() {
+    executed++;
+    throw new Error('private-child-secret-token');
+  }});
+  await denied(() => inspectAttemptV2AdminInventory(hostile));
+  assert.equal(executed, 0);
+  // An inherited accessor must not be read either.
+  await denied(() => inspectAttemptV2AdminInventory(Object.create(hostile)));
+  assert.equal(executed, 0);
+  // Only the declared own data fields are allowed.
+  await denied(() => inspectAttemptV2AdminInventory({db: {}, debug: true}));
+});
