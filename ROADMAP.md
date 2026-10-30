@@ -1,3 +1,13 @@
+## WP-07 — odrzucenie niezapisanych lokalnie zmian przy odczycie Attempt v1/v2 (2026-10-30)
+
+**WP-07 PARTIAL.** Nieaktywny adapter `web/src/attempt-firestore-pages.js` nie uznaje już samego `getDocsFromServer` i `metadata.fromCache === false` za wystarczający dowód zakończonego odczytu. Wymaga również `metadata.hasPendingWrites === false` w całej odpowiedzi i w każdym dokumencie. Niepotwierdzony zapis lokalny, brak metadanych albo dokument cache powoduje odmowę przekazania *całej* historii, bez ujawnienia surowych danych i bez zmiany lokalnego cache. Nie uruchomiono dual-read w WWW/PWA; nie zmieniono Firestore Rules, App Check, kontraktu Attempt v1/v2, Room, backendu ani prywatnych odpowiedzi.
+
+**Rzeczywiście wykonano:** 17/17 testów przygotowanego adaptera PASS w dostosowanym JavaScript V8 na dokładnych plikach gałęzi; 4 nowe regresje na kodzie poprzedniego `main` dały 13/17 PASS. Moduły skompilowano w V8 po adaptacji importów, a `node:test` i asercje zastąpiono prostym harness. **Nie są to natywne testy Node na pełnym checkoutcie.** DNS w kontenerze nadal blokuje GitHub. Nie wykonano `node tools/run-offline-tests.mjs`, `npm ci`, zweryfikowanego `backend/package-lock.json` (brak pliku), Firebase Rules/Admin Emulator, Vite/przeglądarki, Gradle ani live. Actions pominięto zgodnie z limitem.
+
+**NEXT:** na pełnym checkoutcie uruchomić `node --test web/src/attempt-firestore-pages.test.js web/src/attempt-validated-read.test.js` i `node tools/run-offline-tests.mjs`; po zatwierdzeniu zależności sprawdzić w Rules Emulator na fikcyjnych kontach jednoczesne lokalne zapisy, cache, zmianę sesji i query po stronie serwera. Przed aktywacją v2 pozostają backup, audyt właścicieli, IAM, Rules deploy, Auth/App Check, kompatybilność starych klientów, monitoring/billing/TTL, rollback oraz ręczny odbiór. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — zgodna walidacja daty i chronologii Attempt v1/v2 (2026-10-30)
 
 **WP-07 PARTIAL.** Przygotowany, jeszcze nieaktywny dual-read oraz operatorski create-only backfill używają wspólnej walidacji completedAt jako rzeczywistego punktu w czasie (RFC3339: obowiązkowy offset, poprawna data i czas, maks. 64 znaki). Niewłaściwy dzień miesiąca, data bez strefy lub przypadkowy tekst nie przechodzą już do historii v2; rekord wymaga manualnego przeglądu, ale nie jest kasowany. Dual-read sortuje po chwili UTC, a nie leksykograficznie po różnych offsetach; zachowuje dowolną dozwoloną precyzję części sekundy. Nie zmieniono Attempt v1, Room, Firestore Rules, backendowego schematu, SDK, zależności, sekretów ani aktywnego WWW.
