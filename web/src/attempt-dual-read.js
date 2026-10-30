@@ -1,4 +1,5 @@
 import { assertAttemptDocumentIdentity } from './attempt-identity.js';
+import { isCoherentAttemptScore } from './attempt-score-integrity.js';
 import { versionedAttemptDocumentSegments } from './attempt-storage-v2.js';
 
 // Preparation for an owner-scoped dual-read rollout, not a Firestore reader.
@@ -60,6 +61,7 @@ function copySafeAttempt(envelope, ownerUid) {
   requireValid(['correctCount', 'wrongCount', 'skippedCount', 'totalQuestions', 'durationSeconds'].every(field =>
     Number.isSafeInteger(payload[field]) && payload[field] >= 0) &&
     payload.correctCount + payload.wrongCount + payload.skippedCount === payload.totalQuestions);
+  requireValid(isCoherentAttemptScore(payload));
   return { ...payload, rankingKey: ranking };
 }
 

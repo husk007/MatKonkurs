@@ -1,3 +1,13 @@
+## WP-07 — kontrola punktacji przed połączeniem historii v1/v2 (2026-10-30)
+
+**WP-07 PARTIAL.** Rozszerzono **nieaktywny w runtime** reconciler `web/src/attempt-dual-read.js` o czystą walidację zgodności `totalPoints/maxPoints/percentage` (`web/src/attempt-score-integrity.js`), zgodną z tolerancją procentu całkowitego historii WWW. Wynik 2/10 opisany jako 99%, wynik ponad maksimum, nieokreślone maksimum 0 i nieprawidłowe liczby nie mogą wejść do wspólnej historii, nawet jeśli obydwa magazyny zawierają identycznie wadliwą kopię. Ujemne punkty po karach nadal mogą oznaczać 0%; oryginalny rekord jest zachowany w Firestore i lokalnym cache, a pełny odczyt jest odrzucany. Nie naprawiamy ani nie kasujemy danych, nie nadajemy ranking eligibility.
+
+**Kontrole:** natywny Node.js 22.16.0: `node --test web/src/attempt-score-integrity.test.js` **4/4 PASS**, `node --check` modułu i testu **2/2 PASS** (lokalne odtworzenie nowych plików). Dodatkowe 6/6 prób integracji reconciler w izolowanym V8 na treści `main` z nałożoną zmianą — PASS. Dopisano regresje do `attempt-dual-read.test.js` i `attempt-validated-read.test.js`, ale **nie uruchomiono tych pełnych suit natywnie**. Pełny checkout nadal blokuje DNS github.com; bez `node tools/run-offline-tests.mjs`, `npm ci`, Firebase Emulator, Vite/browser, Gradle i live. GitHub Actions celowo pominięto (limit); brak `backend/package-lock.json` pozostaje otwarty.
+
+**NEXT:** pełny checkout, natywne suity dual-read/composed read i cała macierz offline; zaufany backend lockfile, Firebase Rules/Admin Emulator, pilotaż na fikcyjnych uczniach oraz ręczny backup, audyt właścicieli, deploy Rules, App Check/IAM/billing/TTL/monitoring, kompatybilność starych klientów i rollback. Bez ich evidence nie aktywować v2-read/write ani nie oznaczać WP-07 DONE.
+
+---
+
 ## WP-07 — bezpieczne złożenie odczytu Attempt v1/v2 przed aktywacją (2026-10-30)
 
 **WP-07 PARTIAL.** Dodano **nieaktywny w działającym WWW/PWA** moduł `web/src/attempt-validated-read.js`. Łączy istniejące: owner-scoped, server-only stronicowanie Firestore SDK (`prepareOwnerAttemptSdkPageReaders`), kontrolę kompletności obu źródeł (`collectCompleteOwnerAttemptSnapshots`) i ścisłą walidację `Attempt v1` (`reconcileAttemptHistoryDualRead`). Jedynie zweryfikowane, skopiowane pola historii przechodzą do wyniku; nie ma surowych dokumentów w odpowiedzi. Niezgodna kopia legacy/v2, cudze dane, prywatne pola odpowiedzi, self-ranking, brak strony, cache lub zmiana obiektu sesji kończą operację neutralnym błędem. Nie dodano zapisu, migracji, nowych zależności ani importu do produkcyjnego `web/src/firebase.js`. Brak zmian Room, schematów, Firestore Rules, danych dzieci, Sources/PDF i kluczy aktywnego testu.

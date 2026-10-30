@@ -148,3 +148,12 @@ test('empty verified history is legitimate and does not trigger any mutations', 
     records: [], legacyOnly: 0, versionedOnly: 0, mirrored: 0
   });
 });
+
+test('composed read refuses a score-incoherent remote row without a partial result', async () => {
+  const f = fixture();
+  f.student('s1');
+  const forged = attempt('s1');
+  forged.payload.percentage = 99;
+  f.versioned(forged);
+  await refused(() => f.read());
+});

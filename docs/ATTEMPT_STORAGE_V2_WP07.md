@@ -1,3 +1,11 @@
+## Integralność procentu przed przyszłym dual-read (2026-10-30)
+
+Biblioteczny reconciler `web/src/attempt-dual-read.js` stosuje `isCoherentAttemptScore` do **każdego** rekordowego `Attempt v1` ze starego i wersjonowanego magazynu. Sprawdza skończone `totalPoints/maxPoints/percentage`, dodatnie maksimum, wynik nie większy od maksimum oraz procent odpowiadający `clamp(total/max * 100, 0..100)` z tolerancją 0.500001 dla zaokrąglonych starszych wpisów. Ujemny wynik po karach pozostaje dopuszczalny wyłącznie przy 0%. Zerowe maksimum nie daje weryfikowalnego procentu i wymaga ręcznego przeglądu. Nie wymuszamy `startPoints + earnedPoints = totalPoints`, ponieważ historyczne zasady punktacji konkursów mogą mieć odmienną semantykę.
+
+Błąd integralności powoduje odmowę **całego** odczytu, bez używania częściowej historii, zapisu, korekty ani usuwania. `Attempt v1`, schemat Firestore, Room i aktywna ścieżka `web/src/firebase.js` nie zmieniają się. Pełna suita offline, SDK i Rules Emulator oraz manualne bramki uruchomienia nadal nie zostały wykonane; **WP-07 PARTIAL**.
+
+---
+
 ## Skomponowany odczyt po walidacji — nadal wyłączony w runtime (2026-10-30)
 
 `web/src/attempt-validated-read.js` udostępnia `collectValidatedOwnerAttemptHistory({db,sdk,ownerUid,sessionIsCurrent,pageSize})`. Ten moduł jest **wyłącznie bibliotecznym, nieaktywnym przygotowaniem**: nie jest importowany w `firebase.js`, nie wykonuje zapisów i nie uruchamia migracji. `ownerUid` musi pochodzić z aktualnie uwierzytelnionej sesji; `sessionIsCurrent` ma weryfikować ten sam przechwycony **obiekt** użytkownika Auth (także przy ponownym logowaniu na ten sam UID), nie tylko tekst UID. Funkcja wiąże istniejący adapter `prepareOwnerAttemptSdkPageReaders` z kompletnym odczytem `collectCompleteOwnerAttemptSnapshots` i walidacją `reconcileAttemptHistoryDualRead`. Surowe snapshoty nie są zwracane do callera; wynik zawiera wyłącznie zweryfikowane `Attempt v1` i liczniki `legacyOnly/versionedOnly/mirrored`. Odrzucenie danych, błędy SDK i konflikt v1/v2 są neutralne; wylogowanie/zamiana obiektu sesji zgłasza `session/changed`. Kod nie dotyka istniejącej lokalnej historii; przyszła integracja musi ją zachować przy niepowodzeniu.
