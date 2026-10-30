@@ -1,3 +1,9 @@
+## WP-07 — potwierdzanie wersji odczytu bez zmiany schematu (2026-10-30)
+
+Sciezka `students/{studentId}/attemptsV2/{attemptId}`, koperta `{ownerUserId,payload:Attempt v1}`, `schemaVersion:'1.0'`, Room, Firestore Rules i kontrakty pozostaja niezmienione. Nieaktywny operatorski skaner Admin SDK zapamietuje sciezki i serwerowe `DocumentSnapshot.updateTime` z pierwszego odczytu i w drugim potwierdza identyczny zestaw dokumentow i rewizje. Nie modyfikuje danych; zwraca tylko liczniki. Nie jest to transakcyjny snapshot, migracja danych ani gotowy mechanizm synchronizacji klientow. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — niefiltrowana inwentaryzacja Attempt v2 przez Admin SDK (2026-10-30)
 
 Nie zmieniono schematu `Attempt v1`, sciezek `attempts/{attemptId}` ani `students/{studentId}/attemptsV2/{attemptId}`, Firestore Rules, Room i wersji kontraktow. Przygotowana biblioteka `tools/attempt-backfill/admin-v2-inventory.mjs` moze po osobnym zatwierdzeniu odczytac niefiltrowana grupe `attemptsV2` oraz rodzicow `students/{studentId}`, rowniez przy osieroconych podkolekcjach. Agregacja `count()` przed/po skanie wykrywa czesc uciec, ale nie zapewnia atomowego snapshotu ani bezpieczenstwa migracji przy wspolbieznych zmianach. Wynik zawiera wylacznie agregaty; zadnych aktualizacji, kopii ani usuniecia dokumentow. Testy izolowane 9/9 PASS, prawdziwy SDK i emulatory nadal nieuruchomione. **WP-07 PARTIAL.**
