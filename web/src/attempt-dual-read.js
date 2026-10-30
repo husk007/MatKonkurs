@@ -86,17 +86,19 @@ export function reconcileAttemptHistoryDualRead({ ownerUid, legacyDocuments, ver
     const legacyIds = new Set();
     const versionedPaths = new Set();
     for (const doc of legacyDocuments) {
-      const payload = copySafeAttempt(doc?.data, ownerUid);
-      requireValid(doc.id === payload.attemptId && !legacyIds.has(doc.id));
-      legacyIds.add(doc.id);
+      const row = copyExactRecord(doc, ['id', 'data']);
+      const payload = copySafeAttempt(row.data, ownerUid);
+      requireValid(row.id === payload.attemptId && !legacyIds.has(row.id));
+      legacyIds.add(row.id);
       const key = JSON.stringify([payload.studentId, payload.attemptId]);
       requireValid(!byIdentity.has(key));
       byIdentity.set(key, { legacy: payload });
     }
     for (const doc of versionedDocuments) {
-      const payload = copySafeAttempt(doc?.data, ownerUid);
+      const row = copyExactRecord(doc, ['path', 'data']);
+      const payload = copySafeAttempt(row.data, ownerUid);
       const path = versionedAttemptDocumentSegments(payload).join('/');
-      requireValid(doc.path === path && !versionedPaths.has(path));
+      requireValid(row.path === path && !versionedPaths.has(path));
       versionedPaths.add(path);
       const key = JSON.stringify([payload.studentId, payload.attemptId]);
       const previous = byIdentity.get(key) ?? {};

@@ -1,3 +1,9 @@
+## WP-07 — regresje descriptor-safe dual-read wrapper (2026-10-30)
+
+Na pełnym checkoutcie (Node >=22) uruchom `node --test web/src/attempt-dual-read.test.js`, `node --check web/src/attempt-dual-read.js` oraz `node tools/run-offline-tests.mjs`. Dodano trzy testy: getter w `legacy.data`, gettery `versioned.path/data`, poprawne opakowania o prototypie `null`. **Wykonano** 17/17 adaptowanych testów w izolowanym V8 na źródłach GitHub; na poprzednim kodzie 15/17, w tym dwa nowe FAIL. Nie była to natywna suita Node: `node:test` i asercje zamieniono na uproszczony harness. `git ls-remote` kończy się błędem DNS; brak pełnego checkoutu, ośmioetapowego runnera, zaufanego `backend/package-lock.json`/`npm ci`, Firebase Admin/Rules Emulator, Gradle/Vite i wdrożenia. GitHub Actions nie uruchamiano (limit). Manualne bramki WP-07 pozostają obowiązkowe.
+
+---
+
 ## WP-07 — test deskryptorów wejścia uprzywilejowanego backfillu (2026-10-30)
 
 Na pełnym checkoutcie z Node >=22 uruchom `node --test tools/attempt-backfill/create-only.test.mjs`, `node --check tools/attempt-backfill/create-only.mjs` i `node tools/run-offline-tests.mjs`. Dopiero potem Firestore Rules/Admin Emulator na sztucznych właścicielach i wynikach; nie używaj live. Cztery nowe przypadki testowe obejmują: odmowę bez wykonania getterów legacy, getter istniejącego v2, świeży snapshot z accessor w fazie `write:true` i zgodność źródła o prototypie `null`.

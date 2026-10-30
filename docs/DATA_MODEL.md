@@ -1,3 +1,7 @@
+## WP-07 — opakowanie wiersza historii bez zmiany kontraktu (2026-10-30)
+
+Reconciler `Attempt v1` odrzuca accessory i pola dodatkowe na opakowaniu legacy `{id,data}` i v2 `{path,data}` przed odczytem. Dane `Attempt v1 schemaVersion:'1.0'`, envelope `{ownerUserId,payload}`, `rankingKey`, Room, kolekcje Firestore oraz zasady dostępu pozostają niezmienione. Jest to wyłącznie nieaktywne przygotowanie dual-read; brak migracji lub wdrożenia. WP-07 PARTIAL.
+
 ## WP-07 — rewizje rodziców bez zmian schematu (2026-10-30)
 
 Operacja tylko do odczytu `inspectAttemptV2AdminInventory` potwierdza teraz również serwerowe rewizje i istnienie dokumentów `students/{studentId}` przed zakończeniem raportu agregatów. Nie zmienia `Attempt v1`, koperty `attemptsV2`, pól `ownerUserId`, `schemaVersion`, Room, reguł Firestore ani wymagań migracji. Dwukrotne odczyty nie zapewniają izolacji transakcyjnej. WP-07 PARTIAL.

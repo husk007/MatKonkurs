@@ -1,3 +1,7 @@
+## WP-07 — walidacja opakowania dokumentu w odczycie v1/v2 (2026-10-30)
+
+Nieaktywny `reconcileAttemptHistoryDualRead` zanim zacznie odczytywać `doc.data`, `doc.id` lub `doc.path`, wymaga dokładnie dwóch własnych pól danych odpowiedniego typu dokumentu. Akceptuje zwykłe i `null`-prototypowe obiekty, odrzuca gettery, symbole i nadmiarowe pola, nie wywołując getterów. Dotyczy tylko czystego połączenia historii, bez migracji, dopuszczenia rankingu, zapisu v2, Rules i zmian schematu. Izolowane 17/17 testów V8 PASS; poprzednia wersja 15/17 (dwa wykryte błędy). Pełna natywna macierz, Rules/Admin Emulator oraz manualne backup/IAM/Auth/App Check/rollback wciąż niepotwierdzone. Nie mylić inspekcji deskryptorów z ochroną przed pułapkami JS Proxy. WP-07 PARTIAL.
+
 ## WP-07 — bezpieczne deskryptory w rekordach operatorskiego backfillu (2026-10-30)
 
 `copyLegacyAttemptsCreateOnly` odmawia przetwarzania eksportu legacy i istniejących celów v2 zawierających JS accessor na polach wykorzystywanych do ustalenia tożsamości. Przed czytaniem wartości sprawdza deskryptory zewnętrznego wiersza, koperty i pól tożsamości; ta sama bramka obowiązuje przy każdym `getLegacy` przed zapisem. Dla źródła legacy wymagany jest dokładny zestaw pól `{id,data}` i zweryfikowany `Attempt v1`; dla już istniejącego v2 nadal wystarczy sprawdzenie potrzebnych do preflight pól `studentId/attemptId`, bez czytania reszty rekordu. Dopuszczony pozostaje zwykły rekord o prototypie `null`. Błąd jest neutralny i nie zwraca ścieżek ani danych dzieci.
