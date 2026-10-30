@@ -1,3 +1,15 @@
+## WP-07 — powtórne potwierdzenie rodziców Attempt v2 (2026-10-30)
+
+**WP-07 PARTIAL.** Operator-only `inspectAttemptV2AdminInventory` nie opiera się już na jednym odczycie `students/{studentId}` podczas dwukrotnego skanu `attemptsV2`. Zapamiętuje dla każdego unikalnego ucznia istnienie rodzica, serwerowe `updateTime` oraz właściciela, a po drugim skanie wyników pobiera rodzica ponownie i odrzuca zmianę rewizji/właściciela, usunięcie lub utworzenie profilu w trakcie audytu. Brak `updateTime` istniejącego rodzica także oznacza odmowę. Odczyty są niefiltrowane, wyłącznie operatorskie i bez zapisów; tylko anonimowe liczniki mogą opuścić moduł. Na ucznia przypadają teraz dwa odczyty dokumentu rodzica zamiast jednego.
+
+**Rzeczywista weryfikacja:** Node.js 22.16.0 na lokalnie odtworzonym podzbiorze modułów: `node --test tools/attempt-backfill/admin-v2-inventory.test.mjs` **15/15 PASS**, `node --check` pięciu użytych plików **5/5 PASS**. Zależne moduły zostały odtworzone ręcznie według kodu z GitHub, a nie pobrane przez pełny checkout; testy korzystają z atrap SDK. Nie wykonano pełnej macierzy offline, zaufanego `backend/package-lock.json`/`npm ci`, Firebase Admin/Rules Emulator, Gradle, Vite/przeglądarki ani usługi live. GitHub Actions pominięto zgodnie z limitem.
+
+**Ograniczenie:** nawet zgodne dwie próby odczytu dokumentów i ich rodziców **nie są transakcyjnym snapshotem**, nie wykluczają zmian po ostatniej weryfikacji ani zmian, które całkowicie wystąpiły między odczytami. Audyt produkcyjny, migracja, aktywacja klienta i wdrożenie Rules nie zostały wykonane. Przed nimi potrzebne są backup, IAM, indeksy, emulatory, zgodność Android/WWW/PWA i starych klientów, App Check, billing/TTL/monitoring, rollback oraz ręczna akceptacja operatora.
+
+**NEXT:** pełny checkout i natywna macierz offline, zatwierdzony lockfile, testy Firebase Admin/Rules Emulator z modyfikacją rodzica i dziecka między odczytami; dopiero potem pilot na fikcyjnych danych. **WP-07 nadal PARTIAL.**
+
+---
+
 ## WP-07 — drugi skan dokumentow Attempt v2 wykrywa podmiane przy stalym count (2026-10-30)
 
 **WP-07 PARTIAL.** Operatorski, nieaktywny adapter `tools/attempt-backfill/admin-v2-inventory.mjs` wymaga teraz dwoch pelnych odczytow `collectionGroup('attemptsV2').stream()`: pierwszy wykonuje audyt rodzicow, a drugi potwierdza identyczny zestaw sciezek i serwerowe `DocumentSnapshot.updateTime` (sekundy/nanosekundy). Oprocz tego wymagany jest zgodny `count().get()` przed/po skanach. Zmiana zawartosci lub zamiana dokumentu przy tej samej liczbie, brak updateTime, uciecie, duplikat i blad SDK sa odrzucane neutralnym komunikatem; wynik zawiera tylko liczniki. Bez zapisow, produkcyjnego audytu, migracji, aktywacji klientow i zmian schematu. Dwa skany kosztuja dodatkowe odczyty i NIE stanowia atomowego snapshotu.

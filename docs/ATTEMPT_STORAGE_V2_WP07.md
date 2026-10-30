@@ -1,3 +1,11 @@
+## WP-07 — podwójny odczyt profili rodziców przy inwentaryzacji v2 (2026-10-30)
+
+Po wstępnej walidacji każdego unikalnego `students/{studentId}` adapter Admin zapamiętuje `exists`, `updateTime.seconds/nanoseconds` istniejącego profilu oraz `ownerUserId`. Po drugim strumieniu `attemptsV2` ponownie sprawdza każdego rodzica: zniknięcie, pojawienie się, modyfikacja lub zmiana właściciela powoduje odmowę całego raportu. Dla usuniętego rodzica brak `updateTime` jest poprawny; dla istniejącego wymagany jest poprawny serwerowy znacznik. Dodatkowy odczyt obciąża Firestore; raport nadal zawiera tylko anonimowe liczniki. **Nie jest to snapshot transakcyjny**; nie usuwa wyścigów między ostatnią kontrolą a odczytem count i nie upoważnia do migracji.
+
+W odtworzonym podzbiorze Node.js 22.16.0 testy na atrapach SDK 15/15 PASS oraz kontrole składni 5/5 PASS; bez pełnego checkoutu, rzeczywistego Admin SDK/Emulator, instalacji pakietów czy audytu danych. Brak zapisu i włączenia w runtime. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — drugi strumien rewizji dokumentow v2 (2026-10-30)
 
 Nieaktywny adapter operatorski `inspectAttemptV2AdminInventory({db})` czyta `collectionGroup('attemptsV2')` dwa razy. Pierwszy skan sprawdza rodzicow i zapamietuje w pamieci prywatne sciezki oraz `DocumentSnapshot.updateTime.seconds/nanoseconds`. Drugi skan musi zwrocic dokladnie te same sciezki, bez duplikatow, z identycznymi rewizjami. `count().get()` przed i po musi byc zgodny z liczba rekordow. Podmiana dokumentu przy stalej liczbie, edycja, urwany drugi strumien, brak lub nieprawidlowy `updateTime` powoduja neutralna odmowe bez przekazania identyfikatorow dzieci. Nie ma zapisu, usuwania ani produkcyjnego uruchomienia.

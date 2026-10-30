@@ -38,6 +38,21 @@ export async function inspectAttemptV2AdminInventory({db} = {}) {
       return count;
     };
 
+    // Recheck existing and missing parent documents after verifying attempts.
+    // Owner changes or parent deletion/recreation invalidate an inventory.
+    const parentRevisions = new Map();
+    const readParent = async studentId => {
+      const path = 'students/' + studentId;
+      const ref = db.doc(path);
+      if (!ref || ref.path !== path || typeof ref.get !== 'function') throw refused();
+      const snapshot = await ref.get();
+      if (!snapshot || snapshot.ref?.path !== path || snapshot.id !== studentId ||
+          typeof snapshot.exists !== 'boolean') throw refused();
+      if (!snapshot.exists) return {id:studentId, exists:false, revision:null, data:null};
+      if (typeof snapshot.data !== 'function') throw refused();
+      return {id:studentId, exists:true, revision:documentRevision(snapshot), data:snapshot.data()};
+    };
+
     const revisions = new Map();
     const before = await getCount();
     const result = await auditVersionedAttemptParents({
@@ -54,15 +69,11 @@ export async function inspectAttemptV2AdminInventory({db} = {}) {
         }
       },
       getStudent: async studentId => {
-        const path = 'students/' + studentId;
-        const ref = db.doc(path);
-        if (!ref || ref.path !== path || typeof ref.get !== 'function') throw refused();
-        const snapshot = await ref.get();
-        if (!snapshot || snapshot.ref?.path !== path || snapshot.id !== studentId ||
-            typeof snapshot.exists !== 'boolean') throw refused();
-        if (!snapshot.exists) return null;
-        if (typeof snapshot.data !== 'function') throw refused();
-        return {id: snapshot.id, data: snapshot.data()};
+        const parent = await readParent(studentId);
+        parentRevisions.set(studentId, {exists:parent.exists, revision:parent.revision,
+          ownerUserId:parent.data?.ownerUserId ?? null});
+        if (!parent.exists) return null;
+        return {id:parent.id, data:parent.data};
       }
     });
     // Equal counts can hide a delete+insert or an edit. Verify the precise
@@ -79,6 +90,14 @@ export async function inspectAttemptV2AdminInventory({db} = {}) {
       confirmed.add(path);
     }
     if (confirmed.size !== revisions.size || revisions.size !== result.scanned) throw refused();
+    // Reading parents only once can falsely report a clean inventory when an
+    // owner is changed or a student disappears during the attempt scans.
+    for (const [studentId, expected] of parentRevisions) {
+      const current = await readParent(studentId);
+      if (current.exists !== expected.exists || current.revision !== expected.revision ||
+          (current.exists && (current.data?.studentId !== studentId ||
+            current.data?.ownerUserId !== expected.ownerUserId))) throw refused();
+    }
     const after = await getCount();
     if (before !== result.scanned || after !== result.scanned) throw refused();
     return result;

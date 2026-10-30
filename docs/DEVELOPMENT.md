@@ -1,3 +1,9 @@
+## WP-07 — regresja zmieniającego się profilu rodzica (2026-10-30)
+
+Na pełnym checkoutcie z Node >=22 uruchom `node --test tools/attempt-backfill/admin-v2-inventory.test.mjs tools/attempt-backfill/audit-v2-parents.test.mjs`, `node --check tools/attempt-backfill/admin-v2-inventory.mjs` i `node tools/run-offline-tests.mjs`. Atrapa rodzica ma teraz `updateTime` dla istniejących dokumentów; każdy unikalny rodzic jest odczytywany dwa razy. Testy obejmują także usunięcie/odtworzenie profilu, zmianę rewizji i właściciela przy niezmienionych danych `attemptsV2`. W tej zmianie 15/15 testów Node PASS oraz 5/5 kontroli składni na ręcznie odtworzonym podzbiorze zależności, bez pełnego checkoutu. Obowiązkowy kolejny etap: prawdziwe Firebase Admin/Rules Emulator na danych fikcyjnych oraz pełna macierz offline, lockfile backendu i manualne bramki bezpieczeństwa. Bez Actions (limit). WP-07 PARTIAL.
+
+---
+
 ## WP-07 — testy podwojnego skanowania Admin v2 (2026-10-30)
 
 Po uzyskaniu pelnego checkoutu z Node >=22 uruchom `node --test tools/attempt-backfill/admin-v2-inventory.test.mjs tools/attempt-backfill/audit-v2-parents.test.mjs`, `node --check tools/attempt-backfill/admin-v2-inventory.mjs` i `node tools/run-offline-tests.mjs`. Atrapy Admin SDK wymagaja teraz `updateTime:{seconds,nanoseconds}`; testy sprawdzaja dwa `stream()`, dwa `count()`, edycje, podmiane przy stalym count, duplikat, uciecie i nieprawidlowa rewizje. W Firebase Admin/Rules Emulator z prawdziwym SDK konieczne sa fikcyjne profile i jednoczesny zapis/usuniecie pomiedzy skanami.
