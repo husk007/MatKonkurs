@@ -1,3 +1,11 @@
+## WP-07 — active legacy history owner-roster guard (2026-10-30)
+
+**PARTIAL.** The live WWW/PWA legacy `loadHistory` now requires two server-confirmed owner-scoped `students` snapshots and validates every returned attempt's `studentId` against the original roster. Missing/transferred pupils, added/replaced children, cached/pending snapshots and account changes fail closed without replacing local/pending history. The adapter remains on legacy `attempts` and does not enable the prepared v2 dual-read. Native Node 22 isolated helper tests **8/8 PASS**, syntax checks **2/2 PASS**; full repo/integration tests, SDK/emulators and manual acceptance not run. GitHub Actions skipped due quota.
+
+**Remaining server gap:** legacy Firestore Rules still allow reads based on historical `ownerUserId`. This client-only guard does not protect old clients or direct SDK reads. Adding a per-pupil Rules condition may invalidate owner-wide queries; migration/Rules strategy needs explicit emulator compatibility tests and operator approval. No live data, schema, Room or dependency changes. NEXT: complete Node offline tests, verified backend lockfile, Firebase Rules/Admin Emulator, private orphan audit and manual backup/IAM/Auth/App Check/rollout/rollback gates. WP-07 is **not DONE**.
+
+---
+
 ## WP-07 — bieżący właściciel musi posiadać każdego ucznia z historii (2026-10-30)
 
 **PARTIAL, przygotowane bez aktywacji.** Skomponowany czytnik v1/v2 waliduje znormalizowane `studentId` wobec początkowej oraz końcowej serwerowej listy uczniów właściciela. Sam archiwalny `ownerUserId` nie daje prawa do wyniku po usunięciu lub przeniesieniu ucznia. Brak członkostwa blokuje cały odczyt, nigdy nie zmienia ani nie kasuje danych. 35/35 adaptowanych callbacków V8 PASS, wcześniej 33/35; brak natywnego Node/Emulator i manualnego evidence. Dalej: pełna macierz offline, backend lockfile/SDK, fikcyjny Rules Emulator i bramki migracji; WP-07 nie jest DONE.

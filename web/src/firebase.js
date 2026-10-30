@@ -1,10 +1,11 @@
 import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, signOut } from 'firebase/auth';
-import { getFirestore, collection, doc, getDoc, getDocs, setDoc, runTransaction, query, where, orderBy, limit, startAfter } from 'firebase/firestore';
+import { getFirestore, collection, doc, getDoc, getDocs, getDocsFromServer, setDoc, runTransaction, query, where, orderBy, limit, startAfter } from 'firebase/firestore';
 import { initializeAppCheck, ReCaptchaV3Provider, ReCaptchaEnterpriseProvider, getToken } from 'firebase/app-check';
 import { readHistoryWithFallback, assertHistorySnapshotSize, HISTORY_SYNC_MAX_ROWS, errorMessage, collectAccountDiagnostics } from './cloud-utils.js';
 import { runInAccountSession } from './account-session-guard.js';
 import { validAttemptIdentity, assertAttemptDocumentIdentity } from './attempt-identity.js';
+import { readCurrentOwnerLegacyHistory } from './legacy-history-owner-guard.js';
 const env = import.meta.env;
 const config = { apiKey: env.VITE_FIREBASE_API_KEY, authDomain: env.VITE_FIREBASE_AUTH_DOMAIN, projectId: env.VITE_FIREBASE_PROJECT_ID, appId: env.VITE_FIREBASE_APP_ID };
 export const configured = Object.values(config).every(Boolean);
@@ -56,24 +57,33 @@ export async function loadHistory() {
   const owner = where('ownerUserId', '==', uid);
   historyReadMode = 'indexed';
   const payloads = snap => snap.docs.map(d => d.data()).filter(x => x.ownerUserId === uid && x.payload).map(x => x.payload);
-  return readHistoryWithFallback({
-    stillCurrent: () => auth?.currentUser === user,
-    onFallback: () => { historyReadMode = 'owner-only'; },
-    indexed: async () => {
-      // One extra document is a sentinel: never silently truncate a larger
-      // collection before reconciliation with the local/pending history.
-      const snap = await getDocs(query(col, owner, orderBy('payload.completedAt', 'desc'), limit(HISTORY_SYNC_MAX_ROWS + 1)));
-      assertHistorySnapshotSize(snap.size); // Check before filtering malformed documents.
-      return payloads(snap);
-    },
-    page: async cursor => {
-      // Default document-ID ordering supports cursor pagination with a single
-      // owner filter. No composite index and no unscoped collection read.
-      const constraints = [owner, limit(100)];
-      if (cursor) constraints.push(startAfter(cursor));
-      const snap = await getDocs(query(col, ...constraints));
-      return { rows: payloads(snap), cursor: snap.docs.at(-1), hasMore: snap.size === 100 };
-    }
+  // Legacy Firestore rules still allow historical owner reads. Do not publish
+  // a history payload unless the student is CURRENTLY owned by this account.
+  // Server-only roster checks are a client safety gate, not a Rules fix.
+  return readCurrentOwnerLegacyHistory({
+    ownerUid: uid,
+    isCurrent: () => auth?.currentUser === user,
+    fetchStudentRoster: () => getDocsFromServer(query(collection(db, 'students'),
+      where('ownerUserId', '==', uid), limit(201))),
+    fetchLegacyAttempts: () => readHistoryWithFallback({
+      stillCurrent: () => auth?.currentUser === user,
+      onFallback: () => { historyReadMode = 'owner-only'; },
+      indexed: async () => {
+        // One extra document is a sentinel: never silently truncate a larger
+        // collection before reconciliation with the local/pending history.
+        const snap = await getDocs(query(col, owner, orderBy('payload.completedAt', 'desc'), limit(HISTORY_SYNC_MAX_ROWS + 1)));
+        assertHistorySnapshotSize(snap.size); // Check before filtering malformed documents.
+        return payloads(snap);
+      },
+      page: async cursor => {
+        // Default document-ID ordering supports cursor pagination with a single
+        // owner filter. No composite index and no unscoped collection read.
+        const constraints = [owner, limit(100)];
+        if (cursor) constraints.push(startAfter(cursor));
+        const snap = await getDocs(query(col, ...constraints));
+        return { rows: payloads(snap), cursor: snap.docs.at(-1), hasMore: snap.size === 100 };
+      }
+    })
   });
 }
 export async function saveAttempt(payload, expectedUid) {

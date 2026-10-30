@@ -1,0 +1,117 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {readCurrentOwnerLegacyHistory} from './legacy-history-owner-guard.js';
+
+function snapshot(ids = ['a'], overrides = {}) {
+  const docs = ids.map(id => ({
+    id, ref: {path: 'students/' + id},
+    metadata: {fromCache: false, hasPendingWrites: false},
+    data: () => ({studentId: id, ownerUserId: 'parent'})
+  }));
+  return {docs, size: docs.length,
+    metadata: {fromCache: false, hasPendingWrites: false}, ...overrides};
+}
+function fixture({first = snapshot(), last = snapshot(), rows = [{studentId:'a'}]} = {}) {
+  let current = true;
+  const calls = [];
+  const run = overrides => readCurrentOwnerLegacyHistory({
+    ownerUid: 'parent', isCurrent: () => current,
+    fetchStudentRoster: async () => {
+      calls.push('roster');
+      return calls.filter(x => x === 'roster').length === 1 ? first : last;
+    },
+    fetchLegacyAttempts: async () => {calls.push('attempts');return rows;},
+    ...overrides
+  });
+  return {run, calls, setCurrent: value => {current = value;}};
+}
+async function refused(fn, code = 'history/owner-review-required') {
+  await assert.rejects(fn, err => err?.code === code &&
+    !/pupil-id|private\.pdf|token-secret/.test(err.message));
+}
+
+test('returns only owned pupils after two confirmed server roster reads', async () => {
+  const rows = [{studentId: 'a', attemptId: '1'}, {studentId: 'b', attemptId: '2'}];
+  const f = fixture({first: snapshot(['a','b']), last: snapshot(['b','a']), rows});
+  assert.equal(await f.run(), rows);
+  assert.deepEqual(f.calls, ['roster','attempts','roster']);
+});
+
+test('a deleted or transferred pupil cannot pass on stale ownerUserId', async () => {
+  for (const first of [snapshot([]), snapshot(['different'])]) {
+    const f = fixture({first, rows:[{studentId:'a'}]});
+    await refused(() => f.run());
+    assert.deepEqual(f.calls, ['roster','attempts']);
+  }
+});
+
+test('deletion, addition and equal-count replacement during read all refuse', async () => {
+  for (const last of [snapshot([]), snapshot(['a','b']), snapshot(['b'])]) {
+    const f = fixture({last});
+    await refused(() => f.run());
+    assert.deepEqual(f.calls, ['roster','attempts','roster']);
+  }
+});
+
+test('cache, pending writes and missing metadata refuse at either phase', async () => {
+  const bad = [
+    snapshot(['a'], {metadata: {fromCache:true,hasPendingWrites:false}}),
+    snapshot(['a'], {metadata: {fromCache:false,hasPendingWrites:true}}),
+    snapshot(['a'], {metadata: {fromCache:false}}),
+    snapshot(['a'], {size:2})
+  ];
+  for (const item of bad) {
+    const f = fixture({first:item}); await refused(() => f.run());
+    assert.deepEqual(f.calls,['roster']);
+    const g = fixture({last:item}); await refused(() => g.run());
+    assert.deepEqual(g.calls,['roster','attempts','roster']);
+  }
+});
+
+test('pending document, duplicated pupil and foreign owner refuse', async () => {
+  const pending = snapshot(); pending.docs[0].metadata.hasPendingWrites = true;
+  const duplicated = snapshot(['a','a']);
+  const foreign = snapshot(); foreign.docs[0].data = () => ({studentId:'a',ownerUserId:'stranger'});
+  for (const first of [pending,duplicated,foreign]) {
+    const f=fixture({first}); await refused(() => f.run());
+    assert.deepEqual(f.calls,['roster']);
+  }
+});
+
+test('logout or same-UID re-login rejects before any history reaches caller', async () => {
+  const f=fixture(); f.setCurrent(false);
+  await refused(() => f.run(),'session/changed');
+  assert.deepEqual(f.calls,[]);
+  let user={uid:'parent'}; const captured=user;
+  await refused(() => readCurrentOwnerLegacyHistory({ownerUid:'parent',
+    isCurrent:()=>user===captured,
+    fetchStudentRoster:async()=>{user={uid:'parent'};return snapshot();},
+    fetchLegacyAttempts:async()=>{throw new Error('should not read');}
+  }), 'session/changed');
+});
+
+test('SDK error details and hostile accessors never leak into UI errors', async () => {
+  const f=fixture();
+  await refused(() => f.run({fetchLegacyAttempts: async () => {
+    const e=new Error('token-secret private.pdf pupil-id');
+    Object.defineProperty(e,'code',{get(){throw new Error('leak');}});
+    throw e;
+  }}));
+});
+
+test('empty verified roster and history is valid, invalid records are not', async () => {
+  const empty=fixture({first:snapshot([]),last:snapshot([]),rows:[]});
+  assert.deepEqual(await empty.run(),[]);
+  for(const rows of [[null],[{}],[{studentId:'a'},{studentId:'unknown'}]]) {
+    await refused(() => fixture({rows}).run());
+  }
+});
+
+test('the actual web Firestore integration is protected by this coordinator', () => {
+  const source=readFileSync(new URL('./firebase.js', import.meta.url),'utf8');
+  assert.match(source,/readCurrentOwnerLegacyHistory/);
+  assert.match(source,/getDocsFromServer\(query\(collection\(db, 'students'\)/);
+  assert.match(source,/where\('ownerUserId', '==', uid\)/);
+  assert.match(source,/fetchLegacyAttempts:\s*\(\)\s*=>\s*readHistoryWithFallback/);
+});

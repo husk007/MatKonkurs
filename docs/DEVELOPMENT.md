@@ -1,3 +1,13 @@
+## WP-07 — testy aktywnej historii legacy i bieżącego właściciela (2026-10-30)
+
+Aktywny `web/src/firebase.js` wywołuje teraz niezależny od SDK koordynator `web/src/legacy-history-owner-guard.js` przed publikacją wyników ze starego magazynu. Najpierw pobiera owner-scoped, serwerowo potwierdzoną listę uczniów, następnie starą historię (indeks lub fallback), a na końcu ponawia listę uczniów. Odrzuca zdalne wyniki dla usuniętego/przeniesionego ucznia, zmianę składu listy w trakcie odczytu, pending writes/cache i zmianę obiektu sesji. Nie czyści `localStorage` i nie migruje rekordów.
+
+Na kompletnym checkoutcie Node >=22 wykonaj `node --test web/src/legacy-history-owner-guard.test.js`, następnie `node tools/run-offline-tests.mjs` (8 zestawów), a po zatwierdzeniu zależności testy w prawdziwym Firebase Rules/Admin Emulator z dwiema fikcyjnymi rodzinami. Sprawdź serwerowy `getDocsFromServer`, zapytanie `students where ownerUserId == uid`, przypadek przeniesienia profilu przed i podczas odczytu, usunięcie profilu z pozostawionym `attempts`, pending writes, utratę indeksu i powrót konta z tym samym UID. Osobno trzeba rozwiązać niezamkniętą serwerową regułę legacy: zmiana `allow read` może wymagać zmiany sposobu zapytania klienta, emulatora i planu zgodności starych wersji.
+
+**W tym przebiegu wykonano faktycznie:** Node 22.16.0 `node --test` dla 8 testów czystego helpera na odtworzonym podzbiorze **8/8 PASS**; `node --check` modułu i testu **2/2 PASS**. Test statycznego połączenia z prawdziwym `firebase.js` nie był uruchomiony natywnie na kompletnym checkoutcie (pojedyncza próba w izolowanym katalogu zakończyła się ENOENT; rozdzielono ją od 8 testów helpera). Nie wykonano `node tools/run-offline-tests.mjs`, zaufanego `backend/package-lock.json`/`npm ci`, SDK/Rules Emulator, Gradle, Vite/przeglądarki, usługi live ani deployu. GitHub Actions nie uruchamiano (limit). Przed pełną ochroną: backup, audyt aktualnych i osieroconych wyników, IAM/Auth/App Check, reguły i indeksy, kompatybilność starszych klientów, billing/monitoring, rollback, ręczna zgoda operatora. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — testy przypisania historycznego wyniku do aktualnego właściciela (2026-10-30)
 
 Przygotowany czytnik v1/v2 odrzuca teraz wyniki historyczne, których `studentId` nie należy do potwierdzonej listy uczniów aktualnego właściciela, nawet gdy `ownerUserId` archiwum wskazuje stare konto. Zanim włączysz go do WWW, uruchom natywnie na pełnym checkoutcie:
