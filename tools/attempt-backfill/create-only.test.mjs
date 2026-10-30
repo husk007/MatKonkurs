@@ -191,3 +191,84 @@ test('historical rounded percentages and negative penalties remain copyable', as
   assert.deepEqual(counts, { planned:2, needsReview:0, created:2, dryRun:false });
   assert.equal(adapter.created.size, 2);
 });
+
+
+test('a changed later legacy source rejects the whole batch before its first create', async () => {
+  const sources = [row('pupil-1','a'), row('pupil-2','b')];
+  const altered = structuredClone(sources[1]);
+  altered.data.payload.percentage = 99;
+  const adapter = validAdapter(sources);
+  adapter.getLegacy = async id => structuredClone(id === 'b' ? altered : sources[0]);
+  await assert.rejects(copyLegacyAttemptsCreateOnly({
+    ...options(sources), adapter, write: true, approvals: approved
+  }), {code: 'attempt/backfill-review-required'});
+  assert.equal(adapter.created.size, 0);
+});
+
+test('a later foreign owner or newly occupied destination cannot cause earlier creates', async () => {
+  const sources = [row('pupil-1','a'), row('pupil-2','b')];
+  for (const reason of ['owner','occupied']) {
+    const adapter = validAdapter(sources);
+    if (reason === 'owner') {
+      adapter.getStudentOwner = async id => id === 'pupil-2' ? 'different-owner' : 'parent';
+    } else {
+      adapter.getV2 = async path => path.endsWith('/b') ? {data: sources[1].data} : null;
+    }
+    await assert.rejects(copyLegacyAttemptsCreateOnly({
+      ...options(sources), adapter, write: true, approvals: approved
+    }), {code: 'attempt/backfill-review-required'});
+    assert.equal(adapter.created.size, 0);
+  }
+});
+
+test('every candidate is checked before the first write and rechecked before create', async () => {
+  const sources = [row('pupil-1','a'), row('pupil-2','b')];
+  const adapter = validAdapter(sources), events = [];
+  const originalRead = adapter.getLegacy;
+  const originalCreate = adapter.createV2;
+  adapter.getLegacy = async id => { events.push('read:' + id); return originalRead(id); };
+  adapter.createV2 = async (path, data) => {
+    events.push('create:' + path);
+    return originalCreate(path, data);
+  };
+  const result = await copyLegacyAttemptsCreateOnly({
+    ...options(sources), adapter, write: true, approvals: approved
+  });
+  assert.equal(result.created, 2);
+  assert.deepEqual(events.filter(x => x.startsWith('read:')),
+    ['read:a','read:b','read:a','read:b']);
+  assert.deepEqual(events.slice(0, events.findIndex(x => x.startsWith('create:'))),
+    ['read:a','read:b','read:a']);
+});
+
+test('source changed after batch preflight is rejected by the write-time recheck', async () => {
+  const sources = [row('pupil-1','a')];
+  const adapter = validAdapter(sources);
+  let reads = 0;
+  adapter.getLegacy = async id => {
+    const doc = structuredClone(sources.find(source => source.id === id));
+    if (++reads === 2) doc.data.payload.totalPoints = 999;
+    return doc;
+  };
+  await assert.rejects(copyLegacyAttemptsCreateOnly({
+    ...options(sources), adapter, write: true, approvals: approved
+  }), {code: 'attempt/backfill-review-required'});
+  assert.equal(reads, 2);
+  assert.equal(adapter.created.size, 0);
+});
+
+test('preflight cannot guarantee atomicity when a later write-time read fails', async () => {
+  const sources = [row('pupil-1','a'), row('pupil-2','b')];
+  const adapter = validAdapter(sources);
+  let secondReads = 0;
+  const originalRead = adapter.getLegacy;
+  adapter.getLegacy = async id => {
+    if (id === 'b' && ++secondReads === 2) throw Error('private student path');
+    return originalRead(id);
+  };
+  await assert.rejects(copyLegacyAttemptsCreateOnly({
+    ...options(sources), adapter, write: true, approvals: approved
+  }), error => error.code === 'attempt/backfill-review-required' &&
+    !error.message.includes('private'));
+  assert.equal(adapter.created.size, 1); // operator must reconcile; no rollback claimed
+});
