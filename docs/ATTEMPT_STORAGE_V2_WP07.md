@@ -1,3 +1,11 @@
+## WP-07 — sprawdzenie właściciela ucznia także dla historycznej próby v1 (2026-10-30)
+
+Dotychczasowe dwukrotne odczytanie listy `students` wykrywało zmiany listy **podczas** odczytu, ale nie wykluczało starego wyniku `attempts/{attemptId}` z `ownerUserId` dawnego rodzica, kiedy `payload.studentId` był już usunięty albo przypisany innemu właścicielowi przed pierwszym odczytem. W przygotowanej kompozycji `reconcileAttemptHistoryDualRead` najpierw sprawdza kontrakt całej historii, następnie `confirmStudentRoster` wymaga listy `studentId` wszystkich zweryfikowanych rekordów i porównuje ją z początkowym zestawem uczniów. Na końcu ponawia owner-scoped serwerowe zapytanie i weryfikuje niezmienność rosteru, sesję i brak cache/pending writes. Wynik dla ucznia spoza zestawu jest całkowicie odrzucany (bez częściowego payloadu i bez logowania identyfikatorów); nie ma automatycznego usuwania ani przenoszenia historii.
+
+Regresje obejmują historyczny wynik osieroconego i przeniesionego ucznia, wywołanie kontrolera bez listy lub z obcym identyfikatorem, i poprawne wywołanie z własnym uczniem. W adaptowanym V8: 35/35 PASS po zmianie, 33/35 przed (dwa nowe scenariusze FAIL). To nie jest natywny Node/Firebase SDK ani test Rules Emulator. Zmiana nie aktywuje dual-read, nie zmienia schematów i nie dowodzi atomowości zapytań. Osierocone wyniki wymagają operatorowego audytu i ręcznie uzgodnionej polityki retencji/odzyskiwania, bez utraty archiwum. Obowiązują backup, IAM, Auth/App Check, wdrożone Rules, kompatybilność klientów, rollback i manualny odbiór. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — potwierdzenie niezmienionej listy uczniów przed złożeniem historii (2026-10-30)
 
 Nieaktywny czytnik `collectValidatedOwnerAttemptHistory` po kompletnych stronach Attempt v1 i Attempt v2 uruchamia `confirmStudentRoster`. Drugi, owner-scoped `getDocsFromServer` zapytuje `students` z tą samą granicą 201 pozycji. Przed zwróceniem historii żąda identycznego zbioru identyfikatorów, poprawnego `studentId`/`ownerUserId`, serwerowego `fromCache === false`, `hasPendingWrites === false` (również na dokumentach) i niezmienionej sesji użytkownika. Zmiana właściciela, usunięcie, dodanie albo podmiana ucznia z niezmienionym count przerywa odczyt z neutralnym kodem. Nie ujawnia prywatnych identyfikatorów i nie zmienia lokalnego cache.
