@@ -106,9 +106,10 @@ export async function prepareOwnerAttemptSdkPageReaders({db, sdk, ownerUid, sess
     const orderById = () => sdk.orderBy(sdk.documentId());
     // Fetch every student on the server in one bounded owner-only query.
     // If the upper bound is reached, reject instead of omitting a child.
-    const students = await serverDocs(sdk, sdk.query(
+    const studentsQuery = () => sdk.query(
       sdk.collection(db, 'students'), ownerFilter(), sdk.limit(MAX_STUDENTS + 1)
-    ), sessionIsCurrent);
+    );
+    const students = await serverDocs(sdk, studentsQuery(), sessionIsCurrent);
     if (students.length > MAX_STUDENTS) throw refused();
     const ids = students.map(row => checkStudent(row, ownerUid));
     if (new Set(ids).size !== ids.length) throw refused();
@@ -154,6 +155,22 @@ export async function prepareOwnerAttemptSdkPageReaders({db, sdk, ownerUid, sess
       }
       return {rows: [], hasMore: false};
     });
-    return {fetchLegacyPage, fetchVersionedPage};
+    // The initial student list can become stale while pages are fetched.
+    // A final server query rejects child deletion, reassignment or addition,
+    // including an equal-sized replacement. This is not an atomic snapshot.
+    const confirmStudentRoster = () => safe(async () => {
+      const fresh = await serverDocs(sdk, studentsQuery(), sessionIsCurrent);
+      if (fresh.length !== ids.length) throw refused();
+      const expected = new Set(ids);
+      const confirmed = new Set();
+      for (const row of fresh) {
+        const id = checkStudent(row, ownerUid);
+        if (!expected.has(id) || confirmed.has(id)) throw refused();
+        confirmed.add(id);
+      }
+      if (confirmed.size !== expected.size) throw refused();
+      return true;
+    });
+    return {fetchLegacyPage, fetchVersionedPage, confirmStudentRoster};
   });
 }
