@@ -1,3 +1,9 @@
+## WP-07 — active web history pages require committed server data (2026-10-30)
+
+**PARTIAL.** Active legacy WWW/PWA history now uses `getDocsFromServer` for indexed and fallback pages and rejects query/document snapshots with cache, pending writes or missing confirmation metadata before inspecting any row. It also refuses inconsistent document paths, owners and Attempt IDs; the existing current-student roster gate still applies. This is an active client safeguard only: legacy Firestore Rules, older clients, v2 migration, backend, and live data remain unchanged. Native Node 22.16.0 focused tests **7/7 PASS** and two syntax checks **PASS** on a SHA-matched isolated subset; static branch integration inspection **PASS**. No full checkout/offline matrix, trusted backend lockfile, npm ci, Firebase SDK/emulators, Gradle, Vite, production deploy or manual acceptance. Actions skipped due quota. Next: emulator tests, owner-rule strategy for old clients, verified lockfile and full regression matrix, then backup/IAM/Auth/App Check/rollout/rollback approvals. **WP-07 is not DONE.**
+
+---
+
 ## WP-07 — active legacy history owner-roster guard (2026-10-30)
 
 **PARTIAL.** The live WWW/PWA legacy `loadHistory` now requires two server-confirmed owner-scoped `students` snapshots and validates every returned attempt's `studentId` against the original roster. Missing/transferred pupils, added/replaced children, cached/pending snapshots and account changes fail closed without replacing local/pending history. The adapter remains on legacy `attempts` and does not enable the prepared v2 dual-read. Native Node 22 isolated helper tests **8/8 PASS**, syntax checks **2/2 PASS**; full repo/integration tests, SDK/emulators and manual acceptance not run. GitHub Actions skipped due quota.
