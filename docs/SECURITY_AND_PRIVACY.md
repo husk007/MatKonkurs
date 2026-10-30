@@ -1,3 +1,9 @@
+## WP-07 — inspekcja wejścia backfill bez uruchamiania accessorów (2026-10-30)
+
+Uprzywilejowany create-only backfill sprawdza deskryptory rekordów i kopert zanim odczyta ich pola. Wcześniejszy odczyt `source.data` mógł uruchomić getter z wejścia operatora przed walidacją. Teraz zwykłe gettery legacy, istniejącego v2 i wyników `getLegacy` są odrzucane bez wykonania, a surowe błędy i dane dzieci nie trafiają do komunikatu. Weryfikacja nie obejmuje skutków ubocznych pułapek JS `Proxy` ani nie zastępuje zaufanego SDK, IAM, Auth/App Check, Rules Emulator, backupu i ręcznego odbioru. Przed produkcją nadal niezbędne są atomowe create-if-absent, niezależny audyt i procedura częściowego niepowodzenia. Zero migracji live; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — kopia referencyjna danych przed asynchronicznym backfill (2026-10-30)
 
 Po weryfikacji danych operatorski backfill odłącza kopię źródłowych rekordów przed pierwszym `await`, a do `doc.create` przekazuje odrębny sprawdzony payload. Mutacja obiektów wejścia lub świeżych snapshotów w trakcie pracy adaptera nie może już niejawnie przesunąć podstawy porównania ani przemycić zmienionego payloadu. Błąd nadal oznacza neutralną odmowę bez ścieżek i danych ucznia. Nie zapewnia to izolacji Firestore, wycofania częściowego wsadu ani autoryzacji operacji: wymagane są backup, owner/IAM audit, Rules/Admin Emulator, Auth/App Check i ręczne zgody. Kod nadal nie jest używany w kliencie; WP-07 PARTIAL.

@@ -320,3 +320,59 @@ test('null-prototype plain input still copies after independent snapshot normali
   });
   assert.equal(out.created, 1);
 });
+
+test('operator export accessors are rejected without evaluating getters', async () => {
+  for (const location of ['row-data', 'envelope-payload', 'attempt-student', 'attempt-ranking']) {
+    const source = row();
+    let gettersCalled = 0;
+    const target = location === 'row-data' ? source :
+      location === 'envelope-payload' ? source.data : source.data.payload;
+    const name = location === 'row-data' ? 'data' :
+      location === 'envelope-payload' ? 'payload' :
+      location === 'attempt-student' ? 'studentId' : 'rankingKey';
+    const original = target[name];
+    Object.defineProperty(target, name, {
+      enumerable: true, configurable: true,
+      get() { gettersCalled++; return original; }
+    });
+    await assert.rejects(copyLegacyAttemptsCreateOnly(options([source])),
+      {code: 'attempt/backfill-review-required'});
+    assert.equal(gettersCalled, 0, location);
+  }
+});
+
+test('v2 inventory accessors are rejected without evaluating getters', async () => {
+  const source = row();
+  const v2 = {path: 'students/pupil-1/attemptsV2/attempt-1', data: structuredClone(source.data)};
+  let calls = 0;
+  Object.defineProperty(v2, 'path', {
+    enumerable: true, get() { calls++; return 'students/pupil-1/attemptsV2/attempt-1'; }
+  });
+  await assert.rejects(copyLegacyAttemptsCreateOnly({
+    ...options([source]), existingV2Documents: [v2]
+  }), {code: 'attempt/backfill-review-required'});
+  assert.equal(calls, 0);
+});
+
+test('write-time accessor-bearing SDK snapshot is refused before any write', async () => {
+  const source = row();
+  const adapter = validAdapter([source]);
+  const fresh = row();
+  const originalData = fresh.data;
+  let gettersCalled = 0;
+  Object.defineProperty(fresh, 'data', {
+    enumerable: true, get() { gettersCalled++; return originalData; }
+  });
+  adapter.getLegacy = async () => fresh;
+  await assert.rejects(copyLegacyAttemptsCreateOnly({
+    ...options([source]), adapter, write: true, approvals: approved
+  }), {code: 'attempt/backfill-review-required'});
+  assert.equal(gettersCalled, 0);
+  assert.equal(adapter.created.size, 0);
+});
+
+test('plain null-prototype source row remains valid for dry-run', async () => {
+  const source = Object.assign(Object.create(null), row());
+  const out = await copyLegacyAttemptsCreateOnly(options([source]));
+  assert.deepEqual(out, {planned: 1, needsReview: 0, created: 0, dryRun: true});
+});

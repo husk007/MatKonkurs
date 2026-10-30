@@ -43,9 +43,10 @@ function nonempty(s) { return typeof s === 'string' && s.length > 0; }
 
 function assertSafeEnvelope(envelope, ownerUid, identity) {
   exactRecord(envelope, ['ownerUserId', 'payload']);
-  assertAttemptDocumentIdentity(envelope, ownerUid, identity);
   const p = exactRecord(envelope.payload, ATTEMPT_FIELDS);
   const r = exactRecord(p.rankingKey, RANKING_FIELDS);
+  // Check data descriptors before identity checks touch nested values.
+  assertAttemptDocumentIdentity(envelope, ownerUid, identity);
   ensure(p.schemaVersion === '1.0' && p.rankingEligible === false &&
     typeof p.isDemoOffline === 'boolean' && SOURCES.has(p.source) &&
     nonempty(p.testId) && nonempty(p.completedAt) && p.completedAt.length <= 64);
@@ -65,6 +66,33 @@ function assertSafeEnvelope(envelope, ownerUid, identity) {
     ['students', identity.studentId, 'attemptsV2', identity.attemptId].join('/'));
 }
 
+// Reject own accessors in imported rows before dereferencing their fields.
+// Admin SDK objects must be converted to plain records before this boundary.
+function validatedSourceRow(source, ownerUid) {
+  exactRecord(source, ['id', 'data']);
+  const data = exactRecord(source.data, ['ownerUserId', 'payload']);
+  const payload = exactRecord(data.payload, ATTEMPT_FIELDS);
+  exactRecord(payload.rankingKey, RANKING_FIELDS);
+  const identity = {studentId: payload.studentId, attemptId: payload.attemptId};
+  assertSafeEnvelope(data, ownerUid, identity);
+  ensure(source.id === identity.attemptId);
+  return {id: source.id, data, identity};
+}
+
+function validatedExistingV2Row(source) {
+  exactRecord(source, ['path', 'data']);
+  const data = exactRecord(source.data, ['ownerUserId', 'payload']);
+  const payload = data.payload;
+  ensure(payload !== null && typeof payload === 'object' && !Array.isArray(payload));
+  const proto = Object.getPrototypeOf(payload);
+  ensure(proto === Object.prototype || proto === null);
+  const descriptors = Object.getOwnPropertyDescriptors(payload);
+  for (const name of ['studentId', 'attemptId']) {
+    ensure(Object.hasOwn(descriptors, name) && Object.hasOwn(descriptors[name], 'value'));
+  }
+  return {path: source.path, data};
+}
+
 // Never run writes without separate backup, Rules Emulator, deployment and
 // authorization evidence. Adapter.createV2 MUST be Firestore Admin doc.create
 // (atomic create-if-absent), never set/update/upsert. An error stops this run.
@@ -77,13 +105,11 @@ export async function copyLegacyAttemptsCreateOnly({
     // A caller/SDK may otherwise mutate the same objects during preflight.
     ensure(Array.isArray(legacyDocuments));
     const baseline = legacyDocuments.map(source => {
-      const id = source?.id;
-      const data = source?.data;
-      const identity = { studentId: data?.payload?.studentId, attemptId: data?.payload?.attemptId };
-      assertSafeEnvelope(data, ownerUid, identity);
-      return structuredClone({ id, data });
+      const {id, data} = validatedSourceRow(source, ownerUid);
+      return structuredClone({id, data});
     });
-    const plan = planLegacyAttemptBackfill(baseline, existingV2Documents, ownerUid);
+    const safeExisting = existingV2Documents.map(validatedExistingV2Row);
+    const plan = planLegacyAttemptBackfill(baseline, safeExisting, ownerUid);
     const initialById = new Map(baseline.map(source => [source.id, source]));
     const counts = { planned: plan.toCreate.length, needsReview: plan.needsReview.length, created: 0, dryRun: true };
     if (write !== true) return counts;
@@ -99,10 +125,9 @@ export async function copyLegacyAttemptsCreateOnly({
     const verifyCandidate = async candidate => {
       const original = initialById.get(candidate.legacyId);
       ensure(original !== undefined);
-      const fresh = await adapter.getLegacy(candidate.legacyId);
-      ensure(fresh?.id === candidate.legacyId);
-      const identity = { studentId: fresh.data?.payload?.studentId, attemptId: fresh.data?.payload?.attemptId };
-      assertSafeEnvelope(fresh.data, ownerUid, identity);
+      const fresh = validatedSourceRow(await adapter.getLegacy(candidate.legacyId), ownerUid);
+      ensure(fresh.id === candidate.legacyId);
+      const {identity} = fresh;
       ensure(versionedAttemptDocumentSegments(identity).join('/') === candidate.targetPath);
       // Admin SDK bypasses Rules: verify the actual student document owner.
       ensure((await adapter.getStudentOwner(identity.studentId)) === ownerUid);
