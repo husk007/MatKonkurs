@@ -1,3 +1,19 @@
+## WP-07 — sprawdzenie lustrzanych kopii historii bez instalacji SDK (2026-10-30)
+
+Na pełnym checkoutcie z Node >=22 wykonaj:
+```sh
+node --check tools/attempt-backfill/admin-mirror-coverage.mjs
+node --check tools/attempt-backfill/admin-mirror-coverage.test.mjs
+node --test tools/attempt-backfill/admin-mirror-coverage.test.mjs
+node --test tools/run-offline-tests.test.mjs
+node tools/run-offline-tests.mjs
+```
+Nowe testy są w siódmym etapie offline runnera. Zaktualizowano również jego sztuczny checkout: brakujący od poprzedniego PR `admin-legacy-inventory.test.mjs` i nowy `admin-mirror-coverage.test.mjs` są obowiązkowe. `inspectAttemptMirrorCoverage({db})` przyjmuje zaufaną instancję Admin SDK i nie ma automatycznego CLI. Testy korzystają z fikcyjnych `DocumentSnapshot`, weryfikują oba skany, liczniki, konflikty, tożsamość ucznia oraz odmowę przy nieprawidłowych danych.
+
+**Rzeczywiście uruchomione:** dwa `node --check` i dziewięć natywnych testów Node 22.16.0 na dwóch nowych plikach, PASS. Pełny checkout pozostaje niedostępny przez DNS; nie wykonano natywnego testu zaktualizowanego offline runnera, całej macierzy, `npm ci`, Firebase Admin/Rules Emulator, Gradle, przeglądarki ani live. `backend/package-lock.json` nadal nie istnieje na `main`; nie generuj go z niezweryfikowanych metadanych. Actions nie uruchamiano. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — lokalne testy audytu historii legacy (2026-10-30)
 
 `tools/attempt-backfill/admin-legacy-inventory.mjs` jest biblioteką do **operator-only / read-only** weryfikacji pełnej kolekcji `attempts`, w tym rekordów dawnych właścicieli lub usuniętych uczniów. Nie inicjalizuje żadnego SDK i nie zawiera sekretów. Na pełnym checkoutcie z Node >=22 wykonaj:

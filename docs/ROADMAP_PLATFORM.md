@@ -1,3 +1,9 @@
+## WP-07 — read-only mirror coverage inventory (2026-10-30)
+
+**PARTIAL.** Added an operator-only, aggregate-only legacy/v2 mirror comparator using unfiltered Admin SDK streams and the composite pupil/attempt identity. It detects missing copies, different payloads and orphaned versioned records without writes or leaking child identifiers. Double enumerations and revision/count checks are not a transaction or parental entitlement check. Native Node 22 isolated tests: **9/9 PASS**, syntax: **2/2 PASS**; no complete checkout, Firestore Emulator, npm install, production data or rollout. Existing backend lockfile and manual acceptance gates remain outstanding. Next: offline matrix, verified dependencies, Admin/Rules Emulator, separate parent ownership audit and controlled migration approvals.
+
+---
+
 ## WP-07 — active web history pages require committed server data (2026-10-30)
 
 **PARTIAL.** Active legacy WWW/PWA history now uses `getDocsFromServer` for indexed and fallback pages and rejects query/document snapshots with cache, pending writes or missing confirmation metadata before inspecting any row. It also refuses inconsistent document paths, owners and Attempt IDs; the existing current-student roster gate still applies. This is an active client safeguard only: legacy Firestore Rules, older clients, v2 migration, backend, and live data remain unchanged. Native Node 22.16.0 focused tests **7/7 PASS** and two syntax checks **PASS** on a SHA-matched isolated subset; static branch integration inspection **PASS**. No full checkout/offline matrix, trusted backend lockfile, npm ci, Firebase SDK/emulators, Gradle, Vite, production deploy or manual acceptance. Actions skipped due quota. Next: emulator tests, owner-rule strategy for old clients, verified lockfile and full regression matrix, then backup/IAM/Auth/App Check/rollout/rollback approvals. **WP-07 is not DONE.**

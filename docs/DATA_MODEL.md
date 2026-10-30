@@ -1,3 +1,9 @@
+## WP-07 — porównywanie historii v1/v2 bez zmiany schematów (2026-10-30)
+
+Nowa, tylko operatorska biblioteka `inspectAttemptMirrorCoverage` porównuje koperty istniejących `attempts/{attemptId}` i `students/{studentId}/attemptsV2/{attemptId}` po parze `studentId,attemptId` oraz pełnym payloadzie. Zwraca wyłącznie liczniki zgodnych kopii, konfliktów i rekordów występujących tylko w jednym magazynie. Nie zmienia `Attempt v1`, `schemaVersion:'1.0'`, dokumentów `students`, Room, reguł, indeksów ani wersji kontraktów. Nie usuwa, nie kopiuje i nie zatwierdza żadnych danych. Potwierdzenie właściciela rodzica i rzeczywista migracja pozostają osobnymi bramkami WP-07 PARTIAL.
+
+---
+
 ## WP-07 — nieinwazyjna inwentaryzacja historii v1 (2026-10-30)
 
 Nowy audyt `inspectLegacyAttemptAdminInventory` **nie zmienia** schematu `Attempt v1`, `schemaVersion: '1.0'`, `attempts/{attemptId}`, `students/{studentId}`, `attemptsV2`, Room ani reguł Firestore. Zestawia historyczny `ownerUserId` koperty z aktualnym `ownerUserId` dokumentu ucznia i zwraca tylko liczby. Utrata/przeniesienie ucznia pozostaje zadaniem ręcznej oceny; bez automatycznej zmiany właściciela, migracji czy kasowania rekordów. WP-07 PARTIAL.

@@ -1,3 +1,13 @@
+## WP-07 — odczytowy audyt pokrycia migracji v1 → v2 (2026-10-30)
+
+`inspectAttemptMirrorCoverage({db})` w `tools/attempt-backfill/admin-mirror-coverage.mjs` jest nieaktywną biblioteką **wyłącznie dla zaufanego operatora Admin SDK**. Nie inicjalizuje SDK, nie ładuje poświadczeń, nie pisze do Firestore i nie udostępnia danych dzieci klientom. Czyta bez filtrów `attempts` oraz `collectionGroup('attemptsV2')` (wraz z osieroconymi podkolekcjami), porównuje pełne, zwykłe koperty po parze `(studentId,attemptId)` i zwraca wyłącznie agregaty `scannedLegacy/scannedV2/mirrored/conflicting/legacyOnly/versionedOnly/reviewRequired`. Klucz z innego profilu z takim samym `attemptId` **nie** jest kopią tego samego wyniku. Prywatne pola odpowiedzi, gettery, wadliwe ścieżki i payloady powodują neutralną odmowę.
+
+Przed i po skanach sprawdzane są `count()`, a każde źródło jest ponownie enumerowane i porównywane po ścieżce oraz `updateTime` (limit 20 tys. dokumentów na zbiór). To nie daje atomowego snapshotu, nie zapewnia kompletności przy niewidocznych zmianach między odczytami, nie bada aktualnego właściciela rodzica i nie potwierdza arytmetyki całej próby. Dodatni wynik nie upoważnia do kasowania legacy ani uruchomienia backfill. Wymagane osobne audyty rodziców, snapshot/backup, analiza różnic, IAM, Rules/Admin Emulator, zgodność starszych klientów, plan rollback i zgoda operatora.
+
+**Wykonane:** Node 22.16.0 na dwóch nowych plikach — 9/9 testów oraz 2/2 `node --check` PASS. Niewykonane: cały checkout/offline runner, rzeczywisty SDK/Emulator, `npm ci`, `backend/package-lock.json`, Gradle/Vite, dane live, deploy i ręczny odbiór. GitHub Actions pominięto z powodu limitu. **WP-07 nadal PARTIAL.**
+
+---
+
 ## WP-07 — read-only audyt aktualnego właściciela historii legacy (2026-10-30)
 
 Nowa biblioteka operatorska `tools/attempt-backfill/admin-legacy-inventory.mjs` eksportuje `inspectLegacyAttemptAdminInventory({db})`; nie ma CLI, credential loadera, inicjalizacji Admin SDK ani operacji zapisu. Przekazany przez uprawnionego operatora `db` musi być zaufaną instancją Admin Firestore. Moduł czyta **bez filtrowania właściciela** `collection('attempts')` i dla każdego wpisu potwierdza `payload.attemptId`, `payload.studentId`, `ownerUserId` oraz bieżący dokument `students/{studentId}`. Zwraca jedynie pięć agregatów: `scanned`, `linked`, `missingStudent`, `ownerMismatch`, `reviewRequired`. Brak wydruku danych dzieci, ID, ścieżek i treści prób.
