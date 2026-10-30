@@ -1,3 +1,9 @@
+## WP-07 — tymczasowe sprawdzanie rewizji historii w Admin SDK (2026-10-30)
+
+Dwukrotny operatorski skan wszystkich `attemptsV2` chwilowo przechowuje tylko w pamieci sciezki i `DocumentSnapshot.updateTime`; sprawdza je ponownie, aby wykryc czesc edycji i podmian przy niezmienionej liczbie rekordow. Mapy metadanych ani tresc wynikow nie trafiaja do odpowiedzi, logow, kodu klienta czy repo; zwracane sa tylko zagregowane liczniki. Brak poprawnego updateTime, duplikat, uciecie lub blad powoduje neutralna odmowe. Dwa skany nie dowodza spojnosci transakcyjnej, a Admin SDK omija reguly klienta. Wymagany pozostaje backup, weryfikacja IAM/indeksow, Rules/App Check, prawdziwy emulator, rollback i reczna zgoda operatora. Bez deployu i audytu live. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — tylko operatorski odczyt i ograniczenie dowodow inwentaryzacji v2 (2026-10-30)
 
 `tools/attempt-backfill/admin-v2-inventory.mjs` nie inicjuje SDK ani poswiadczen. Zaufany administrator musi sam przekazac instancje Firestore Admin z prawidlowym IAM; Admin SDK omija Security Rules, dlatego modul **nie** jest przeznaczony dla Androida, WWW/PWA, publicznych endpointow ani logowania identyfikatorow dzieci. Bez filtrowania wlascicieli skanuje `attemptsV2` (aby wykryc osierocone dokumenty), sprawdza rodzica kazdej proby i zwraca tylko zbiorcze liczniki. Porownuje count przed oraz po stream; skrot lub blad SDK daje neutralna odmowe, ale rowne count nie gwarantuja, ze dane byly spojne w czasie lub nie zmienily wlasciciela w trakcie. Nie korzystac z wyniku jako zezwolenia na migracje.

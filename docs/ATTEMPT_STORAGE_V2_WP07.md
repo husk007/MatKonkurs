@@ -1,3 +1,13 @@
+## WP-07 — drugi strumien rewizji dokumentow v2 (2026-10-30)
+
+Nieaktywny adapter operatorski `inspectAttemptV2AdminInventory({db})` czyta `collectionGroup('attemptsV2')` dwa razy. Pierwszy skan sprawdza rodzicow i zapamietuje w pamieci prywatne sciezki oraz `DocumentSnapshot.updateTime.seconds/nanoseconds`. Drugi skan musi zwrocic dokladnie te same sciezki, bez duplikatow, z identycznymi rewizjami. `count().get()` przed i po musi byc zgodny z liczba rekordow. Podmiana dokumentu przy stalej liczbie, edycja, urwany drugi strumien, brak lub nieprawidlowy `updateTime` powoduja neutralna odmowe bez przekazania identyfikatorow dzieci. Nie ma zapisu, usuwania ani produkcyjnego uruchomienia.
+
+To nie jest atomowy Firestore snapshot: przy rownoczesnych zmianach moga istniec niewykryte wyscigi, a dwa skany oznaczaja dodatkowe koszty odczytu maksymalnie 20 000 rekordow. Mapy prywatnych sciezek sa chwilowe i nie wolno ich logowac. W prawdziwym Admin Emulator nalezy sprawdzic zmiane `updateTime`, podmiane sciezki przy stalym count, osierocony dokument, rownolegla operacje i timeout. Warunki manualne migracji/backup/Rules pozostaja bez zmian.
+
+Rzeczywiscie wykonano 12/12 adaptowanych testow w JavaScript V8 z 5 blobow GitHub i 10/10 dodatkowych prob; nie bylo natywnego pelnego Node, SDK, Firebase Emulator, `npm ci`, produkcji ani migracji. **WP-07 PARTIAL.**
+
+---
+
 ## Przygotowany adapter odczytu Firestore Admin — bez aktywacji (2026-10-30)
 
 `tools/attempt-backfill/admin-v2-inventory.mjs` udostepnia `inspectAttemptV2AdminInventory({db})`. `db` to **juz uwierzytelniona przez operatora** instancja Firestore Admin SDK; modul nie pobiera kluczy, nie tworzy aplikacji Firebase, nie wykonuje operacji przy imporcie, nie zawiera CLI ani migracji. Wolno go uzyc w przyszlym kontrolowanym srodowisku (po manualnych zgodach) i tylko do prywatnego raportu agregatow. Nie importowac do Android/WWW/PWA ani nie pakowac do klienta.

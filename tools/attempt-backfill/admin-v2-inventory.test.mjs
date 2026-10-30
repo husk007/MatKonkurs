@@ -7,13 +7,16 @@ const envelope = (studentId, attemptId = 'shared', owner = 'parent') => ({
 });
 const item = (studentId, attemptId, owner) => {
   const path = 'students/' + studentId + '/attemptsV2/' + attemptId;
-  return {exists: true, ref: {path}, data: () => envelope(studentId, attemptId, owner)};
+  return {exists: true, ref: {path}, updateTime: {seconds: 100, nanoseconds: 1},
+    data: () => envelope(studentId, attemptId, owner)};
 };
 const student = (id, owner = 'parent') => ({studentId: id, ownerUserId: owner, displayName: 'private-child'});
 
-function fixture({items = [], parents = {}, counts = [items.length, items.length], failAt = null} = {}) {
+function fixture({items = [], secondItems = items, parents = {},
+  counts = [items.length, items.length], failAt = null} = {}) {
   const events = [];
   let reads = 0;
+  let streams = 0;
   const query = {
     count() {
       events.push('count');
@@ -26,7 +29,7 @@ function fixture({items = [], parents = {}, counts = [items.length, items.length
     stream() {
       events.push('stream');
       return (async function* () {
-        for (const snapshot of items) {
+        for (const snapshot of (++streams === 1 ? items : secondItems)) {
           if (failAt === 'stream') throw Error('Sources/private.pdf');
           yield snapshot;
         }
@@ -64,7 +67,7 @@ test('empty count and stream yield an aggregate-only report', async () => {
   assert.deepEqual(await inspectAttemptV2AdminInventory({db: f.db}), {
     scanned: 0, linked: 0, missingStudent: 0, ownerMismatch: 0, reviewRequired: false
   });
-  assert.deepEqual(f.events, ['group:attemptsV2','count','count-read','stream','count','count-read']);
+  assert.deepEqual(f.events, ['group:attemptsV2','count','count-read','stream','stream','count','count-read']);
 });
 
 test('unfiltered collection-group sees shared attempt ID and deleted parents', async () => {
@@ -129,4 +132,39 @@ test('invalid Admin entry point and non-stream query are denied', async () => {
   const f=fixture();
   const invalid={...f.db, collectionGroup:()=>({count:()=>({get:async()=>({data:()=>({count:0})})}),stream:()=>[]})};
   await denied(()=>inspectAttemptV2AdminInventory({db:invalid}));
+});
+
+test('second stream rejects same-count replacement, edit, truncation and duplicates', async () => {
+  const original = item('alice', 'a'), parents = {alice: student('alice')};
+  for (const secondItems of [
+    [item('alice', 'b')],
+    [{...original, updateTime: {seconds: 100, nanoseconds: 2}}],
+    [],
+    [original, original]
+  ]) {
+    const f = fixture({items: [original], secondItems, parents, counts: [1, 1]});
+    await denied(() => inspectAttemptV2AdminInventory({db: f.db}));
+  }
+});
+
+test('missing, non-finite and malformed server updateTime evidence fail closed', async () => {
+  for (const updateTime of [
+    undefined, null, {seconds: 1.5, nanoseconds: 0},
+    {seconds: 1, nanoseconds: -1}, {seconds: 1, nanoseconds: 1000000000},
+    {seconds: '1', nanoseconds: 0}
+  ]) {
+    const f = fixture({items: [{...item('alice', 'a'), updateTime}],
+      parents: {alice: student('alice')}});
+    await denied(() => inspectAttemptV2AdminInventory({db: f.db}));
+  }
+});
+
+test('confirmation scan must be a complete async iterable', async () => {
+  const f = fixture({items: [item('alice','a')], parents: {alice: student('alice')}});
+  let scans = 0;
+  const db = {...f.db, collectionGroup(name) {
+    const query = f.db.collectionGroup(name);
+    return {...query, stream() { return ++scans === 1 ? query.stream() : []; }};
+  }};
+  await denied(() => inspectAttemptV2AdminInventory({db}));
 });
