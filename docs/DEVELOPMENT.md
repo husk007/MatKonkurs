@@ -1,3 +1,9 @@
+## WP-07 — testy walidacji czasu Attempt (2026-10-30)
+
+Na Node >=22 i pełnym checkoutcie: node --test web/src/attempt-completed-at.test.js web/src/attempt-dual-read.test.js tools/attempt-backfill/create-only.test.mjs, następnie node tools/run-offline-tests.mjs. Nowa niezależna suita sprawdza daty przestępne, odrzucenie kalendarzowych normalizacji Date, jawny offset, chronologię przesuniętych stref i precyzję podmilisekundową. Regresje na obu integracjach sprawdzają odrzucenie nieważnej daty przed migracją oraz kolejność sortowania. Wykonano natywnie jedynie 4/4 testów nowego helpera na lokalnym podzbiorze, plus node --check; pełny checkout blokuje DNS GitHub. Nie twierdzić, że wykonano pełny Node test, npm ci, lockfile backendu, Admin/Rules Emulator, Gradle/Vite lub live. Actions pominięte z powodu limitu.
+
+---
+
 ## WP-07 — regresje descriptor-safe dual-read wrapper (2026-10-30)
 
 Na pełnym checkoutcie (Node >=22) uruchom `node --test web/src/attempt-dual-read.test.js`, `node --check web/src/attempt-dual-read.js` oraz `node tools/run-offline-tests.mjs`. Dodano trzy testy: getter w `legacy.data`, gettery `versioned.path/data`, poprawne opakowania o prototypie `null`. **Wykonano** 17/17 adaptowanych testów w izolowanym V8 na źródłach GitHub; na poprzednim kodzie 15/17, w tym dwa nowe FAIL. Nie była to natywna suita Node: `node:test` i asercje zamieniono na uproszczony harness. `git ls-remote` kończy się błędem DNS; brak pełnego checkoutu, ośmioetapowego runnera, zaufanego `backend/package-lock.json`/`npm ci`, Firebase Admin/Rules Emulator, Gradle/Vite i wdrożenia. GitHub Actions nie uruchamiano (limit). Manualne bramki WP-07 pozostają obowiązkowe.

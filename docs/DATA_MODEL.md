@@ -1,3 +1,9 @@
+## WP-07 — walidacja daty zakończenia Attempt v1 (2026-10-30)
+
+Kontrakt Attempt v1 pozostaje bez zmian: completedAt ma format date-time. Nieaktywne narzędzia przygotowujące dual-read i create-only backfill weryfikują rzeczywisty kalendarz oraz jawny offset RFC3339 (Z lub +HH:MM/-HH:MM), przed użyciem rekordu. Sortowanie przygotowanego dual-read uwzględnia offset i ułamki sekund, aby historia dwóch urządzeń nie mieszała chronologii. Wadliwe starsze dokumenty pozostają w źródle i wymagają przeglądu; brak automatycznej konwersji, usuwania lub zmiany Room/Rules. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — opakowanie wiersza historii bez zmiany kontraktu (2026-10-30)
 
 Reconciler `Attempt v1` odrzuca accessory i pola dodatkowe na opakowaniu legacy `{id,data}` i v2 `{path,data}` przed odczytem. Dane `Attempt v1 schemaVersion:'1.0'`, envelope `{ownerUserId,payload}`, `rankingKey`, Room, kolekcje Firestore oraz zasady dostępu pozostają niezmienione. Jest to wyłącznie nieaktywne przygotowanie dual-read; brak migracji lub wdrożenia. WP-07 PARTIAL.

@@ -1,5 +1,6 @@
 import { assertAttemptDocumentIdentity } from './attempt-identity.js';
 import { isCoherentAttemptScore } from './attempt-score-integrity.js';
+import { isValidAttemptCompletedAt, compareAttemptCompletedAt } from './attempt-completed-at.js';
 import { versionedAttemptDocumentSegments } from './attempt-storage-v2.js';
 
 // Preparation for an owner-scoped dual-read rollout, not a Firestore reader.
@@ -51,7 +52,7 @@ function copySafeAttempt(envelope, ownerUid) {
   assertAttemptDocumentIdentity(data, ownerUid, identity);
   requireValid(payload.schemaVersion === '1.0' && payload.rankingEligible === false &&
     typeof payload.isDemoOffline === 'boolean' && SOURCES.has(payload.source) &&
-    nonempty(payload.testId) && nonempty(payload.completedAt) && payload.completedAt.length <= 64);
+    nonempty(payload.testId) && isValidAttemptCompletedAt(payload.completedAt));
   requireValid(ranking.schemaVersion === '1.0' && nonempty(ranking.contestId) &&
     Number.isInteger(ranking.grade) && ranking.grade >= 1 && ranking.grade <= 12 &&
     nonempty(ranking.mode) && nonempty(ranking.scoringModel) && nonempty(ranking.profileVersion) &&
@@ -115,7 +116,7 @@ export function reconcileAttemptHistoryDualRead({ ownerUid, legacyDocuments, ver
       else versionedOnly++;
       records.push(entry.versioned ?? entry.legacy);
     }
-    records.sort((a, b) => b.completedAt.localeCompare(a.completedAt));
+    records.sort((a, b) => compareAttemptCompletedAt(b.completedAt, a.completedAt));
     return { records, legacyOnly, versionedOnly, mirrored };
   } catch { throw refuse(); }
 }

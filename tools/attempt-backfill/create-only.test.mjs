@@ -376,3 +376,19 @@ test('plain null-prototype source row remains valid for dry-run', async () => {
   const out = await copyLegacyAttemptsCreateOnly(options([source]));
   assert.deepEqual(out, {planned: 1, needsReview: 0, created: 0, dryRun: true});
 });
+
+test('preflight refuses invalid completion timestamps before any migration write', async () => {
+  for (const date of ['2026-02-30T18:00:00Z', '2026-10-29T18:00:00',
+    'not-a-date']) {
+    const source = row();
+    source.data.payload.completedAt = date;
+    const adapter = validAdapter([source]);
+    await assert.rejects(copyLegacyAttemptsCreateOnly({
+      ...options([source]), adapter, write: true, approvals: approved
+    }), {code: 'attempt/backfill-review-required'});
+    assert.equal(adapter.created.size, 0);
+  }
+  const valid = row();
+  valid.data.payload.completedAt = '2026-10-30T12:00:00+02:00';
+  assert.equal((await copyLegacyAttemptsCreateOnly(options([valid]))).planned, 1);
+});
