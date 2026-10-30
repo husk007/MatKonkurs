@@ -1,3 +1,13 @@
+## WP-07 — drugi skan dokumentow Attempt v2 wykrywa podmiane przy stalym count (2026-10-30)
+
+**WP-07 PARTIAL.** Operatorski, nieaktywny adapter `tools/attempt-backfill/admin-v2-inventory.mjs` wymaga teraz dwoch pelnych odczytow `collectionGroup('attemptsV2').stream()`: pierwszy wykonuje audyt rodzicow, a drugi potwierdza identyczny zestaw sciezek i serwerowe `DocumentSnapshot.updateTime` (sekundy/nanosekundy). Oprocz tego wymagany jest zgodny `count().get()` przed/po skanach. Zmiana zawartosci lub zamiana dokumentu przy tej samej liczbie, brak updateTime, uciecie, duplikat i blad SDK sa odrzucane neutralnym komunikatem; wynik zawiera tylko liczniki. Bez zapisow, produkcyjnego audytu, migracji, aktywacji klientow i zmian schematu. Dwa skany kosztuja dodatkowe odczyty i NIE stanowia atomowego snapshotu.
+
+**Rzeczywista weryfikacja:** 12/12 przypadkow z `admin-v2-inventory.test.mjs` PASS po adaptacji `node:test` do izolowanego JS V8, z uzyciem oryginalnych pieciu blobow GitHub; dodatkowo 10/10 prob scenariuszy PASS. To NIE jest natywny Node na pelnym repo, Firebase Admin SDK ani emulator. Pelny checkout blokuje DNS, wiec nie wykonano ośmiu suit `node tools/run-offline-tests.mjs`, backend lockfile/`npm ci`, Rules/Admin Emulator, Gradle, Vite/browser, live i wdrozenia. GitHub Actions celowo pominieto (limit).
+
+**NEXT:** pelny checkout i natywne testy audytorow, kompletna macierz offline, zaufany backend lockfile, dwa Firebase Emulatory ze zmianami miedzy skanami; przed produkcja reczny backup, IAM, indeksy, Auth/App Check, billing/TTL/monitoring, zgodnosc Android/WWW/PWA i starych klientow, rollback oraz akceptacja operatora. **WP-07 pozostaje PARTIAL.**
+
+---
+
 ## WP-07 — przygotowany odczytowy adapter Admin SDK do audytu Attempt v2 (2026-10-30)
 
 **WP-07 PARTIAL.** Nowy, **nieaktywny** modul operator-only `tools/attempt-backfill/admin-v2-inventory.mjs` laczy istniejacy `auditVersionedAttemptParents` z przekazanym z zewnatrz Firestore Admin SDK, bez inicjowania poswiadczen. Skanuje **niefiltrowany** `collectionGroup('attemptsV2').stream()` (takze osierocone podkolekcje), sprawdza rodzicow przez `db.doc('students/{id}').get()` i porownuje liczbe rekordow z agregacja `count().get()` **przed i po** audycie. Ciche uciecie strumienia i zmiana liczby dokumentow daja odmowe bez raportu czesciowego. Limit: 20 000. Zwraca wyłącznie liczniki, bez ID dzieci, sciezek i prywatnej tresci; zadnych zapisow, usuwania, backfillu, aktywacji klientow ani deployu.
