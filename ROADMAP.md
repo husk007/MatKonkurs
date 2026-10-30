@@ -1,3 +1,13 @@
+## WP-07 — odłączony snapshot wejścia dla create-only backfill (2026-10-30)
+
+**WP-07 PARTIAL.** W bibliotece operatorskiej `tools/attempt-backfill/create-only.mjs` punktem odniesienia jest teraz synchronizowana przed pierwszym `await` odłączona kopia całego zweryfikowanego wejścia legacy, a nie ten sam modyfikowalny obiekt przekazany przez operatora/adapter. Każdy świeży dokument jest ponownie walidowany i porównywany do tej kopii. Do atomowego `doc.create` przekazywana jest osobna kopia zweryfikowanego payloadu, więc mutacja obiektu odczytu po sprawdzeniu nie zatruwa zapisu. Zmiana błędnych danych wejściowych podczas odczytów blokuje wsad; nie wymazuje ani nie poprawia historii.
+
+**Faktyczne kontrole:** 24/24 PASS w adaptowanym JavaScript V8 na aktualnym kodzie i 21 istniejących + 3 nowych przypadkach; przed poprawką dwa nowe scenariusze dały oczekiwany FAIL, po zmianie PASS. Kod był kompilowany jako funkcja po adaptacji import/export; `structuredClone` i deep equality były w teście zastąpione zgodnymi dla użytych fixture'ów odpowiednikami JSON — **to nie jest natywny Node ani pełna suita repo**. `git ls-remote` nadal blokuje DNS, więc brak pełnego checkoutu, `node tools/run-offline-tests.mjs`, zatwierdzonego `backend/package-lock.json`/`npm ci`, Firebase Admin/Rules Emulator, Gradle, Vite/przeglądarki i live; Actions pominięto z powodu limitu.
+
+**Ograniczenie:** odłączenie obiektów nie daje transakcyjnego snapshotu Firestore, atomowości wsadu ani automatycznego rollbacku. Pozostają cztery ręczne zgody, backup, IAM, Auth/App Check, kompatybilność starych klientów, TTL/billing/monitoring oraz autoryzowany test i deploy. **NEXT:** natywna macierz offline i oba emulatory na fikcyjnych rekordach, w tym mutacja źródła podczas odczytu i częściowa awaria fazy zapisu. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — pełny preflight wsadu przed pierwszym create-only backfill (2026-10-30)
 
 **WP-07 PARTIAL.** Operatorska, nieaktywna biblioteka `tools/attempt-backfill/create-only.mjs` sprawdza teraz **wszystkich** kandydatów do migracji legacy → `students/{studentId}/attemptsV2/{attemptId}` przed pierwszym zapisem. Weryfikuje ponownie tożsamość, pełny payload, punktację, brak zmian względem eksportu, właściciela dokumentu ucznia i brak docelowego rekordu. Jeśli późniejszy element wsadu jest uszkodzony, zmienił właściciela lub ma już cel, wcześniej poprawne wpisy **nie są** w takim przebiegu zapisywane tylko ze względu na kolejność. Po przejściu pełnego preflight każda pozycja jest ponownie odczytywana i sprawdzana bezpośrednio przed atomowym `doc.create`, więc zmiana po preflight również powoduje odmowę. Nie dodano nowych zależności ani zmian schematów, reguł, Room lub klienta.
