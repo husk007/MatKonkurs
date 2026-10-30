@@ -6,6 +6,7 @@ import { readHistoryWithFallback, assertHistorySnapshotSize, HISTORY_SYNC_MAX_RO
 import { runInAccountSession } from './account-session-guard.js';
 import { validAttemptIdentity, assertAttemptDocumentIdentity } from './attempt-identity.js';
 import { readCurrentOwnerLegacyHistory } from './legacy-history-owner-guard.js';
+import { confirmedLegacyAttemptPage } from './legacy-history-server-snapshot.js';
 const env = import.meta.env;
 const config = { apiKey: env.VITE_FIREBASE_API_KEY, authDomain: env.VITE_FIREBASE_AUTH_DOMAIN, projectId: env.VITE_FIREBASE_PROJECT_ID, appId: env.VITE_FIREBASE_APP_ID };
 export const configured = Object.values(config).every(Boolean);
@@ -56,7 +57,7 @@ export async function loadHistory() {
   const user = requireUser(), uid = user.uid, col = collection(db, 'attempts');
   const owner = where('ownerUserId', '==', uid);
   historyReadMode = 'indexed';
-  const payloads = snap => snap.docs.map(d => d.data()).filter(x => x.ownerUserId === uid && x.payload).map(x => x.payload);
+  const payloads = snap => confirmedLegacyAttemptPage(snap, uid);
   // Legacy Firestore rules still allow historical owner reads. Do not publish
   // a history payload unless the student is CURRENTLY owned by this account.
   // Server-only roster checks are a client safety gate, not a Rules fix.
@@ -71,7 +72,7 @@ export async function loadHistory() {
       indexed: async () => {
         // One extra document is a sentinel: never silently truncate a larger
         // collection before reconciliation with the local/pending history.
-        const snap = await getDocs(query(col, owner, orderBy('payload.completedAt', 'desc'), limit(HISTORY_SYNC_MAX_ROWS + 1)));
+        const snap = await getDocsFromServer(query(col, owner, orderBy('payload.completedAt', 'desc'), limit(HISTORY_SYNC_MAX_ROWS + 1)));
         assertHistorySnapshotSize(snap.size); // Check before filtering malformed documents.
         return payloads(snap);
       },
@@ -80,7 +81,7 @@ export async function loadHistory() {
         // owner filter. No composite index and no unscoped collection read.
         const constraints = [owner, limit(100)];
         if (cursor) constraints.push(startAfter(cursor));
-        const snap = await getDocs(query(col, ...constraints));
+        const snap = await getDocsFromServer(query(col, ...constraints));
         return { rows: payloads(snap), cursor: snap.docs.at(-1), hasMore: snap.size === 100 };
       }
     })

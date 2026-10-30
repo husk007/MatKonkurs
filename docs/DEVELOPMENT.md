@@ -1,3 +1,11 @@
+## WP-07 — regresje zatwierdzonych stron historii legacy (2026-10-30)
+
+Pełny checkout z Node >=22: `node --test web/src/legacy-history-server-snapshot.test.js web/src/legacy-history-owner-guard.test.js`, a następnie `node tools/run-offline-tests.mjs`. W Firebase Emulator (fikcyjne konto/uczniowie): odczyt indeksowany i fallback `getDocsFromServer`, oczekujące zapisy lokalne na poziomie `QuerySnapshot` i `DocumentSnapshot`, brak sieci/cache, błędna koperta, zmiana konta i indeks w budowie. Oczekujący lokalny zapis musi odmówić udostępnienia całej zdalnej historii bez wymazania lokalnych wyników.
+
+W tym przebiegu natywnie uruchomiono **tylko** 7/7 testów nowego czystego modułu (Node 22.16.0) w odtworzonym podzbiorze oraz 2/2 `node --check`; zgodność ich Git blob SHA z gałęzią potwierdzona. Dodatkowo statycznie sprawdzono wszystkie punkty połączenia w prawdziwym `firebase.js` z GitHub. Nie wykonano istniejącej suity integracji, pełnego checkoutu/`run-offline-tests`, zweryfikowanego `backend/package-lock.json`/`npm ci`, Firebase Rules/Admin Emulator, Gradle, Vite/przeglądarki, live ani deployu. GitHub Actions świadomie pominięto (wyczerpany limit). **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — testy aktywnej historii legacy i bieżącego właściciela (2026-10-30)
 
 Aktywny `web/src/firebase.js` wywołuje teraz niezależny od SDK koordynator `web/src/legacy-history-owner-guard.js` przed publikacją wyników ze starego magazynu. Najpierw pobiera owner-scoped, serwerowo potwierdzoną listę uczniów, następnie starą historię (indeks lub fallback), a na końcu ponawia listę uczniów. Odrzuca zdalne wyniki dla usuniętego/przeniesionego ucznia, zmianę składu listy w trakcie odczytu, pending writes/cache i zmianę obiektu sesji. Nie czyści `localStorage` i nie migruje rekordów.

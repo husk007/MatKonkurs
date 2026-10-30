@@ -114,4 +114,7 @@ test('the actual web Firestore integration is protected by this coordinator', ()
   assert.match(source,/getDocsFromServer\(query\(collection\(db, 'students'\)/);
   assert.match(source,/where\('ownerUserId', '==', uid\)/);
   assert.match(source,/fetchLegacyAttempts:\s*\(\)\s*=>\s*readHistoryWithFallback/);
+  assert.match(source,/const payloads = snap => confirmedLegacyAttemptPage\(snap, uid\)/);
+  assert.equal((source.match(/await getDocsFromServer\(query\(col,/g) || []).length, 2);
+  assert.doesNotMatch(source,/await getDocs\(query\(col,/);
 });
