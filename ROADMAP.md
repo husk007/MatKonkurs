@@ -1,3 +1,13 @@
+## WP-07 — operatorskie porównanie kompletności kopii historii v1/v2 (2026-10-30)
+
+**WP-07 PARTIAL.** Dodano nieaktywną, read-only bibliotekę `inspectAttemptMirrorCoverage({db})` dla zaufanego Admin SDK. Porównuje niefiltrowane `attempts` z `collectionGroup('attemptsV2')` po parze `studentId,attemptId` i pełnej kopercie, rozróżnia zgodne kopie, konflikty, rekordy tylko legacy i tylko v2 (także osierocone podkolekcje). Zwraca wyłącznie liczniki, bez UID, nazw, ścieżek, danych dzieci i prywatnych odpowiedzi. Dwa skany na magazyn i porównanie ścieżek/`updateTime` oraz `count()` przed/po odrzucają część niekompletnych lub zmieniających się odczytów; limit 20 tys. na magazyn. Żadnego zapisu, migracji, rozłączenia kont ani deployu.
+
+**Kontrole rzeczywiste:** Node.js 22.16.0 — `node --test tools/attempt-backfill/admin-mirror-coverage.test.mjs` **9/9 PASS** i oba `node --check` **2/2 PASS** na dwóch identycznych bajtowo plikach z gałęzi. Testy jednostkowe obejmują fikcyjne dwa magazyny, identyczne i sprzeczne kopie, próbę o tym samym ID dla innego ucznia, podmiany i awarie SDK, błędne ścieżki oraz zakaz ujawniania prywatnych pól. Offline runner otrzymał nowy test i naprawiony fixture wcześniej pomijający `admin-legacy-inventory.test.mjs`; **całego runnera nie wykonano**, ponieważ pełny checkout nadal blokuje DNS. Brak prawdziwego Admin/Rules Emulator, zatwierdzonego `backend/package-lock.json`, `npm ci`, Gradle/Vite/przeglądarki, live i manualnego evidence. GitHub Actions celowo pominięte (limit).
+
+**NEXT:** pełny checkout i ośmiostopniowa macierz offline, zaufana blokada zależności backendu, Admin/Rules Emulator na fikcyjnych kontach, niezależny audyt aktualnych właścicieli oraz plan migracji bez utraty danych. Porównanie nie jest transakcyjne, nie potwierdza uprawnień rodzica ani spójności punktacji; wymagane backup, IAM/Auth/App Check, zgodność starych klientów, monitoring/rollback i ręczna akceptacja operatora. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — operatorska inwentaryzacja osieroconych historii legacy (2026-10-30)
 
 **WP-07 PARTIAL.** Dodano zależnościowo niezależne, wyłącznie odczytowe `inspectLegacyAttemptAdminInventory({db})` dla zaufanego Firebase Admin SDK. Niefiltrowane `attempts/{attemptId}` są porównywane z aktualnym `students/{studentId}`; raport zwraca **tylko** `scanned/linked/missingStudent/ownerMismatch/reviewRequired`, bez UID, nazw, kluczy, pełnych wyników i źródeł. Limit 20 tys., `count()` przed/po, dwie kompletne enumeracje z porównaniem ścieżek oraz serwerowych `updateTime` i powtórna kontrola rewizji rodziców pozwalają odrzucać część niekompletnych/zbieżnych odczytów. Nie ma transakcyjnego snapshotu ani automatycznej naprawy, usuwania czy migracji; import modułu nie tworzy połączenia z Firebase.
