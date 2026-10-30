@@ -42,6 +42,8 @@ export async function collectValidatedOwnerAttemptHistory(options = {}) {
       ownerUid, sessionIsCurrent, ...readers
     });
     assertCurrent(sessionIsCurrent);
+    await readers.confirmStudentRoster();
+    assertCurrent(sessionIsCurrent);
     const validated = reconcileAttemptHistoryDualRead({
       ownerUid, legacyDocuments, versionedDocuments
     });
