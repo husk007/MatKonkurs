@@ -213,3 +213,13 @@ test('returned rows are raw and require reconciler validation before UI', async 
   assert.equal(out.versionedDocuments[0].data.payload.attemptId,'x');
   assert.equal(out.versionedDocuments[0].data.ownerUserId,'parent');
 });
+
+test('roster confirmation refuses omitted and foreign attempt subjects', async () => {
+  const f = fixture(); f.student('s1');
+  const readers = await f.make();
+  await rejects(() => readers.confirmStudentRoster());
+  await rejects(() => readers.confirmStudentRoster(['not-owned']));
+  assert.equal(f.calls.length, 1); // Invalid subject never triggers another read.
+  assert.equal(await readers.confirmStudentRoster(['s1']), true);
+  assert.equal(f.calls.length, 2);
+});
