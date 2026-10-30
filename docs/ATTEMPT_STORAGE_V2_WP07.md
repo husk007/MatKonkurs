@@ -1,3 +1,13 @@
+## WP-07 — kontrola całego wsadu create-only przed pierwszym zapisem (2026-10-30)
+
+Dotychczas operator-only `copyLegacyAttemptsCreateOnly` sprawdzał i od razu zapisywał kolejne rekordy. Gdy drugi rekord okazywał się zmieniony, niepoprawny lub należał już do innego właściciela, pierwszy mógł być skopiowany mimo negatywnego wyniku całego przebiegu. Teraz `write:true` wymaga najpierw poprawnego preflight **wszystkich** `toCreate`: świeży odczyt źródła i porównanie z eksportem, identyfikacja ucznia, właściciel, pełna walidacja danych i `getV2(path) === null`. Dopiero potem jest możliwe pierwsze `createV2`; przed każdą operacją kontrole są ponawiane, a adapter nadal musi używać atomowego Firestore `doc.create` bez `set/update/upsert`.
+
+Dwufazowy preflight ogranicza przypadki częściowego zapisu na skutek znanych problemów w dalszych pozycjach, lecz **nie zapewnia transakcji, snapshotu ani rollbacku**. Awaria lub zmiana pomiędzy drugą kontrolą i create, albo w środku drugiej fazy, może pozostawić część dokumentów v2. Retry wymaga osobnej inwentaryzacji, bo istniejące cele trafiają do review-only. Odczyty źródła, właściciela i celu są wykonywane do dwóch razy dla każdego kandydata; operator musi uwzględnić koszty i limit. Dane dzieci, prywatne answer keys i Sources nie są zwracane ani logowane.
+
+Lokalnie wykonano 7/7 izolowanych scenariuszy Node.js 22.16.0 na odtworzonym module i atrapach zależności; 2/2 kontrole składni. Jedna regresja FAIL na poprzednim jednoetapowym algorytmie i PASS na nowym. Pięć nowych testów repozytorium czeka na pełny checkout i natywne uruchomienie. Nie wykonano rzeczywistej migracji, instalacji pakietów, Firebase Admin/Rules Emulator ani manualnych zatwierdzeń. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — podwójny odczyt profili rodziców przy inwentaryzacji v2 (2026-10-30)
 
 Po wstępnej walidacji każdego unikalnego `students/{studentId}` adapter Admin zapamiętuje `exists`, `updateTime.seconds/nanoseconds` istniejącego profilu oraz `ownerUserId`. Po drugim strumieniu `attemptsV2` ponownie sprawdza każdego rodzica: zniknięcie, pojawienie się, modyfikacja lub zmiana właściciela powoduje odmowę całego raportu. Dla usuniętego rodzica brak `updateTime` jest poprawny; dla istniejącego wymagany jest poprawny serwerowy znacznik. Dodatkowy odczyt obciąża Firestore; raport nadal zawiera tylko anonimowe liczniki. **Nie jest to snapshot transakcyjny**; nie usuwa wyścigów między ostatnią kontrolą a odczytem count i nie upoważnia do migracji.
