@@ -1,3 +1,13 @@
+## Aktywny legacy read: ochrona widoku przed wynikami dawnego ucznia (2026-10-30)
+
+Do czasu osobno zatwierdzonego przejścia na `attemptsV2` bieżący `web/src/firebase.js` nadal odczytuje `attempts/{attemptId}`. Dodał klientowy fail-closed guard `readCurrentOwnerLegacyHistory`, oparty na dwóch serwerowych owner-scoped listach `students`, bez lokalnych pending writes i cache. Każdy wynik musi należeć do potwierdzonego na początku ucznia, a końcowa lista musi mieć dokładnie te same identyfikatory. Przeniesienie/usunięcie ucznia lub zmiana sesji zatrzymuje całe pobranie i nie zastępuje historii lokalnej. Nie wykonywano migracji ani żadnych zapisów Firestore, zmian Room, schematu v1/v2 lub Rules.
+
+**Pozostały problem serwerowy:** reguła odczytu legacy autoryzuje dawny `ownerUserId`, nie stan aktualnego właściciela ucznia. Ochrona JS dotyczy jedynie zaktualizowanego klienta, nie starszych wersji ani bezpośrednich zapytań. Nie zmieniaj pochopnie `allow read` na `ownsStudent`: dotychczasowe owner-wide query może stać się niewykonalne, ponieważ Firestore Rules nie działają jako filtr. Przed migracją trzeba najpierw opracować i przetestować w Rules Emulator bezpieczny plan izolacji i kompatybilności, a także audyt osieroconych wyników. Dwa zapytania nie gwarantują transakcyjnej spójności.
+
+Lokalnie: 8/8 testów Node czystego helpera i 2/2 `node --check` PASS (rekonstrukcja części repo), lecz bez natywnego testu pełnej integracji i bez SDK/Rules Emulator. WP-07 nadal PARTIAL. Bramy: zaufany backend lockfile i zależności, pełna macierz offline, backup, audyt właścicieli, IAM/App Check, Rules deploy, zgodność starych klientów i rollback, monitoring oraz ręczna akceptacja operatora.
+
+---
+
 ## WP-07 — sprawdzenie właściciela ucznia także dla historycznej próby v1 (2026-10-30)
 
 Dotychczasowe dwukrotne odczytanie listy `students` wykrywało zmiany listy **podczas** odczytu, ale nie wykluczało starego wyniku `attempts/{attemptId}` z `ownerUserId` dawnego rodzica, kiedy `payload.studentId` był już usunięty albo przypisany innemu właścicielowi przed pierwszym odczytem. W przygotowanej kompozycji `reconcileAttemptHistoryDualRead` najpierw sprawdza kontrakt całej historii, następnie `confirmStudentRoster` wymaga listy `studentId` wszystkich zweryfikowanych rekordów i porównuje ją z początkowym zestawem uczniów. Na końcu ponawia owner-scoped serwerowe zapytanie i weryfikuje niezmienność rosteru, sesję i brak cache/pending writes. Wynik dla ucznia spoza zestawu jest całkowicie odrzucany (bez częściowego payloadu i bez logowania identyfikatorów); nie ma automatycznego usuwania ani przenoszenia historii.
