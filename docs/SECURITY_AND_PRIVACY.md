@@ -1,3 +1,11 @@
+## WP-07 — neutralne błędy na wejściu operatorskiego preflight (2026-10-30)
+
+Parametry `summarizeAttemptAdminPreflight` i `inspectAttemptMigrationAdminPreflight` są teraz pobierane z **własnych deskryptorów danych dopiero wewnątrz bloku neutralizacji błędów**. Wcześniejsza destrukturyzacja argumentu w deklaracji funkcji uruchamiała getter `legacy` lub `db` przed `try`; wyjątek mógł przekazać dalej treść błędu, w tym dane prywatne. Zwykłe i odziedziczone gettery są teraz odrzucane bez ich wykonania. Nie jest to pełna ochrona przed efektami ubocznymi Proxy ani alternatywa dla zaufanego Admin SDK.
+
+Nie dodano endpointu, uprawnień, sekretów, zapisu lub migracji Firestore. Raport nadal jest wyłącznie zagregowany, read-only i zawsze wymaga zgody operatora. Przed produkcją nadal wymagane są Rules/Admin Emulator, IAM/Auth/App Check, backup, audyt właścicieli, zgodność klientów, monitoring/rollback i zatwierdzenie manualne. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — regresje z rzeczywistymi adapterami i syntetycznym Admin SDK (2026-10-30)
 
 `admin-migration-preflight.test.mjs` wywołuje kompozycję trzech skanerów na fikcyjnych dokumentach; nie importuje Firebase Admin SDK, nie otwiera połączenia, nie przechowuje nazw dzieci ani rzeczywistych odpowiedzi. Testy wymagają raportu wyłącznie z agregatów, neutralnego błędu w razie awarii lub zmiany rodzica/revision i stałego `manualApprovalRequired: true`. Są zabezpieczeniem regresyjnym kodu, **nie dowodem egzekwowania Firestore Rules**, gdyż Admin SDK omija reguły klientowe. Sekwencyjne skany nadal nie dają transakcyjnego snapshotu; do wdrożenia potrzebne są niezależny backup, IAM/App Check, Rules/Admin Emulator na fikcyjnych danych, zgodność starszych klientów, monitoring, rollback i ręczna akceptacja. WP-07 PARTIAL.
