@@ -1,3 +1,9 @@
+## WP-07 — końcowy odczyt listy uczniów podczas przygotowanego dual-read (2026-10-30)
+
+**PARTIAL.** Nieużywany przez aplikację adapter właściciela pobiera ponownie `students` po stronicowanych odczytach historii. Weryfikuje identyczny zestaw uczniów, powiązanie ownera, sesję i serwerowe metadane zatwierdzenia; odrzuca usunięcie, zmianę ownera, dodanie albo zamianę ucznia w trakcie odczytu. Nie jest to transakcyjny Firestore snapshot i nie upoważnia do migracji. Brak zmian schematu, Rules, Room, zależności i aktywnego odczytu. **64/64 adaptowanych testów V8 PASS**, 4 sondy starej/nowej wersji; brak natywnego pełnego Node, Firebase Admin/Rules Emulator, zaufanego `backend/package-lock.json`, `npm ci`, live oraz manualnych bramek. GitHub Actions pominięto (limit). **NEXT:** pełna macierz offline, fikcyjny emulator, ręczny audyt/backup/IAM/Rules/App Check, zgodność starych klientów i rollback. WP-07 pozostaje PARTIAL.
+
+---
+
 ## WP-07 — revision-confirmed Attempt v2 inventory (2026-10-30)
 
 **PARTIAL.** The operator-only Admin SDK inventory now requires two complete collection-group streams with identical document paths and Firestore `updateTime` metadata, in addition to counts before and after. This detects edits and equal-count replacements observed between reads, but is not a transactional snapshot and doubles scan reads. No writes, schema changes, live migration or client activation. Actual verification: 12/12 adapted V8 test callbacks plus 10/10 focused probes; no native full-repo Node, real SDK, emulator, verified backend lockfile or manual gates. GitHub Actions skipped due quota. Continue WP-07 acceptance using `docs/ATTEMPT_STORAGE_V2_WP07.md`.

@@ -1,3 +1,16 @@
+## WP-07 — test końcowej listy uczniów przy złożonym odczycie historii (2026-10-30)
+
+Przygotowany odczyt Attempt v1/v2 przed zwróceniem wyniku ponownie sprawdza owner-scoped listę uczniów po pobraniu wszystkich stron. Regresje w `web/src/attempt-validated-read.test.js` symulują usunięcie/zmianę właściciela ucznia, nowego ucznia i podmianę o tej samej liczbie dokumentów, wylogowanie podczas końcowego zapytania oraz lokalne `hasPendingWrites:true`. Czytnik ma odmówić całej historii, nie zwrócić częściowego wyniku. Zapytanie potwierdzające również musi być wyłącznie serwerowe.
+
+Po odzyskaniu pełnego checkoutu z Node >=22 uruchom:
+```sh
+node --test web/src/attempt-validated-read.test.js web/src/attempt-firestore-pages.test.js web/src/attempt-snapshot-pages.test.js web/src/attempt-dual-read.test.js
+node tools/run-offline-tests.mjs
+```
+Dopiero po osobnym przeglądzie zaufanych zależności i lockfile przeprowadź Firebase Rules/Admin Emulator na fikcyjnych właścicielach, studentach i wynikach; sprawdź dwa konta, usuniętego rodzica, zmianę właściciela podczas stron, nowe dziecko między zapytaniami, brak indeksu, zmianę sesji oraz niezatwierdzone zapisy. W tej iteracji faktycznie wykonano **64/64 adaptowanych przypadków V8** na kodzie gałęzi (nie natywne `node --test`) i 4 sondy przed/po. Pełnego checkoutu, real SDK, Emulator, `npm ci`, Gradle ani testów przeglądarkowych nie wykonano. Nie używaj tych wyników jako podstawy do włączenia czytnika w `firebase.js`. GitHub Actions pominięte (limit); manualne bramki z `docs/ATTEMPT_STORAGE_V2_WP07.md` pozostają obowiązkowe.
+
+---
+
 ## WP-07 — test złożonego odczytu po weryfikacji pending writes (2026-10-30)
 
 Na pełnym checkoutcie Node >=22 wykonaj `node --test web/src/attempt-validated-read.test.js web/src/attempt-firestore-pages.test.js`, a potem `node tools/run-offline-tests.mjs`. Po zmianie adaptera wymuszającej `hasPendingWrites:false` stara atrapa composed-read nie podawała metadanych zapytania ani dokumentu: w adaptowanym V8 5/9 przypadków przechodziło, a poprawne odczyty były błędnie odrzucane. Naprawiono fixture, dodano trzy regresje odmowy dla pending legacy, pending v2 oraz brakujących metadanych; na kodzie i testach gałęzi 12/12 PASS w **adaptowanym V8**, nie w Node na pełnym checkoutcie. Testów Firebase Emulator, `npm ci`, Vite, Android/Gradle i live nie uruchomiono. GitHub Actions pominięto z powodu limitu. Przed aktywacją obowiązują wszystkie dotychczasowe ręczne bramki WP-07.
