@@ -1,3 +1,13 @@
+## WP-07 — przywrócenie testów kompozycji historii po guardzie pending writes (2026-10-30)
+
+**WP-07 PARTIAL.** Po PR #222 przygotowany `web/src/attempt-validated-read.test.js` używał atrap bez `hasPendingWrites` na QuerySnapshot i bez `metadata` na DocumentSnapshot. Nowy, prawidłowy guard SDK odrzucał te sztuczne odpowiedzi także w pozytywnych scenariuszach: odtworzono **5/9 PASS** na wcześniejszej wersji testu. Zsynchronizowano fikcyjne metadane z wymogiem `fromCache:false` i `hasPendingWrites:false`, dodano trzy przypadki odmowy dla niezatwierdzonego legacy, dokumentu v2 i brakującego pola. Odpowiedź z historią jest zwracana tylko przy jawnie zatwierdzonych metadanych obu źródeł. Nie zmieniono kodu produkcyjnego, reguł, kontraktów, schematów, zależności, Room, aktywnej aplikacji ani danych.
+
+**Faktyczne testy:** na dokładnych modułach GitHub w dostosowanym JavaScript V8 — **12/12 PASS** nowej suity, wcześniejsza suita **5/9 PASS**. Importy ESM i `node:test` były zastąpione pamięciowym harness, więc **nie** jest to natywny Node ani pełna macierz repo. Kontrole na lokalnym pełnym checkoutcie, `npm ci`, zweryfikowany `backend/package-lock.json` (nadal brak), Rules/Admin Emulator, realny Firebase SDK, Vite, Gradle i usługi live pozostają niewykonane (DNS github.com niedostępny w kontenerze). GitHub Actions nie uruchamiano (limit).
+
+**NEXT:** pełny checkout i `node --test web/src/attempt-validated-read.test.js web/src/attempt-firestore-pages.test.js`, następnie `node tools/run-offline-tests.mjs` i Rules/Admin Emulator z fikcyjnymi kontami i konkurencyjnymi zapisami. Przed jakimkolwiek włączeniem v2: backup, audyt właścicielski i osieroconych podkolekcji, IAM, Auth/App Check, deploy Rules, billing/TTL/monitoring, zgodność starszych klientów Android/WWW/PWA, plan rollback i ręczny odbiór. **WP-07 nie jest DONE.**
+
+---
+
 ## WP-07 — odrzucenie niezapisanych lokalnie zmian przy odczycie Attempt v1/v2 (2026-10-30)
 
 **WP-07 PARTIAL.** Nieaktywny adapter `web/src/attempt-firestore-pages.js` nie uznaje już samego `getDocsFromServer` i `metadata.fromCache === false` za wystarczający dowód zakończonego odczytu. Wymaga również `metadata.hasPendingWrites === false` w całej odpowiedzi i w każdym dokumencie. Niepotwierdzony zapis lokalny, brak metadanych albo dokument cache powoduje odmowę przekazania *całej* historii, bez ujawnienia surowych danych i bez zmiany lokalnego cache. Nie uruchomiono dual-read w WWW/PWA; nie zmieniono Firestore Rules, App Check, kontraktu Attempt v1/v2, Room, backendu ani prywatnych odpowiedzi.
