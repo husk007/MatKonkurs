@@ -1,3 +1,11 @@
+## WP-07 — test deskryptorów wejścia uprzywilejowanego backfillu (2026-10-30)
+
+Na pełnym checkoutcie z Node >=22 uruchom `node --test tools/attempt-backfill/create-only.test.mjs`, `node --check tools/attempt-backfill/create-only.mjs` i `node tools/run-offline-tests.mjs`. Dopiero potem Firestore Rules/Admin Emulator na sztucznych właścicielach i wynikach; nie używaj live. Cztery nowe przypadki testowe obejmują: odmowę bez wykonania getterów legacy, getter istniejącego v2, świeży snapshot z accessor w fazie `write:true` i zgodność źródła o prototypie `null`.
+
+**Wykonano:** 28/28 PASS w adaptowanym JavaScript V8 na pięciu dokładnych plikach GitHub; lekki substytut `node:test` oraz kopia/porównanie JSON, nie Node.js na pełnym checkoutcie. Na kodzie starego `main` 25/28 PASS; 3 nowe regresje FAIL. DNS blokuje pełny checkout; brak natywnego `node --test`, offline runnera, `npm ci`, zatwierdzonego `backend/package-lock.json`, Firebase Emulator, Gradle, WWW oraz manualnego dowodu. GitHub Actions świadomie niewykonywane z powodu limitu. WP-07 nadal PARTIAL.
+
+---
+
 ## WP-07 — test wejścia niezależnego od referencji (2026-10-30)
 
 Po pełnym checkoutcie Node >=22 uruchom `node --test tools/attempt-backfill/create-only.test.mjs`, `node --check tools/attempt-backfill/create-only.mjs`, `node tools/run-offline-tests.mjs`; następnie Firebase Admin/Rules Emulator na fikcyjnych danych. Nowe przypadki weryfikują, że zmiana przekazanej tablicy rekordów między `await` nie modyfikuje bazowego eksportu, a mutacja obiektu `getLegacy` po sprawdzeniu nie trafia do `doc.create`. Trzeci przypadek zachowuje dozwolony obiekt bez prototypu. W tej iteracji rzeczywiście uruchomiono 24/24 adaptowanych testów JavaScript V8 (21 istniejących i 3 nowe; dwie regresje FAIL przed poprawką), bez natywnego Node i bez emulatora. Brak pełnego checkoutu przez DNS, zależności backend/lockfile i manualne evidence niezweryfikowane. Actions nie uruchamiano.
