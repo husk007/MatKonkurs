@@ -58,6 +58,7 @@ export function collectOfflineSuites(root = repoRoot) {
       requireFile(root, 'tools/attempt-backfill/admin-legacy-inventory.test.mjs'),
       requireFile(root, 'tools/attempt-backfill/admin-mirror-coverage.test.mjs'),
       requireFile(root, 'tools/attempt-backfill/admin-preflight-summary.test.mjs'),
+      requireFile(root, 'tools/attempt-backfill/admin-migration-preflight.test.mjs'),
       requireFile(root, 'tools/offline-environment.test.mjs'),
       requireFile(root, 'tools/verify-wp07-local.test.mjs'),
       requireFile(root, 'tools/demo-emulator-home.test.mjs'),

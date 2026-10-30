@@ -1,3 +1,9 @@
+## WP-07 — regresje z rzeczywistymi adapterami i syntetycznym Admin SDK (2026-10-30)
+
+`admin-migration-preflight.test.mjs` wywołuje kompozycję trzech skanerów na fikcyjnych dokumentach; nie importuje Firebase Admin SDK, nie otwiera połączenia, nie przechowuje nazw dzieci ani rzeczywistych odpowiedzi. Testy wymagają raportu wyłącznie z agregatów, neutralnego błędu w razie awarii lub zmiany rodzica/revision i stałego `manualApprovalRequired: true`. Są zabezpieczeniem regresyjnym kodu, **nie dowodem egzekwowania Firestore Rules**, gdyż Admin SDK omija reguły klientowe. Sekwencyjne skany nadal nie dają transakcyjnego snapshotu; do wdrożenia potrzebne są niezależny backup, IAM/App Check, Rules/Admin Emulator na fikcyjnych danych, zgodność starszych klientów, monitoring, rollback i ręczna akceptacja. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — zbiorczy, nietransakcyjny preflight operatorski (2026-10-30)
 
 Nowy operator-only `inspectAttemptMigrationAdminPreflight` składa wyniki trzech istniejących skanów Admin SDK; odrzuca sprzeczne liczniki i zwraca wyłącznie agregaty. Nie loguje identyfikatorów ani danych dzieci, nie ujawnia prywatnych kluczy, nie zmienia kolekcji i nie rozszerza uprawnień klienta. Błędy SDK lub niespójne raporty dają neutralny wyjątek. **Każdy** wynik zawiera `manualApprovalRequired: true`, również bez anomalii. Skany następują po sobie i nie są transakcyjne — właściciel może zmienić się między nimi, co wymaga niezależnego backupu i kontroli operatora. Firebase Admin SDK omija Firestore Rules; zgodność izolacji klientów musi być oddzielnie sprawdzona w Rules Emulator. Brak jakiegokolwiek uruchomienia live/produkcyjnego oraz brak nowych sekretów. WP-07 PARTIAL.
