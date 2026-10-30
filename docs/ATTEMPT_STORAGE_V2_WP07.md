@@ -1,3 +1,11 @@
+## WP-07 — aktywna historia legacy: wyłącznie zatwierdzone snapshoty (2026-10-30)
+
+`web/src/firebase.js` dotąd pobierał właściwe próby przez `getDocs`, które może uwzględniać cache i oczekujące lokalne zapisy, choć lista uczniów była pobierana przez `getDocsFromServer`. Oba odczyty stron historii (`indexed` oraz owner-scoped `page`) korzystają teraz z `getDocsFromServer`; nowa granica `confirmedLegacyAttemptPage` najpierw sprawdza całą stronę i każdy dokument pod kątem `fromCache:false` i `hasPendingWrites:false`, a dopiero potem czyta koperty. Kontroluje też ścieżkę `attempts/{attemptId}`, spójność `payload.attemptId`, `studentId` i właściciela. W razie odmowy zwraca neutralny błąd przez istniejącą bramkę historii, bez publikacji części stron lub utraty lokalnej kopii.
+
+Nie zmieniono Attempt v1, `attemptsV2`, Room, reguł Firestore, indeksów, zależności ani danych. Nie aktywowano dual-read, nie przeprowadzano backfill ani wdrożenia. Nowy klient nadal nie zamyka serwerowej luki reguł dla byłego właściciela. Ręczne bramki: backup, audyt osieroconych dokumentów, zaufany lockfile, emulator Rules/Admin na fikcyjnych danych, kompatybilność starych klientów, IAM/Auth/App Check, monitoring i rollback, autoryzacja operatora. **WP-07 PARTIAL.**
+
+---
+
 ## Aktywny legacy read: ochrona widoku przed wynikami dawnego ucznia (2026-10-30)
 
 Do czasu osobno zatwierdzonego przejścia na `attemptsV2` bieżący `web/src/firebase.js` nadal odczytuje `attempts/{attemptId}`. Dodał klientowy fail-closed guard `readCurrentOwnerLegacyHistory`, oparty na dwóch serwerowych owner-scoped listach `students`, bez lokalnych pending writes i cache. Każdy wynik musi należeć do potwierdzonego na początku ucznia, a końcowa lista musi mieć dokładnie te same identyfikatory. Przeniesienie/usunięcie ucznia lub zmiana sesji zatrzymuje całe pobranie i nie zastępuje historii lokalnej. Nie wykonywano migracji ani żadnych zapisów Firestore, zmian Room, schematu v1/v2 lub Rules.
