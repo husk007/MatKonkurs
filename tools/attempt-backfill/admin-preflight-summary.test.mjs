@@ -68,3 +68,25 @@ test('unexpected fields and non-plain reports never escape', () => {
   refuse({legacy:Object.assign(new Date(),inventory()),versioned:inventory(),mirror:mirror()});
   refuse({legacy:inventory(),versioned:inventory(),mirror:{...mirror(),privateAnswerKey:'hidden'}});
 });
+
+test('top-level legacy accessor is rejected without running a getter or leaking details', () => {
+  let evaluated = 0;
+  const input = {versioned:inventory(), mirror:mirror()};
+  Object.defineProperty(input, 'legacy', {get() {
+    evaluated++;
+    throw Error('private-child-secret');
+  }});
+  refuse(input);
+  assert.equal(evaluated, 0);
+});
+
+test('inherited summary accessor cannot run before the neutral error boundary', () => {
+  let evaluated = 0;
+  const proto = Object.defineProperty({}, 'legacy', {get() {
+    evaluated++;
+    throw Error('private-child-secret');
+  }});
+  const input = Object.assign(Object.create(proto), {versioned:inventory(), mirror:mirror()});
+  refuse(input);
+  assert.equal(evaluated, 0);
+});
