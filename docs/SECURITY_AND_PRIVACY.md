@@ -1,3 +1,9 @@
+## WP-07 — regresja metadanych niezatwierdzonych zapisów (2026-10-30)
+
+Nawet odczyt `getDocsFromServer` może zawierać lokalne, oczekujące zapisy. Przygotowany adapter wymaga `fromCache === false` i `hasPendingWrites === false` dla zapytania **oraz każdego dokumentu**; brak metadanych jest odmową. Złożone testy na fikcyjnych rekordach były wcześniej oparte na niekompletnej atrapie. Fixture dostosowano do prawdziwego kontraktu, a trzy nowe regresje sprawdzają brak częściowego ujawnienia historii przy pending legacy, pending v2 i brakującym polu zatwierdzenia. Nie włączono nowej funkcji do klienta, nie zmieniono Firestore Rules/App Check ani danych dzieci. Testy V8 nie zastępują ręcznego odbioru Firebase Emulator, IAM, backupu i kompatybilności klientów. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — potwierdzone zapisy przed udostępnieniem historii (2026-10-30)
 
 Nieaktywny czytnik Firestore Attempt v1/v2 nie może uznać `fromCache:false` za wystarczający dowód, że wszystkie dane zostały zapisane po stronie serwera. Odrzuca `hasPendingWrites:true` i brak `hasPendingWrites:false` na QuerySnapshot i każdym dokumencie. Błąd nie ujawnia identyfikatorów dzieci ani prywatnych treści i nie zastępuje dostępnej historii częściową kopią. Jest to warunek jakości przyszłego odczytu, **nie autoryzacja**: Firestore Rules/Auth/App Check, kontrola właściciela, backup, audyt danych i manualny rollout pozostają odrębne. Bez zmian kluczy odpowiedzi, Sources/PDF, uprawnień, schematów lub aktywnej aplikacji. WP-07 PARTIAL.

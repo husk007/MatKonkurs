@@ -1,3 +1,9 @@
+## WP-07 — test złożonego odczytu po weryfikacji pending writes (2026-10-30)
+
+Na pełnym checkoutcie Node >=22 wykonaj `node --test web/src/attempt-validated-read.test.js web/src/attempt-firestore-pages.test.js`, a potem `node tools/run-offline-tests.mjs`. Po zmianie adaptera wymuszającej `hasPendingWrites:false` stara atrapa composed-read nie podawała metadanych zapytania ani dokumentu: w adaptowanym V8 5/9 przypadków przechodziło, a poprawne odczyty były błędnie odrzucane. Naprawiono fixture, dodano trzy regresje odmowy dla pending legacy, pending v2 oraz brakujących metadanych; na kodzie i testach gałęzi 12/12 PASS w **adaptowanym V8**, nie w Node na pełnym checkoutcie. Testów Firebase Emulator, `npm ci`, Vite, Android/Gradle i live nie uruchomiono. GitHub Actions pominięto z powodu limitu. Przed aktywacją obowiązują wszystkie dotychczasowe ręczne bramki WP-07.
+
+---
+
 ## WP-07 — niepotwierdzone zapisy w odczycie historii (2026-10-30)
 
 Po pełnym checkoutcie z Node >= 22 uruchom:

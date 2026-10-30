@@ -21,10 +21,12 @@ function fixture() {
   const calls = [];
   let onQuery = async () => {};
   let cache = false;
+  let pendingWrites = false;
   let session = true;
   const add = (collectionPath, id, data) => {
     const rows = records.get(collectionPath) ?? [];
-    rows.push({ id, ref: {path: collectionPath + '/' + id}, data: () => data });
+    rows.push({ id, ref: {path: collectionPath + '/' + id},
+      metadata: {fromCache: false, hasPendingWrites: false}, data: () => data });
     records.set(collectionPath, rows);
   };
   const sdk = {
@@ -48,7 +50,7 @@ function fixture() {
       if (after) docs = docs.filter(row => row.id.localeCompare(after.cursor.id) > 0);
       const cap = query.constraints.find(c => c.type === 'limit');
       if (cap) docs = docs.slice(0, cap.count);
-      return {docs, size: docs.length, metadata: {fromCache: cache}};
+      return {docs, size: docs.length, metadata: {fromCache: cache, hasPendingWrites: pendingWrites}};
     }
   };
   const student = (id, owner = 'parent') =>
@@ -61,6 +63,11 @@ function fixture() {
   return {student, legacy, versioned, read, calls,
     setSession: value => {session = value;},
     setCache: value => {cache = value;},
+    setPending: value => {pendingWrites = value;},
+    setDocPending: (path, id, value) => {
+      const doc = records.get(path)?.find(row => row.id === id);
+      if (doc) doc.metadata.hasPendingWrites = value;
+    },
     setHook: fn => {onQuery = fn;}};
 }
 async function refused(work, code = 'attempt/verified-read-failed') {
@@ -155,5 +162,28 @@ test('composed read refuses a score-incoherent remote row without a partial resu
   const forged = attempt('s1');
   forged.payload.percentage = 99;
   f.versioned(forged);
+  await refused(() => f.read());
+});
+
+test('pending writes in a legacy query block the composed read and v2 access', async () => {
+  const f = fixture();
+  f.student('s1'); f.legacy(attempt('s1')); f.versioned(attempt('s1', 'other'));
+  f.setHook(async query => {
+    if (query.ref.path === 'attempts') f.setPending(true);
+  });
+  await refused(() => f.read());
+  assert.ok(!f.calls.some(query => query.ref.path === 'students/s1/attemptsV2'));
+});
+
+test('uncommitted document cannot escape through the composed v2 reader', async () => {
+  const f = fixture();
+  f.student('s1'); f.versioned(attempt('s1'));
+  f.setDocPending('students/s1/attemptsV2', 'same', true);
+  await refused(() => f.read());
+});
+
+test('missing commit metadata is not accepted by the composed reader', async () => {
+  const f = fixture();
+  f.student('s1'); f.setPending(undefined);
   await refused(() => f.read());
 });

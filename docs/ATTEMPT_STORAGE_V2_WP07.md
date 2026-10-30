@@ -1,3 +1,11 @@
+## WP-07 — zgodna atrapa metadanych w złożonym odczycie (2026-10-30)
+
+Po dodaniu weryfikacji `SnapshotMetadata.hasPendingWrites === false` przygotowana suita `web/src/attempt-validated-read.test.js` nadal zwracała stare atrapy Firestore, bez tego pola w QuerySnapshot i bez `metadata` w DocumentSnapshot. W efekcie pozytywne scenariusze kończyły się błędem przed kontrolą właściwej historii. Atrapa ma teraz jawne `fromCache:false` i `hasPendingWrites:false` na dokumentach oraz to samo pole w zapytaniu. Dodano trzy negatywne scenariusze złożonego odczytu: niezatwierdzone zapytanie legacy, niezatwierdzony dokument v2 i brak informacji o zatwierdzeniu. Wszystkie odmawiają ujawnienia historii.
+
+To **naprawa testów i pokrycia regresji**, bez osłabiania produkcyjnego guardu, zmiany schematu, reguł, aktywacji dual-read lub migracji. W izolowanym V8 na źródłach GitHub odtworzono wynik starych fixture'ów 5/9 PASS, po zmianie 12/12 PASS. Nie są to natywne testy Node ani Emulator. Kolejny gate: `node --test web/src/attempt-validated-read.test.js web/src/attempt-firestore-pages.test.js` i `node tools/run-offline-tests.mjs` na pełnym checkoutcie, następnie Admin/Rules Emulator na fikcyjnych danych. Wymagania ręczne (backup, IAM, Auth/App Check, Rules deploy, zgodność starych klientów, rollback i odbiór operatora) pozostają bez zmian; **WP-07 PARTIAL**.
+
+---
+
 ## WP-07 — historia tylko z potwierdzonych serwerowo snapshotów (2026-10-30)
 
 Przygotowany odczyt Attempt v1/v2 przez Firestore SDK `getDocsFromServer` wymaga teraz `SnapshotMetadata.fromCache === false` **oraz** `hasPendingWrites === false` dla odpowiedzi QuerySnapshot i każdego dokumentu. Lokalna operacja zapisu może być widoczna w snapshotach zanim zostanie zatwierdzona przez serwer; nie wolno takiego rezultatu przedstawiać jako kompletnej historii synchronizowanej. Brak lub wadliwa wartość metadanych oznacza neutralną odmowę, bez używania częściowego wyniku w UI. Kontrola nie zastępuje Firestore Rules, transakcyjnego snapshotu, zabezpieczenia przed jednoczesnymi zmianami ani weryfikacji ownera.
