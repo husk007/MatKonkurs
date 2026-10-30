@@ -1,3 +1,15 @@
+## WP-07 — przygotowany odczytowy adapter Admin SDK do audytu Attempt v2 (2026-10-30)
+
+**WP-07 PARTIAL.** Nowy, **nieaktywny** modul operator-only `tools/attempt-backfill/admin-v2-inventory.mjs` laczy istniejacy `auditVersionedAttemptParents` z przekazanym z zewnatrz Firestore Admin SDK, bez inicjowania poswiadczen. Skanuje **niefiltrowany** `collectionGroup('attemptsV2').stream()` (takze osierocone podkolekcje), sprawdza rodzicow przez `db.doc('students/{id}').get()` i porownuje liczbe rekordow z agregacja `count().get()` **przed i po** audycie. Ciche uciecie strumienia i zmiana liczby dokumentow daja odmowe bez raportu czesciowego. Limit: 20 000. Zwraca wyłącznie liczniki, bez ID dzieci, sciezek i prywatnej tresci; zadnych zapisow, usuwania, backfillu, aktywacji klientow ani deployu.
+
+**Istotne ograniczenie:** dwa rowne liczniki nie gwarantuja spojnego snapshotu w czasie, wykrycia rownoczesnej zamiany rekordow ani nie dowodza poprawnej konfiguracji IAM/indeksow. Do migracji nadal potrzebny jest zewnetrzny, zaufany audyt i manualne bramki. Zadnej migracji live nie uruchomiono.
+
+**Faktycznie wykonano:** Node.js 22.16.0 w lokalnym odtworzonym podzbiorze: `node --test tools/attempt-backfill/admin-v2-inventory.test.mjs` **9/9 PASS**, `node --check` dwoch nowych plikow **2/2 PASS**. SHA obu nowych plikow potwierdzono na GitHub. Testy uzywaly atrap Admin SDK, bez Firebase Emulator; nie bylo pelnego checkoutu (DNS GitHub), `node tools/run-offline-tests.mjs`, `npm ci`, backend lockfile, Gradle/Vite, uslug live ani Actions (limit). Dodano nowy test do siodmej suity offline runnera; caly runner nie byl uruchamiany.
+
+**NEXT:** na pelnym checkoutcie uruchomic osiem suit offline i zweryfikowac backend lockfile; potem Admin/Rules Emulator z autentycznym SDK i fikcyjnymi danymi, w tym zmiany miedzy count/stream/count oraz usuniety profil rodzica. Przed jakimkolwiek audytem live i migracja: reczny backup, IAM, indeksy, sprawdzenie snapshotu/spojnosci, Auth/App Check, Rules deploy, billing/TTL/monitoring, zgodnosc starych klientow, rollback i akceptacja operatora. **WP-07 pozostaje PARTIAL.**
+
+---
+
 ## WP-07 — przygotowany audyt osieroconych wyników Attempt v2 (2026-10-30)
 
 **WP-07 PARTIAL.** Dodano niezależny od SDK, **niepodłączony** do runtime moduł operator-only `tools/attempt-backfill/audit-v2-parents.mjs`. Wymaga kompletnej enumeracji Admin SDK `collectionGroup('attemptsV2')` (również pod usuniętymi dokumentami `students`) oraz odczytu dokumentu rodzica każdego ucznia. Weryfikuje kanoniczne ścieżki i identyfikatory, zduplikowane dokumenty i właściciela. Zwraca wyłącznie liczniki `linked/missingStudent/ownerMismatch/scanned` i `reviewRequired`, bez ID, ścieżek lub prywatnych danych. Zgłoszony błąd enumeracji, wadliwy rekord albo przekroczenie 20 000 rekordów kończy audyt bez raportu; ciche ucięcie enumeracji wymaga osobnego sprawdzenia przez operatora. Nie wykonuje zapisu, kasowania, migracji, poprawiania profili ani automatycznego wdrożenia.
