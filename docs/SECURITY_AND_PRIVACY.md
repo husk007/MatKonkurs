@@ -1,3 +1,9 @@
+## WP-07 — bezpieczny odczytowy audyt osieroconych Attempt v2 (2026-10-30)
+
+Nie wolno wnioskować o braku osieroconych wyników z samej listy aktywnych uczniów ani z klientowego odczytu: Firestore zachowuje podkolekcje po usunięciu dokumentu nadrzędnego. Biblioteka operator-only skanuje **dostarczony** pełny strumień v2, bezpośrednio sprawdza rodziców i nie zwraca identyfikatorów dzieci, ścieżek, PDF, kluczy ani treści prób. Błędna tożsamość, duplikat, awaria odczytu i przekroczony limit zatrzymują audyt; brak wyniku nie oznacza braku danych. Audyt wymaga osobnej autoryzacji Admin SDK, kompletności enumeracji oraz ręcznego przeglądu rozbieżności. Nie jest dowodem transakcyjnej spójności ani substytutem Rules/App Check, backupu, rollbacku czy emulatora. Brak usuwania lub migracji danych. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — odmowa kopii niespójnych wyników do Firestore v2 (2026-10-30)
 
 Privileged create-only backfill nie przenosi już wyniku z poprawnymi typami liczbowymi, lecz fałszywym procentem (np. 2/10 i 99%) ani wyniku z zerowym maksimum lub punktami ponad maksimum. `isCoherentAttemptScore` jest wspólną kontrolą dla nieaktywnego reconciler i przyszłej migracji; działa przed zwróceniem wyniku dry-run i ponownie na świeżo pobranym źródle przy zapisie. Odmowa nie zwraca ścieżek, ID uczniów, prywatnych odpowiedzi ani surowych błędów SDK. Stary wpis pozostaje nietknięty, operator musi go osobno zweryfikować. Nie utworzono nowej ścieżki uprawnień, nie wdrożono Rules, nie wykonywano backfillu ani nie aktywowano v2. Testy natywne w izolowanym podzbiorze: 16/16 PASS; Firebase Emulator i manualne bramki pozostają wymagane.
