@@ -1,3 +1,4 @@
+import {readAdminEntryOptions} from './admin-entry-options.mjs';
 import { auditVersionedAttemptParents } from './audit-v2-parents.mjs';
 
 // Operator-only, read-only Firebase Admin Firestore adapter. The caller must
@@ -22,8 +23,9 @@ function documentRevision(snapshot) {
 // Counts and two complete metadata scans detect truncation, same-count
 // replacements and writes observed between passes. This remains a best-effort
 // inventory, NOT a transactionally consistent Firestore snapshot.
-export async function inspectAttemptV2AdminInventory({db} = {}) {
+export async function inspectAttemptV2AdminInventory(options = {}) {
   try {
+    const {db} = readAdminEntryOptions(options, ['db']);
     if (!db || typeof db.collectionGroup !== 'function' || typeof db.doc !== 'function') throw refused();
     const query = db.collectionGroup('attemptsV2');
     if (!query || typeof query.count !== 'function' || typeof query.stream !== 'function') throw refused();

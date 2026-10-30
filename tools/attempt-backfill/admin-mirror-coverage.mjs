@@ -1,3 +1,4 @@
+import {readAdminEntryOptions} from './admin-entry-options.mjs';
 // Operator-only read-only preflight of legacy and v2 attempt mirror coverage.
 // The caller supplies a trusted Firestore Admin SDK instance. Never import this
 // module in a client or expose its internal keys/snapshots in reports.
@@ -110,8 +111,9 @@ async function confirm(query, kind, paths) {
 
 // Reports only aggregated counts. Two scans and count checks are NOT a
 // transaction; do not use this alone as permission to migrate or delete data.
-export async function inspectAttemptMirrorCoverage({db} = {}) {
+export async function inspectAttemptMirrorCoverage(options = {}) {
   try {
+    const {db} = readAdminEntryOptions(options, ['db']);
     insist(db && typeof db.collection === 'function' && typeof db.collectionGroup === 'function');
     const legacy = db.collection('attempts');
     const versioned = db.collectionGroup('attemptsV2');
