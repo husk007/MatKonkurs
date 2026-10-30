@@ -1,3 +1,11 @@
+## WP-07 — testy podwojnego skanowania Admin v2 (2026-10-30)
+
+Po uzyskaniu pelnego checkoutu z Node >=22 uruchom `node --test tools/attempt-backfill/admin-v2-inventory.test.mjs tools/attempt-backfill/audit-v2-parents.test.mjs`, `node --check tools/attempt-backfill/admin-v2-inventory.mjs` i `node tools/run-offline-tests.mjs`. Atrapy Admin SDK wymagaja teraz `updateTime:{seconds,nanoseconds}`; testy sprawdzaja dwa `stream()`, dwa `count()`, edycje, podmiane przy stalym count, duplikat, uciecie i nieprawidlowa rewizje. W Firebase Admin/Rules Emulator z prawdziwym SDK konieczne sa fikcyjne profile i jednoczesny zapis/usuniecie pomiedzy skanami.
+
+Wykonano 12/12 adaptowanych przypadkow testowych w izolowanym JS V8 oraz 10/10 dodatkowych prob, a nie natywny Node na pelnym repo (DNS GitHub). Nie wykonano Firebase Emulator, backendowego lockfile/`npm ci`, Gradle/Vite ani wdrozenia. Actions pominieto (limit). WP-07 PARTIAL.
+
+---
+
 ## WP-07 — testy read-only adaptera Admin inwentaryzacji (2026-10-30)
 
 Na pelnym checkoutcie (Node >= 22) uruchom `node --test tools/attempt-backfill/admin-v2-inventory.test.mjs tools/attempt-backfill/audit-v2-parents.test.mjs`, nastepnie `node tools/run-offline-tests.mjs`. Nowy test jest ujety w siodmej z osmiu suit. Wymaga tylko wstrzyknietej atrapy Firestore Admin, bez sieci i poswiadczen. Kod biblioteczny `inspectAttemptV2AdminInventory({db})` wymaga osobno zatwierdzonej, zaufanej instancji Admin SDK; nie dodawaj kluczy do repo ani nie uruchamiaj na produkcji w ramach automatycznych testow. Dla emulatora sprawdz count/stream/count, brak rodzica, utrate pelnosci skanu, zmiane rekordow miedzy odczytami i owner mismatch; pozostaw dane testowe prywatne.
