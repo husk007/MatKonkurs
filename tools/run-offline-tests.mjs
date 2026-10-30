@@ -54,6 +54,7 @@ export function collectOfflineSuites(root = repoRoot) {
       requireFile(root, 'tools/run-offline-tests.test.mjs'),
       requireFile(root, 'tools/attempt-backfill/create-only.test.mjs'),
       requireFile(root, 'tools/attempt-backfill/audit-v2-parents.test.mjs'),
+      requireFile(root, 'tools/attempt-backfill/admin-v2-inventory.test.mjs'),
       requireFile(root, 'tools/offline-environment.test.mjs'),
       requireFile(root, 'tools/verify-wp07-local.test.mjs'),
       requireFile(root, 'tools/demo-emulator-home.test.mjs'),

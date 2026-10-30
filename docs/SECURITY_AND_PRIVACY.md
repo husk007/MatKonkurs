@@ -1,3 +1,11 @@
+## WP-07 — tylko operatorski odczyt i ograniczenie dowodow inwentaryzacji v2 (2026-10-30)
+
+`tools/attempt-backfill/admin-v2-inventory.mjs` nie inicjuje SDK ani poswiadczen. Zaufany administrator musi sam przekazac instancje Firestore Admin z prawidlowym IAM; Admin SDK omija Security Rules, dlatego modul **nie** jest przeznaczony dla Androida, WWW/PWA, publicznych endpointow ani logowania identyfikatorow dzieci. Bez filtrowania wlascicieli skanuje `attemptsV2` (aby wykryc osierocone dokumenty), sprawdza rodzica kazdej proby i zwraca tylko zbiorcze liczniki. Porownuje count przed oraz po stream; skrot lub blad SDK daje neutralna odmowe, ale rowne count nie gwarantuja, ze dane byly spojne w czasie lub nie zmienily wlasciciela w trakcie. Nie korzystac z wyniku jako zezwolenia na migracje.
+
+Zapis, zmiana uprawnien, deploy Rules, klucze i eksport prywatnych PDF pozostaja poza tym zakresem. Nadal obowiazuje manualny backup, autoryzacja operatora, polityka zgodnosci starych klientow, emulatory, recenzja IAM, Auth/App Check, rozliczen, TTL, monitoringu i rollback. Izolowane testy Node 9/9 PASS na atrapach; brak rzeczywistego SDK i danych live. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — bezpieczny odczytowy audyt osieroconych Attempt v2 (2026-10-30)
 
 Nie wolno wnioskować o braku osieroconych wyników z samej listy aktywnych uczniów ani z klientowego odczytu: Firestore zachowuje podkolekcje po usunięciu dokumentu nadrzędnego. Biblioteka operator-only skanuje **dostarczony** pełny strumień v2, bezpośrednio sprawdza rodziców i nie zwraca identyfikatorów dzieci, ścieżek, PDF, kluczy ani treści prób. Błędna tożsamość, duplikat, awaria odczytu i przekroczony limit zatrzymują audyt; brak wyniku nie oznacza braku danych. Audyt wymaga osobnej autoryzacji Admin SDK, kompletności enumeracji oraz ręcznego przeglądu rozbieżności. Nie jest dowodem transakcyjnej spójności ani substytutem Rules/App Check, backupu, rollbacku czy emulatora. Brak usuwania lub migracji danych. WP-07 PARTIAL.

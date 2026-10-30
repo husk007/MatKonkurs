@@ -1,0 +1,132 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {inspectAttemptV2AdminInventory} from './admin-v2-inventory.mjs';
+
+const envelope = (studentId, attemptId = 'shared', owner = 'parent') => ({
+  ownerUserId: owner, payload: {studentId, attemptId, privateMarker: 'private-child'}
+});
+const item = (studentId, attemptId, owner) => {
+  const path = 'students/' + studentId + '/attemptsV2/' + attemptId;
+  return {exists: true, ref: {path}, data: () => envelope(studentId, attemptId, owner)};
+};
+const student = (id, owner = 'parent') => ({studentId: id, ownerUserId: owner, displayName: 'private-child'});
+
+function fixture({items = [], parents = {}, counts = [items.length, items.length], failAt = null} = {}) {
+  const events = [];
+  let reads = 0;
+  const query = {
+    count() {
+      events.push('count');
+      return {get: async () => {
+        events.push('count-read');
+        if (failAt === 'count') throw Error('secret-token');
+        return {data: () => ({count: counts[reads++]})};
+      }};
+    },
+    stream() {
+      events.push('stream');
+      return (async function* () {
+        for (const snapshot of items) {
+          if (failAt === 'stream') throw Error('Sources/private.pdf');
+          yield snapshot;
+        }
+      })();
+    },
+    where() { throw Error('must not filter out orphan rows'); }
+  };
+  const db = {
+    collectionGroup(name) {
+      events.push('group:' + name);
+      if (name !== 'attemptsV2') throw Error('wrong collection');
+      return query;
+    },
+    doc(path) {
+      events.push('doc:' + path);
+      return {path, get: async () => {
+        if (failAt === 'parent') throw Error('secret-token');
+        const id = path.split('/')[1];
+        const exists = Object.hasOwn(parents, id);
+        return {id, ref: {path}, exists, data: () => parents[id]};
+      }};
+    },
+    set() {throw Error('unexpected write');},
+    update() {throw Error('unexpected write');},
+    delete() {throw Error('unexpected write');}
+  };
+  return {db, events};
+}
+const denied = fn => assert.rejects(fn, error =>
+  error.code === 'attempt/v2-admin-inventory-incomplete' &&
+  !['private-child', 'Sources', 'secret-token', 'students/'].some(s => error.message.includes(s)));
+
+test('empty count and stream yield an aggregate-only report', async () => {
+  const f = fixture();
+  assert.deepEqual(await inspectAttemptV2AdminInventory({db: f.db}), {
+    scanned: 0, linked: 0, missingStudent: 0, ownerMismatch: 0, reviewRequired: false
+  });
+  assert.deepEqual(f.events, ['group:attemptsV2','count','count-read','stream','count','count-read']);
+});
+
+test('unfiltered collection-group sees shared attempt ID and deleted parents', async () => {
+  const f = fixture({items: [item('alice','same'), item('bob','same'), item('deleted','q'), item('changed','r','old')],
+    parents: {alice: student('alice'), bob: student('bob'), changed: student('changed','new')}});
+  const result = await inspectAttemptV2AdminInventory({db: f.db});
+  assert.deepEqual(result, {scanned:4,linked:2,missingStudent:1,ownerMismatch:1,reviewRequired:true});
+  assert.ok(!['alice','bob','deleted','changed','private-child','students/'].some(s => JSON.stringify(result).includes(s)));
+  assert.equal(f.events.filter(x => x === 'count-read').length,2);
+  assert.deepEqual(f.events.filter(x => x.startsWith('doc:')).sort(),
+    ['doc:students/alice','doc:students/bob','doc:students/changed','doc:students/deleted']);
+});
+
+test('a repeated student is read only once within one audit', async () => {
+  const f = fixture({items: [item('alice','one'),item('alice','two')],parents:{alice:student('alice')}});
+  assert.equal((await inspectAttemptV2AdminInventory({db:f.db})).linked,2);
+  assert.deepEqual(f.events.filter(x=>x === 'doc:students/alice'),['doc:students/alice']);
+});
+
+test('a silently truncated stream never yields a partial inventory', async () => {
+  const f = fixture({items:[item('alice','a')],parents:{alice:student('alice')},counts:[2,2]});
+  await denied(()=>inspectAttemptV2AdminInventory({db:f.db}));
+});
+
+test('a document count changing between scans is rejected', async () => {
+  const f = fixture({items:[item('alice','a')],parents:{alice:student('alice')},counts:[1,2]});
+  await denied(()=>inspectAttemptV2AdminInventory({db:f.db}));
+});
+
+test('invalid, over-limit and missing count evidence are refused before a scan', async () => {
+  for (const value of [undefined,null,-1,1.5,'1',20001,Number.NaN]) {
+    const f=fixture({counts:[value, value]});
+    await denied(()=>inspectAttemptV2AdminInventory({db:f.db}));
+    assert.ok(!f.events.includes('stream'));
+  }
+});
+
+test('malformed SDK snapshots, parent identity and duplicate rows fail closed', async () => {
+  for (const snapshot of [
+    {...item('alice','a'), exists:false},
+    {...item('alice','a'), ref:{path:'students/alice/attemptsV2/other'}},
+    {...item('alice','a'),data:()=>({...envelope('alice','a'),correctAnswer:'secret-token'})}
+  ]) {
+    const f=fixture({items:[snapshot],parents:{alice:student('alice')}});
+    await denied(()=>inspectAttemptV2AdminInventory({db:f.db}));
+  }
+  const dupe=fixture({items:[item('alice','a'),item('alice','a')],parents:{alice:student('alice')}});
+  await denied(()=>inspectAttemptV2AdminInventory({db:dupe.db}));
+  const corrupted=fixture({items:[item('alice','a')],parents:{alice:student('not-alice')}});
+  await denied(()=>inspectAttemptV2AdminInventory({db:corrupted.db}));
+});
+
+test('SDK stream/count/parent errors are redacted and never partially returned', async () => {
+  for (const failAt of ['stream','count','parent']) {
+    const f=fixture({items:[item('alice','a')],parents:{alice:student('alice')},failAt});
+    await denied(()=>inspectAttemptV2AdminInventory({db:f.db}));
+  }
+});
+
+test('invalid Admin entry point and non-stream query are denied', async () => {
+  await denied(()=>inspectAttemptV2AdminInventory());
+  const f=fixture();
+  const invalid={...f.db, collectionGroup:()=>({count:()=>({get:async()=>({data:()=>({count:0})})}),stream:()=>[]})};
+  await denied(()=>inspectAttemptV2AdminInventory({db:invalid}));
+});

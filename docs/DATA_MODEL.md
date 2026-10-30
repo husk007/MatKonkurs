@@ -1,3 +1,9 @@
+## WP-07 — niefiltrowana inwentaryzacja Attempt v2 przez Admin SDK (2026-10-30)
+
+Nie zmieniono schematu `Attempt v1`, sciezek `attempts/{attemptId}` ani `students/{studentId}/attemptsV2/{attemptId}`, Firestore Rules, Room i wersji kontraktow. Przygotowana biblioteka `tools/attempt-backfill/admin-v2-inventory.mjs` moze po osobnym zatwierdzeniu odczytac niefiltrowana grupe `attemptsV2` oraz rodzicow `students/{studentId}`, rowniez przy osieroconych podkolekcjach. Agregacja `count()` przed/po skanie wykrywa czesc uciec, ale nie zapewnia atomowego snapshotu ani bezpieczenstwa migracji przy wspolbieznych zmianach. Wynik zawiera wylacznie agregaty; zadnych aktualizacji, kopii ani usuniecia dokumentow. Testy izolowane 9/9 PASS, prawdziwy SDK i emulatory nadal nieuruchomione. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — audyt dokumentów rodzica dla Attempt v2 (2026-10-30)
 
 Przygotowany operator-only `auditVersionedAttemptParents` analizuje kompletną, prywatną enumerację `collectionGroup('attemptsV2')`, włącznie z podkolekcjami bez istniejącego rodzica `students/{studentId}`. Potwierdza zgodność `students/{studentId}/attemptsV2/{attemptId}` z `payload.studentId/attemptId`, właściciela koperty i aktualnego dokumentu ucznia. Brak rodzica oraz zmiana właściciela to wyłącznie zagregowane kategorie do ręcznego przeglądu; nie wprowadza zmian w schemacie `Attempt v1`, Firestore, Room ani ścieżkach. Nieaktywny kod, bez przetwarzania live i bez zapisów; WP-07 PARTIAL.

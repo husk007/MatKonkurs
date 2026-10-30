@@ -1,3 +1,15 @@
+## Przygotowany adapter odczytu Firestore Admin — bez aktywacji (2026-10-30)
+
+`tools/attempt-backfill/admin-v2-inventory.mjs` udostepnia `inspectAttemptV2AdminInventory({db})`. `db` to **juz uwierzytelniona przez operatora** instancja Firestore Admin SDK; modul nie pobiera kluczy, nie tworzy aplikacji Firebase, nie wykonuje operacji przy imporcie, nie zawiera CLI ani migracji. Wolno go uzyc w przyszlym kontrolowanym srodowisku (po manualnych zgodach) i tylko do prywatnego raportu agregatow. Nie importowac do Android/WWW/PWA ani nie pakowac do klienta.
+
+Adapter wykorzystuje niefiltrowane `db.collectionGroup('attemptsV2')`: `query.count().get()` przed odczytem, `query.stream()` do enumeracji **takze pod nieistniejacymi rodzicami** oraz powtorzone `query.count().get()` po walidacji. Dla kazdego profilu `db.doc('students/' + studentId).get()` jest pobierane i oceniane przez istniejacy audytor; brak rodzica lub zmiana wlasciciela trafia do anonimowych licznikow. Adapter odrzuca niepelny stream, brak strumienia async, blad rodzica, niespojne sciezki, nieprawidlowe dane, licznik niebedacy nieujemna liczba calkowita, roznice z liczba zeskanowanych rekordow oraz ponad 20 000 pozycji. Kazdy blad dostaje neutralny kod `attempt/v2-admin-inventory-incomplete`, bez wyjscia z ID/sekretami lub czesciowa historia. Nie ma wywolan `set/update/delete/create`.
+
+**Count przed/po nie jest transakcyjnym snapshotem.** Zmiana dokumentu bez zmiany liczby wpisow albo jednoczesne usuniecie i dodanie moga przejsc niewykryte. Takze wynik `reviewRequired:false` nie jest dowodem zgody na migracje. Konieczne sa niezalezne kontrole operatora, backup i synchronizacja zmian, konfiguracja IAM, a przed wdrozeniem testy prawdziwego Admin SDK i obu emulatorow na fikcyjnych profilach (w tym usuniety rodzic i wspolny attemptId dwoch uczniow).
+
+Wykonano 9/9 lokalnych testow Node 22 na atrapach i 2/2 kontrole skladni; nie wykonano rzeczywistego Admin SDK, Firebase Emulator, `npm ci`, testow calego repo, danych live, migracji ani deployu. Test jest dolaczony do siodmej suity offline runnera, ktorej nie uruchomiono. GitHub Actions pominieto z powodu limitu. **WP-07 PARTIAL.**
+
+---
+
 ## Planowany audyt osieroconych dokumentów v2 — bez wykonywania migracji (2026-10-30)
 
 `tools/attempt-backfill/audit-v2-parents.mjs` eksportuje `auditVersionedAttemptParents({scanAllV2,getStudent})`. To operator-only biblioteka **read-only**, nie CLI i nie element aplikacji WWW. `scanAllV2()` musi zwrócić asynchroniczny strumień wszystkich dokumentów `attemptsV2` uzyskany z prywatnego **Admin SDK collectionGroup**, także tych, których rodzic `students/{studentId}` został usunięty. Nie filtrować po istniejących uczniach ani właścicielu: to ukrywa osierocone lub nieprawidłowo przypisane dokumenty. Każda pozycja ma postać `{path,data:{ownerUserId,payload:{studentId,attemptId,...}}}`. `getStudent(studentId)` musi odczytać dokument `{id,data:{studentId,ownerUserId,...}}` albo potwierdzić brak przez `null`. Adapter Admin i poświadczenia **nie** są implementowane w tym podpakiecie.
