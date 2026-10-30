@@ -1,3 +1,13 @@
+## WP-07 — wyniki legacy tylko dla aktualnie przypisanych uczniów (2026-10-30)
+
+**WP-07 PARTIAL.** Nieaktywny odczyt historii Attempt v1/v2 nie ufa już samemu `ownerUserId` w historycznym wyniku: po ścisłej walidacji rekordów, lecz przed zwróceniem czegokolwiek do klienta, porównuje `studentId` **każdego** wyniku z serwerowo pobraną listą uczniów aktualnego właściciela. Dotychczasowa końcowa kontrola niezmienności tej listy pozostaje; dla osieroconego lub przeniesionego ucznia cała historia jest odrzucana neutralnym błędem, bez usuwania źródła, zmiany cache ani ujawnienia danych dziecka. Osobne profile z identycznym `attemptId` nadal są rozdzielone. Nie ma zmian schematów, Firestore Rules, Room, zależności, aktywacji dual-read, publikacji Sources/PDF ani produkcyjnych danych.
+
+**Kontrole:** 35/35 callbacków PASS w izolowanym JS V8 z dwoma suitami `node:test` i dokładnymi modułami repozytorium, po zamianie importów i asercji na lokalny harness. Nowe regresje na poprzednim kodzie: 33/35 PASS (2 FAIL). To **nie jest** natywny Node, pełny checkout ani Emulator. `git ls-remote` blokuje DNS; `backend/package-lock.json` wciąż nieobecny i niezweryfikowany; bez `npm ci`, Firebase Admin/Rules Emulator, Gradle/Vite, live i manualnych odbiorów. Actions celowo nie uruchamiano (limit).
+
+**NEXT:** pełny checkout i `node --test web/src/attempt-validated-read.test.js web/src/attempt-firestore-pages.test.js`, potem `node tools/run-offline-tests.mjs` oraz Firebase Rules/Admin Emulator z fikcyjnymi profilami usuniętymi/przeniesionymi i historycznym `ownerUserId`. Przed aktywacją: backup, audyt osieroconych wyników, IAM/Auth/App Check, wdrożenie Rules, zgodność starych klientów, monitoring, rollback, ręczna autoryzacja operatora. Podwójne odczyty nadal **nie tworzą transakcyjnego snapshotu** i nie wykrywają usunięcia/odtworzenia identycznego profilu między zapytaniami. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — ponowna kontrola listy uczniów po odczycie historii v1/v2 (2026-10-30)
 
 **WP-07 PARTIAL.** Przygotowany (niepodłączony do aplikacji) czytnik `collectValidatedOwnerAttemptHistory` po pobraniu wszystkich stron legacy i v2 wykonuje dodatkowy serwerowy odczyt `students` tego samego właściciela. Wymaga dokładnie tego samego zbioru identyfikatorów uczniów jak na początku, prawidłowego powiązania właściciela, metadanych `fromCache:false` i `hasPendingWrites:false` oraz niezmienionej sesji Auth. Usunięcie, przeniesienie, dodanie lub zamiana ucznia przy zachowaniu liczby dokumentów oznacza neutralną odmowę całej historii, bez nadpisania lokalnych danych i bez ujawnienia danych dzieci.
