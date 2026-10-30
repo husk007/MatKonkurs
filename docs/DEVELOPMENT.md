@@ -1,3 +1,18 @@
+## WP-07 — lokalne testy audytu historii legacy (2026-10-30)
+
+`tools/attempt-backfill/admin-legacy-inventory.mjs` jest biblioteką do **operator-only / read-only** weryfikacji pełnej kolekcji `attempts`, w tym rekordów dawnych właścicieli lub usuniętych uczniów. Nie inicjalizuje żadnego SDK i nie zawiera sekretów. Na pełnym checkoutcie z Node >=22 wykonaj:
+
+```sh
+node --check tools/attempt-backfill/admin-legacy-inventory.mjs
+node --check tools/attempt-backfill/admin-legacy-inventory.test.mjs
+node --test tools/attempt-backfill/admin-legacy-inventory.test.mjs
+node tools/run-offline-tests.mjs
+```
+
+Nowy test dołączono do offline runnera. W tym przebiegu natywnie na izolowanych, nowych plikach wykonano **9/9 PASS** i obie kontrole składni **PASS**; pełnego runnera nie uruchomiono (brak checkoutu z GitHub wskutek DNS). **Nie** uruchomiono Firebase Admin/Rules Emulator, prawdziwych usług, `npm ci`, sprawdzenia lockfile backendu, Gradle/Vite ani Actions (limit). W Emulator testy z fikcyjnymi studentami muszą obejmować usunięcie/przeniesienie właściciela, błąd strumienia, zmienione `updateTime`, podmianę dokumentów i odmowę udostępnienia danych dziecka. Żadnego skanowania produkcji bez osobnej zgody operatora i backupu. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — regresje zatwierdzonych stron historii legacy (2026-10-30)
 
 Pełny checkout z Node >=22: `node --test web/src/legacy-history-server-snapshot.test.js web/src/legacy-history-owner-guard.test.js`, a następnie `node tools/run-offline-tests.mjs`. W Firebase Emulator (fikcyjne konto/uczniowie): odczyt indeksowany i fallback `getDocsFromServer`, oczekujące zapisy lokalne na poziomie `QuerySnapshot` i `DocumentSnapshot`, brak sieci/cache, błędna koperta, zmiana konta i indeks w budowie. Oczekujący lokalny zapis musi odmówić udostępnienia całej zdalnej historii bez wymazania lokalnych wyników.
