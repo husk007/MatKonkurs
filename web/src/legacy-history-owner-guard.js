@@ -1,3 +1,4 @@
+import { detachedPublicLegacyAttempt } from './legacy-history-server-snapshot.js';
 // Active legacy history still uses attempts/{attemptId}. A historical owner
 // field alone must not authorize a result for a removed/transferred pupil.
 // This client-side gate does not replace Firestore Rules or a consistent read.
@@ -77,16 +78,24 @@ export async function readCurrentOwnerLegacyHistory(options = {}) {
     const original = studentIds(firstSnapshot, ownerUid);
     const rows = await fetchLegacyAttempts();
     assertCurrent(isCurrent);
-    if (!Array.isArray(rows) || rows.length > MAX_HISTORY ||
-        rows.some(row => !row || typeof row !== 'object' ||
-          !Object.hasOwn(row, 'studentId') ||
-          typeof row.studentId !== 'string' || !original.has(row.studentId))) throw refused();
+    if (!Array.isArray(rows) || rows.length > MAX_HISTORY) throw refused();
+    // Snapshot accepted public rows BEFORE the second asynchronous roster read.
+    // Its callback (or other app code) can mutate the original array, records
+    // or nested rankingKey while the await is pending.
+    const accepted = [];
+    for (let i = 0; i < rows.length; i++) {
+      const item = Object.getOwnPropertyDescriptor(rows, String(i));
+      if (!item || !Object.hasOwn(item, 'value') || !item.enumerable) throw refused();
+      const clean = detachedPublicLegacyAttempt(item.value);
+      if (typeof clean.studentId !== 'string' || !original.has(clean.studentId)) throw refused();
+      accepted.push(clean);
+    }
     const finalSnapshot = await fetchStudentRoster();
     assertCurrent(isCurrent);
     const latest = studentIds(finalSnapshot, ownerUid);
     if (latest.size !== original.size ||
         [...latest].some(id => !original.has(id))) throw refused();
-    return rows;
+    return accepted;
   } catch {
     // SDK errors can contain document paths and private data. Never inspect
     // their code or message, or return partially read student history.
