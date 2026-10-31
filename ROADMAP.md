@@ -1,3 +1,13 @@
+## WP-07 — naprawa integracyjnego testu odkrywania i rozszerzenie Node CommonJS (2026-10-31)
+
+**WP-07 PARTIAL.** Przegląd poprzedniego podpakietu ujawnił rzeczywistą blokadę macierzy offline: helper `put()` w `tools/run-offline-tests.test.mjs` zwracał `undefined`, przez co test świeżo dodanej automatycznej rejestracji sprawdzał `args.includes(undefined)` zamiast sprawdzić ścieżkę i kończył się FAIL. Naprawiono wartość zwracaną. Odkrywanie uwzględnia obecnie również bezpośrednie `*.test.cjs` i `*.test.js` z `tools/` oraz `tools/attempt-backfill/` obok `*.test.mjs`; nowy negatywny test integracyjny wymaga, aby awaria CommonJS zatrzymywała zielony status siódmej suity. Nie zmieniono ośmiu etapów, historycznie wymaganych plików, ani granic Emulator/SDK.
+
+**Rzeczywista weryfikacja lokalna:** Node 22.16.0 — `offline-tool-tests.test.mjs` **4/4 PASS** (przed zmianą 3/4 z nowym przypadkiem FAIL), dwie kontrole składni **2/2 PASS**; izolowana reprodukcja błędnego `put` i poprawionej ścieżki **2/2 PASS**. Weryfikacja odkrywania oraz natywnego wykonania trzech fikcyjnych plików MJS/CJS/JS: negatywny CJS **2 PASS/1 FAIL, exit 1**, po zastąpieniu poprawnym testem **3/3 PASS, exit 0**. **Nie wykonano** natywnie nowego testu integracji `run-offline-tests.test.mjs` ani pełnej macierzy `node tools/run-offline-tests.mjs`: pełny checkout blokuje DNS. Nie było `npm ci`, zatwierdzonego `backend/package-lock.json`, Firebase Admin/Rules Emulator, Gradle, Vite/browser, live ani produkcyjnej migracji. GitHub Actions pominięto z uwagi na limit.
+
+**NEXT:** pełny checkout i `node --test tools/offline-tool-tests.test.mjs tools/run-offline-tests.test.mjs`, potem osiem etapów offline; kontrolowany lockfile backendu/`npm ci`, Firebase Admin/Rules Emulator na fikcyjnych kontach; przed jakimkolwiek produkcyjnym rolloutem backup, audyt własności, IAM/Auth/App Check, zgodność starszych klientów, billing/TTL/monitoring, rollback i ręczna zgoda operatora. Serwerowy legacy odczyt dawnego właściciela nadal nierozwiązany. **WP-07 nie oznaczać DONE.**
+
+---
+
 ## WP-07 — automatyczne wykrywanie nowych regresji narzędzi operatorskich (2026-10-31)
 
 **WP-07 PARTIAL.** Siódmy etap ośmioetapowej macierzy offline miał ręczną listę testów i nie obejmował nowych plików `.test.mjs` w `tools/` i `tools/attempt-backfill/`, dopóki ktoś nie dopisał ich do manifestu. Obecnie zachowuje obowiązkową listę dotychczasowych plików (usunięcie któregokolwiek przerywa precheck), a dodatkowo dołącza wszystkie nowo znalezione testy Node w obu katalogach bez duplikatów. Nie obejmuje `backend/emulator-tests/` ani testów `tests/firestore.rules.test.cjs` wymagających rzeczywistego SDK; osobne bramki pozostają bez zmian.

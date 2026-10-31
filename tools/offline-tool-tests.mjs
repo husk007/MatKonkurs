@@ -13,7 +13,7 @@ export function discoverOfflineToolTests(root) {
       throw new Error(`Missing offline tool test directory: ${relativeDir}`);
     }
     const tests = readdirSync(directory, {withFileTypes: true})
-      .filter(entry => entry.isFile() && entry.name.endsWith('.test.mjs'))
+      .filter(entry => entry.isFile() && /\.test\.(?:mjs|cjs|js)$/.test(entry.name))
       .map(entry => join(directory, entry.name));
     if (!tests.length) throw new Error(`Empty offline tool test directory: ${relativeDir}`);
     files.push(...tests);

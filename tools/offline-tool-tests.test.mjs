@@ -22,7 +22,7 @@ test('discovers newly added top-level and operator tests without a manual manife
   const operator = put('tools/attempt-backfill/new-audit.test.mjs');
   const topLevel = put('tools/new-runner.test.mjs');
   put('tools/ignored.mjs');
-  put('tools/ignored.test.js');
+  put('tools/ignored.test.jsx');
   assert.deepEqual(discoverOfflineToolTests(root), [operator, topLevel].sort());
 });
 
@@ -42,4 +42,17 @@ test('empty operator or runner directories fail closed', t => {
   assert.equal(discoverOfflineToolTests(root).length, 2);
   unlinkSync(audit);
   assert.throws(() => discoverOfflineToolTests(root), /Empty offline tool test directory: tools\/attempt-backfill/);
+});
+
+test('auto-discovers CommonJS .test.js and .test.cjs beside MJS regressions', t => {
+  const {root, put} = fixture(t);
+  const keep = put('tools/old.test.mjs');
+  const cjs = put('tools/future-security.test.cjs',
+    'const test = require("node:test"); test("ok",()=>{});\n');
+  const js = put('tools/attempt-backfill/future-operator.test.js',
+    'const test = require("node:test"); test("ok",()=>{});\n');
+  const operator = put('tools/attempt-backfill/old.test.mjs');
+  put('tools/not-a-test.js');
+  put('tools/ignored.test.jsx');
+  assert.deepEqual(discoverOfflineToolTests(root), [keep, cjs, js, operator].sort());
 });
