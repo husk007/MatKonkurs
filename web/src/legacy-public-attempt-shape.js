@@ -47,6 +47,21 @@ export function isValidPublicLegacyAttemptShape(attempt) {
         (own(attempt, 'maxPoints') && attempt.maxPoints < 0) ||
         (own(attempt, 'percentage') && (attempt.percentage < 0 || attempt.percentage > 100))) return false;
 
+    // Pre-versioned history can be incomplete, but fields that are present
+    // must not contradict one another. Apply these invariants independently
+    // of schemaVersion; do not fabricate missing archived fields.
+    if (own(attempt, 'totalPoints') && own(attempt, 'maxPoints') &&
+        attempt.totalPoints > attempt.maxPoints) return false;
+    if (['totalPoints', 'maxPoints', 'percentage'].every(key => own(attempt, key)) &&
+        !isCoherentAttemptScore(attempt)) return false;
+    if (own(attempt, 'totalQuestions')) {
+      const knownAnswers = ['correctCount', 'wrongCount', 'skippedCount'];
+      const presentAnswers = knownAnswers.filter(key => own(attempt, key));
+      const counted = presentAnswers.reduce((sum, key) => sum + attempt[key], 0);
+      if (counted > attempt.totalQuestions ||
+          (presentAnswers.length === knownAnswers.length && counted !== attempt.totalQuestions)) return false;
+    }
+
     if (own(attempt, 'rankingKey')) {
       const ranking = attempt.rankingKey;
       if (!ranking || typeof ranking !== 'object' || Array.isArray(ranking) ||

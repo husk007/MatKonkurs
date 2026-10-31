@@ -1,3 +1,11 @@
+## WP-07 — regresje niesprzecznej częściowej historii WWW (2026-10-31)
+
+Na zaufanym, kompletnym checkoutcie z Node.js >=22 uruchom `node --test web/src/legacy-public-attempt-shape.test.js web/src/legacy-unversioned-consistency.test.js`, potem `node tools/run-offline-tests.mjs`. Nowe testy sprawdzają, że rekord bez `schemaVersion` nie może twierdzić jednocześnie `2/10 punktów` i `99%`, nie może przekraczać maksimum ani deklarować więcej odpowiedzi niż pytań; poprawne częściowe dane oraz ujemne kary pozostają zgodne. Na lokalnie odtworzonym, bajtowo zgodnym podzbiorze Node 22.16.0: **11/11 PASS**, trzy kontrole składni **3/3 PASS**; na poprzedniej implementacji nowe regresje dawały **2 PASS / 3 FAIL**. Nie twierdzimy, że uruchomiono wszystkie testy repozytorium.
+
+Nie uruchomiono `node tools/run-offline-tests.mjs` dla pełnego repo, `npm ci`, zweryfikowanego backend lockfile, Firebase Emulator, Gradle, Vite/browser ani testów produkcyjnych (DNS kontenera nadal nie rozwiązuje GitHub/npm). Nie uruchamiano GitHub Actions z powodu wyczerpanego limitu. Bramka serwerowej własności historii, backup, audyt orphanów/IAM/Auth/App Check, kompatybilność starszych klientów, monitoring/rollback i manualna akceptacja pozostają otwarte. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — sprawdzenie proweniencji rankingu WWW v0 (2026-10-31)
 
 Na kompletnym checkoutcie Node >=22 uruchom `node --test web/src/source-ranking-regression.test.js web/src/legacy-public-attempt-shape.test.js`, a następnie `node tools/run-offline-tests.mjs`. Regresje potwierdzają, że `source:'web-history-v0'` nie może mieć `rankingEligible:true` nawet przy `isDemoOffline:false`, podczas gdy prawidłowe wpisy i inne wersjonowane źródła pozostają obsługiwane. Wykonano natywnie 5/5 skoncentrowanych testów Node 22.16.0 na odtworzonych modułach o sprawdzonym Git blob SHA, a przed poprawką odtworzono obie fałszywe akceptacje. Kontrola składni modułu i nowego testu PASS. **Nie wykonano** całej istniejącej suity ani pełnej macierzy offline (DNS blokuje checkout), `npm ci`, zatwierdzonego lockfile backendu, Firebase Rules/Admin Emulator, Gradle, Vite/browser ani testów produkcyjnych. GitHub Actions pominięte z powodu limitu. Ręczne dowody WP-07 pozostają do wykonania; WP-07 PARTIAL.
