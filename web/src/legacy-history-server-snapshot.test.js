@@ -185,3 +185,12 @@ test('later data callbacks cannot invalidate a preflight-verified server page', 
   };
   mustRefuse(lateQuery);
 });
+
+test('active Firestore history refuses demo rows claiming production ranking eligibility', () => {
+  const bad = attempt('b');
+  Object.assign(bad.payload, {isDemoOffline:true, rankingEligible:true});
+  mustRefuse(page([attempt('a'), bad]));
+  const valid = attempt('c');
+  Object.assign(valid.payload, {isDemoOffline:true, rankingEligible:false});
+  assert.deepEqual(confirmedLegacyAttemptPage(page([valid]), 'parent'), [valid.payload]);
+});
