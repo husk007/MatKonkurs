@@ -191,3 +191,31 @@ test('prepared dual-read retains ordering below millisecond precision', () => {
   assert.deepEqual(reconcile([legacy(earlier)], [versioned(later)])
     .records.map(r => r.studentId), ['student-2', 'student-1']);
 });
+
+
+test('top-level option accessors are never evaluated or leaked', () => {
+  for (const field of ['ownerUid', 'legacyDocuments', 'versionedDocuments']) {
+    const input = {ownerUid:'parent', legacyDocuments:[], versionedDocuments:[]};
+    let called = 0;
+    Object.defineProperty(input, field, {enumerable:true, get(){called++;throw new Error('private token');}});
+    rejected(() => reconcileAttemptHistoryDualRead(input));
+    assert.equal(called, 0);
+  }
+});
+test('top-level option extras, symbols and missing keys are rejected', () => {
+  const input = {ownerUid:'parent', legacyDocuments:[], versionedDocuments:[]};
+  rejected(() => reconcileAttemptHistoryDualRead({...input, privateAnswerKey:'private'}));
+  const extraSymbol = {...input}; extraSymbol[Symbol('private')] = true;
+  rejected(() => reconcileAttemptHistoryDualRead(extraSymbol));
+  rejected(() => reconcileAttemptHistoryDualRead({ownerUid:'parent', legacyDocuments:[]}));
+});
+test('top-level options accept exact null-prototype data records', () => {
+  const input = Object.assign(Object.create(null), {ownerUid:'parent', legacyDocuments:[], versionedDocuments:[]});
+  assert.deepEqual(reconcileAttemptHistoryDualRead(input), {records:[],legacyOnly:0,versionedOnly:0,mirrored:0});
+});
+test('null and revoked-proxy entry arguments produce only neutral error', () => {
+  rejected(() => reconcileAttemptHistoryDualRead(null));
+  const proxy = Proxy.revocable({ownerUid:'parent', legacyDocuments:[], versionedDocuments:[]}, {});
+  proxy.revoke();
+  rejected(() => reconcileAttemptHistoryDualRead(proxy.proxy));
+});
