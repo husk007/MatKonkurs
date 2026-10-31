@@ -5,6 +5,7 @@ import {spawnSync} from 'node:child_process';
 import {dirname, join, resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {offlineChildEnvironment} from './offline-environment.mjs';
+import {discoverOfflineToolTests} from './offline-tool-tests.mjs';
 export {offlineChildEnvironment} from './offline-environment.mjs';
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -43,7 +44,7 @@ function requireWebTests(root) {
 }
 
 export function collectOfflineSuites(root = repoRoot) {
-  return [
+  const suites = [
     {name: 'shared schema validation', args: [requireFile(root, 'shared/validate-contracts.mjs')]},
     {name: 'backend/shared SDK-independent syntax', args: [requireFile(root, 'tools/check-offline-syntax.mjs')]},
     {name: 'shared unit tests', args: ['--test', ...requireTests(root, 'shared')]},
@@ -69,6 +70,13 @@ export function collectOfflineSuites(root = repoRoot) {
       requireFile(root, 'tools/check-offline-syntax.test.mjs')]},
     {name: 'web/PWA Node-only unit tests', args: ['--test', ...requireWebTests(root)]}
   ];
+  // Keep the explicit historical list above as a minimum: deleted tests fail precheck.
+  // Also discover every new dependency-free tool/operator regression automatically.
+  const toolSuite = suites.find(suite => suite.name === 'offline runner regression tests');
+  for (const file of discoverOfflineToolTests(root)) {
+    if (!toolSuite.args.includes(file)) toolSuite.args.push(file);
+  }
+  return suites;
 }
 
 // The imported helper allows only essential host variables in child processes.

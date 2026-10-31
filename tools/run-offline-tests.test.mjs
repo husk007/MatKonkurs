@@ -35,6 +35,7 @@ function fixture(t) {
   put('tools/check-root-install-surface.test.mjs');
   put('tools/npm-execution-guard.test.mjs');
   put('tools/check-offline-syntax.test.mjs');
+  put('tools/offline-tool-tests.test.mjs');
   put('web/package.json', '{"name":"web-fixture","type":"module"}\n');
   put('web/src/one.test.js');
   return {root, put};
@@ -56,10 +57,31 @@ test('collects eight explicit dependency-free suites, including Node-only browse
   assert.equal(plan[1].args.length, 1);
   assert.equal(plan[2].args.length, 3);
   assert.equal(plan[3].args.length, 2);
-  assert.equal(plan[6].args.length, 16);
+  assert.equal(plan[6].args.length, 17);
   assert.equal(plan[7].args.length, 3);
   assert.ok(plan[7].args.every(arg => !arg.endsWith('.mjs')));
   assert.ok(plan.every(s => !s.args.some(arg => arg.includes('emulator-tests') || arg.includes('firestore.rules.test.cjs'))));
+});
+
+test('new tool and operator regressions are discovered and a failing one stops green evidence', t => {
+  const {root, put} = fixture(t);
+  const newTool = put('tools/future-regression.test.mjs');
+  const newAudit = put('tools/attempt-backfill/future-audit.test.mjs',
+    'import test from "node:test"; test("new audit failure", () => { throw Error("broken"); });\n');
+  const plan = collectOfflineSuites(root);
+  assert.ok(plan[6].args.includes(newTool));
+  assert.ok(plan[6].args.includes(newAudit));
+  assert.equal(plan[6].args.length, 19);
+  const logs = [];
+  const result = executeOfflineSuites(plan, {root, log: line => logs.push(line)});
+  assert.deepEqual(result, {passed: 7, failed: 1, total: 8});
+  assert.ok(logs.some(line => line.includes('FAIL: offline runner regression tests')));
+});
+
+test('historical mandatory operator tests remain required even with automatic discovery', t => {
+  const {root} = fixture(t);
+  rmSync(join(root, 'tools/attempt-backfill/admin-mirror-coverage.test.mjs'));
+  assert.throws(() => collectOfflineSuites(root), /Missing required offline test file/);
 });
 
 test('missing file or empty test directory fails closed before any suite runs', t => {

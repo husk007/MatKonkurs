@@ -1,3 +1,11 @@
+## WP-07 — automatyczne włączanie testów operatora do macierzy offline (2026-10-31)
+
+`node tools/run-offline-tests.mjs` zbiera teraz dodatkowe testy `*.test.mjs` bezpośrednio z katalogów `tools/` i `tools/attempt-backfill/`. Wymagane historyczne testy pozostają jawnie sprawdzane, żeby przypadkowe usunięcie nie obniżyło pokrycia. Nowe pliki w tych dwóch katalogach nie wymagają edycji ręcznej listy; testy SDK/emulatorowe z innych katalogów pozostają odrębne.
+
+Na pełnym checkoutcie uruchom `node --test tools/offline-tool-tests.test.mjs tools/run-offline-tests.test.mjs` oraz `node tools/run-offline-tests.mjs`. W izolowanym podzbiorze uruchomiono natywnie **3/3** testy nowego helpera i **2/2** kontrole `node --check`; testów integracji z pełnym runnerem ani całego zestawu repo nie wykonano (DNS GitHub). Nie potwierdza to `npm ci`, lockfile backendu, Firebase Emulator, Rules, Auth/App Check, Androida lub działania WWW. GitHub Actions pominięto ze względu na limit; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — kompletna lokalna kontrola składni narzędzi historii (2026-10-31)
 
 Na pełnym checkoutcie z Node >=22 uruchom `node --test tools/check-offline-syntax.test.mjs`, a następnie `node tools/run-offline-tests.mjs`. Kontrola składni obejmuje teraz także `tools/attempt-backfill`, w tym narzędzia operatorskie nieimportowane przez istniejące testy. Brak katalogu lub `create-only.mjs` jest błędem przed wykonaniem kontroli; uszkodzony dodatkowy moduł jest wykrywany przez `node --check`.

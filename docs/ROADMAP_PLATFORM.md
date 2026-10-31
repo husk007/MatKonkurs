@@ -1,3 +1,9 @@
+## WP-07 — automatic discovery of offline operator regressions (2026-10-31)
+
+**PARTIAL.** The offline runner now retains its mandatory historical regression list and automatically discovers newly added `*.test.mjs` files directly under `tools/` and `tools/attempt-backfill/`. Missing mandatory tests or missing/empty tool directories fail precheck; Firebase SDK/emulator tests remain separate. Node 22 focused tests on the new discovery module: **3/3 PASS**, two syntax checks PASS. Runner integration tests have been added but not run against the complete repository because checkout DNS is unavailable. No backend lockfile/npm install, Firebase Emulator, data migration, Rules deployment, IAM/App Check or other manual evidence. Actions skipped (quota). **WP-07 not DONE.**
+
+---
+
 ## WP-07 — active legacy public Attempt v1 shape gate (2026-10-31)
 
 **PARTIAL.** The active web history now checks types and bounds of every present public field after the Firestore envelope is detached; a row claiming `schemaVersion:'1.0'` must also be complete, have coherent scoring/counts and valid ranking compatibility fields. Older partial history without a declared version remains compatible but is not accepted as complete v1 evidence. Any invalid row refuses the whole remote page and preserves local history. Actual native Node 22 tests on a reconstructed six-file subset with GitHub-matching blob SHAs: both focused helper and active page suites **18/18 PASS**, six syntax checks PASS. This is not the complete checkout or full offline matrix. No schemas, Firestore Rules, Room, dependencies, private Sources, production data or deploy changed. NEXT: full Node/offline matrix, audited backend lockfile, Firebase Rules/Admin Emulator on fictitious accounts, and separate manual ownership, compatibility and rollout approvals. Legacy server read permissions remain unresolved. **WP-07 not DONE.**

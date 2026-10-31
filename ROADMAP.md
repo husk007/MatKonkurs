@@ -1,3 +1,13 @@
+## WP-07 — automatyczne wykrywanie nowych regresji narzędzi operatorskich (2026-10-31)
+
+**WP-07 PARTIAL.** Siódmy etap ośmioetapowej macierzy offline miał ręczną listę testów i nie obejmował nowych plików `.test.mjs` w `tools/` i `tools/attempt-backfill/`, dopóki ktoś nie dopisał ich do manifestu. Obecnie zachowuje obowiązkową listę dotychczasowych plików (usunięcie któregokolwiek przerywa precheck), a dodatkowo dołącza wszystkie nowo znalezione testy Node w obu katalogach bez duplikatów. Nie obejmuje `backend/emulator-tests/` ani testów `tests/firestore.rules.test.cjs` wymagających rzeczywistego SDK; osobne bramki pozostają bez zmian.
+
+**Wykonane kontrole:** Node.js 22.16.0: `node --test tools/offline-tool-tests.test.mjs` **3/3 PASS** i `node --check` obu nowych plików **2/2 PASS** na lokalnie odtworzonym podzbiorze. Dopisano testy integracji z planem runnera, wykrywania nowego testu FAIL i zachowania obowiązkowych plików, ale **nie uruchomiono ich** na pełnym repozytorium (DNS github.com blokuje checkout). Pełna macierz `node tools/run-offline-tests.mjs`, `npm ci`, zweryfikowany `backend/package-lock.json`, Firebase Admin/Rules Emulator, Android/Gradle, przeglądarka i testy produkcyjne **nie były wykonane**; GitHub Actions celowo pominięto (limit).
+
+**NEXT:** pełny checkout i ośmioetapowy runner; zaufany lockfile backendu i instalacja, Rules/Admin Emulator na fikcyjnych kontach; przed migracją v2 ręczne backup, audyt właścicieli, IAM/Auth/App Check, zgodność starszych klientów, monitoring/rollback i zgoda operatora. Serwerowy odczyt historii przez dawnego właściciela pozostaje nierozwiązany. **WP-07 nie oznaczać DONE.**
+
+---
+
 ## WP-07 — kompletna lokalna kontrola składni narzędzi historii (2026-10-31)
 
 **WP-07 PARTIAL.** W lokalnej ośmioetapowej macierzy `node tools/run-offline-tests.mjs` etap składni nie skanował folderu `tools/attempt-backfill/`, mimo że zawiera on operatorskie narzędzia audytu i przygotowania migracji historii Firestore v1/v2. Obecnie kontrola obejmuje wszystkie pliki `.mjs/.js/.cjs` bezpośrednio w tym folderze oraz wymaga obecności `create-only.mjs`; brak folderu lub nieużywany moduł ze złą składnią nie może zostać niezauważony. Nie zmieniono logiki migracji, danych, schematów, Rules, Android/Room, zależności ani uprawnień.
