@@ -1,3 +1,9 @@
+## WP-07 — exact options for combined read-only Admin preflight (2026-10-31)
+
+The operator-only combined migration audit now requires an exact plain record with a single own data descriptor `db`. Unexpected fields, symbols, accessors, and custom prototypes are rejected without reaching the Admin inventory adapters, returning only a neutral error. This prevents unreviewed option keys being silently ignored, but is **not** a defense against side effects of arbitrary Proxy traps and is not a substitute for trusted SDK inputs. It neither changes Firestore Security Rules nor confirms actual per-owner access (Admin SDK bypasses client Rules). No credentials, child identifiers, source PDFs or private answer keys are recorded. SDK/emulator acceptance, backup, IAM/Auth/App Check, rollback, and manual approval remain open.
+
+---
+
 ## WP-07 — bezpośrednie wejścia czterech audytów Admin (2026-10-31)
 
 Wszystkie cztery eksporty operatorskie (`inspectLegacyAttemptAdminInventory`, `inspectAttemptV2AdminInventory`, `inspectAttemptMirrorCoverage`, `auditVersionedAttemptParents`) pobierają teraz argumenty **po wejściu do neutralnego try/catch** przez wspólny odczyt własnych deskryptorów danych. Getter `db`, `scanAllV2` albo `getStudent` nie jest wykonywany; odrzucane są także pola symboliczne, dodatkowe i odziedziczone. Błędy otrzymują dotychczasowe neutralne kody odpowiednich audytów. Proxy z własnymi pułapkami refleksji pozostaje niezaufanym obiektem — nie używać go w operacjach administracyjnych.
