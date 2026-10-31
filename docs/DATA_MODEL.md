@@ -1,3 +1,11 @@
+## WP-07 — arytmetyka historycznych punktów WWW/PWA (2026-10-31)
+
+Nie zmieniono kontraktu Attempt v1 ani wersji schematu. Publiczny czytnik historycznych wyników, w tym zapisów bez `schemaVersion`, sprawdza dodatkowo równanie `startPoints + earnedPoints ≈ totalPoints`, jeśli obecne są wszystkie trzy wartości. Dopuszcza wyłącznie niewielką tolerancję błędów reprezentacji zmiennoprzecinkowej (8 × `Number.EPSILON` względem skali liczb). Ujemne kary i historyczne niepełne rekordy pozostają możliwe; rekord o sprzecznych składnikach jest odrzucany bez przepisywania, usuwania ani nadawania mu wiarygodności rankingowej.
+
+Zmiana dotyczy wyłącznie bieżącego czytnika WWW/PWA. Nie zastępuje reguł dostępu Firestore ani planowanego odczytu v2; serwerowy odczyt przez poprzedniego właściciela ucznia pozostaje osobną bramką. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — niesprzeczne pola częściowej historii WWW/PWA (2026-10-31)
 
 Dla archiwalnych dokumentów bez `schemaVersion` nie zakładamy pełnego Attempt v1, ale jeżeli podano `totalPoints` i `maxPoints`, wynik nie może przekraczać maksimum. Obecna pełna trójka `totalPoints/maxPoints/percentage` musi spełniać istniejącą kontrolę historycznych zaokrągleń. Liczniki `correctCount/wrongCount/skippedCount` nie mogą przekroczyć podanego `totalQuestions`; jeżeli obecne są wszystkie trzy, suma musi równać się `totalQuestions`. Niepełny poprawny wpis może być nadal czytelny. Walidacja dotyczy odczytu, nie przerabia, nie usuwa ani nie nadaje zaufania rankingowego starym rekordom. Kontrakt Attempt v1, rankingKey, Firestore i Room pozostają niezmienione; serwerowy odczyt przez dawnego właściciela pozostaje odrębnym blokującym wymaganiem WP-07 PARTIAL.
