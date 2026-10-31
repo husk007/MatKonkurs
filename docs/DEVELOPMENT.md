@@ -1,3 +1,14 @@
+## WP-07 — regresje kolizji spójnych wyników historii (2026-10-31)
+
+Na kompletnym checkoutcie Node >= 22 uruchom:
+```sh
+node --test web/src/history-merge-score-provenance.test.js web/src/history-provenance-merge.test.js web/src/history-merge-regression.test.js web/src/history-score-text.test.js
+node tools/run-offline-tests.mjs
+```
+Nowe regresje wymagają pierwszeństwa wyniku serwerowego przy innej, ale spójnej punktacji, innym rozbiciu punktów, licznikach, czasie lub brakujących polach lokalnego archiwum; chronią też zgodne kopie i odzysk po uszkodzonym wyniku serwerowym. Lokalnie wykonano **38/38 natywnych testów PASS** w odtworzonym podzbiorze (przed poprawką nowy zestaw **2/7 PASS**), plus **2/2 `node --check` PASS**. SHA dotychczasowych modułów i testów zgadzały się z bazą GitHub, SHA nowego modułu i testu z gałęzi zgadzały się z lokalnymi plikami. **Nie** wykonywano pełnego checkoutu ani całego runnera offline z powodu DNS do GitHub; nie ma dowodu `npm ci`, lockfile backendu (nie istnieje), Firebase Admin/Rules Emulator, Gradle, Vite/przeglądarki, live lub ręcznej migracji. GitHub Actions pominięto ze względu na limit. Własność legacy Firestore i bramki WP-07 pozostają otwarte.
+
+---
+
 ## WP-07 — lokalne/serwerowe scalenie historii: proweniencja identyfikatora (2026-10-31)
 
 Na pełnym zaufanym checkoutcie z Node >=22 uruchom:
