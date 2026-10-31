@@ -62,6 +62,16 @@ test('prepared versioned attempt paths bind owner, parent pupil and document ide
   assert.doesNotMatch(child, /allow read, write: if true/);
 });
 
+test('legacy attempt and skill-stat deletes require the current pupil owner', () => {
+  for (const collection of ['attempts', 'skillStats']) {
+    const block = rulesBlock(collection);
+    assert.match(block, /allow read: if isOwner\(resource\.data\);/);
+    assert.match(block,
+      /allow delete: if isOwner\(resource\.data\)\s*&&\s*resource\.data\.payload is map\s*&&\s*ownsStudent\(resource\.data\.payload\.studentId\);/);
+    assert.doesNotMatch(block, /allow read, delete: if isOwner\(resource\.data\);/);
+  }
+});
+
 test('rankings reject client writes and demo\/offline reads', () => {
   const ranking = rulesBlock('rankings');
   assert.match(ranking, /rankingEligible == true/);

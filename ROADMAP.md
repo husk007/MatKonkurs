@@ -1,3 +1,13 @@
+## WP-07 — usuwanie historii tylko przy bieżącej własności ucznia (2026-10-31)
+
+**WP-07 PARTIAL.** Reguły klientowego `delete` dla legacy `attempts/{attemptId}` i `skillStats/{statId}` wymagają teraz jednocześnie zgodnego historycznego `ownerUserId` oraz **bieżącej** własności `students/{studentId}` z koperty. Usunięcie lub przeniesienie ucznia blokuje kasowanie jego starych dokumentów przez poprzedniego właściciela; aktualny właściciel zgodnego dokumentu może nadal usunąć wynik. Nie dodano nowych pól, nie przeniesiono danych i nie zmieniono odczytu ani zapisu (Android, WWW/PWA i dotychczasowe zapytania nie przełączają się na v2). Prywatne answer keys/Sources pozostają niedostępne klientowi.
+
+**Sprawdzenia:** statyczna kontrola nowych reguł i składni testów — PASS w izolowanej weryfikacji; do repo dodano scenariusze Firebase Rules Emulator na fikcyjnych rodzicach (były właściciel, brak ucznia, zgodny aktualny właściciel). **Emulator NIE był uruchomiony**, brak pełnego checkoutu przez DNS, `npm ci` i zweryfikowanego `backend/package-lock.json`; GitHub Actions celowo pominięto (limit). Zmiana jest **wyłącznie w pliku reguł repozytorium**, bez `firebase deploy` i bez dowodu na działanie w produkcji.
+
+**Nadal nierozwiązane:** legacy `allow read` nadal ufa historycznemu właścicielowi — poprzedni właściciel może czytać stare wyniki bezpośrednim SDK mimo osłony aktywnego WWW. Nie wolno deklarować pełnej izolacji historii. **NEXT:** wykonać Rules Emulator oraz pełne natywne testy offline, zweryfikować blokadę zależności backendu, przygotować zgodną ze starszymi klientami strategię serwerowego odczytu v2; przed deployem backup/audyt właścicieli, IAM/Auth/App Check, monitoring, rollback i ręczna akceptacja operatora. WP-07 nie jest DONE.
+
+---
+
 ## WP-07 — exact single-field Admin preflight operator options (2026-10-31)
 
 **WP-07 PARTIAL.** Combined operator-only `inspectAttemptMigrationAdminPreflight` now uses the same descriptor-only `readAdminEntryOptions` guard as its three inventory adapters. The previous entry accepted a syntactically valid `db` plus arbitrary other own keys, including symbols, and proceeded to query Firestore. Extra/symbol keys and getters now fail with the existing neutral `attempt/admin-preflight-incomplete` error **before any inventory scan**. Valid `{db}` calls are unchanged. Added a regression to the real three-adapter test suite. No schema, Firestore Rules, Room, credentials, data, migration, or deployment changes.

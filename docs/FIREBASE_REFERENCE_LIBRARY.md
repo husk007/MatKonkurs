@@ -1,3 +1,9 @@
+## WP-07 — bieżący właściciel przy usuwaniu historii (2026-10-31)
+
+Repozytoryjne reguły Firestore ograniczają `delete` w starych kolekcjach `attempts` i `skillStats` do bieżącego właściciela `students/{studentId}` wskazanego przez dokument historyczny. Nie zmieniono `read`: legacy odczyt oparty o `ownerUserId` nadal umożliwia dostęp dawnemu właścicielowi bezpośrednim SDK i wymaga osobnej migracji zapytań/starszych klientów. Przed **ręcznym wdrożeniem reguł** sprawdzić nowy test `tests/firestore.rules.test.cjs` w Rules Emulator dla przeniesionego/usuniętego i aktualnego ucznia, audyt danych oraz kompatybilność usuwania. Brak produkcyjnego deployu i brak zakończenia WP-07.
+
+---
+
 ## WP-07 — przed wdrożeniem reguł historii `attempts` (2026-10-29)
 
 Nowa reguła klientowego `update` w `attempts/{attemptId}` odrzuca zmianę `payload.studentId` istniejącego dokumentu. Ma zabezpieczać starszy identyfikator bez zmiany formatu `Attempt v1` i bez kasowania wyników. Przed ręcznym `firebase deploy --only firestore:rules` uruchom test `legacy attempt documents cannot be reassigned` w Firestore Rules Emulator; sprawdź zgodność istniejących klientów i przeanalizuj kolizje z już zapisanej historii. Nie zmieniaj uprawnień do `privateAnswerKeys`, `sourceMetadata` ani prywatnych PDF. Samo `attemptId` nadal nie pozwala zapisać dwóch wyników różnych uczniów w dwóch dokumentach: pełna migracja pozostaje odrębnym zadaniem.

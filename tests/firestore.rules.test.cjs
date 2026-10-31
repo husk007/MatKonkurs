@@ -317,6 +317,40 @@ test('attempts and skill stats are scoped to an owned student', async () => {
   }));
 });
 
+test('legacy attempt and skill-stat deletion requires current student ownership', async () => {
+  const oldOwner = dbFor(OWNER);
+  const newOwner = dbFor(OTHER);
+  const attemptRef = oldOwner.doc('attempts/attempt-1');
+  const skillRef = oldOwner.doc('skillStats/stat-1');
+
+  // Seed deliberately through Admin to simulate a pupil transfer while
+  // preserving the original historical owner envelope. No real child data.
+  await seed('students/student-1', student(OTHER));
+  await seed('attempts/attempt-1', {ownerUserId: OWNER, payload: attemptPayload()});
+  await seed('skillStats/stat-1', {ownerUserId: OWNER, payload: skillStatPayload()});
+  await assertFails(attemptRef.delete());
+  await assertFails(skillRef.delete());
+  await assertFails(newOwner.doc('attempts/attempt-1').delete());
+  await assertFails(newOwner.doc('skillStats/stat-1').delete());
+
+  // A missing student must also fail closed; neither historical record is
+  // deleted as a side effect of a rejected client operation.
+  await env.withSecurityRulesDisabled(async context => {
+    await context.firestore().doc('students/student-1').delete();
+  });
+  await assertFails(attemptRef.delete());
+  await assertFails(skillRef.delete());
+  await env.withSecurityRulesDisabled(async context => {
+    assert.equal((await context.firestore().doc('attempts/attempt-1').get()).exists, true);
+    assert.equal((await context.firestore().doc('skillStats/stat-1').get()).exists, true);
+  });
+
+  // For a currently owned pupil, existing delete flows remain allowed.
+  await seed('students/student-1', student(OWNER));
+  await assertSucceeds(attemptRef.delete());
+  await assertSucceeds(skillRef.delete());
+});
+
 test('legacy attempt documents cannot be reassigned to a second pupil using the same ID', async () => {
   const owner = dbFor(OWNER);
   await assertSucceeds(owner.doc('students/student-1').set(student()));

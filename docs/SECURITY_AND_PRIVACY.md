@@ -1,3 +1,9 @@
+## WP-07 — delete legacy tylko dla obecnego właściciela profilu (2026-10-31)
+
+Reguły `delete` w `attempts` i `skillStats` wymagają obecnie historycznego `ownerUserId == request.auth.uid` **oraz** `ownsStudent(payload.studentId)`. Stary właściciel po przeniesieniu/usunięciu dziecka nie może już skasować zachowanego dokumentu; nowy właściciel też nie może go skasować bez zgodności koperty. To zabezpieczenie przed utratą danych, **nie** pełna migracja uprawnień: pozostawiony ze względu na zgodność legacy `read` nadal ufa historycznemu owner UID, a reguły nie są filtrami zapytań. Produkcyjne wdrożenie wymaga oddzielnego przeglądu zapytań i emulatora; wyłącznie kod w repo nie zmienia reguł już wdrożonych. Czyszczenie osieroconych rekordów powinno następować przez osobny, autoryzowany proces operatorski, nie przez stary klient. Bez sekretów, materiałów Sources, zmian schematu i migracji danych.
+
+---
+
 ## WP-07 — exact options for combined read-only Admin preflight (2026-10-31)
 
 The operator-only combined migration audit now requires an exact plain record with a single own data descriptor `db`. Unexpected fields, symbols, accessors, and custom prototypes are rejected without reaching the Admin inventory adapters, returning only a neutral error. This prevents unreviewed option keys being silently ignored, but is **not** a defense against side effects of arbitrary Proxy traps and is not a substitute for trusted SDK inputs. It neither changes Firestore Security Rules nor confirms actual per-owner access (Admin SDK bypasses client Rules). No credentials, child identifiers, source PDFs or private answer keys are recorded. SDK/emulator acceptance, backup, IAM/Auth/App Check, rollback, and manual approval remain open.
