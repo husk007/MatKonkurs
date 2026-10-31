@@ -34,6 +34,9 @@ export function isValidPublicLegacyAttemptShape(attempt) {
         !everyPresent(attempt, SCORES, finite) ||
         !everyPresent(attempt, COUNTS, nonnegativeInt) ||
         !everyPresent(attempt, ['isDemoOffline', 'rankingEligible'], value => typeof value === 'boolean') ||
+        // Firestore already forbids this on create. Never accept a contradictory
+        // historical/demo record as eligible for a production ranking on read.
+        (attempt.isDemoOffline === true && attempt.rankingEligible === true) ||
         (own(attempt, 'schemaVersion') && attempt.schemaVersion !== '1.0') ||
         (own(attempt, 'source') && !SOURCES.has(attempt.source)) ||
         (own(attempt, 'completedAt') && !isValidAttemptCompletedAt(attempt.completedAt)) ||
