@@ -1,3 +1,13 @@
+## WP-07 — niezmienność listy uczniów podczas aktywnego odczytu historii (2026-10-31)
+
+**WP-07 PARTIAL.** Aktywny koordynator WWW/PWA `readCurrentOwnerLegacyHistory` weryfikuje teraz pełną stronę serwerowej listy `students` **przed** pierwszym `data()`. Zapamiętuje identyfikatory, referencje dokumentów i metody odczytu, a po callbackach ponownie sprawdza rozmiar, ścieżki, tożsamość i flagi `fromCache/hasPendingWrites`. Zmiana wcześniejszego dokumentu, podmiana późniejszego wiersza lub wycofanie potwierdzenia strony odrzuca całe pobranie. Normalne dwukrotne zapytanie owner-scoped i dostęp lokalny pozostają bez zmian.
+
+**Weryfikacja:** bazowy helper zaakceptował 3 niespójności na fikcyjnych, mutowalnych snapshotach V8. Po zmianie 5/5 skupionych sond V8 PASS; izolowany natywny Node.js 22.16.0: 6/6 testów helpera PASS i 2/2 kontrole `node --check` PASS. Testy integracyjne dodane do `web/src/legacy-history-owner-guard.test.js`, ale nie zostały wykonane natywnie z całym modułem: DNS `github.com` uniemożliwia pełny checkout. Brak `node tools/run-offline-tests.mjs`, Firebase SDK/Rules Emulator, `npm ci`, sprawdzonego `backend/package-lock.json`, Gradle i przeglądarki. GitHub Actions pominięto z powodu limitu.
+
+To tylko zabezpieczenie spójności klienta, **nie** transakcyjny snapshot ani uprawnienie serwerowe. Legacy `allow read` nadal pozwala dawnemu właścicielowi odczytać wynik bezpośrednio przez SDK. Bez migracji, deployu, zmian w Rules/Room/schematach, zależnościach, kluczach, Sources/PDF. **NEXT:** pełny natywny `node --test web/src/legacy-history-owner-guard.test.js web/src/legacy-history-server-snapshot.test.js`, macierz offline, zaufany lockfile, Firebase Admin/Rules Emulator z fikcyjnymi kontami. Przed zmianą Rules lub migracją: backup, audyt właścicieli, zgodność starszych klientów, IAM/Auth/App Check, monitoring, rollback i zgoda operatora. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — stałość zatwierdzonej strony historii legacy podczas odczytu (2026-10-31)
 
 **WP-07 PARTIAL.** W aktywnym WWW/PWA `confirmedLegacyAttemptPage` najpierw sprawdzał metadane wszystkich dokumentów Firestore, ale potem ponownie iterował po `snapshot.docs`. Mutowalna implementacja callbacku `data()` mogła podmienić kolejny dokument lub zmienić `hasPendingWrites` już po preflight; stary kod zwracał w symulacji nowy wiersz innego ucznia albo wiersz oznaczony jako niezapisany. Obecnie odczyt jest oparty o raz pobraną tablicę, zapamiętane referencje dokumentów, ich identyfikatory i metody `data`. Przed odczytem i po całej stronie sprawdzane są ponownie metadane serwera, ścieżki i tożsamość dokumentów; w razie zmiany odrzucana jest **cała** strona bez aktualizacji lokalnych wyników. Nadal kopiowane są wyłącznie dozwolone pola Public Attempt v1.
