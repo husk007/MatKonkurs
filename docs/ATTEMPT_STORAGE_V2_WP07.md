@@ -1,3 +1,9 @@
+## WP-07 — kompletność zadeklarowanych danych publicznego Attempt v1 (2026-10-31)
+
+Aktywny czytnik `attempts` po odłączeniu publicznych pól wywołuje `isValidPublicLegacyAttemptShape`. Dla `schemaVersion:'1.0'` wymusza komplet pól Attempt v1 i RankingCompatibilityKey v1, poprawne typy, zakresy, datę RFC3339, sumę liczników oraz koherencję punktów/procentu. Dla dawnych nieoznaczonych wersją rekordów sprawdza każde obecne pole, ale nie wymusza kompletności; nie jest to ścieżka automatycznej migracji ani przyznanie uprawnień do rankingu. Wadliwe strony są odrzucane w całości, lokalnych wyników nie kasujemy. Test helpera 5/5 PASS natywnie w Node 22, test integracji dopisany bez pełnego natywnego uruchomienia. Rules i dostęp starszych klientów niezmienione; wymagany Emulator, backup, audyt właścicieli, IAM/Auth/App Check, monitoring, rollback i zgoda operatora przed zmianą produkcji. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — zatwierdzona lista uczniów przed i po callbackach (2026-10-31)
 
 Aktywny `studentIds` pobiera raz tablicę dokumentów serwera, sprawdza metadane **wszystkich** dokumentów przed odczytem ich zawartości, zapamiętuje dokumenty/ID/metody i ponownie potwierdza tę samą stronę po wszystkich `data()`. Odrzucenie następuje bez zwrotu części historii, jeśli callback zmieni metadane całej strony, poprzedni dokument albo podmieni późniejszego ucznia. Nie wymaga zmian kontraktu Student/Attempt v1, starych kolekcji ani migracji danych. Dwukrotna lista uczniów nie jest transakcją; bezpośredni SDK starszych klientów nadal może czytać na podstawie historycznego owner UID. Natywna regresja całego modułu i Emulator jeszcze niewykonane; bramki operatorskie nadal obowiązują. WP-07 PARTIAL.
