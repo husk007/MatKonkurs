@@ -1,3 +1,13 @@
+## WP-07 — exact single-field Admin preflight operator options (2026-10-31)
+
+**WP-07 PARTIAL.** Combined operator-only `inspectAttemptMigrationAdminPreflight` now uses the same descriptor-only `readAdminEntryOptions` guard as its three inventory adapters. The previous entry accepted a syntactically valid `db` plus arbitrary other own keys, including symbols, and proceeded to query Firestore. Extra/symbol keys and getters now fail with the existing neutral `attempt/admin-preflight-incomplete` error **before any inventory scan**. Valid `{db}` calls are unchanged. Added a regression to the real three-adapter test suite. No schema, Firestore Rules, Room, credentials, data, migration, or deployment changes.
+
+**Checks actually run:** Prior implementation (isolated JS V8 evaluation with substitute scan functions) accepted two malformed option cases and invoked all three scans. After patch, the **exact updated production module and entry helper** were checked by Git blob SHA (`b1b56d8e3bac12798340916f554ec055562b7f35`, `49fca4448e168c95827dbc1147877ec242b9fb37`); Node.js 22.16.0 `node --check` **2/2 PASS** and native focused test **5/5 PASS** with three stub scanners/summarizer. This was **not** the full repository test, and the newly expanded real adapter test suite was **not** executed natively. Full checkout remains blocked by DNS. No `npm ci`, trusted `backend/package-lock.json`, Firebase Admin/Rules Emulator, Android/WWW E2E, production inventory or deployment. GitHub Actions deliberately not run (quota).
+
+**NEXT:** Full checkout and native three-adapter preflight plus eight-stage offline suite; verified backend lockfile, Admin/Rules Emulator on synthetic accounts and all operator approvals (backup, owner/IAM/Auth/App Check audit, older-client compatibility, monitoring/rollback). Preflight remains read-only and nontransactional; never use it alone as migration approval. WP-07 is not DONE.
+
+---
+
 ## WP-07 — neutralne argumenty czterech bezpośrednich audytów Admin (2026-10-31)
 
 **WP-07 PARTIAL.** Bezpośrednie wywołania `inspectLegacyAttemptAdminInventory`, `inspectAttemptV2AdminInventory`, `inspectAttemptMirrorCoverage` i `auditVersionedAttemptParents` miały destrukturyzację argumentów w sygnaturze, przed własnym `try/catch`. Własny getter `db` albo `scanAllV2` mógł uruchomić się i przekazać surowy wyjątek z danymi prywatnymi. Wspólny `readAdminEntryOptions` czyta wyłącznie własne deskryptory danych wewnątrz granicy neutralizacji błędów; odrzuca accessory, prototypy niestandardowe, symbole i nieoczekiwane klucze. Dopisano regresje dla czterech eksportów. Zwykłe wywołania ze stałymi, zaufanymi parametrami pozostają zgodne. Nie zmieniono skanowania, agregatów, kontraktów, baz, reguł, Room, uprawnień ani migracji.

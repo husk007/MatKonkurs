@@ -5,19 +5,14 @@ import {inspectLegacyAttemptAdminInventory} from './admin-legacy-inventory.mjs';
 import {inspectAttemptV2AdminInventory} from './admin-v2-inventory.mjs';
 import {inspectAttemptMirrorCoverage} from './admin-mirror-coverage.mjs';
 import {summarizeAttemptAdminPreflight} from './admin-preflight-summary.mjs';
+import {readAdminEntryOptions} from './admin-entry-options.mjs';
 
 export async function inspectAttemptMigrationAdminPreflight(options = {}) {
   try {
-    // Argument destructuring before try would execute getters and leak raw errors.
-    if (!options || typeof options !== 'object' || Array.isArray(options) ||
-        ![Object.prototype, null].includes(Object.getPrototypeOf(options))) {
-      throw Error('invalid operator options');
-    }
-    const dbDescriptor = Object.getOwnPropertyDescriptor(options, 'db');
-    if (!dbDescriptor || !Object.hasOwn(dbDescriptor, 'value')) {
-      throw Error('invalid operator options');
-    }
-    const db = dbDescriptor.value;
+    // A single, exact own-data descriptor prevents hidden operator options
+    // (including symbols) from silently changing the audit entry contract.
+    // No getter is executed, and invalid input fails inside the neutral catch.
+    const {db} = readAdminEntryOptions(options, ['db']);
     if (!db || typeof db.collection !== 'function' ||
         typeof db.collectionGroup !== 'function' || typeof db.doc !== 'function') {
       throw Error('invalid operator DB');

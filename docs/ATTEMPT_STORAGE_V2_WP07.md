@@ -1,3 +1,9 @@
+## WP-07 — combined Admin preflight rejects hidden operator options (2026-10-31)
+
+`inspectAttemptMigrationAdminPreflight({db})` now requires **only** the own data property `db`. Extra fields or symbols are rejected before starting any of its three sequential read-only inventory scans; getters are not executed. A malformed argument yields only the neutral `attempt/admin-preflight-incomplete` code. This closes an inconsistency with the individual Admin adapters and avoids silently accepting unreviewed operator switches. The returned aggregate shape is unchanged. Node 22 isolated tests with stubbed adapters passed, but the complete real-adapter suite and Firebase Emulator are still outstanding. This does not authorize scanning production data, migration, or deletion. Manual backup, owner/IAM/Auth/App Check checks, Rules Emulator, legacy-client verification, monitoring/rollback and operator approval remain mandatory.
+
+---
+
 ## WP-07 — argumenty operatora bez accessorów przed skanem (2026-10-31)
 
 Przy bezpośrednim użyciu czterech bibliotek operatorskich wejście jest sprawdzane przez `readAdminEntryOptions` wewnątrz neutralnego `try/catch`. Dopuszczalne są zwykłe własne pola danych `{db}` (trzy skanery) oraz `{scanAllV2, getStudent}` (audyt rodziców); nie dopuszcza się getterów, odziedziczonych wartości i dodatkowych pól. Tylko zaufany administrator dostarcza prawdziwą instancję Firestore Admin. Nie zmieniono zakresu enumeracji, limitu 20 tys., neutralnych raportów, bramek manualnych ani ścieżek v1/v2. Testy regresji dodano do już istniejącej macierzy offline; w tej iteracji wykonano natywnie jedynie 6/6 testów samego helpera, nie pełnego repo, SDK ani emulatorów. WP-07 PARTIAL.
