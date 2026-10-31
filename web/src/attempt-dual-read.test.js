@@ -110,6 +110,8 @@ test('invalid input and incomplete snapshots never produce partial history', () 
 test('incoherent archived scoring fails closed in both legacy and versioned storage', () => {
   const mutations = [
     row => { row.percentage = 99; },
+    row => { row.earnedPoints = 8; },
+    row => { row.startPoints = 1; },
     row => { row.totalPoints = 11; row.percentage = 100; },
     row => { row.maxPoints = 0; row.totalPoints = 0; row.percentage = 0; }
   ];
@@ -121,13 +123,19 @@ test('incoherent archived scoring fails closed in both legacy and versioned stor
   }
   const rounded = attempt('student-1');
   rounded.payload.totalPoints = 1;
+  rounded.payload.earnedPoints = 1;
   rounded.payload.maxPoints = 3;
   rounded.payload.percentage = 33;
   assert.equal(reconcile([legacy(rounded)], []).records.length, 1);
   const penalty = attempt('student-1');
   penalty.payload.totalPoints = -2;
+  penalty.payload.earnedPoints = -2;
   penalty.payload.percentage = 0;
   assert.equal(reconcile([], [versioned(penalty)]).records.length, 1);
+  const floating = attempt('student-1');
+  Object.assign(floating.payload, {startPoints: 0.1, earnedPoints: 0.2,
+    totalPoints: 0.3, maxPoints: 3, percentage: 10});
+  assert.equal(reconcile([legacy(floating)], []).records.length, 1);
 });
 
 test('legacy wrapper getter is rejected without executing user code', () => {

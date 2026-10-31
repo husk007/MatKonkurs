@@ -1,3 +1,9 @@
+## WP-07 — sprzeczna punktacja nie przechodzi przez przygotowany dual-read (2026-10-31)
+
+Nieaktywny koordynator odczytu historii v1/v2 odrzuca wynik, którego składowe punktacji przeczą zadeklarowanej sumie, nawet gdy procent odpowiada tej sumie. Kontrola używa istniejącego, neutralizującego błędy helpera i nie publikuje danych ani wyjątków z rekordu. Oba magazyny są sprawdzane symetrycznie, bez wdrażania nowych reguł, mutowania historii, udostępniania prywatnych kluczy odpowiedzi lub materiałów Sources/PDF. **To walidacja klientowa, a nie serwerowe ACL ani dowód własności wyniku.** Legacy `allow read` nadal może pozwolić dawnemu właścicielowi na odczyt przez bezpośredni SDK. Wymagane są testy Firebase Rules/Admin Emulator, audyt danych i właścicieli, backup, IAM/Auth/App Check, zgodność starych klientów, monitoring/rollback i ręczna zgoda przed produkcyjną migracją. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — wynik serwerowy nie jest zastępowany odmiennym lokalnym wynikiem (2026-10-31)
 
 Kontrola scalania aktywnej historii WWW/PWA odrzuca pierwszeństwo lokalnego archiwum przy różnicy punktów, rozbicia, liczników lub czasu, nawet gdy obie kopie mają poprawną arytmetykę oraz ten sam identyfikator i proweniencję. Nie należy utożsamiać zgodności algebraicznej z autentycznością wyniku. Porównanie nie wykonuje getterów pól metadanych punktacji. Nie usuwa to lokalnej kopii i nie nadaje wynikom demo praw rankingowych; przypadek uszkodzonego zdalnego wyniku nadal umożliwia lokalny odzysk. To **kontrola prezentacji/wyboru kopii w kliencie**, nie dowód podpisu wyniku ani serwerowe uprawnienie. Starsze reguły `attempts` nadal pozwalają poprzedniemu właścicielowi odczytać historyczne dane bezpośrednim SDK; migracja v2/Rules Emulator i ręczne zatwierdzenie pozostają obowiązkowe. Bez dostępu do prywatnych Sources/PDF, kluczy odpowiedzi, sekretów i danych produkcyjnych.
