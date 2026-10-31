@@ -1,3 +1,9 @@
+## WP-07 — odłączenie publicznej historii od callbacków SDK (2026-10-31)
+
+Aktywny koordynator historii WWW/PWA nie przechowuje już referencji do wierszy z callbacku Firestore na czas drugiego odczytu listy uczniów. Tworzy odłączoną projekcję publicznego Attempt v1 i RankingCompatibilityKey v1 przed `await` oraz odrzuca złośliwe/getterowe lub dodatkowe pola. Odtworzono możliwość późnej podmiany danych i przecieku `solution` w starym kodzie; po zmianie trzy izolowane sondy V8 PASS oraz 25/25 adaptowanych przypadków testowych V8 PASS; natywny Node/Emulator nieuruchomiony. Nie zastępuje to serwerowego odcięcia dawnego właściciela (legacy `allow read` nadal przepuszcza bezpośredni SDK), testów Rules Emulator ani manualnej migracji. Nie ma zmian reguł, danych dzieci, kluczy, PDF ani wdrożenia.
+
+---
+
 ## WP-07 — opcje koordynatora aktywnej historii WWW/PWA (2026-10-31)
 
 `readCurrentOwnerLegacyHistory` nie wykonuje już destrukturyzacji argumentu przed `try/catch`. Odczytuje tylko cztery wymagane własne deskryptory danych (`ownerUid`, `isCurrent`, `fetchStudentRoster`, `fetchLegacyAttempts`), nie wywołując getterów. Dodatkowe, ukryte i symboliczne klucze oraz obiekt ze zmienionym prototypem powodują neutralną odmowę przed kontaktem z Firestore. Legalne wywołania z obiektem literałowym w `firebase.js` nie zmieniają zachowania. Nie jest to ochrona przed pułapkami Proxy ani autoryzacja serwerowa: klient nadal pobiera dane przez Firebase SDK, a historyczny `ownerUserId` w regułach może pozwalać byłemu właścicielowi na bezpośredni odczyt.

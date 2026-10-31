@@ -40,7 +40,7 @@ function detachedRecord(input, allowedFields) {
   return output;
 }
 
-function detachedAttempt(payload) {
+export function detachedPublicLegacyAttempt(payload) {
   const clean = detachedRecord(payload, ATTEMPT_FIELDS);
   // Other Attempt v1 fields are scalar. Reject objects capable of carrying
   // nested private fields, even under an otherwise permitted property name.
@@ -87,7 +87,7 @@ export function confirmedLegacyAttemptPage(snapshot, ownerUid) {
       const envelope = detachedRecord(doc.data(), ENVELOPE_FIELDS);
       if (envelope.ownerUserId !== ownerUid ||
           !Object.hasOwn(envelope, 'payload')) throw refused();
-      const payload = detachedAttempt(envelope.payload);
+      const payload = detachedPublicLegacyAttempt(envelope.payload);
       if (payload.attemptId !== doc.id ||
           typeof payload.studentId !== 'string' || !payload.studentId) throw refused();
       payloads.push(payload);

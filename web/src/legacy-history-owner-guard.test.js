@@ -34,7 +34,10 @@ async function refused(fn, code = 'history/owner-review-required') {
 test('returns only owned pupils after two confirmed server roster reads', async () => {
   const rows = [{studentId: 'a', attemptId: '1'}, {studentId: 'b', attemptId: '2'}];
   const f = fixture({first: snapshot(['a','b']), last: snapshot(['b','a']), rows});
-  assert.equal(await f.run(), rows);
+  const result = await f.run();
+  assert.deepEqual(result, rows);
+  assert.notStrictEqual(result, rows);
+  assert.notStrictEqual(result[0], rows[0]);
   assert.deepEqual(f.calls, ['roster','attempts','roster']);
 });
 
@@ -170,4 +173,43 @@ test('plain and null-prototype trusted options keep the successful current-owner
   assert.deepEqual(await readCurrentOwnerLegacyHistory(args), [{studentId:'a', attemptId:'attempt-1'}]);
   assert.deepEqual(await readCurrentOwnerLegacyHistory(Object.assign(Object.create(null), args)),
     [{studentId:'a', attemptId:'attempt-1'}]);
+});
+
+test('final server roster callback cannot mutate already accepted public history', async () => {
+  const rows = [{studentId:'a', attemptId:'one', rankingKey:{contestId:'kangur'}}];
+  let rosterReads = 0;
+  const output = await readCurrentOwnerLegacyHistory({
+    ownerUid:'parent', isCurrent:()=>true,
+    fetchStudentRoster: async () => {
+      if (++rosterReads === 2) {
+        rows[0].studentId = 'pupil-id';
+        rows[0].rankingKey.contestId = 'private.pdf';
+        rows[0].solution = 'token-secret';
+        rows.push({studentId:'pupil-id'});
+      }
+      return snapshot();
+    },
+    fetchLegacyAttempts: async () => rows
+  });
+  assert.deepEqual(output, [{studentId:'a', attemptId:'one', rankingKey:{contestId:'kangur'}}]);
+  assert.notStrictEqual(output, rows);
+  assert.notStrictEqual(output[0].rankingKey, rows[0].rankingKey);
+  assert.equal(rosterReads, 2);
+});
+
+test('malformed callback rows cannot bypass public projection or invoke field getters', async () => {
+  let getterCalls = 0;
+  const accessor = {};
+  Object.defineProperty(accessor, 'studentId', {
+    enumerable:true, get() { getterCalls++; throw Error('token-secret'); }
+  });
+  for (const rows of [
+    [{studentId:'a', correctAnswer:'token-secret'}],
+    [{studentId:'a', rankingKey:{contestId:'kangur', rubric:'token-secret'}}],
+    [accessor],
+    Array(1)
+  ]) {
+    await refused(() => fixture({rows}).run());
+  }
+  assert.equal(getterCalls, 0);
 });

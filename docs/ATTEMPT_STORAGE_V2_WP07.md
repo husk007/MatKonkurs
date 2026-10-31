@@ -1,3 +1,9 @@
+## WP-07 — stały snapshot aktywnej historii legacy przed drugą kontrolą właściciela (2026-10-31)
+
+`readCurrentOwnerLegacyHistory` zwraca teraz odłączoną kopię własnych, publicznych pól Attempt v1/ranking, zamiast referencji do tablicy zwróconej przez asynchroniczny callback. Przed końcowym `fetchStudentRoster` wszystkie wiersze są walidowane przez wspólną projekcję `detachedPublicLegacyAttempt`; puste miejsca w tablicy, gettery, pola prywatne i niezgodny uczeń powodują neutralną odmowę. Końcowy callback nie może już podmienić przyjętych wierszy. Nie zmienia to odczytu przez stare klienty ani reguł Firestore; v2, backfill i deploy nadal wyłączone. Regresje dopisane do `legacy-history-owner-guard.test.js`; trzy izolowane sondy V8 po poprawce PASS oraz 25/25 adaptowanych regresji V8 PASS; pełny natywny Node/Emulator nieuruchomiony. Produkcyjny audyt i zgody operatora pozostają wymagane.
+
+---
+
 ## WP-07 — granica opcji aktywnego, starego odczytu historii (2026-10-31)
 
 Przy wywołaniu `readCurrentOwnerLegacyHistory` wszystkie cztery pola wejścia są sprawdzane jako własne deskryptory danych wewnątrz obsługi błędów, zanim zostaną uruchomione callbacki pobierające profil uczniów lub wyniki. Nie są wykonywane gettery argumentu; brak, nadmiar lub dziedziczenie opcji skutkują neutralnym błędem. Pozostawiono ten sam aktywny magazyn `attempts/{attemptId}` i dwa owner-scoped odczyty listy uczniów, bez uruchomienia `attemptsV2` czy migracji. Próby na fikcyjnych obiektach w Node (11 wybranych testów PASS) nie stanowią dowodu autoryzacji w Firestore.
