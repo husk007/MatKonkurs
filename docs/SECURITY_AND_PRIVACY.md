@@ -1,3 +1,9 @@
+## WP-07 — spójność serwerowej listy uczniów w aktywnej historii (2026-10-31)
+
+Kontrola właściciela aktywnego WWW/PWA nie wykonuje już `data()` przed sprawdzeniem flag serwerowych **całej** strony `students`. Przed i po odczycie dokumentów potwierdza ich identyfikatory, ścieżki, referencje i `fromCache:false/hasPendingWrites:false`; podmiana lub cofnięcie potwierdzenia powoduje neutralną odmowę całej historii. Symulowane mutowalne callbacki nie są dowodem podatności prawdziwego Firestore SDK. Pozostają niezależne bramki: serwerowy odczyt legacy nadal bazuje na starym owner UID, potrzebne są Rules Emulator, audyt historycznych właścicieli, backup, starsi klienci, IAM/Auth/App Check i ręczne zatwierdzenie migracji. Brak wdrożenia i danych produkcyjnych.
+
+---
+
 ## WP-07 — niezmienność strony historii podczas odczytu (2026-10-31)
 
 Aktywny odczyt starych wyników WWW/PWA blokuje zmianę tożsamości dokumentu, tablicy wyników i flag `fromCache`/`hasPendingWrites` pomiędzy wstępną kontrolą całej strony a zwróceniem odłączonego payloadu. Zapamiętuje zatwierdzone referencje i metody `data`, odmawia przy podmianie dokumentu lub zmianie metadanych, a błędy SDK neutralizuje bez wypisywania danych dzieci. W izolowanej symulacji stare zachowanie akceptowało podmianę kolejnego wiersza po preflight. Nowe testy są modelowe; **nie** przeprowadzono weryfikacji rzeczywistego SDK/Emulator. Ta poprawka nie zastępuje Firestore Rules: legacy `allow read` nadal pozostaje dostępne dla historycznego właściciela, więc serwerowa migracja wymaga oddzielnego audytu i ręcznego zatwierdzenia. Nie zmieniono danych dzieci, prywatnych kluczy odpowiedzi, materiałów Sources/PDF, uprawnień ani deploymentu.

@@ -1,3 +1,9 @@
+## WP-07 — test integralności aktywnego rosteru uczniów (2026-10-31)
+
+Po pełnym zaufanym checkoutcie uruchom `node --test web/src/legacy-history-owner-guard.test.js web/src/legacy-history-server-snapshot.test.js`, potem `node tools/run-offline-tests.mjs`. Nowe regresje odrzucają niezatwierdzony **późniejszy** dokument zanim odczytano pierwszy `data()`, zmianę query/previous-document metadata po odczycie oraz podmianę ucznia pomiędzy preflightem a użyciem. Izolowane testy helpera w Node 22.16.0: **6/6 PASS**, dwie kontrole składni: PASS. Trzy odtworzone błędne scenariusze w pierwotnym helperze oraz poprawione 5/5 sond V8. Cały test pliku WWW i macierz offline nie zostały uruchomione: `git ls-remote` kończy się błędem DNS. Brak Firebase SDK/Emulator, backend lockfile/`npm ci`, Android/Gradle i testu przeglądarkowego. Nie uruchamiano GitHub Actions.
+
+---
+
 ## WP-07 — weryfikacja niezmienności strony Firestore legacy (2026-10-31)
 
 Pełny zaufany checkout, Node >=22:

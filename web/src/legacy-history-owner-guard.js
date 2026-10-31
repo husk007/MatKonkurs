@@ -22,20 +22,45 @@ function assertCurrent(isCurrent) {
 }
 
 function studentIds(snapshot, ownerUid) {
-  if (!snapshot || !Array.isArray(snapshot.docs) ||
-      snapshot.docs.length > MAX_STUDENTS || snapshot.size !== snapshot.docs.length ||
+  // Pin this one QuerySnapshot page; reading docs again could materialize a
+  // different array or allow a mutable callback to replace later entries.
+  const docs = snapshot?.docs;
+  if (!Array.isArray(docs) || docs.length > MAX_STUDENTS ||
+      !Number.isSafeInteger(snapshot.size) || snapshot.size !== docs.length ||
       snapshot.metadata?.fromCache !== false ||
       snapshot.metadata?.hasPendingWrites !== false) throw refused();
+
+  // Check every document before calling data() on any of them.
   const ids = new Set();
-  for (const doc of snapshot.docs) {
+  const verified = [];
+  for (const doc of docs) {
     if (!doc || typeof doc.id !== 'string' || !doc.id ||
         doc.ref?.path !== 'students/' + doc.id || typeof doc.data !== 'function' ||
         doc.metadata?.fromCache !== false ||
-        doc.metadata?.hasPendingWrites !== false) throw refused();
-    const data = doc.data();
-    if (!data || data.studentId !== doc.id || data.ownerUserId !== ownerUid ||
+        doc.metadata?.hasPendingWrites !== false ||
         ids.has(doc.id)) throw refused();
     ids.add(doc.id);
+    verified.push({doc, id: doc.id, data: doc.data});
+  }
+  for (const {doc, id, data} of verified) {
+    if (doc.id !== id || doc.ref?.path !== 'students/' + id ||
+        doc.data !== data || doc.metadata?.fromCache !== false ||
+        doc.metadata?.hasPendingWrites !== false) throw refused();
+    const row = data.call(doc);
+    if (!row || row.studentId !== id || row.ownerUserId !== ownerUid) throw refused();
+  }
+
+  // A later data() callback must not invalidate earlier server evidence,
+  // change the roster identity, or replace a verified document.
+  if (docs.length !== verified.length || snapshot.size !== verified.length ||
+      snapshot.metadata?.fromCache !== false ||
+      snapshot.metadata?.hasPendingWrites !== false) throw refused();
+  for (let i = 0; i < verified.length; i++) {
+    const {doc, id, data} = verified[i];
+    if (docs[i] !== doc || doc.id !== id ||
+        doc.ref?.path !== 'students/' + id || doc.data !== data ||
+        doc.metadata?.fromCache !== false ||
+        doc.metadata?.hasPendingWrites !== false) throw refused();
   }
   return ids;
 }

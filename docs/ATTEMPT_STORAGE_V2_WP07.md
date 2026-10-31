@@ -1,3 +1,9 @@
+## WP-07 — zatwierdzona lista uczniów przed i po callbackach (2026-10-31)
+
+Aktywny `studentIds` pobiera raz tablicę dokumentów serwera, sprawdza metadane **wszystkich** dokumentów przed odczytem ich zawartości, zapamiętuje dokumenty/ID/metody i ponownie potwierdza tę samą stronę po wszystkich `data()`. Odrzucenie następuje bez zwrotu części historii, jeśli callback zmieni metadane całej strony, poprzedni dokument albo podmieni późniejszego ucznia. Nie wymaga zmian kontraktu Student/Attempt v1, starych kolekcji ani migracji danych. Dwukrotna lista uczniów nie jest transakcją; bezpośredni SDK starszych klientów nadal może czytać na podstawie historycznego owner UID. Natywna regresja całego modułu i Emulator jeszcze niewykonane; bramki operatorskie nadal obowiązują. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — stały snapshot aktywnej historii legacy przed drugą kontrolą właściciela (2026-10-31)
 
 `readCurrentOwnerLegacyHistory` zwraca teraz odłączoną kopię własnych, publicznych pól Attempt v1/ranking, zamiast referencji do tablicy zwróconej przez asynchroniczny callback. Przed końcowym `fetchStudentRoster` wszystkie wiersze są walidowane przez wspólną projekcję `detachedPublicLegacyAttempt`; puste miejsca w tablicy, gettery, pola prywatne i niezgodny uczeń powodują neutralną odmowę. Końcowy callback nie może już podmienić przyjętych wierszy. Nie zmienia to odczytu przez stare klienty ani reguł Firestore; v2, backfill i deploy nadal wyłączone. Regresje dopisane do `legacy-history-owner-guard.test.js`; trzy izolowane sondy V8 po poprawce PASS oraz 25/25 adaptowanych regresji V8 PASS; pełny natywny Node/Emulator nieuruchomiony. Produkcyjny audyt i zgody operatora pozostają wymagane.

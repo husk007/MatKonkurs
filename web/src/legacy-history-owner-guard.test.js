@@ -213,3 +213,43 @@ test('malformed callback rows cannot bypass public projection or invoke field ge
   }
   assert.equal(getterCalls, 0);
 });
+
+test('roster preflight rejects a later uncommitted document before reading any profile', async () => {
+  const first = snapshot(['a', 'b']);
+  let reads = 0;
+  first.docs[0].data = () => { reads++; return {studentId: 'a', ownerUserId: 'parent'}; };
+  first.docs[1].metadata.hasPendingWrites = true;
+  await refused(() => fixture({first}).run());
+  assert.equal(reads, 0, 'no student payload is read before every document passes preflight');
+});
+
+test('roster rechecks query and earlier document evidence after data callbacks', async () => {
+  for (const phase of ['first', 'last']) {
+    const changed = snapshot(['a', 'b']);
+    changed.docs[1].data = () => {
+      changed.docs[0].metadata.hasPendingWrites = true;
+      return {studentId: 'b', ownerUserId: 'parent'};
+    };
+    const options = phase === 'first' ? {first: changed} : {last: changed};
+    await refused(() => fixture(options).run());
+  }
+
+  const changedQuery = snapshot();
+  changedQuery.docs[0].data = () => {
+    changedQuery.metadata.fromCache = true;
+    return {studentId: 'a', ownerUserId: 'parent'};
+  };
+  await refused(() => fixture({last: changedQuery}).run());
+});
+
+test('roster cannot substitute a different student after the first payload callback', async () => {
+  const first = snapshot(['a', 'b']);
+  first.docs[0].data = () => {
+    first.docs[1] = snapshot(['c']).docs[0];
+    return {studentId: 'a', ownerUserId: 'parent'};
+  };
+  // Without pinning the docs, both phases would appear to have {a,c}.
+  await refused(() => fixture({
+    first, last: snapshot(['a', 'c']), rows: [{studentId: 'a'}]
+  }).run());
+});
