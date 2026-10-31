@@ -1,3 +1,13 @@
+## WP-07 — chronologiczne scalanie prywatnej historii WWW/PWA (2026-10-31)
+
+**WP-07 PARTIAL.** Aktywny lokalny `mergeArchivedHistory` w WWW/PWA sortował wiersze leksykograficznie po `completedAt`, więc czas `10:30+02:00` trafiał przed późniejszym `09:15Z`. Poprawka używa istniejącego współdzielonego `compareAttemptCompletedAt` (RFC3339 i precyzyjne ułamki sekund). Prawidłowe chwile UTC idą malejąco; uszkodzone historyczne daty pozostają do odzyskiwania, ale na końcu listy. Reguły pierwszeństwa poprawnej punktacji, lokalnych danych i klucz `(studentId,attemptId)` nie zmieniły się. Bez zmian w Android/Room, Firestore Rules, wersjach kontraktów, liczbie i zawartości zapisanych rekordów, źródłach Sources/PDF, kluczach odpowiedzi, migracji i deployu.
+
+**Faktyczna weryfikacja:** na starym module wystąpiły trzy błędy sortowania (**13/16 PASS** w odtworzonej suite). Po poprawce natywny Node.js 22.16.0 na odtworzonym podzbiorze: **27/27 PASS** (`history-score-text.test.js` 16, `history-merge-regression.test.js` 7, `attempt-completed-at.test.js` 4) oraz **2/2 `node --check` PASS**. Kod produkcyjny obu modułów JS ma zweryfikowane Git blob SHA; rozszerzona suite testowa została odtworzona lokalnie. Pełnego `node tools/run-offline-tests.mjs` nie uruchomiono, ponieważ z tego środowiska DNS GitHub nie pozwala na pełny checkout. Nie było `npm ci`, zweryfikowanego `backend/package-lock.json`, Firebase Admin/Rules Emulator, Gradle, przeglądarki, live ani manualnego evidence. GitHub Actions celowo pominięto (limit).
+
+**NEXT:** pełna natywna macierz offline po uzyskaniu pełnego checkoutu, zaufany lockfile backendu, Firebase Admin/Rules Emulator na fikcyjnych kontach i test kompatybilności starszych klientów. **Nie** zamyka to serwerowego odczytu historii dawnego właściciela przez legacy Firestore Rules. Przed zmianą reguł/migracją v2 wymagane są backup, audyt właścicieli, IAM/Auth/App Check, plan monitoringu/rollback i zatwierdzenie operatora. **WP-07 nie oznaczać DONE.**
+
+---
+
 ## WP-07 — walidacja typów publicznej historii legacy i kompletności deklarowanego Attempt v1 (2026-10-31)
 
 **WP-07 PARTIAL.** Aktywny WWW/PWA odrzuca obecnie nieprawidłowe typy i zakresy pól już w odłączonej publicznej kopii historii. Gdy rekord deklaruje `schemaVersion: '1.0'`, wymagany jest pełny Attempt v1/RankingCompatibilityKey v1, zgodna liczba odpowiedzi, poprawna chronologia i spójna arytmetyka punktów. Niezweryfikowane częściowe rekordy sprzed wersjonowania są nadal dopuszczane tylko po walidacji **obecnych** pól: to zachowanie zgodności, nie certyfikacja kompletności. Błędny wiersz blokuje całą stronę zdalną, bez nadpisania lokalnej historii. Nie dodano pól, schematów, zewnętrznych pakietów, zapisów, reguł Firestore ani migracji.
