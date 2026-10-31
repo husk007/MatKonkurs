@@ -1,3 +1,4 @@
+import {isValidPublicLegacyAttemptShape} from './legacy-public-attempt-shape.js';
 // Legacy Firestore query results may include local pending writes even when a
 // server read was requested. Validate every page BEFORE exposing its payloads.
 // This is a client-side gate, not a replacement for Firestore Rules.
@@ -57,6 +58,9 @@ export function detachedPublicLegacyAttempt(payload) {
             (typeof value === 'number' && !Number.isFinite(value)))) throw refused();
     }
   }
+  // Versioned records must satisfy the complete public v1 contract; older
+  // records retain a conservative present-field compatibility check.
+  if (!isValidPublicLegacyAttemptShape(clean)) throw refused();
   return clean;
 }
 
