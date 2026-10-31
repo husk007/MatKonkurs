@@ -1,3 +1,13 @@
+## WP-07 — test certyfikatu podpisującego APK w offline runnerze (2026-10-31)
+
+Szósty etap `node tools/run-offline-tests.mjs` wymaga teraz **obu** testów Node: `tests/security-model.static.test.cjs` i `tests/certificate-parser.test.cjs`. Dotychczas testy prawidłowego odcisku SHA-1/SHA-256, rotacji podpisu i odrzucania Source Stamp nie były uruchamiane przez macierz, mimo że plik istniał w repo. Brak pliku blokuje rozpoczęcie macierzy; negatywne `node:test` zatrzymuje wynik 8/8. To test parsera certyfikatu **bez** faktycznego podpisania APK, bez keystore i bez urządzenia.
+
+Na lokalnie odtworzonych plikach o zgodnych Git SHA, Node 22.16.0: `node --test tests/certificate-parser.test.cjs` **14/14 PASS**, `node --test` izolowanego testu integracji z rzeczywistym modułem runnera **4/4 PASS**, razem **18/18 PASS**; `node --check tools/run-offline-tests.mjs` PASS. Przed zmianą test integracji wykazał 3 FAIL / 1 PASS. Dodano odpowiednie regresje do `tools/run-offline-tests.test.mjs`, lecz **nie uruchomiono repozytoryjnego testu ani pełnej macierzy na całym checkoutcie**, bo kontener nie rozwiązuje DNS GitHub. Nie wykonywano `npm ci`, Firebase Admin/Rules Emulator, testów Android/Gradle, Vite/przeglądarki, publikacji ani GitHub Actions (limit). `backend/package-lock.json` nadal wymaga zaufanego wygenerowania i weryfikacji.
+
+Kiedy dostępny jest pełny checkout, uruchom `node --test tools/run-offline-tests.test.mjs tests/certificate-parser.test.cjs`, następnie `node tools/run-offline-tests.mjs`. Ta zmiana nie zamyka WP-07: migracje historii Firestore v1/v2 i ochrona serwerowa poprzedniego właściciela nadal wymagają SDK/Rules Emulator, audytu, backupu, App Check, kompatybilności starszych klientów, monitoringu i zgody operatora.
+
+---
+
 ## WP-07 — naprawa testu discovery i rozszerzenie wykrywania regresji Node (2026-10-31)
 
 W ośmiopakietowej macierzy offline `tools/run-offline-tests.test.mjs` miał błędną atrapę `put()`: zapisywał plik, ale nie zwracał jego ścieżki. Test integracji nowego autodiscovery z poprzedniego PR porównywał zatem plan z `undefined` i nie mógł przejść na pełnym repo. Atrapa zwraca teraz rzeczywistą ścieżkę pliku. Jednocześnie `discoverOfflineToolTests` zbiera pliki `*.test.mjs`, `*.test.cjs` i `*.test.js` bezpośrednio z `tools/` i `tools/attempt-backfill/`, żeby regresje CommonJS nie były po cichu pomijane. Dotychczasowe testy obowiązkowe nadal są wymagane, a Firebase SDK/Rules Emulator nie jest uruchamiany przez tę automatyczną selekcję.
