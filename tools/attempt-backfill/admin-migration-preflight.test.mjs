@@ -197,3 +197,15 @@ test('inherited operator db getter is refused before reading Firestore', async (
   await denied(() => inspectAttemptMigrationAdminPreflight(Object.create(proto)));
   assert.equal(evaluated, 0);
 });
+
+test('extra operator keys and symbol metadata fail closed before any Admin reads', async () => {
+  for (const addExtra of [
+    db => ({db, childName: 'private-child-secret'}),
+    db => Object.assign(Object.create(null), {db, unexpectedFlag: true}),
+    db => Object.assign({db}, {[Symbol('hidden-operator-option')]: true}),
+  ]) {
+    const f = fixture();
+    await denied(() => inspectAttemptMigrationAdminPreflight(addExtra(f.db)));
+    assert.deepEqual(f.calls, [], 'a malformed options object must never scan Firestore');
+  }
+});
