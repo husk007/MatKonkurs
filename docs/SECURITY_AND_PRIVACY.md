@@ -1,3 +1,11 @@
+## WP-07 — sprzeczna historyczna punktacja nie wchodzi do aktywnej historii (2026-10-31)
+
+Po bezpiecznym odłączeniu koperty Firestore aktywny czytnik WWW/PWA sprawdza również spójność obecnych pól częściowego, nieoznaczonego wersją Attempt: maksimum i wynik/procent oraz liczniki odpowiedzi. Dawniej np. `totalPoints=2,maxPoints=10,percentage=99` bez `schemaVersion` przechodziło kontrolę. Niespójny wiersz odrzuca całą zdalną stronę, ale nie kasuje zarchiwizowanych danych ani lokalnego cache. Poprawny częściowy zapis nadal może być odczytany. Regresje natywne Node 22 na izolowanym podzbiorze: 11/11 PASS (3 nowe przypadki FAIL przed naprawą), nie na pełnym repo/SDK.
+
+To kontrola integralności **po** pobraniu danych przez klienta, nie autoryzacja Firestore i nie dowód autentyczności punktacji. Serwerowe `allow read` na legacy nadal umożliwia historycznemu właścicielowi bezpośredni odczyt; potrzebny osobny plan migracji v2, emulatory, backup, audyt aktualnej własności, zgodność starszych klientów, IAM/Auth/App Check, monitoring, rollback i ręczna zgoda. Bez sekretów, danych osobowych, publicznych Sources/PDF ani kluczy odpowiedzi. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — źródło WWW v0 nie potwierdza rankingu (2026-10-31)
 
 W aktywnym odczycie historii `web-history-v0` ma zawsze `rankingEligible:false`, nawet jeśli archiwalny rekord deklaruje `isDemoOffline:false`. Sprzeczny wpis odrzuca całą zdalną stronę bez kasowania lokalnego cache i bez kopiowania prywatnych danych. Źródło nie potwierdza serwerowej punktacji ani pełnej zgodności profilu — zgodnie z istniejącą migracją WWW v0. Natywne izolowane regresje Node 22: 5/5 PASS; nie uruchomiono całego repo ani rzeczywistego Firebase SDK. To **nie** jest zamiennik Rules: były właściciel nadal może czytać legacy bezpośrednio, dopóki nie zostanie przeprowadzona odrębna, zatwierdzona migracja v2. Brak wdrożenia, sekretów, modyfikacji dzieci i Sources/PDF. WP-07 PARTIAL.
