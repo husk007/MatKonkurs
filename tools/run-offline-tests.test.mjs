@@ -20,6 +20,7 @@ function fixture(t) {
   put('backend/test/one.test.mjs');
   put('tools/source-importer/test/one.test.mjs');
   put('tests/security-model.static.test.cjs', 'const {test}=require("node:test");test("ok",()=>{});\n');
+  put('tests/certificate-parser.test.cjs', 'const {test}=require("node:test");test("signing",()=>{});\n');
   put('tools/run-offline-tests.test.mjs');
   put('tools/attempt-backfill/create-only.test.mjs');
   put('tools/attempt-backfill/audit-v2-parents.test.mjs');
@@ -228,4 +229,25 @@ test('new CommonJS tool regressions are executed and a failing CJS test makes th
   const result = executeOfflineSuites(plan, {root, log: line => logs.push(line)});
   assert.deepEqual(result, {passed: 7, failed: 1, total: 8});
   assert.ok(logs.some(line => line.includes('FAIL: offline runner regression tests')));
+});
+
+test('APK signing certificate test is mandatory within the offline security suite', t => {
+  const {root} = fixture(t);
+  const certificateTest = join(root, 'tests/certificate-parser.test.cjs');
+  const plan = collectOfflineSuites(root);
+  assert.equal(plan[5].args.length, 3);
+  assert.ok(plan[5].args.includes(certificateTest));
+  rmSync(certificateTest);
+  assert.throws(() => collectOfflineSuites(root),
+    /Missing required offline test file: tests\/certificate-parser\.test\.cjs/);
+});
+
+test('a failing signing certificate regression makes the offline security stage red', t => {
+  const {root, put} = fixture(t);
+  put('tests/certificate-parser.test.cjs',
+    'const {test}=require("node:test");test("invalid signing identity",()=>{throw Error("bad signature")});\n');
+  const logs = [];
+  const result = executeOfflineSuites(collectOfflineSuites(root), {root, log: line => logs.push(line)});
+  assert.deepEqual(result, {passed: 7, failed: 1, total: 8});
+  assert.ok(logs.some(line => line.includes('FAIL: Firestore security model static tests')));
 });
