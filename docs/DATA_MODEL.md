@@ -1,3 +1,9 @@
+## WP-07 — walidacja rozbicia punktów w lokalnym archiwum (2026-10-31)
+
+Bez zmiany schematu Attempt v1, Room i Firestore. Lokalny czytnik historii WWW/PWA uznaje punktację za spójną tylko wtedy, gdy obecne `startPoints`, `earnedPoints` i `totalPoints` spełniają istniejącą arytmetykę `isCoherentAttemptPointBreakdown` (z tolerancją IEEE-754). Historyczne rekordy bez wszystkich składników nadal mogą być wyświetlane, a wadliwe pozostają w bazie do odzyskania; nie wpływają jednak na statystyki ani preferencję scalenia. Nie aktualizowano schematów, rankingów produkcyjnych, danych dzieci, Room ani wersji profili. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — arytmetyka historycznych punktów WWW/PWA (2026-10-31)
 
 Nie zmieniono kontraktu Attempt v1 ani wersji schematu. Publiczny czytnik historycznych wyników, w tym zapisów bez `schemaVersion`, sprawdza dodatkowo równanie `startPoints + earnedPoints ≈ totalPoints`, jeśli obecne są wszystkie trzy wartości. Dopuszcza wyłącznie niewielką tolerancję błędów reprezentacji zmiennoprzecinkowej (8 × `Number.EPSILON` względem skali liczb). Ujemne kary i historyczne niepełne rekordy pozostają możliwe; rekord o sprzecznych składnikach jest odrzucany bez przepisywania, usuwania ani nadawania mu wiarygodności rankingowej.

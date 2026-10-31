@@ -1,3 +1,13 @@
+## WP-07 — spójność punktów także w lokalnej historii WWW/PWA (2026-10-31)
+
+**WP-07 PARTIAL.** Po zatwierdzeniu walidacji zdalnej historii wcześniejszy lokalny/odtworzony wpis nadal mógł mieć prawidłowe `totalPoints/maxPoints/percentage`, lecz sprzeczne `startPoints + earnedPoints != totalPoints`. `history-score-text.js` stosuje teraz istniejący `isCoherentAttemptPointBreakdown` we wszystkich trzech ścieżkach: tekst punktów, agregaty historii i wybór wersji wpisu podczas scalania lokalne/zdalne. Jeśli wszystkie trzy składniki są podane, sprzeczność unieważnia punktację (nie usuwa wpisu); brakujące składniki w starszych archiwach nie blokują poprawnego wyniku. Zachowano tolerancję IEEE-754, ujemne kary, kolejność UTC i niezależność historii różnych uczniów.
+
+**Sprawdzenia:** lokalnie odtworzony podzbiór Node.js 22.16.0, nowy natywny test `node --test src/history-point-breakdown-parity.test.js`: przed poprawką **2/6 PASS**, po **6/6 PASS**; `node --check` modułu i testu **2/2 PASS**. Dodatkowo rzeczywisty kod trzech modułów odczytanych z GitHub sprawdzono w izolowanym JavaScript V8: przed zmianą **2/5**, po zmianie **5/5**. Nie jest to pełny checkout/SDK; `node tools/run-offline-tests.mjs`, pełny Vite/Android, `npm ci`, `backend/package-lock.json` i Firebase Admin/Rules Emulator nie zostały zweryfikowane (DNS GitHub w kontenerze). GitHub Actions pominięte (limit).
+
+**NEXT:** pełny natywny zestaw WWW i ośmiostopniowa macierz offline na zaufanym checkoutcie, lockfile/npm oraz Admin/Rules Emulator na fikcyjnych kontach. Przed produkcyjną migracją historii Firestore v2 nadal wymagane są backup, audyt aktualnej własności, IAM/Auth/App Check, kompatybilność starszych klientów, monitoring/rollback i ręczna zgoda operatora. Serwerowy odczyt legacy przez dawnego właściciela pozostaje nierozwiązany. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — spójność punktów początkowych, zdobytych i sumy w historii (2026-10-31)
 
 **WP-07 PARTIAL.** Dotychczas czytnik archiwalnej historii WWW/PWA odrzucał niezgodność `totalPoints/maxPoints/percentage`, ale przyjmował np. `startPoints=2, earnedPoints=3, totalPoints=4`. Nieoznaczone wersją archiwum oraz pełny Attempt v1 przechodzą teraz dodatkową, wspólną walidację sumy, jeżeli wszystkie trzy składowe są obecne. Tolerancja obejmuje jedynie normalny błąd dodawania IEEE-754; poprawne ujemne kary i częściowe archiwum pozostają czytelne. Nie przepisano ani nie usunięto wyników. Bez zmiany schematów, Room, Firestore Rules, kontraktów, zależności, Androida, prywatnych Sources/PDF lub sekretów.

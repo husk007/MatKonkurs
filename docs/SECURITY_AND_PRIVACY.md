@@ -1,3 +1,9 @@
+## WP-07 — nieufne składowe punktów także przy lokalnym odtworzeniu (2026-10-31)
+
+Wcześniejsza aktywna walidacja stron Firestore sprawdzała równanie `startPoints + earnedPoints ~= totalPoints`, lecz lokalny tekst, statystyki i deduplikacja historii WWW/PWA sprawdzały tylko procent. Przy odtworzeniu nieprawidłowy wpis mógł więc otrzymać widoczny poprawny wynik i zastąpić spójny wpis serwerowy. Teraz lokalne użycie tego samego helpera neutralizuje sprzeczne pełne trójki, nie kasuje wpisów i nie ujawnia wyjątku getterów. Niepełne legacy oraz rzeczywiste kary pozostają czytelne. Jest to wyłącznie zabezpieczenie prezentacji i agregacji po stronie klienta, **nie** serwerowe ACL ani uwierzytelnienie pochodzenia wyniku. Legacy `allow read` wciąż może umożliwiać odczyt przez dawnego właściciela; bez migracji, deployu, prywatnych źródeł PDF, odpowiedzi czy sekretów. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — nieufna historia i punkty składowe (2026-10-31)
 
 Aktywna projekcja historii WWW/PWA odrzuca również rekord z niezgodnymi składowymi `startPoints`, `earnedPoints` i `totalPoints`, o ile podano je wszystkie. Fałszywy wynik nie może przejść tylko dlatego, że deklarowany procent odpowiada zadeklarowanemu `totalPoints`. Poprawny zapis z ujemną karą lub tolerancją IEEE-754 pozostaje dostępny; częściowe archiwum nie jest uzupełniane i brak danych nie powoduje kasowania historii. Odrzucenie zdalnej strony zachowuje cache lokalny. Bez zmian uprawnień, reguł i baz, bez dostępu do prywatnych odpowiedzi lub Sources/PDF.
