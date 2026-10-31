@@ -1,3 +1,13 @@
+## WP-07 — neutralna granica argumentów przygotowanego dual-read (2026-10-31)
+
+**WP-07 PARTIAL.** Przygotowany, nieaktywny `reconcileAttemptHistoryDualRead` wykonywał destrukturyzację `ownerUid/legacyDocuments/versionedDocuments` **przed** wejściem do `try/catch`. Nieufny getter lub odwołany Proxy argumentu mógł zwrócić surowy wyjątek (w tym prywatny tekst) zamiast neutralnego `attempt/dual-read-review-required`. Teraz wejście jest kopiowane przez istniejący `copyExactRecord` wewnątrz granicy odmowy: trzy wymagane własne deskryptory danych, bez nieoczekiwanych/symbolicznych pól, getterów lub obcego prototypu; zwykły obiekt i obiekt z prototypem null pozostają obsługiwane. Nie zmieniono samego scalania, Firebase, Room, publicznych kontraktów, schematów, zależności ani danych.
+
+**Weryfikacja:** na rzeczywistych modułach i wszystkich istniejących 20 testach z GitHub oraz 4 nowo dopisanych testach wykonano izolowaną adaptację JavaScript V8: przed poprawką **21/24 PASS**, po poprawce **24/24 PASS**. To **nie jest** natywne `node --test`, pełny checkout ani test Firebase SDK; DNS kontenera nie rozwiązuje `github.com`. Nie uruchomiono ośmiu etapów `node tools/run-offline-tests.mjs`, `npm ci`, zweryfikowanego `backend/package-lock.json`, Firebase Admin/Rules Emulator, Gradle, Vite/przeglądarki ani testów live. GitHub Actions nie uruchamiano (wyczerpany limit).
+
+**NEXT:** na pełnym zaufanym checkoutcie `node --test web/src/attempt-dual-read.test.js`, potem `node tools/run-offline-tests.mjs`, zweryfikowany backend lockfile/`npm ci` i Firebase Admin/Rules Emulator na fikcyjnych kontach. Walidacja wejścia jest kontrolą aplikacyjną, **nie** serwerowym odcięciem dawnego właściciela od legacy `attempts`. Przed migracją v2: backup, audyt własności i orphanów, IAM/Auth/App Check, starsze klienty, monitoring, rollback, zgoda operatora. **WP-07 nie DONE.**
+
+---
+
 ## WP-07 — zgodność składowych punktów przed przygotowanym odczytem historii v1/v2 (2026-10-31)
 
 **WP-07 PARTIAL.** Nieuaktywniony adapter `reconcileAttemptHistoryDualRead` sprawdzał prawidłowy stosunek `totalPoints/maxPoints/percentage`, lecz nie kontrolował jednoczesnego `startPoints + earnedPoints ≈ totalPoints`. Przygotowany dual-read mógł więc przyjąć historyczny wynik o wewnętrznie sprzecznych składowych — inaczej niż aktywny czytnik legacy i lokalna historia WWW/PWA. Przed wydaniem wyników zarówno ze starego `attempts`, jak i z `attemptsV2`, stosuje teraz wspólny `isCoherentAttemptPointBreakdown`. Zmieniono również regresje dla obu magazynów; zachowano prawidłowe kary ujemne i tolerancję IEEE-754. Nie włączano adaptera w `firebase.js`, nie modyfikowano Firestore, Rules, kontraktów, Room, danych ani prywatnych źródeł.
