@@ -1,3 +1,7 @@
+## WP-07 — zgodność flag demo i rankingu w odczycie legacy (2026-10-31)
+
+Kontrakt `Attempt v1` (`schemaVersion: '1.0'`) i ścieżki Firestore pozostają niezmienione. Walidator publicznego odczytu WWW/PWA odrzuca teraz sprzeczne `isDemoOffline:true` i `rankingEligible:true` także w nieoznaczonych wersją rekordach legacy, zgodnie z istniejącym ograniczeniem tworzenia prób w `firestore.rules`. Niepełny rekord bez obu flag nadal może być odzyskany. Nie zmieniono danych ani Room: sprzeczne rekordy pozostają w źródle do audytu; klient nie naprawia ich ani nie przyznaje punktów rankingowych. Serwerowy odczyt dawnych właścicieli pozostaje osobną bramką WP-07 PARTIAL.
+
 ## WP-07 — chronologia scalonej historii WWW/PWA (2026-10-31)
 
 `Attempt v1.completedAt` zachowuje typ `string` i format date-time. Poprawna chwila jest już porównywana wspólnym parserem RFC3339 (z uwzględnieniem offsetu i pełnej precyzji ułamków sekund) również przy scalaniu lokalnej i zdalnej historii WWW/PWA. Poprzednie porównanie tekstowe `localeCompare` mogło ustawić późniejsze UTC za wcześniejszym czasem lokalnym. Starsze wpisy z błędną datą pozostają dostępne do odzyskiwania, lecz są prezentowane po poprawnie datowanych rekordach. Deduplikacja i własność `(studentId, attemptId)` bez zmian.
