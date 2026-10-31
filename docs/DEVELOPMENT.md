@@ -1,3 +1,16 @@
+## WP-07 — exact combined preflight options regression (2026-10-31)
+
+On a complete trusted checkout with Node >= 22, run:
+
+```sh
+node --test tools/attempt-backfill/admin-migration-preflight.test.mjs
+node tools/run-offline-tests.mjs
+```
+
+This adds coverage that `{db, unexpectedFlag}`, a null-prototype options object with extra fields, and a symbol-keyed options object are all rejected **before** querying Firestore. The existing normal `{db}` path remains valid. The exact production entrypoint and helper were SHA-matched to GitHub and checked with `node --check` (**2/2 PASS**); **5/5 native isolated Node tests PASS** using stub scanners and a stub summarizer. The repository's expanded real adapter suite and full runner were **not run**, because GitHub checkout DNS is unavailable. No Firebase Admin/Rules Emulator, `npm ci`, verified `backend/package-lock.json`, Android Gradle, Vite/browser or production check. Actions skipped due quota. This remains WP-07 PARTIAL; manual release gates still apply.
+
+---
+
 ## WP-07 — wejścia bez getterów w czterech audytach operatorskich (2026-10-31)
 
 Na zaufanym, kompletnym checkoutcie z Node >= 22:
