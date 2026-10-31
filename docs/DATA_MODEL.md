@@ -1,3 +1,9 @@
+## WP-07 — niesprzeczne pola częściowej historii WWW/PWA (2026-10-31)
+
+Dla archiwalnych dokumentów bez `schemaVersion` nie zakładamy pełnego Attempt v1, ale jeżeli podano `totalPoints` i `maxPoints`, wynik nie może przekraczać maksimum. Obecna pełna trójka `totalPoints/maxPoints/percentage` musi spełniać istniejącą kontrolę historycznych zaokrągleń. Liczniki `correctCount/wrongCount/skippedCount` nie mogą przekroczyć podanego `totalQuestions`; jeżeli obecne są wszystkie trzy, suma musi równać się `totalQuestions`. Niepełny poprawny wpis może być nadal czytelny. Walidacja dotyczy odczytu, nie przerabia, nie usuwa ani nie nadaje zaufania rankingowego starym rekordom. Kontrakt Attempt v1, rankingKey, Firestore i Room pozostają niezmienione; serwerowy odczyt przez dawnego właściciela pozostaje odrębnym blokującym wymaganiem WP-07 PARTIAL.
+
+---
+
 ## WP-07 — niezweryfikowane pochodzenie historycznego WWW v0 (2026-10-31)
 
 Kontrakt `Attempt v1` i schemat kolekcji nie zmieniają się. Dla zapisów `source:'web-history-v0'` obowiązuje istniejąca zasada migracji: `rankingEligible:false`, niezależnie od deklaracji `isDemoOffline`. Aktualny walidator historii WWW/PWA odrzuca naruszenia również w niekompletnych rekordach legacy, bez automatycznego przepisywania lub usuwania danych i bez wpływu na Room. Odmowa klienta nie jest serwerową kontrolą odczytu przez poprzedniego właściciela; wymaga osobnego audytu i zatwierdzonej migracji v2. WP-07 PARTIAL.
