@@ -1,3 +1,9 @@
+## WP-07 — walidacja aktywnego publicznego Attempt bez zmiany schematu (2026-10-31)
+
+Format `Attempt v1` w `shared/contracts/v1/attempt.schema.json` i `RankingCompatibilityKey v1` nie zmienia się. Klientowy `isValidPublicLegacyAttemptShape` sprawdza wymagane pola, typy, zakresy, liczby odpowiedzi i spójność punktów **gdy dokument deklaruje `schemaVersion:'1.0'`**. Nieoznaczone wersją legacy może być niekompletne, ale jego obecne pola muszą mieć poprawne wartości. Ta zgodność nie oznacza migracji v2, zmiany Room, Firestore Rules ani zapewnienia praw dawnych właścicieli. Odmowa nie poprawia i nie usuwa zdalnych danych. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — projekcja aktywnej historii bez zmian modelu (2026-10-31)
 
 Warstwa aktywnego WWW/PWA po odczycie historycznej koperty `{ownerUserId,payload}` ze starego `attempts/{attemptId}` przepuszcza jedynie dozwolone własne, skalarne pola publicznego Attempt v1 oraz dozwolone pola `rankingKey` zgodnego z RankingCompatibilityKey v1. Niedozwolona własność lub zagnieżdżony obiekt powoduje odmowę synchronizacji, nie zapis naprawczy ani usunięcie rekordu. `Attempt v1`, `schemaVersion:'1.0'`, `rankingKey`, Room, `attemptsV2`, reguły Firestore i kontrakty pozostają niezmienione. Walidacja wymagań wszystkich pól schematu nadal pozostaje osobnym zadaniem; projektowanie publicznego payloadu po pobraniu nie zastępuje uprawnień Firestore. WP-07 PARTIAL.
