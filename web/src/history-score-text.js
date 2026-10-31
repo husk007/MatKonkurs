@@ -1,3 +1,5 @@
+import {compareAttemptCompletedAt, isValidAttemptCompletedAt} from './attempt-completed-at.js';
+
 // Archived history is untrusted and may have been restored from a local backup.
 // Keep invalid records for recovery but never use their points in statistics.
 const INVALID_SCORE = 'Nieprawidłowe dane punktacji';
@@ -62,10 +64,16 @@ export function mergeArchivedHistory(local, remote) {
       const key = JSON.stringify([typeof studentId === 'string' ? studentId : null, attemptId]);
       const coherent = checkedHistoryScore(row) !== null;
       const previous = unique.get(key);
-      if (!previous || coherent || !previous.coherent) unique.set(key, {row, completedAt, coherent});
+      if (!previous || coherent || !previous.coherent) unique.set(key, {row, completedAt, coherent, validDate: isValidAttemptCompletedAt(completedAt)});
     }
   };
   add(remote); // Local wins only when it is as trustworthy as the remote copy.
   add(local);
-  return [...unique.values()].sort((a, b) => b.completedAt.localeCompare(a.completedAt)).map(x => x.row);
+  // Sort by the actual instant, not the local clock/offset in RFC3339 text.
+  // Keep damaged old entries for recovery, but show verified dates first.
+  return [...unique.values()].sort((a, b) => {
+    if (a.validDate && b.validDate) return compareAttemptCompletedAt(b.completedAt, a.completedAt);
+    if (a.validDate !== b.validDate) return a.validDate ? -1 : 1;
+    return b.completedAt.localeCompare(a.completedAt);
+  }).map(x => x.row);
 }
