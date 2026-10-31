@@ -1,3 +1,11 @@
+## WP-07 — natywne regresje spójności odpowiedzi w przywróconej historii (2026-10-31)
+
+Na pełnym checkoutcie Node >=22 uruchom `node --test web/src/history-answer-count-parity.test.js web/src/archived-point-breakdown.test.js web/src/history-merge-regression.test.js`, następnie `node tools/run-offline-tests.mjs`. Nowe regresje obejmują nadliczbowe i niepełne liczniki, niepoprawne typy, zgodne pominięcia, odmowę zastąpienia rekordu serwerowego oraz getter z prywatnym błędem.
+
+Na izolowanym podzbiorze zgodnym z bazowymi SHA GitHub wykonano Node 22.16.0: **2/7 PASS przed poprawką**, po poprawce **20/20 PASS** w trzech wymienionych plikach; `node --check` trzech zmienionych modułów PASS. Nie wykonano pełnego checkoutu i ośmioetapowej macierzy, `npm ci`, zweryfikowanego `backend/package-lock.json`, Firebase Emulator, Gradle, Vite/browser ani produkcji. GitHub Actions celowo pominięte (limit). Test klientowy nie zastępuje reguł Firestore; historyczny owner legacy pozostaje bramką migracji v2 i wymaga backupu, audytu, Auth/App Check, kompatybilności starszych klientów, rollbacku oraz zgody operatora. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — test lokalnej punktacji i scalenia historii (2026-10-31)
 
 Na pełnym checkoutcie Node.js >=22 uruchom `node --test web/src/history-point-breakdown-parity.test.js web/src/history-score-text.test.js web/src/history-merge-regression.test.js`, potem `node tools/run-offline-tests.mjs`. Nowy test obejmuje fałszywą poprawność rozbicia, agregaty, precedencję kopii zdalnej, częściowe archiwum, ujemne kary, IEEE-754 i getter z prywatnym błędem.

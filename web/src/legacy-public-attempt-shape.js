@@ -1,4 +1,4 @@
-import {isCoherentAttemptScore, isCoherentAttemptPointBreakdown} from './attempt-score-integrity.js';
+import {isCoherentAttemptScore, isCoherentAttemptPointBreakdown, isCoherentAttemptAnswerCounts} from './attempt-score-integrity.js';
 import {isValidAttemptCompletedAt} from './attempt-completed-at.js';
 
 // The active legacy reader still encounters pre-versioned WWW history. Check
@@ -56,13 +56,7 @@ export function isValidPublicLegacyAttemptShape(attempt) {
         !isCoherentAttemptPointBreakdown(attempt)) return false;
     if (['totalPoints', 'maxPoints', 'percentage'].every(key => own(attempt, key)) &&
         !isCoherentAttemptScore(attempt)) return false;
-    if (own(attempt, 'totalQuestions')) {
-      const knownAnswers = ['correctCount', 'wrongCount', 'skippedCount'];
-      const presentAnswers = knownAnswers.filter(key => own(attempt, key));
-      const counted = presentAnswers.reduce((sum, key) => sum + attempt[key], 0);
-      if (counted > attempt.totalQuestions ||
-          (presentAnswers.length === knownAnswers.length && counted !== attempt.totalQuestions)) return false;
-    }
+    if (!isCoherentAttemptAnswerCounts(attempt)) return false;
 
     if (own(attempt, 'rankingKey')) {
       const ranking = attempt.rankingKey;

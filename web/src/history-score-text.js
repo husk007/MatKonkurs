@@ -1,5 +1,5 @@
 import {compareAttemptCompletedAt, isValidAttemptCompletedAt} from './attempt-completed-at.js';
-import {isCoherentAttemptPointBreakdown} from './attempt-score-integrity.js';
+import {isCoherentAttemptPointBreakdown, isCoherentAttemptAnswerCounts} from './attempt-score-integrity.js';
 
 // Archived history is untrusted and may have been restored from a local backup.
 // Keep invalid records for recovery but never use their points in statistics.
@@ -18,6 +18,7 @@ function checkedHistoryScore(row) {
     // current Firestore history. Incomplete older records remain readable.
     if (['startPoints', 'earnedPoints', 'totalPoints'].every(key => Object.hasOwn(row, key)) &&
         !isCoherentAttemptPointBreakdown(row)) return null;
+    if (!isCoherentAttemptAnswerCounts(row)) return null;
     const calculated = Math.max(0, Math.min(100, 100 * (total / max)));
     if (!Number.isFinite(calculated) || Math.abs(calculated - stored) > ROUNDING_TOLERANCE) return null;
     return {total, max, percentage: calculated};

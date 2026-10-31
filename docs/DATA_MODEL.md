@@ -1,3 +1,9 @@
+## WP-07 — liczba udzielonych odpowiedzi w lokalnym archiwum (2026-10-31)
+
+Bez nowej wersji schematu i bez zapisu migracyjnego: lokalna historia WWW/PWA oraz odczyt legacy stosują wspólną walidację liczników `correctCount/wrongCount/skippedCount/totalQuestions`, jeśli te pola istnieją. W częściowym archiwum brak licznika pozostaje brakiem, ale obecne wartości muszą być nieujemnymi bezpiecznymi liczbami całkowitymi; nie można przekroczyć `totalQuestions`, a kompletna trójka musi sumować się dokładnie. Uszkodzony wpis zostaje w pamięci dla odzysku, bez punktacji w statystykach i bez pierwszeństwa w scalaniu. Firestore/Room/RankingCompatibilityKey/Attempt v1 bez zmian. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — walidacja rozbicia punktów w lokalnym archiwum (2026-10-31)
 
 Bez zmiany schematu Attempt v1, Room i Firestore. Lokalny czytnik historii WWW/PWA uznaje punktację za spójną tylko wtedy, gdy obecne `startPoints`, `earnedPoints` i `totalPoints` spełniają istniejącą arytmetykę `isCoherentAttemptPointBreakdown` (z tolerancją IEEE-754). Historyczne rekordy bez wszystkich składników nadal mogą być wyświetlane, a wadliwe pozostają w bazie do odzyskania; nie wpływają jednak na statystyki ani preferencję scalenia. Nie aktualizowano schematów, rankingów produkcyjnych, danych dzieci, Room ani wersji profili. WP-07 PARTIAL.

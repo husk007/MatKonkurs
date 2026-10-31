@@ -38,3 +38,27 @@ export function isCoherentAttemptPointBreakdown(value) {
     return false;
   }
 }
+
+// Archived local and remote results use the same answer-count invariants.
+// Partial pre-versioned records may omit counters; present counters must be
+// nonnegative safe integers, and a complete set must sum to totalQuestions.
+export function isCoherentAttemptAnswerCounts(value) {
+  try {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+    const answerFields = ['correctCount', 'wrongCount', 'skippedCount'];
+    const present = answerFields.filter(key => Object.hasOwn(value, key));
+    const hasTotal = Object.hasOwn(value, 'totalQuestions');
+    const total = hasTotal ? value.totalQuestions : null;
+    if (hasTotal && (!Number.isSafeInteger(total) || total < 0)) return false;
+    let answered = 0;
+    for (const key of present) {
+      const count = value[key];
+      if (!Number.isSafeInteger(count) || count < 0) return false;
+      answered += count;
+    }
+    return !hasTotal || (answered <= total &&
+      (present.length !== answerFields.length || answered === total));
+  } catch {
+    return false; // Never surface a restored archive's accessor diagnostics.
+  }
+}

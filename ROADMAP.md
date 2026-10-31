@@ -1,3 +1,13 @@
+## WP-07 — zgodność liczników odpowiedzi w odtworzonej historii WWW/PWA (2026-10-31)
+
+**WP-07 PARTIAL.** Lokalny czytnik przywróconej historii sprawdzał wynik/procent i sumę punktów, ale nie sprawdzał znanych liczników `correctCount`, `wrongCount`, `skippedCount`, `totalQuestions`. Sprzeczny lokalny zapis mógł pokazać wiarygodną punktację i przy scalaniu zastąpić poprawny zapis serwerowy. Wspólny `isCoherentAttemptAnswerCounts` egzekwuje teraz w obu ścieżkach zgodne zasady: obecne liczniki to nieujemne bezpieczne liczby całkowite; częściowe archiwum pozostaje czytelne; podana suma odpowiedzi nie przekracza liczby pytań, a przy trzech licznikach musi być dokładna. Wadliwe wpisy nie są usuwane, lecz nie wpływają na wyniki, statystyki ani wybór kopii podczas scalenia.
+
+**Weryfikacja:** bazowe moduły i dwa dotychczasowe testy odtworzono bajtowo z GitHub (zgodne SHA Git blob). Node.js 22.16.0: nowe regresje przed poprawką **2/7 PASS, 5 FAIL**, po zmianie razem z istniejącymi `archived-point-breakdown.test.js` i `history-merge-regression.test.js` **20/20 PASS**, `node --check` trzech modułów PASS. To natywny test izolowanego podzbioru, nie kompletny checkout; nie wykonano pełnej ośmioetapowej macierzy, `npm ci`, zweryfikowanego `backend/package-lock.json`, Firebase Admin/Rules Emulator, Gradle ani testów Vite/przeglądarki. GitHub Actions pominięto (wyczerpany limit).
+
+**Granice i NEXT:** bez zmian schematu Attempt, reguł Firestore, Room, danych produkcyjnych, prywatnych Sources/PDF, uprawnień czy sekretów. Kontrola klientowa nie odbiera byłemu właścicielowi bezpośredniego odczytu legacy. Na pełnym zaufanym checkoutcie: uruchomić natywny zestaw WWW i `node tools/run-offline-tests.mjs`, następnie zweryfikować backend lockfile/`npm ci` oraz Admin/Rules Emulator na fikcyjnych kontach. Przed migracją produkcyjną wymagane backup, audyt aktualnej własności, IAM/Auth/App Check, zgodność starszych klientów, monitoring/rollback i zgoda operatora. **WP-07 nie DONE.**
+
+---
+
 ## WP-07 — spójność punktów także w lokalnej historii WWW/PWA (2026-10-31)
 
 **WP-07 PARTIAL.** Po zatwierdzeniu walidacji zdalnej historii wcześniejszy lokalny/odtworzony wpis nadal mógł mieć prawidłowe `totalPoints/maxPoints/percentage`, lecz sprzeczne `startPoints + earnedPoints != totalPoints`. `history-score-text.js` stosuje teraz istniejący `isCoherentAttemptPointBreakdown` we wszystkich trzech ścieżkach: tekst punktów, agregaty historii i wybór wersji wpisu podczas scalania lokalne/zdalne. Jeśli wszystkie trzy składniki są podane, sprzeczność unieważnia punktację (nie usuwa wpisu); brakujące składniki w starszych archiwach nie blokują poprawnego wyniku. Zachowano tolerancję IEEE-754, ujemne kary, kolejność UTC i niezależność historii różnych uczniów.

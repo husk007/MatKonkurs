@@ -1,3 +1,11 @@
+## WP-07 — niewiarygodne liczniki przy lokalnym odzyskiwaniu historii (2026-10-31)
+
+Odtworzona historia WWW/PWA nie może już przedstawiać jako prawidłowej punktacji rekordu, w którym liczba udzielonych odpowiedzi przekracza liczbę pytań, pełne liczniki nie sumują się do `totalQuestions` albo ich typ jest niepoprawny. Wspólny walidator ma tę samą semantykę co aktywna projekcja historii Firestore. Osobne, niekompletne dawne wpisy pozostają dostępne do odzysku; niczego nie usuwamy ani nie przepisujemy. Wyjątki getterów nie ujawniają informacji prywatnych. To ochrona wyświetlania i scalania po stronie klienta, nie nowa autoryzacja i nie dowód autentyczności wyniku.
+
+Legacy `allow read` nadal może zezwalać byłemu właścicielowi na dostęp z bezpośredniego SDK. Przed produkcyjną migracją wymagane są Rules/Admin Emulator, backup i audyt aktualnej własności, IAM/Auth/App Check, zgodność starszych klientów, monitoring/rollback i ręczna zgoda. Bez zmian reguł, danych dzieci, prywatnych kluczy odpowiedzi, Sources/PDF ani sekretów. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — nieufne składowe punktów także przy lokalnym odtworzeniu (2026-10-31)
 
 Wcześniejsza aktywna walidacja stron Firestore sprawdzała równanie `startPoints + earnedPoints ~= totalPoints`, lecz lokalny tekst, statystyki i deduplikacja historii WWW/PWA sprawdzały tylko procent. Przy odtworzeniu nieprawidłowy wpis mógł więc otrzymać widoczny poprawny wynik i zastąpić spójny wpis serwerowy. Teraz lokalne użycie tego samego helpera neutralizuje sprzeczne pełne trójki, nie kasuje wpisów i nie ujawnia wyjątku getterów. Niepełne legacy oraz rzeczywiste kary pozostają czytelne. Jest to wyłącznie zabezpieczenie prezentacji i agregacji po stronie klienta, **nie** serwerowe ACL ani uwierzytelnienie pochodzenia wyniku. Legacy `allow read` wciąż może umożliwiać odczyt przez dawnego właściciela; bez migracji, deployu, prywatnych źródeł PDF, odpowiedzi czy sekretów. WP-07 PARTIAL.
