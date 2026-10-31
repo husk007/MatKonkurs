@@ -1,3 +1,13 @@
+## WP-07 — niezmienna publiczna historia przez drugi odczyt listy uczniów (2026-10-31)
+
+**WP-07 PARTIAL.** W aktywnym WWW/PWA koordynator historii weryfikował `studentId` przed asynchronicznym ponownym odczytem `students`, ale zwracał oryginalną tablicę z callbacku. Drugi odczyt mógł w międzyczasie zmienić elementy, dołączyć dane spoza Public Attempt v1 (np. `solution`) lub podmienić `rankingKey`; po końcowej kontroli rosteru nie było ponownej walidacji tych wierszy. Teraz koordynator kopiuje wyłącznie dozwolone własne pola Attempt v1 oraz RankingCompatibilityKey v1 **przed drugim await**, używając tej samej projekcji co zatwierdzanie stron Firestore. Odrzuca prywatne/dodatkowe pola, gettery i niepełne/sparse wiersze; nie zmienia istniejących danych. Zwracana tablica i zagnieżdżony ranking są odłączone od wejścia. Istniejące zapytania, schematy, Rules, Room, zależności i backend pozostają bez zmian.
+
+**Kontrole:** w V8 odtworzono na poprzednim module przeciek po zmianie wiersza podczas drugiego callbacku; po poprawce **3/3 izolowane sondy V8 PASS** (wyścig i nested ranking, obce pola/sparse/accessory, poprawny odłączony wynik). Dopisano regresje do `web/src/legacy-history-owner-guard.test.js`; **pełnego natywnego Node i testu integracyjnego z Firebase.js nie uruchomiono** — niedostępny checkout z powodu DNS. GitHub Actions celowo pominięte. To zabezpieczenie klienta, nie autoryzacja odczytu w Firestore.
+
+**NEXT:** `node --test web/src/legacy-history-owner-guard.test.js web/src/legacy-history-server-snapshot.test.js` i `node tools/run-offline-tests.mjs` na pełnym checkoutcie, zaufany `backend/package-lock.json`, Admin/Rules Emulator na fikcyjnych kontach. Legacy Rules nadal dopuszczają odczyt dawnemu właścicielowi przez SDK. Przed zmianą Rules/backfillem: backup, prywatny audyt własności, zgodność starszych klientów, IAM/Auth/App Check, monitoring, rollback i ręczna akceptacja operatora. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — neutralna walidacja wejścia aktywnego odczytu historii WWW/PWA (2026-10-31)
 
 **WP-07 PARTIAL.** Eksportowany koordynator `readCurrentOwnerLegacyHistory` dotąd destrukturyzował opcje argumentu przed własnym `try/catch`. Getter `ownerUid`, `isCurrent` lub callbacku mógł wykonać się poza granicą neutralizacji i oddać do UI surowy wyjątek zawierający prywatne dane. Teraz pobiera tylko cztery wymagane własne, enumerowalne deskryptory danych ze zwykłego obiektu (lub z prototypem null) już wewnątrz `try`. Odrzuca akcesory, odziedziczone/dodatkowe/ukryte klucze oraz symbole **przed pierwszym callbackiem Firestore**, bez zmiany prawidłowej ścieżki odczytu. Nie zastępuje Firestore Rules ani nie zabezpiecza przed efektami pułapek Proxy.
