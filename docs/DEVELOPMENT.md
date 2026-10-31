@@ -1,3 +1,11 @@
+## WP-07 — test lokalnej punktacji i scalenia historii (2026-10-31)
+
+Na pełnym checkoutcie Node.js >=22 uruchom `node --test web/src/history-point-breakdown-parity.test.js web/src/history-score-text.test.js web/src/history-merge-regression.test.js`, potem `node tools/run-offline-tests.mjs`. Nowy test obejmuje fałszywą poprawność rozbicia, agregaty, precedencję kopii zdalnej, częściowe archiwum, ujemne kary, IEEE-754 i getter z prywatnym błędem.
+
+Przed PR w lokalnie odtworzonym podzbiorze Node.js 22.16.0: **2/6 PASS przed, 6/6 PASS po**, `node --check` modułu i testu **2/2 PASS**; na oryginalnych modułach odczytanych z GitHub w V8 **2/5 przed, 5/5 po**. Nie uruchamiano pełnych suite'ów repo ani Firebase SDK/Emulator, `npm ci`, `backend/package-lock.json`, Gradle, Vite/browser, produkcji czy Actions (limit). Przed serwerowym odcięciem dawnych właścicieli nadal wymagane są zaufany pełny checkout, backup/audyt właścicieli, IAM/Auth/App Check, starsze klienty, monitoring/rollback i ręczna zgoda operatora. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — test spójności rozbicia punktów historii (2026-10-31)
 
 Na kompletnym checkoutcie z Node >=22 uruchom `node --test web/src/archived-point-breakdown.test.js web/src/legacy-unversioned-consistency.test.js`, a następnie `node tools/run-offline-tests.mjs`. Walidacja klienta odrzuca `startPoints + earnedPoints != totalPoints` w pełnym Attempt v1 i częściowych dokumentach legacy, przy tolerancji błędu dodawania liczb zmiennoprzecinkowych. Brak składnika nie oznacza automatycznej utraty archiwum. Nowy test obejmuje także kary, zaokrąglenia, overflow, gettery i brak modyfikacji rekordu.
