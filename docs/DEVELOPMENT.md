@@ -1,3 +1,9 @@
+## WP-07 — regresja kasowania historii przez byłego właściciela (2026-10-31)
+
+Na pełnym checkoutcie uruchomić `node --test tests/security-model.static.test.cjs`, następnie z `@firebase/rules-unit-testing` i uruchomionym **lokalnym** Firestore Rules Emulator `node --test tests/firestore.rules.test.cjs` oraz `node tools/run-offline-tests.mjs`. Nowy test Rules sprawdza odmowę usunięcia `attempts` i `skillStats` po przeniesieniu lub usunięciu ucznia, zachowanie obu dokumentów oraz pozytywny przypadek obecnego właściciela. Zwykły odczyt legacy pozostał bez zmian ze względu na zgodność zapytań i wciąż ma znane ryzyko historycznego właściciela. Wykonano tylko izolowane sprawdzenia statyczne i parsowanie testów, **bez Firestore Emulator** (nie ma pełnego checkoutu przez DNS), bez `npm ci`/potwierdzonego lockfile, Gradle/WWW E2E, deployu i operacji live. GitHub Actions pominięte (limit). WP-07 PARTIAL; backup, audyt, IAM, Auth/App Check, starsi klienci, rollback i zgoda operatora pozostają manualne.
+
+---
+
 ## WP-07 — exact combined preflight options regression (2026-10-31)
 
 On a complete trusted checkout with Node >= 22, run:

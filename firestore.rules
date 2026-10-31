@@ -290,7 +290,13 @@ service cloud.firestore {
 
     // Attempt persistence envelope: { ownerUserId, payload: Attempt v1 }.
     match /attempts/{attemptId} {
-      allow read, delete: if isOwner(resource.data);
+      allow read: if isOwner(resource.data);
+      // A historical owner may still query legacy history until the v2
+      // read migration. They may NOT erase a result for a former/deleted
+      // pupil; only a current pupil owner may delete this legacy document.
+      allow delete: if isOwner(resource.data) &&
+        resource.data.payload is map &&
+        ownsStudent(resource.data.payload.studentId);
       allow create: if signedIn() &&
         validAttemptEnvelope(request.resource.data, attemptId);
       allow update: if signedIn() &&
@@ -327,7 +333,12 @@ service cloud.firestore {
 
     // SkillStat persistence envelope: { ownerUserId, payload: SkillStat v1 }.
     match /skillStats/{statId} {
-      allow read, delete: if isOwner(resource.data);
+      allow read: if isOwner(resource.data);
+      // Do not let a former owner remove skill history after the parent
+      // student profile is transferred or deleted.
+      allow delete: if isOwner(resource.data) &&
+        resource.data.payload is map &&
+        ownsStudent(resource.data.payload.studentId);
       allow create: if signedIn() &&
         validSkillStatEnvelope(request.resource.data);
       allow update: if signedIn() &&
