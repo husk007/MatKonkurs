@@ -1,3 +1,18 @@
+## WP-07 — lokalne/serwerowe scalenie historii: proweniencja identyfikatora (2026-10-31)
+
+Na pełnym zaufanym checkoutcie z Node >=22 uruchom:
+
+```sh
+node --test web/src/history-provenance-merge.test.js web/src/history-merge-regression.test.js web/src/history-score-text.test.js
+node tools/run-offline-tests.mjs
+```
+
+Nowe regresje sprawdzają kolizje tej samej pary `studentId/attemptId` przy różnych `rankingKey`, `testId`, źródłach i flagach rankingu, brakujących metadanych, błędnych getterach, odmiennym porządku kluczy JSON oraz odzysk historii z uszkodzonego rekordu serwerowego. Wynik lokalny nie jest kasowany, lecz nie zastępuje poprawnego serwerowego przy konflikcie proweniencji. Natywne testy na izolowanym podzbiorze o zweryfikowanych bazowych Git blob SHA: nowe 3/8 PASS przed poprawką i 8/8 PASS po, razem z dwoma odtworzonymi zestawami 31/31 PASS. Dwie kontrole `node --check` PASS. Testowane nowe i zmienione bloby odpowiadają GitHub SHA; to nie jest kompletny checkout ani test Firebase SDK.
+
+Nie wykonano pełnej macierzy offline, `npm ci`, zweryfikowanego `backend/package-lock.json`, Firebase Emulator, Gradle, Vite/przeglądarki, testów live i wdrożenia. GitHub Actions nie uruchamiano (limit). Nadal wymagane są serwerowa migracja historii, Rules/Admin Emulator na fikcyjnych kontach, backup, audyt własności, IAM/Auth/App Check, zgodność starszych klientów, monitoring/rollback i ręczne zatwierdzenie. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — natywne regresje spójności odpowiedzi w przywróconej historii (2026-10-31)
 
 Na pełnym checkoutcie Node >=22 uruchom `node --test web/src/history-answer-count-parity.test.js web/src/archived-point-breakdown.test.js web/src/history-merge-regression.test.js`, następnie `node tools/run-offline-tests.mjs`. Nowe regresje obejmują nadliczbowe i niepełne liczniki, niepoprawne typy, zgodne pominięcia, odmowę zastąpienia rekordu serwerowego oraz getter z prywatnym błędem.

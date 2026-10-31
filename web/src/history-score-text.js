@@ -52,6 +52,50 @@ export function summarizeHistoryScores(rows) {
 }
 
 
+// A restored local copy can share (studentId, attemptId) with an already
+// coherent server row while describing a different test or ranking cohort.
+// Arithmetic alone must not let it overwrite that row. Compare own scalar
+// values, not JSON serialization (property order is irrelevant), and never
+// invoke untrusted getters when deciding provenance.
+const ATTEMPT_PROVENANCE_FIELDS = [
+  'schemaVersion', 'testId', 'source', 'isDemoOffline', 'rankingEligible'
+];
+const safeProvenanceScalar = value => value === null ||
+  typeof value === 'string' || typeof value === 'boolean' ||
+  (typeof value === 'number' && Number.isFinite(value));
+
+function sameOwnScalars(left, right, keys) {
+  for (const key of keys) {
+    const a = Object.getOwnPropertyDescriptor(left, key);
+    const b = Object.getOwnPropertyDescriptor(right, key);
+    if (Boolean(a) !== Boolean(b)) return false;
+    if (!a) continue;
+    if (!Object.hasOwn(a, 'value') || !Object.hasOwn(b, 'value') ||
+        !safeProvenanceScalar(a.value) || !safeProvenanceScalar(b.value) ||
+        !Object.is(a.value, b.value)) return false;
+  }
+  return true;
+}
+
+function sameHistoryProvenance(left, right) {
+  try {
+    if (!sameOwnScalars(left, right, ATTEMPT_PROVENANCE_FIELDS)) return false;
+    const a = Object.getOwnPropertyDescriptor(left, 'rankingKey');
+    const b = Object.getOwnPropertyDescriptor(right, 'rankingKey');
+    if (!a || !b || !Object.hasOwn(a, 'value') || !Object.hasOwn(b, 'value') ||
+        !a.value || !b.value || typeof a.value !== 'object' ||
+        typeof b.value !== 'object' || Array.isArray(a.value) ||
+        Array.isArray(b.value)) return false;
+    const keys = Reflect.ownKeys(a.value);
+    if (keys.length !== Reflect.ownKeys(b.value).length ||
+        keys.some(key => typeof key !== 'string' || !Object.hasOwn(b.value, key)))
+      return false;
+    return sameOwnScalars(a.value, b.value, keys);
+  } catch {
+    return false; // A damaged archive cannot displace a valid remote result.
+  }
+}
+
 // The same attempt ID can occur in different pupil histories after a restore.
 // Prefer coherent scoring when local and remote disagree, but retain a uniquely
 // damaged record for recovery instead of silently deleting a pupil's history.
@@ -70,7 +114,11 @@ export function mergeArchivedHistory(local, remote) {
       const key = JSON.stringify([typeof studentId === 'string' ? studentId : null, attemptId]);
       const coherent = checkedHistoryScore(row) !== null;
       const previous = unique.get(key);
-      if (!previous || coherent || !previous.coherent) unique.set(key, {row, completedAt, coherent, validDate: isValidAttemptCompletedAt(completedAt)});
+      if (!previous || !previous.coherent ||
+          (coherent && sameHistoryProvenance(previous.row, row))) {
+        unique.set(key, {row, completedAt, coherent,
+          validDate: isValidAttemptCompletedAt(completedAt)});
+      }
     }
   };
   add(remote); // Local wins only when it is as trustworthy as the remote copy.
