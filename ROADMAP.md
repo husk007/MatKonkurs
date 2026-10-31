@@ -1,3 +1,13 @@
+## WP-07 — regresje odcisku certyfikatu APK w macierzy offline (2026-10-31)
+
+**WP-07 PARTIAL.** Ośmioetapowy runner wywoływał statyczny test reguł Firestore, ale **pomijał istniejące** `tests/certificate-parser.test.cjs` (14 scenariuszy walidacji certyfikatu podpisującego APK, rotacji i wykluczenia Source Stamp/public key). Test parsowania certyfikatu jest teraz wymaganym plikiem szóstego etapu. Brak testu zatrzymuje precheck, a jego niepowodzenie powoduje FAIL etapu i całej macierzy. Nie włączono `tests/firestore.rules.test.cjs`, który wymaga Firebase SDK/Rules Emulator; nie zmieniono certyfikatu, procesu podpisywania, danych, kontraktów ani reguł Firebase.
+
+**Faktyczne testy:** lokalnie odtworzone z GitHub pliki parsera i jego testu (zgodne Git blob SHA) w Node.js 22.16.0: **14/14 PASS**. Zgodny SHA z nową gałęzią moduł `run-offline-tests.mjs` oraz niezmienione helpery w izolowanym fixture: **4/4 natywne regresje PASS** (przed zmianą **1/4 PASS**, trzy testy wykazywały brak wymaganej bramki). Łączny niezależny przebieg obu zbiorów: **18/18 PASS**; `node --check` modułu runnera PASS. Dodane także regresje do repozytoryjnego `run-offline-tests.test.mjs`, ale **cały ten plik i pełne osiem etapów nie były uruchomione** bez kompletnego checkoutu (DNS `github.com` w kontenerze). Nie wykonano `npm ci`, zatwierdzonego `backend/package-lock.json`, Firebase Admin/Rules Emulator, Android/Gradle, WWW/Vite/browser, live ani migracji produkcyjnej. GitHub Actions nie uruchamiano z powodu limitu.
+
+**NEXT:** na pełnym zaufanym checkoutcie `node --test tools/run-offline-tests.test.mjs tests/certificate-parser.test.cjs` i `node tools/run-offline-tests.mjs`; potem instalacja według zweryfikowanego lockfile, SDK/Emulator na fikcyjnych kontach, manualne backup/audyt właścicieli/IAM/Auth/App Check/starsi klienci/monitoring/rollback i zgoda operatora. Serwerowy legacy odczyt historii przez byłego właściciela pozostaje otwarty. **WP-07 nie oznaczać DONE.**
+
+---
+
 ## WP-07 — naprawa integracyjnego testu odkrywania i rozszerzenie Node CommonJS (2026-10-31)
 
 **WP-07 PARTIAL.** Przegląd poprzedniego podpakietu ujawnił rzeczywistą blokadę macierzy offline: helper `put()` w `tools/run-offline-tests.test.mjs` zwracał `undefined`, przez co test świeżo dodanej automatycznej rejestracji sprawdzał `args.includes(undefined)` zamiast sprawdzić ścieżkę i kończył się FAIL. Naprawiono wartość zwracaną. Odkrywanie uwzględnia obecnie również bezpośrednie `*.test.cjs` i `*.test.js` z `tools/` oraz `tools/attempt-backfill/` obok `*.test.mjs`; nowy negatywny test integracyjny wymaga, aby awaria CommonJS zatrzymywała zielony status siódmej suity. Nie zmieniono ośmiu etapów, historycznie wymaganych plików, ani granic Emulator/SDK.
