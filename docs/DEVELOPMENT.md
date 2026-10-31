@@ -2,7 +2,7 @@
 
 Na pełnym checkoutcie Node >=22 uruchom `node --test web/src/legacy-history-owner-guard.test.js web/src/legacy-history-server-snapshot.test.js`, potem `node tools/run-offline-tests.mjs`. Nowe przypadki testują zmianę `studentId`, prywatnego `solution` i zagnieżdżonego `rankingKey` przez callback końcowej listy uczniów, a także niedozwolone pola, gettery i sparse tablice. Koordynator kopiuje wyłącznie własne publiczne pola do nowego wyniku **przed** drugim odczytem listy. Testy dowodzą tylko granicy aplikacji, nie bezpieczeństwa serwerowych Rules.
 
-W ograniczonym wykonaniu odtworzono błąd na starym kodzie i sprawdzono **3/3 sondy V8 PASS** po poprawce. Nowych testów natywnych nie wykonano na pełnym checkoutcie; brak Firebase SDK/Rules Emulator, `npm ci`, Gradle/Vite, środowiska produkcyjnego i manualnych akceptacji. Nie uruchamiano GitHub Actions (limit).
+W ograniczonym wykonaniu odtworzono błąd na starym kodzie i sprawdzono **3/3 sondy V8 PASS** po poprawce oraz **25/25 adaptowanych regresji V8 PASS** z dwóch istniejących plików testowych (prosty zamiennik node:test i asercji). Nowych testów natywnych nie wykonano na pełnym checkoutcie; brak Firebase SDK/Rules Emulator, `npm ci`, Gradle/Vite, środowiska produkcyjnego i manualnych akceptacji. Nie uruchamiano GitHub Actions (limit).
 
 ---
 
