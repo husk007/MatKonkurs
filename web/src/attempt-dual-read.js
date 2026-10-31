@@ -80,8 +80,11 @@ function sameAttempt(left, right) {
 // caller. This pure helper performs no SDK reads/writes or account switching.
 // If v1 and v2 disagree, refuse the *entire* union so local history is not
 // silently replaced by an arbitrary remote copy. Caller must retain its cache.
-export function reconcileAttemptHistoryDualRead({ ownerUid, legacyDocuments, versionedDocuments }) {
+export function reconcileAttemptHistoryDualRead(options) {
   try {
+    // Reject accessors and unexpected fields inside the neutral error boundary.
+    const { ownerUid, legacyDocuments, versionedDocuments } =
+      copyExactRecord(options, ['ownerUid', 'legacyDocuments', 'versionedDocuments']);
     requireValid(nonempty(ownerUid) && Array.isArray(legacyDocuments) &&
       Array.isArray(versionedDocuments) && legacyDocuments.length <= MAX_DOCUMENTS_PER_SOURCE &&
       versionedDocuments.length <= MAX_DOCUMENTS_PER_SOURCE);
