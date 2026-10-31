@@ -1,3 +1,9 @@
+## WP-07 — wejście przygotowanego odczytu Attempt v1/v2 (2026-10-31)
+
+Nieaktywny adapter `reconcileAttemptHistoryDualRead` sprawdza argumenty jako dokładnie trzy własne pola danych (`ownerUid`, `legacyDocuments`, `versionedDocuments`), zanim odczyta ich wartości. Odrzuca akcesory, symbole i dodatkowe pola bez dostępu do Firestore. Zwykłe zaufane wejście i pusty snapshot zachowują dotychczasowy rezultat. Nie zmieniono Attempt v1, ścieżek `attempts`/`attemptsV2`, modelu właściciela, migracji ani danych. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — integralność rozbicia punktów w przygotowanym dual-read (2026-10-31)
 
 Bez zmiany Attempt v1, schematów, wersji profili, Firestore i Room: nieaktywny czytnik v1/v2 odrzuca także rekordy, w których wszystkie trzy obecne pola `startPoints`, `earnedPoints`, `totalPoints` nie spełniają `startPoints + earnedPoints ≈ totalPoints`. Weryfikacja jest wspólna dla legacy `attempts` i `attemptsV2`, przed zwróceniem historii, bez utrwalania lub kasowania danych. Prawidłowe punkty ujemne i precyzja zmiennoprzecinkowa pozostają akceptowane. Aktywacja v2, Rules Emulator oraz kontrolowana migracja historii nadal wymagają osobnego zatwierdzenia; WP-07 PARTIAL.
