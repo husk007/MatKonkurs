@@ -1,3 +1,7 @@
+## WP-07 — obrona przed historycznym rankingiem demo (2026-10-31)
+
+Aktywny klient WWW/PWA nie akceptuje już historycznego wyniku z `isDemoOffline:true` i `rankingEligible:true`. Sprzeczna flaga odrzuca całą zdalną stronę historii, bez przekazywania jej do UI i bez nadpisywania lokalnych wyników. Jest to odpowiednik istniejącej reguły Firestore odrzucającej nowe zapisy klienta z takimi flagami, a nie nowa serwerowa autoryzacja. Bez migracji, usuwania danych, dostępu do Sources/PDF czy kluczy odpowiedzi. Nadal możliwy jest odczyt starego `attempts` przez historycznego właściciela przez starsze SDK/klienty; wymagane są oddzielny audyt, Emulator, backup i zatwierdzona migracja v2. WP-07 PARTIAL.
+
 ## WP-07 — integralność publicznych pól historii WWW (2026-10-31)
 
 Publiczna projekcja aktywnego czytnika Firestore nadal odrzuca pola prywatnych odpowiedzi. Dodatkowa walidacja odrzuca typy i wartości niespełniające ograniczeń kontraktów oraz niekompletny rekord deklarujący `schemaVersion:'1.0'`. Konserwatywnie obsługuje wcześniejsze rekordy bez `schemaVersion`, sprawdzając pola obecne, ale nie potwierdza ich kompletności. W każdym przypadku brak akceptacji wiersza oznacza odmowę całej zdalnej strony, bez usuwania lokalnych danych. To filtr klienta, **nie** kontrola praw Firestore; były właściciel nadal może odczytać legacy przez starsze SDK przy obecnych Rules. Przed zmianą serwerową wymagane osobne testy Emulator, zgodność klientów, backup, audyt danych i zgoda operatora. WP-07 PARTIAL.
