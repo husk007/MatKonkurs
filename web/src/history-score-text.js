@@ -60,6 +60,14 @@ export function summarizeHistoryScores(rows) {
 const ATTEMPT_PROVENANCE_FIELDS = [
   'schemaVersion', 'testId', 'source', 'isDemoOffline', 'rankingEligible'
 ];
+// A coherent restored score is not proof that it is the score committed on
+// the server. Require matching scoring facts before local precedence applies.
+// Presence also matters: a partial archive cannot replace a complete result.
+const ATTEMPT_SCORE_FIELDS = [
+  'startPoints', 'earnedPoints', 'totalPoints', 'maxPoints', 'percentage',
+  'correctCount', 'wrongCount', 'skippedCount', 'totalQuestions',
+  'durationSeconds'
+];
 const safeProvenanceScalar = value => value === null ||
   typeof value === 'string' || typeof value === 'boolean' ||
   (typeof value === 'number' && Number.isFinite(value));
@@ -90,7 +98,8 @@ function sameHistoryProvenance(left, right) {
     if (keys.length !== Reflect.ownKeys(b.value).length ||
         keys.some(key => typeof key !== 'string' || !Object.hasOwn(b.value, key)))
       return false;
-    return sameOwnScalars(a.value, b.value, keys);
+    return sameOwnScalars(a.value, b.value, keys) &&
+      sameOwnScalars(left, right, ATTEMPT_SCORE_FIELDS);
   } catch {
     return false; // A damaged archive cannot displace a valid remote result.
   }
@@ -121,7 +130,7 @@ export function mergeArchivedHistory(local, remote) {
       }
     }
   };
-  add(remote); // Local wins only when it is as trustworthy as the remote copy.
+  add(remote); // Local only wins when identity and committed scoring facts match.
   add(local);
   // Sort by the actual instant, not the local clock/offset in RFC3339 text.
   // Keep damaged old entries for recovery, but show verified dates first.
