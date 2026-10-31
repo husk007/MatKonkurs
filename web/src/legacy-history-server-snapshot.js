@@ -3,10 +3,61 @@
 // This is a client-side gate, not a replacement for Firestore Rules.
 const MAX_QUERY_ROWS = 501; // Indexed history includes a 501st sentinel.
 
+// Keep these allowlists in sync with the shared Attempt v1 and
+// RankingCompatibilityKey v1 schemas. No private key, solution, or arbitrary
+// legacy extension may be forwarded to the active WWW history/UI.
+const ATTEMPT_FIELDS = new Set([
+  'schemaVersion', 'attemptId', 'studentId', 'testId', 'rankingKey',
+  'startPoints', 'earnedPoints', 'totalPoints', 'maxPoints', 'percentage',
+  'correctCount', 'wrongCount', 'skippedCount', 'totalQuestions',
+  'durationSeconds', 'completedAt', 'isDemoOffline', 'rankingEligible', 'source'
+]);
+const RANKING_FIELDS = new Set([
+  'schemaVersion', 'contestId', 'editionId', 'grade', 'category',
+  'stage', 'mode', 'scoringModel', 'profileVersion'
+]);
+const ENVELOPE_FIELDS = new Set(['ownerUserId', 'payload']);
+
 function refused() {
   return Object.assign(new Error('Nie udalo sie bezpiecznie potwierdzic historii. Dane lokalne pozostaja bez zmian.'), {
     code: 'history/owner-review-required'
   });
+}
+
+// Copy only own enumerable data fields. Reject unknown fields instead of
+// silently propagating private answer keys or source material into app state.
+// This is a payload boundary, not Firestore access control or full v1 validation.
+function detachedRecord(input, allowedFields) {
+  if (!input || typeof input !== 'object' || Array.isArray(input) ||
+      ![Object.prototype, null].includes(Object.getPrototypeOf(input))) throw refused();
+  const output = {};
+  for (const key of Reflect.ownKeys(input)) {
+    if (typeof key !== 'string' || !allowedFields.has(key)) throw refused();
+    const descriptor = Object.getOwnPropertyDescriptor(input, key);
+    if (!descriptor || !Object.hasOwn(descriptor, 'value') || !descriptor.enumerable) throw refused();
+    output[key] = descriptor.value;
+  }
+  return output;
+}
+
+function detachedAttempt(payload) {
+  const clean = detachedRecord(payload, ATTEMPT_FIELDS);
+  // Other Attempt v1 fields are scalar. Reject objects capable of carrying
+  // nested private fields, even under an otherwise permitted property name.
+  for (const [key, value] of Object.entries(clean)) {
+    if (key === 'rankingKey') continue;
+    if (!['string', 'number', 'boolean'].includes(typeof value) ||
+        (typeof value === 'number' && !Number.isFinite(value))) throw refused();
+  }
+  if (Object.hasOwn(clean, 'rankingKey')) {
+    clean.rankingKey = detachedRecord(clean.rankingKey, RANKING_FIELDS);
+    for (const value of Object.values(clean.rankingKey)) {
+      if (value !== null &&
+          (!['string', 'number'].includes(typeof value) ||
+            (typeof value === 'number' && !Number.isFinite(value)))) throw refused();
+    }
+  }
+  return clean;
 }
 
 export function confirmedLegacyAttemptPage(snapshot, ownerUid) {
@@ -33,17 +84,13 @@ export function confirmedLegacyAttemptPage(snapshot, ownerUid) {
 
     const payloads = [];
     for (const doc of snapshot.docs) {
-      const envelope = doc.data();
-      if (!envelope || typeof envelope !== 'object' || Array.isArray(envelope) ||
-          !Object.hasOwn(envelope, 'ownerUserId') ||
-          envelope.ownerUserId !== ownerUid ||
-          !Object.hasOwn(envelope, 'payload') ||
-          !envelope.payload || typeof envelope.payload !== 'object' ||
-          Array.isArray(envelope.payload) ||
-          envelope.payload.attemptId !== doc.id ||
-          typeof envelope.payload.studentId !== 'string' ||
-          !envelope.payload.studentId) throw refused();
-      payloads.push(envelope.payload);
+      const envelope = detachedRecord(doc.data(), ENVELOPE_FIELDS);
+      if (envelope.ownerUserId !== ownerUid ||
+          !Object.hasOwn(envelope, 'payload')) throw refused();
+      const payload = detachedAttempt(envelope.payload);
+      if (payload.attemptId !== doc.id ||
+          typeof payload.studentId !== 'string' || !payload.studentId) throw refused();
+      payloads.push(payload);
     }
     return payloads;
   } catch {

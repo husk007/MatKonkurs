@@ -86,3 +86,57 @@ test('bounded 501st sentinel is accepted for later size gating, 502 is refused',
   assert.equal(confirmedLegacyAttemptPage(page(rows), 'parent').length, 501);
   mustRefuse(page([...rows, attempt('attempt-501')]));
 });
+
+test('private keys and uncontracted fields never reach WWW history, even in later rows', () => {
+  for (const field of ['correctAnswer', 'solution', 'fullSolution', 'rubric', 'sourcePdf', 'studentName']) {
+    const tainted = attempt('b');
+    tainted.payload[field] = 'secret-token';
+    mustRefuse(page([attempt('a'), tainted]));
+  }
+  const extraEnvelope = attempt(); extraEnvelope.privateAnswerKey = 'secret-token';
+  mustRefuse(page([extraEnvelope]));
+  const hidden = attempt(); Object.defineProperty(hidden.payload, 'solution', {value:'secret-token'});
+  mustRefuse(page([hidden]));
+});
+
+test('unknown ranking key fields and nested private objects are refused', () => {
+  const nested = attempt(); nested.payload.rankingKey = {contestId: 'kangur', rubric: 'secret-token'};
+  mustRefuse(page([nested]));
+  const scalar = attempt(); scalar.payload.testId = {solution: 'secret-token'};
+  mustRefuse(page([scalar]));
+  const symbol = attempt(); symbol.payload[Symbol('solution')] = 'secret-token';
+  mustRefuse(page([symbol]));
+});
+
+test('accessors cannot execute and cause neutral rejection', () => {
+  let calls = 0;
+  const tainted = attempt();
+  Object.defineProperty(tainted.payload, 'solution', {enumerable: true, get() {calls++; throw Error('secret-token');}});
+  mustRefuse(page([tainted]));
+  assert.equal(calls, 0);
+  const nested = attempt(); nested.payload.rankingKey = {contestId:'kangur'};
+  Object.defineProperty(nested.payload.rankingKey, 'grade', {enumerable:true, get() {calls++; throw Error('secret-token');}});
+  mustRefuse(page([nested]));
+  assert.equal(calls, 0);
+});
+
+test('canonical Attempt v1 scalars and ranking key remain intact but detached', () => {
+  const row = attempt();
+  row.payload = {
+    schemaVersion:'1.0', attemptId:'attempt-1', studentId:'child-1', testId:'test-1',
+    rankingKey:{schemaVersion:'1.0', contestId:'kangur', editionId:'2026', grade:4, category:null,
+      stage:null, mode:'full', scoringModel:'kangur-v1', profileVersion:'kangur-2026-v1'},
+    startPoints:0, earnedPoints:12, totalPoints:12, maxPoints:20, percentage:60,
+    correctCount:3, wrongCount:2, skippedCount:0, totalQuestions:5,
+    durationSeconds:800, completedAt:'2026-10-31T00:00:00Z', isDemoOffline:false,
+    rankingEligible:false, source:'shared-v1'
+  };
+  const [output] = confirmedLegacyAttemptPage(page([row]), 'parent');
+  assert.deepEqual(output, row.payload);
+  assert.notStrictEqual(output, row.payload);
+  assert.notStrictEqual(output.rankingKey, row.payload.rankingKey);
+  row.payload.rankingKey.grade = 9;
+  row.payload.totalPoints = 999;
+  assert.equal(output.rankingKey.grade, 4);
+  assert.equal(output.totalPoints, 12);
+});
