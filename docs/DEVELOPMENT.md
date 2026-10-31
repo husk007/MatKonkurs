@@ -1,3 +1,11 @@
+## WP-07 — odłączony snapshot przed drugą listą uczniów (2026-10-31)
+
+Na pełnym checkoutcie Node >=22 uruchom `node --test web/src/legacy-history-owner-guard.test.js web/src/legacy-history-server-snapshot.test.js`, potem `node tools/run-offline-tests.mjs`. Nowe przypadki testują zmianę `studentId`, prywatnego `solution` i zagnieżdżonego `rankingKey` przez callback końcowej listy uczniów, a także niedozwolone pola, gettery i sparse tablice. Koordynator kopiuje wyłącznie własne publiczne pola do nowego wyniku **przed** drugim odczytem listy. Testy dowodzą tylko granicy aplikacji, nie bezpieczeństwa serwerowych Rules.
+
+W ograniczonym wykonaniu odtworzono błąd na starym kodzie i sprawdzono **3/3 sondy V8 PASS** po poprawce. Nowych testów natywnych nie wykonano na pełnym checkoutcie; brak Firebase SDK/Rules Emulator, `npm ci`, Gradle/Vite, środowiska produkcyjnego i manualnych akceptacji. Nie uruchamiano GitHub Actions (limit).
+
+---
+
 ## WP-07 — natywna regresja opcji aktywnego odczytu WWW (2026-10-31)
 
 Na **pełnym checkoutcie** (Node >=22) uruchom `node --test web/src/legacy-history-owner-guard.test.js`, a następnie `node tools/run-offline-tests.mjs`. Nowe testy odrzucają gettery opcji bez ich wykonania, prototypy z odziedziczonymi getterami, dodatkowe/symboliczne/ukryte klucze i sprawdzają poprawne wejście. Test istniejącego połączenia z `firebase.js` wymaga prawdziwego pliku WWW. W tej iteracji na **odtworzonym podzbiorze** uruchomiono natywnie 11 wybranych testów (PASS) oraz dwa `node --check` (PASS); testu odczytu `firebase.js` i pełnej macierzy **nie wykonano** lokalnie (checkout blokuje DNS). Testy nie są dowodem wykonania Firebase Emulator, `npm ci`, builda Vite/Android ani produkcyjnej autoryzacji. GitHub Actions pominięte z powodu limitu.
