@@ -21,7 +21,6 @@ export function isCoherentAttemptScore(value) {
   }
 }
 
-
 // Archived results may contain a starting bonus and negative penalties. When
 // all three components are present, their arithmetic must agree; allow only
 // floating-point addition error, not a second independently claimed score.
