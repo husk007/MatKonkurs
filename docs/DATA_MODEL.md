@@ -1,3 +1,9 @@
+## WP-07 — niezweryfikowane pochodzenie historycznego WWW v0 (2026-10-31)
+
+Kontrakt `Attempt v1` i schemat kolekcji nie zmieniają się. Dla zapisów `source:'web-history-v0'` obowiązuje istniejąca zasada migracji: `rankingEligible:false`, niezależnie od deklaracji `isDemoOffline`. Aktualny walidator historii WWW/PWA odrzuca naruszenia również w niekompletnych rekordach legacy, bez automatycznego przepisywania lub usuwania danych i bez wpływu na Room. Odmowa klienta nie jest serwerową kontrolą odczytu przez poprzedniego właściciela; wymaga osobnego audytu i zatwierdzonej migracji v2. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — zgodność flag demo i rankingu w odczycie legacy (2026-10-31)
 
 Kontrakt `Attempt v1` (`schemaVersion: '1.0'`) i ścieżki Firestore pozostają niezmienione. Walidator publicznego odczytu WWW/PWA odrzuca teraz sprzeczne `isDemoOffline:true` i `rankingEligible:true` także w nieoznaczonych wersją rekordach legacy, zgodnie z istniejącym ograniczeniem tworzenia prób w `firestore.rules`. Niepełny rekord bez obu flag nadal może być odzyskany. Nie zmieniono danych ani Room: sprzeczne rekordy pozostają w źródle do audytu; klient nie naprawia ich ani nie przyznaje punktów rankingowych. Serwerowy odczyt dawnych właścicieli pozostaje osobną bramką WP-07 PARTIAL.
