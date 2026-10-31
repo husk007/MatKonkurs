@@ -9,13 +9,14 @@ import {offlineChildEnvironment} from './offline-environment.mjs';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIRECTORIES = Object.freeze([
   'backend/src', 'backend/scripts', 'backend/emulator-tests',
-  'shared', 'tools', 'tools/firebase', 'tools/source-importer/src',
+  'shared', 'tools', 'tools/attempt-backfill', 'tools/firebase', 'tools/source-importer/src',
   'tests', 'web', 'web/src'
 ]);
 const REQUIRED = Object.freeze([
   'backend/src/generation-core.mjs', 'backend/src/firebase-runtime.mjs',
   'backend/src/gemini-model-ports.mjs', 'shared/generator-protocol.mjs',
-  'tools/run-offline-tests.mjs', 'tools/source-importer/src/indexer.mjs',
+  'tools/run-offline-tests.mjs', 'tools/attempt-backfill/create-only.mjs',
+  'tools/source-importer/src/indexer.mjs',
   'tools/firebase/certificate-parser.cjs', 'tests/security-model.static.test.cjs',
   'web/vite.config.js', 'web/src/main.js'
 ]);

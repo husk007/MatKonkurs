@@ -1,3 +1,13 @@
+## WP-07 — kompletna lokalna kontrola składni narzędzi historii (2026-10-31)
+
+**WP-07 PARTIAL.** W lokalnej ośmioetapowej macierzy `node tools/run-offline-tests.mjs` etap składni nie skanował folderu `tools/attempt-backfill/`, mimo że zawiera on operatorskie narzędzia audytu i przygotowania migracji historii Firestore v1/v2. Obecnie kontrola obejmuje wszystkie pliki `.mjs/.js/.cjs` bezpośrednio w tym folderze oraz wymaga obecności `create-only.mjs`; brak folderu lub nieużywany moduł ze złą składnią nie może zostać niezauważony. Nie zmieniono logiki migracji, danych, schematów, Rules, Android/Room, zależności ani uprawnień.
+
+**Faktyczne kontrole:** przed poprawką odtworzono FAIL 1/1 w teście wykrywającym pominięty moduł. Po poprawce na dokładnie odtworzonych z GitHub plikach modułu i jego dotychczasowego testu: natywny Node.js 22.16.0 **8/8 PASS**; osobny test reprodukcyjny **1/1 PASS**, oraz **3/3 `node --check` PASS** (moduł, test, `offline-environment.mjs`). Dwa zmieniane pliki źródłowe miały przed zmianą zgodne Git blob SHA. To jest test podzbioru, nie pełny checkout: `git ls-remote` nadal zgłasza DNS dla github.com, więc **nie uruchomiono** całego `node tools/run-offline-tests.mjs`, `npm ci`, Firebase Admin/Rules Emulator, Gradle, testów przeglądarkowych ani live. Brak zaufanego `backend/package-lock.json` i ręcznych evidence IAM/Auth/App Check, audytu właścicieli, backupu, zgodności starych klientów, monitoringu i rollback. GitHub Actions świadomie pominięte (limit).
+
+**NEXT:** pełna macierz na zaufanym checkoutcie, kontrola kompletności lockfile backendu, `npm ci` po przeglądzie, Rules/Admin Emulator na fikcyjnych danych i manualne bramki przed migracją lub wdrożeniem. Serwerowy dostęp dawnych właścicieli do legacy historii nadal nie jest zamknięty. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — chronologiczne scalanie prywatnej historii WWW/PWA (2026-10-31)
 
 **WP-07 PARTIAL.** Aktywny lokalny `mergeArchivedHistory` w WWW/PWA sortował wiersze leksykograficznie po `completedAt`, więc czas `10:30+02:00` trafiał przed późniejszym `09:15Z`. Poprawka używa istniejącego współdzielonego `compareAttemptCompletedAt` (RFC3339 i precyzyjne ułamki sekund). Prawidłowe chwile UTC idą malejąco; uszkodzone historyczne daty pozostają do odzyskiwania, ale na końcu listy. Reguły pierwszeństwa poprawnej punktacji, lokalnych danych i klucz `(studentId,attemptId)` nie zmieniły się. Bez zmian w Android/Room, Firestore Rules, wersjach kontraktów, liczbie i zawartości zapisanych rekordów, źródłach Sources/PDF, kluczach odpowiedzi, migracji i deployu.
