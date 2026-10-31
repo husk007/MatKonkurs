@@ -118,3 +118,56 @@ test('the actual web Firestore integration is protected by this coordinator', ()
   assert.equal((source.match(/await getDocsFromServer\(query\(col,/g) || []).length, 2);
   assert.doesNotMatch(source,/await getDocs\(query\(col,/);
 });
+
+test('operator callback option getters never execute before the neutral error boundary', async () => {
+  const required = ['ownerUid', 'isCurrent', 'fetchStudentRoster', 'fetchLegacyAttempts'];
+  for (const key of required) {
+    const f = fixture();
+    let calls = 0;
+    const options = {
+      ownerUid: 'parent', isCurrent: () => true,
+      fetchStudentRoster: async () => {f.calls.push('roster'); return snapshot();},
+      fetchLegacyAttempts: async () => {f.calls.push('attempts'); return [{studentId:'a'}];}
+    };
+    Object.defineProperty(options, key, {
+      enumerable: true, get() { calls++; throw Error('token-secret private.pdf pupil-id'); }
+    });
+    await refused(() => readCurrentOwnerLegacyHistory(options));
+    assert.equal(calls, 0, `${key} getter must never be invoked`);
+    assert.deepEqual(f.calls, [], 'no Firestore callback before options approval');
+  }
+});
+
+test('inherited, hidden, symbolic and additional options refuse before history reads', async () => {
+  const f = fixture();
+  const callbacks = {
+    ownerUid: 'parent', isCurrent: () => true,
+    fetchStudentRoster: async () => {f.calls.push('roster'); return snapshot();},
+    fetchLegacyAttempts: async () => {f.calls.push('attempts'); return [{studentId:'a'}];}
+  };
+  let inheritedCalls = 0;
+  const inherited = Object.create({get ownerUid() { inheritedCalls++; throw Error('token-secret'); }});
+  Object.assign(inherited, {
+    isCurrent: callbacks.isCurrent, fetchStudentRoster: callbacks.fetchStudentRoster,
+    fetchLegacyAttempts: callbacks.fetchLegacyAttempts
+  });
+  await refused(() => readCurrentOwnerLegacyHistory(inherited));
+  assert.equal(inheritedCalls, 0);
+  const hidden = {...callbacks};
+  Object.defineProperty(hidden, 'hidden', {value: 'private.pdf', enumerable: false});
+  await refused(() => readCurrentOwnerLegacyHistory(hidden));
+  await refused(() => readCurrentOwnerLegacyHistory({...callbacks, [Symbol('private')]: 'pupil-id'}));
+  await refused(() => readCurrentOwnerLegacyHistory({...callbacks, unexpected: true}));
+  assert.deepEqual(f.calls, []);
+});
+
+test('plain and null-prototype trusted options keep the successful current-owner flow', async () => {
+  const args = {
+    ownerUid:'parent', isCurrent: () => true,
+    fetchStudentRoster: async () => snapshot(),
+    fetchLegacyAttempts: async () => [{studentId:'a', attemptId:'attempt-1'}]
+  };
+  assert.deepEqual(await readCurrentOwnerLegacyHistory(args), [{studentId:'a', attemptId:'attempt-1'}]);
+  assert.deepEqual(await readCurrentOwnerLegacyHistory(Object.assign(Object.create(null), args)),
+    [{studentId:'a', attemptId:'attempt-1'}]);
+});

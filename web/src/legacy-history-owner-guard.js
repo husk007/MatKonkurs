@@ -39,13 +39,34 @@ function studentIds(snapshot, ownerUid) {
   return ids;
 }
 
+// Reject accessor, inherited and unexpected options before running any SDK
+// callback. Parameter destructuring happens before an async function's try/catch
+// and could otherwise expose raw errors (including private SDK details).
+const ENTRY_OPTIONS = ['ownerUid', 'isCurrent', 'fetchStudentRoster', 'fetchLegacyAttempts'];
+function readEntryOptions(options) {
+  if (!options || typeof options !== 'object' || Array.isArray(options)) throw refused();
+  const prototype = Object.getPrototypeOf(options);
+  if (prototype !== Object.prototype && prototype !== null) throw refused();
+  const descriptors = Object.getOwnPropertyDescriptors(options);
+  if (Reflect.ownKeys(descriptors).length !== ENTRY_OPTIONS.length) throw refused();
+  const safe = Object.create(null);
+  for (const name of ENTRY_OPTIONS) {
+    const descriptor = descriptors[name];
+    if (!descriptor || !Object.hasOwn(descriptor, 'value') || !descriptor.enumerable) throw refused();
+    safe[name] = descriptor.value;
+  }
+  return safe;
+}
+
 // The two student lists come from owner-scoped getDocsFromServer queries.
 // Do not expose any history, including partially loaded pages, unless every
 // row belongs to a CURRENT pupil and the roster stayed identical across reads.
-export async function readCurrentOwnerLegacyHistory({
-  ownerUid, isCurrent, fetchStudentRoster, fetchLegacyAttempts
-} = {}) {
+export async function readCurrentOwnerLegacyHistory(options = {}) {
+  let isCurrent;
   try {
+    const entry = readEntryOptions(options);
+    const { ownerUid, fetchStudentRoster, fetchLegacyAttempts } = entry;
+    isCurrent = entry.isCurrent;
     if (typeof ownerUid !== 'string' || !ownerUid ||
         typeof isCurrent !== 'function' ||
         typeof fetchStudentRoster !== 'function' ||

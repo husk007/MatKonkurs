@@ -1,3 +1,11 @@
+## WP-07 — opcje koordynatora aktywnej historii WWW/PWA (2026-10-31)
+
+`readCurrentOwnerLegacyHistory` nie wykonuje już destrukturyzacji argumentu przed `try/catch`. Odczytuje tylko cztery wymagane własne deskryptory danych (`ownerUid`, `isCurrent`, `fetchStudentRoster`, `fetchLegacyAttempts`), nie wywołując getterów. Dodatkowe, ukryte i symboliczne klucze oraz obiekt ze zmienionym prototypem powodują neutralną odmowę przed kontaktem z Firestore. Legalne wywołania z obiektem literałowym w `firebase.js` nie zmieniają zachowania. Nie jest to ochrona przed pułapkami Proxy ani autoryzacja serwerowa: klient nadal pobiera dane przez Firebase SDK, a historyczny `ownerUserId` w regułach może pozwalać byłemu właścicielowi na bezpośredni odczyt.
+
+Nie zmieniono schematów, uprawnień, reguł, baz, danych dzieci ani materiałów Sources. Emulator na fikcyjnych kontach, zgodność starszych klientów, backup i kontrola IAM/Auth/App Check oraz ręczny odbiór pozostają wymagane. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — granica publicznego payload historii WWW/PWA (2026-10-31)
 
 Aktywna ścieżka `confirmedLegacyAttemptPage` odrzuca obecnie nieznane pola w historycznym `attempts/{attemptId}`, zarówno w kopercie, w publicznym Attempt v1, jak i w zagnieżdżonym `rankingKey`. Zwraca osobne kopie wyłącznie dopuszczonych danych; odrzuca ukryte pola, symbole, akcesory i obiekty w polach skalarnych bez wywoływania getterów. Dotyczy także `correctAnswer`, `solution`, `fullSolution` i `rubric`, gdyby zostały omyłkowo zapisane w starym dokumencie. Odmowa powoduje odrzucenie całej zdalnej historii, bez częściowej aktualizacji stanu lokalnego. Jest to granica przetwarzania **po** pobraniu przez Firestore SDK, a nie ochrona przed transferem nieprawidłowego dokumentu z serwera.
