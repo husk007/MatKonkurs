@@ -1,5 +1,5 @@
 import { assertAttemptDocumentIdentity } from './attempt-identity.js';
-import { isCoherentAttemptScore } from './attempt-score-integrity.js';
+import { isCoherentAttemptScore, isCoherentAttemptPointBreakdown } from './attempt-score-integrity.js';
 import { isValidAttemptCompletedAt, compareAttemptCompletedAt } from './attempt-completed-at.js';
 import { versionedAttemptDocumentSegments } from './attempt-storage-v2.js';
 
@@ -62,7 +62,9 @@ function copySafeAttempt(envelope, ownerUid) {
   requireValid(['correctCount', 'wrongCount', 'skippedCount', 'totalQuestions', 'durationSeconds'].every(field =>
     Number.isSafeInteger(payload[field]) && payload[field] >= 0) &&
     payload.correctCount + payload.wrongCount + payload.skippedCount === payload.totalQuestions);
-  requireValid(isCoherentAttemptScore(payload));
+  // A plausible percentage cannot certify a result whose stored components disagree.
+  // Reject before reconciling either legacy or versioned copies; no writes occur here.
+  requireValid(isCoherentAttemptScore(payload) && isCoherentAttemptPointBreakdown(payload));
   return { ...payload, rankingKey: ranking };
 }
 
