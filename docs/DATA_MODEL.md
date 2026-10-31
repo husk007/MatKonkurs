@@ -1,3 +1,9 @@
+## WP-07 — projekcja aktywnej historii bez zmian modelu (2026-10-31)
+
+Warstwa aktywnego WWW/PWA po odczycie historycznej koperty `{ownerUserId,payload}` ze starego `attempts/{attemptId}` przepuszcza jedynie dozwolone własne, skalarne pola publicznego Attempt v1 oraz dozwolone pola `rankingKey` zgodnego z RankingCompatibilityKey v1. Niedozwolona własność lub zagnieżdżony obiekt powoduje odmowę synchronizacji, nie zapis naprawczy ani usunięcie rekordu. `Attempt v1`, `schemaVersion:'1.0'`, `rankingKey`, Room, `attemptsV2`, reguły Firestore i kontrakty pozostają niezmienione. Walidacja wymagań wszystkich pól schematu nadal pozostaje osobnym zadaniem; projektowanie publicznego payloadu po pobraniu nie zastępuje uprawnień Firestore. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — operatorowe zestawienie niezależnych audytów (2026-10-30)
 
 `inspectAttemptMigrationAdminPreflight` nie dodaje dokumentów, pól ani kolekcji. Zestawia liczniki z `attempts/{attemptId}`, `students/{studentId}/attemptsV2/{attemptId}` i bieżących rodziców `students/{studentId}`, bez modyfikacji Attempt v1 (`schemaVersion: '1.0'`), Room ani Firestore Rules. Spójność liczników nie jest gwarancją transakcyjną ani pozwoleniem na usuwanie legacy. WP-07 PARTIAL.
