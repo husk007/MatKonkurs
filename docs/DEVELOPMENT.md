@@ -1,3 +1,9 @@
+## WP-07 — natywna regresja opcji aktywnego odczytu WWW (2026-10-31)
+
+Na **pełnym checkoutcie** (Node >=22) uruchom `node --test web/src/legacy-history-owner-guard.test.js`, a następnie `node tools/run-offline-tests.mjs`. Nowe testy odrzucają gettery opcji bez ich wykonania, prototypy z odziedziczonymi getterami, dodatkowe/symboliczne/ukryte klucze i sprawdzają poprawne wejście. Test istniejącego połączenia z `firebase.js` wymaga prawdziwego pliku WWW. W tej iteracji na **odtworzonym podzbiorze** uruchomiono natywnie 11 wybranych testów (PASS) oraz dwa `node --check` (PASS); testu odczytu `firebase.js` i pełnej macierzy **nie wykonano** lokalnie (checkout blokuje DNS). Testy nie są dowodem wykonania Firebase Emulator, `npm ci`, builda Vite/Android ani produkcyjnej autoryzacji. GitHub Actions pominięte z powodu limitu.
+
+---
+
 ## WP-07 — test publicznych pól aktywnej historii WWW (2026-10-31)
 
 Na pełnym checkoutcie z Node >= 22 uruchomić `node --test web/src/legacy-history-server-snapshot.test.js` i `node tools/run-offline-tests.mjs`, następnie na lokalnym Firebase Rules Emulator sprawdzić zachowanie historii usuniętych/przeniesionych uczniów. Testy jednostkowe obejmują brak pól spoza Attempt v1 i RankingCompatibilityKey v1, odrzucenie prywatnych kluczy i getterów w późniejszej stronie, zachowanie poprawnych pól oraz niezależne kopie. Zmiana nie wymusza migrowania dokumentów: niezgodne rekordy pozostają na serwerze i wymagają manualnego audytu, nie wolno ich automatycznie kasować.

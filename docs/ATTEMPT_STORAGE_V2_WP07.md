@@ -1,3 +1,11 @@
+## WP-07 — granica opcji aktywnego, starego odczytu historii (2026-10-31)
+
+Przy wywołaniu `readCurrentOwnerLegacyHistory` wszystkie cztery pola wejścia są sprawdzane jako własne deskryptory danych wewnątrz obsługi błędów, zanim zostaną uruchomione callbacki pobierające profil uczniów lub wyniki. Nie są wykonywane gettery argumentu; brak, nadmiar lub dziedziczenie opcji skutkują neutralnym błędem. Pozostawiono ten sam aktywny magazyn `attempts/{attemptId}` i dwa owner-scoped odczyty listy uczniów, bez uruchomienia `attemptsV2` czy migracji. Próby na fikcyjnych obiektach w Node (11 wybranych testów PASS) nie stanowią dowodu autoryzacji w Firestore.
+
+Starsze klienty i bezpośredni SDK nadal wymagają serwerowej izolacji własności, testów Rules/Admin Emulator oraz oceny kompatybilności. Przed rzeczywistą migracją: backup, audyt, IAM/Auth/App Check, monitoring, rollback i zgoda operatora. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — combined Admin preflight rejects hidden operator options (2026-10-31)
 
 `inspectAttemptMigrationAdminPreflight({db})` now requires **only** the own data property `db`. Extra fields or symbols are rejected before starting any of its three sequential read-only inventory scans; getters are not executed. A malformed argument yields only the neutral `attempt/admin-preflight-incomplete` code. This closes an inconsistency with the individual Admin adapters and avoids silently accepting unreviewed operator switches. The returned aggregate shape is unchanged. Node 22 isolated tests with stubbed adapters passed, but the complete real-adapter suite and Firebase Emulator are still outstanding. This does not authorize scanning production data, migration, or deletion. Manual backup, owner/IAM/Auth/App Check checks, Rules Emulator, legacy-client verification, monitoring/rollback and operator approval remain mandatory.
