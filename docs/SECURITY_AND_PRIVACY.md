@@ -1,3 +1,11 @@
+## WP-07 — granica publicznego payload historii WWW/PWA (2026-10-31)
+
+Aktywna ścieżka `confirmedLegacyAttemptPage` odrzuca obecnie nieznane pola w historycznym `attempts/{attemptId}`, zarówno w kopercie, w publicznym Attempt v1, jak i w zagnieżdżonym `rankingKey`. Zwraca osobne kopie wyłącznie dopuszczonych danych; odrzuca ukryte pola, symbole, akcesory i obiekty w polach skalarnych bez wywoływania getterów. Dotyczy także `correctAnswer`, `solution`, `fullSolution` i `rubric`, gdyby zostały omyłkowo zapisane w starym dokumencie. Odmowa powoduje odrzucenie całej zdalnej historii, bez częściowej aktualizacji stanu lokalnego. Jest to granica przetwarzania **po** pobraniu przez Firestore SDK, a nie ochrona przed transferem nieprawidłowego dokumentu z serwera.
+
+Bieżący `read` legacy w Firestore nadal pozwala byłemu właścicielowi odczytać jego dawne dokumenty; także starsze klienty i bezpośrednie zapytania SDK nie korzystają z nowej kontroli UI. Nie zmieniono reguł, schematów, uprawnień ani danych. Konieczne pozostają testy Emulator, backup, audyt własności, IAM/Auth/App Check, kompatybilność i ręczne wdrożenie bez utraty historii. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — delete legacy tylko dla obecnego właściciela profilu (2026-10-31)
 
 Reguły `delete` w `attempts` i `skillStats` wymagają obecnie historycznego `ownerUserId == request.auth.uid` **oraz** `ownsStudent(payload.studentId)`. Stary właściciel po przeniesieniu/usunięciu dziecka nie może już skasować zachowanego dokumentu; nowy właściciel też nie może go skasować bez zgodności koperty. To zabezpieczenie przed utratą danych, **nie** pełna migracja uprawnień: pozostawiony ze względu na zgodność legacy `read` nadal ufa historycznemu owner UID, a reguły nie są filtrami zapytań. Produkcyjne wdrożenie wymaga oddzielnego przeglądu zapytań i emulatora; wyłącznie kod w repo nie zmienia reguł już wdrożonych. Czyszczenie osieroconych rekordów powinno następować przez osobny, autoryzowany proces operatorski, nie przez stary klient. Bez sekretów, materiałów Sources, zmian schematu i migracji danych.
