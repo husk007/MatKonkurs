@@ -52,3 +52,13 @@ test('does not mutate the accepted attempt or its nested compatibility key', () 
   assert.equal(isValidPublicLegacyAttemptShape(row), true);
   assert.deepEqual(row, snapshot);
 });
+
+test('demo/offline rows cannot claim production ranking eligibility', () => {
+  const base = canonical();
+  assert.equal(isValidPublicLegacyAttemptShape({...base, rankingEligible:true}), false);
+  assert.equal(isValidPublicLegacyAttemptShape({studentId:'s', isDemoOffline:true, rankingEligible:true}), false);
+  assert.equal(isValidPublicLegacyAttemptShape({...base, isDemoOffline:false, rankingEligible:true}), true);
+  assert.equal(isValidPublicLegacyAttemptShape({...base, isDemoOffline:true, rankingEligible:false}), true);
+  // An old partial record with no eligibility claim remains readable.
+  assert.equal(isValidPublicLegacyAttemptShape({studentId:'s', isDemoOffline:true}), true);
+});
