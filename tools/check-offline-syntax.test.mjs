@@ -10,6 +10,7 @@ const paths = [
   'backend/src/gemini-model-ports.mjs', 'backend/scripts/check-lockfile.mjs',
   'backend/emulator-tests/firestore-admin.test.mjs',
   'shared/generator-protocol.mjs', 'tools/run-offline-tests.mjs',
+  'tools/attempt-backfill/create-only.mjs',
   'tools/source-importer/src/indexer.mjs',
   'tools/firebase/certificate-parser.cjs', 'tests/security-model.static.test.cjs',
   'web/vite.config.js', 'web/src/main.js'
@@ -39,6 +40,7 @@ test('covers backend, SDK-dependent entry points, shared and importer without in
   assert.ok(files.some(file => file.endsWith('backend/src/firebase-runtime.mjs')));
   assert.ok(files.some(file => file.endsWith('backend/emulator-tests/firestore-admin.test.mjs')));
   assert.ok(files.some(file => file.endsWith('web/src/main.js')));
+  assert.ok(files.some(file => file.endsWith('tools/attempt-backfill/create-only.mjs')));
   assert.ok(files.some(file => file.endsWith('tools/firebase/certificate-parser.cjs')));
   assert.ok(files.some(file => file.endsWith('tests/security-model.static.test.cjs')));
   assert.ok(!files.some(file => file.endsWith('.json')));
@@ -101,4 +103,22 @@ test('syntax check subprocesses do not receive inherited tokens or NODE_OPTIONS'
   });
   assert.deepEqual(result, {passed: 1, failed: [], total: 1});
   assert.deepEqual(seen, [{PATH: '/bin'}]);
+});
+
+
+test('syntax sweep rejects an absent migration-admin directory', t => {
+  const {root} = fixture(t);
+  rmSync(join(root, 'tools/attempt-backfill'), {recursive: true, force: true});
+  assert.throws(() => collectOfflineSyntaxFiles(root),
+    /Missing syntax source directory: tools\/attempt-backfill/);
+});
+
+test('unimported migration-admin modules cannot evade the syntax gate', t => {
+  const {root, put} = fixture(t);
+  put('tools/attempt-backfill/unused-operator-tool.mjs', 'export const broken = ;\n');
+  const files = collectOfflineSyntaxFiles(root);
+  assert.ok(files.some(file => file.endsWith('tools/attempt-backfill/unused-operator-tool.mjs')));
+  const result = checkOfflineSyntaxFiles(files, {log: () => {}});
+  assert.equal(result.failed.length, 1);
+  assert.ok(result.failed[0].endsWith('tools/attempt-backfill/unused-operator-tool.mjs'));
 });

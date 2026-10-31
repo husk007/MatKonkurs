@@ -1,3 +1,11 @@
+## WP-07 — kompletna lokalna kontrola składni narzędzi historii (2026-10-31)
+
+Na pełnym checkoutcie z Node >=22 uruchom `node --test tools/check-offline-syntax.test.mjs`, a następnie `node tools/run-offline-tests.mjs`. Kontrola składni obejmuje teraz także `tools/attempt-backfill`, w tym narzędzia operatorskie nieimportowane przez istniejące testy. Brak katalogu lub `create-only.mjs` jest błędem przed wykonaniem kontroli; uszkodzony dodatkowy moduł jest wykrywany przez `node --check`.
+
+Lokalnie na odtworzonym podzbiorze: **8/8 natywnych testów PASS**, **1/1 osobna reprodukcja PASS**, **3/3 składnia PASS**; wcześniejsze pominięcie potwierdzone błędem testu przed poprawką. **Nie** uruchomiono pełnej macierzy, npm ci, Emulatorów, Gradle, WWW E2E ani CI (limit Actions). WP-07 pozostaje PARTIAL; wymagany jest zweryfikowany lockfile backendu i ręczne odbiory.
+
+---
+
 ## WP-07 — kolejność archiwalnej historii wg chwil UTC (2026-10-31)
 
 `web/src/history-score-text.js` używa teraz współdzielonego `compareAttemptCompletedAt` podczas sortowania wyniku `mergeArchivedHistory`. Prawidłowe daty RFC3339 z różnymi offsetami lub precyzją ułamków sekund są porównywane jako rzeczywiste chwile, malejąco. Niepoprawne, stare znaczniki czasu pozostają w prywatnej historii do ręcznej naprawy, lecz znajdują się za poprawnymi; nie zmieniono deduplikacji według `(studentId, attemptId)`, preferencji spójnej punktacji ani lokalnego pierwszeństwa przy równoważnych kopiach.

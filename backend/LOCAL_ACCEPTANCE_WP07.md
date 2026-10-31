@@ -1,3 +1,9 @@
+## WP-07 — kompletna lokalna kontrola składni narzędzi historii (2026-10-31)
+
+Lokalny test `tools/check-offline-syntax.test.mjs` potwierdza od 2026-10-31, że nawet nieimportowany moduł w `tools/attempt-backfill` jest poddawany natywnemu `node --check`. Przed poprawką etap składni go nie obejmował. Wykonano na odtworzonym podzbiorze Node 22.16.0: 8/8 testów PASS, 1/1 osobna reprodukcja PASS, 3/3 kontrole składni PASS. Pełnej ośmioetapowej macierzy na checkoutcie nie uruchomiono (DNS GitHub). Nie jest to przegląd `backend/package-lock.json`, npm ci, Firebase Emulator, wdrożenie ani manualny odbiór; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — testy logiki WWW/PWA w lokalnej macierzy (2026-10-29)
 
 **WP-07 PARTIAL.** Macierz `node tools/run-offline-tests.mjs` ma teraz osiem
