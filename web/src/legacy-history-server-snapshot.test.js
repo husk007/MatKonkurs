@@ -140,3 +140,30 @@ test('canonical Attempt v1 scalars and ranking key remain intact but detached', 
   assert.equal(output.rankingKey.grade, 4);
   assert.equal(output.totalPoints, 12);
 });
+
+
+test('later data callbacks cannot invalidate a preflight-verified server page', () => {
+  const pending = page([attempt('a'), attempt('b')]);
+  pending.docs[0].data = () => {
+    pending.docs[1].metadata = {fromCache: false, hasPendingWrites: true};
+    return attempt('a');
+  };
+  mustRefuse(pending);
+
+  const replaced = page([attempt('a'), attempt('b')]);
+  replaced.docs[0].data = () => {
+    replaced.docs[1] = {
+      id: 'c', ref: {path:'attempts/c'}, metadata: confirmed(),
+      data: () => attempt('c', 'pupil-id')
+    };
+    return attempt('a');
+  };
+  mustRefuse(replaced);
+
+  const lateQuery = page([attempt('a'), attempt('b')]);
+  lateQuery.docs[1].data = () => {
+    lateQuery.metadata.hasPendingWrites = true;
+    return attempt('b');
+  };
+  mustRefuse(lateQuery);
+});
