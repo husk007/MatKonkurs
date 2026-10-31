@@ -57,7 +57,10 @@ test('demo/offline rows cannot claim production ranking eligibility', () => {
   const base = canonical();
   assert.equal(isValidPublicLegacyAttemptShape({...base, rankingEligible:true}), false);
   assert.equal(isValidPublicLegacyAttemptShape({studentId:'s', isDemoOffline:true, rankingEligible:true}), false);
-  assert.equal(isValidPublicLegacyAttemptShape({...base, isDemoOffline:false, rankingEligible:true}), true);
+  assert.equal(isValidPublicLegacyAttemptShape({...base, isDemoOffline:false, rankingEligible:true}), false);
+  assert.equal(isValidPublicLegacyAttemptShape({...base, source:'shared-v1', isDemoOffline:false, rankingEligible:true}), true);
+  assert.equal(isValidPublicLegacyAttemptShape({studentId:'s', source:'web-history-v0', isDemoOffline:false, rankingEligible:true}), false);
+  assert.equal(isValidPublicLegacyAttemptShape({studentId:'s', source:'web-history-v0', isDemoOffline:false, rankingEligible:false}), true);
   assert.equal(isValidPublicLegacyAttemptShape({...base, isDemoOffline:true, rankingEligible:false}), true);
   // An old partial record with no eligibility claim remains readable.
   assert.equal(isValidPublicLegacyAttemptShape({studentId:'s', isDemoOffline:true}), true);

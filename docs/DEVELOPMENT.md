@@ -1,3 +1,9 @@
+## WP-07 — sprawdzenie proweniencji rankingu WWW v0 (2026-10-31)
+
+Na kompletnym checkoutcie Node >=22 uruchom `node --test web/src/source-ranking-regression.test.js web/src/legacy-public-attempt-shape.test.js`, a następnie `node tools/run-offline-tests.mjs`. Regresje potwierdzają, że `source:'web-history-v0'` nie może mieć `rankingEligible:true` nawet przy `isDemoOffline:false`, podczas gdy prawidłowe wpisy i inne wersjonowane źródła pozostają obsługiwane. Wykonano natywnie 5/5 skoncentrowanych testów Node 22.16.0 na odtworzonych modułach o sprawdzonym Git blob SHA, a przed poprawką odtworzono obie fałszywe akceptacje. Kontrola składni modułu i nowego testu PASS. **Nie wykonano** całej istniejącej suity ani pełnej macierzy offline (DNS blokuje checkout), `npm ci`, zatwierdzonego lockfile backendu, Firebase Rules/Admin Emulator, Gradle, Vite/browser ani testów produkcyjnych. GitHub Actions pominięte z powodu limitu. Ręczne dowody WP-07 pozostają do wykonania; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — zgodność demo i rankingEligible w historii WWW (2026-10-31)
 
 Po pobraniu kompletnego checkoutu na Node >=22 uruchom `node --test web/src/legacy-public-attempt-shape.test.js web/src/legacy-history-server-snapshot.test.js` i `node tools/run-offline-tests.mjs`. Filtr aktywnej historii odrzuca demo/offline z `rankingEligible:true`; regresje obejmują pełny Attempt v1 i częściowe legacy. Przed PR sprawdzono na faktycznych blobach GitHub **20/20 adaptowanych przypadków V8 PASS**, nie natywne Node ani SDK. Pełny checkout nadal blokuje DNS; brak `npm ci`, zweryfikowanego `backend/package-lock.json`, Firebase Emulator, Gradle, przeglądarki i manualnego odbioru. GitHub Actions pominięte (limit). WP-07 PARTIAL.

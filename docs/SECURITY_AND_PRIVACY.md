@@ -1,3 +1,9 @@
+## WP-07 — źródło WWW v0 nie potwierdza rankingu (2026-10-31)
+
+W aktywnym odczycie historii `web-history-v0` ma zawsze `rankingEligible:false`, nawet jeśli archiwalny rekord deklaruje `isDemoOffline:false`. Sprzeczny wpis odrzuca całą zdalną stronę bez kasowania lokalnego cache i bez kopiowania prywatnych danych. Źródło nie potwierdza serwerowej punktacji ani pełnej zgodności profilu — zgodnie z istniejącą migracją WWW v0. Natywne izolowane regresje Node 22: 5/5 PASS; nie uruchomiono całego repo ani rzeczywistego Firebase SDK. To **nie** jest zamiennik Rules: były właściciel nadal może czytać legacy bezpośrednio, dopóki nie zostanie przeprowadzona odrębna, zatwierdzona migracja v2. Brak wdrożenia, sekretów, modyfikacji dzieci i Sources/PDF. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — obrona przed historycznym rankingiem demo (2026-10-31)
 
 Aktywny klient WWW/PWA nie akceptuje już historycznego wyniku z `isDemoOffline:true` i `rankingEligible:true`. Sprzeczna flaga odrzuca całą zdalną stronę historii, bez przekazywania jej do UI i bez nadpisywania lokalnych wyników. Jest to odpowiednik istniejącej reguły Firestore odrzucającej nowe zapisy klienta z takimi flagami, a nie nowa serwerowa autoryzacja. Bez migracji, usuwania danych, dostępu do Sources/PDF czy kluczy odpowiedzi. Nadal możliwy jest odczyt starego `attempts` przez historycznego właściciela przez starsze SDK/klienty; wymagane są oddzielny audyt, Emulator, backup i zatwierdzona migracja v2. WP-07 PARTIAL.
