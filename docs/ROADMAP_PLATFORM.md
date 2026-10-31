@@ -1,3 +1,9 @@
+## WP-07 — active legacy public Attempt v1 shape gate (2026-10-31)
+
+**PARTIAL.** The active web history now checks types and bounds of every present public field after the Firestore envelope is detached; a row claiming `schemaVersion:'1.0'` must also be complete, have coherent scoring/counts and valid ranking compatibility fields. Older partial history without a declared version remains compatible but is not accepted as complete v1 evidence. Any invalid row refuses the whole remote page and preserves local history. Actual native Node 22 focused helper tests **5/5 PASS**, two syntax checks PASS; active page regression added but not run on a complete checkout. No schemas, Firestore Rules, Room, dependencies, private Sources, production data or deploy changed. NEXT: full Node/offline matrix, audited backend lockfile, Firebase Rules/Admin Emulator on fictitious accounts, and separate manual ownership, compatibility and rollout approvals. Legacy server read permissions remain unresolved. **WP-07 not DONE.**
+
+---
+
 ## WP-07 — read-only mirror coverage inventory (2026-10-30)
 
 **PARTIAL.** Added an operator-only, aggregate-only legacy/v2 mirror comparator using unfiltered Admin SDK streams and the composite pupil/attempt identity. It detects missing copies, different payloads and orphaned versioned records without writes or leaking child identifiers. Double enumerations and revision/count checks are not a transaction or parental entitlement check. Native Node 22 isolated tests: **9/9 PASS**, syntax: **2/2 PASS**; no complete checkout, Firestore Emulator, npm install, production data or rollout. Existing backend lockfile and manual acceptance gates remain outstanding. Next: offline matrix, verified dependencies, Admin/Rules Emulator, separate parent ownership audit and controlled migration approvals.
