@@ -1,4 +1,4 @@
-## WP-07 — kolizja proweniencji w lokalnym scalenia historii (2026-10-31)
+## WP-07 — kolizja proweniencji przy lokalnym scalaniu historii (2026-10-31)
 
 Lokalna kopia historycznego wyniku może mieć poprawny procent, a mimo to pochodzić z innego testu, konkursu, rocznika, profilu, trybu albo mieć inne `source`/flagi rankingu niż rekord zdalny o tym samym `studentId` i `attemptId`. Samą spójnością punktów nie wolno w takim przypadku nadpisywać w widoku poprawnego wyniku serwerowego. Nowy strażnik `sameHistoryProvenance` porównuje wyłącznie własne wartości skalarne i pełen zestaw kluczy `rankingKey`, niezależnie od kolejności właściwości. Niezgodna lub niepełna kopia lokalna nie wypiera spójnego wyniku zdalnego; zgodna pozostaje preferowana zgodnie z poprzednią semantyką. Wyjątki getterów są neutralizowane bez wypisywania szczegółów. Nie ma migracji, kasowania ani zmian istniejących danych.
 
