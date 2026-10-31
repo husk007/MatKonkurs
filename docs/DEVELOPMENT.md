@@ -1,3 +1,9 @@
+## WP-07 — lokalna walidacja publicznej historii bez Firebase (2026-10-31)
+
+Natywne `node --test web/src/legacy-public-attempt-shape.test.js` (Node >=22) sprawdza kompletność zadeklarowanego Attempt v1, zakresy, daty, zgodność punktów i zachowanie starszych częściowych dokumentów. Regresje wywołania aktywnego adaptera są też w `web/src/legacy-history-server-snapshot.test.js`; uruchom je wraz z `web/src/legacy-history-owner-guard.test.js` oraz `node tools/run-offline-tests.mjs` na **pełnym checkoutcie**. W odtworzonym lokalnie podzbiorze z sześcioma plikami identycznymi z GitHub (sprawdzone blob SHA): natywny Node 22 **18/18 PASS** dla helpera i aktywnej strony historii oraz **6/6 `node --check` PASS**. Całej macierzy repo nie wykonano. Testy te nie zastępują `npm ci`, Firebase Admin/Rules Emulator, kontroli uprawnień kont ani uruchomienia w przeglądarce. GitHub Actions wstrzymano z powodu limitu; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — test integralności aktywnego rosteru uczniów (2026-10-31)
 
 Po pełnym zaufanym checkoutcie uruchom `node --test web/src/legacy-history-owner-guard.test.js web/src/legacy-history-server-snapshot.test.js`, potem `node tools/run-offline-tests.mjs`. Nowe regresje odrzucają niezatwierdzony **późniejszy** dokument zanim odczytano pierwszy `data()`, zmianę query/previous-document metadata po odczycie oraz podmianę ucznia pomiędzy preflightem a użyciem. Izolowane testy helpera w Node 22.16.0: **6/6 PASS**, dwie kontrole składni: PASS. Trzy odtworzone błędne scenariusze w pierwotnym helperze oraz poprawione 5/5 sond V8. Cały test pliku WWW i macierz offline nie zostały uruchomione: `git ls-remote` kończy się błędem DNS. Brak Firebase SDK/Emulator, backend lockfile/`npm ci`, Android/Gradle i testu przeglądarkowego. Nie uruchamiano GitHub Actions.

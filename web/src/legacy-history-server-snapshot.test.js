@@ -142,6 +142,24 @@ test('canonical Attempt v1 scalars and ranking key remain intact but detached', 
 });
 
 
+test('active legacy pages reject invalid present fields and incomplete declared v1', () => {
+  const incomplete = attempt();
+  incomplete.payload.schemaVersion = '1.0';
+  mustRefuse(page([incomplete]));
+  for (const changes of [
+    {percentage: 101},
+    {durationSeconds: -1},
+    {completedAt: '2026-02-30T10:00:00Z'},
+    {rankingKey: {grade: 13}},
+    {rankingKey: {editionId: 17}},
+    {source: 'unreviewed'}
+  ]) {
+    const row = attempt();
+    Object.assign(row.payload, changes);
+    mustRefuse(page([row]));
+  }
+});
+
 test('later data callbacks cannot invalidate a preflight-verified server page', () => {
   const pending = page([attempt('a'), attempt('b')]);
   pending.docs[0].data = () => {

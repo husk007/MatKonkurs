@@ -1,3 +1,13 @@
+## WP-07 — walidacja typów publicznej historii legacy i kompletności deklarowanego Attempt v1 (2026-10-31)
+
+**WP-07 PARTIAL.** Aktywny WWW/PWA odrzuca obecnie nieprawidłowe typy i zakresy pól już w odłączonej publicznej kopii historii. Gdy rekord deklaruje `schemaVersion: '1.0'`, wymagany jest pełny Attempt v1/RankingCompatibilityKey v1, zgodna liczba odpowiedzi, poprawna chronologia i spójna arytmetyka punktów. Niezweryfikowane częściowe rekordy sprzed wersjonowania są nadal dopuszczane tylko po walidacji **obecnych** pól: to zachowanie zgodności, nie certyfikacja kompletności. Błędny wiersz blokuje całą stronę zdalną, bez nadpisania lokalnej historii. Nie dodano pól, schematów, zewnętrznych pakietów, zapisów, reguł Firestore ani migracji.
+
+**Weryfikacja:** natywny Node.js 22.16.0 — `node --test web/src/legacy-public-attempt-shape.test.js` **5/5 PASS** oraz `node --check` dwóch plików **2/2 PASS** w odtworzonym lokalnie podzbiorze. SHA plików helpera i testu porównano z GitHub. Natywnie uruchomiono także całą suitę `web/src/legacy-history-server-snapshot.test.js` wraz z nowym helperem: **18/18 PASS** w odtworzonym lokalnie podzbiorze, z sześcioma plikami o dokładnych Git blob SHA zgodnych z GitHub; `node --check` tych sześciu plików: **6/6 PASS**. DNS nadal blokuje pełny checkout, więc całej macierzy repo nie uruchomiono. Bez `node tools/run-offline-tests.mjs`, `npm ci`, zweryfikowanego `backend/package-lock.json`, Firebase Admin/Rules Emulator, Android, przeglądarki, live oraz ręcznego odbioru. GitHub Actions nie uruchamiano (limit).
+
+**Ograniczenia / NEXT:** klientowa walidacja nie odbiera dawnemu właścicielowi bezpośredniego dostępu przez legacy Firestore Rules i nie zastępuje serwerowej izolacji. Następnie natywnie uruchomić pełne testy WWW i offline runner, zweryfikować npm lockfile, sprawdzić Rules/Admin Emulator na fikcyjnych kontach; przed produkcyjną zmianą Rules/backfillem: backup, audyt własności, IAM/Auth/App Check, kompatybilność klientów, monitoring, rollback i zgoda operatora. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — niezmienność listy uczniów podczas aktywnego odczytu historii (2026-10-31)
 
 **WP-07 PARTIAL.** Aktywny koordynator WWW/PWA `readCurrentOwnerLegacyHistory` weryfikuje teraz pełną stronę serwerowej listy `students` **przed** pierwszym `data()`. Zapamiętuje identyfikatory, referencje dokumentów i metody odczytu, a po callbackach ponownie sprawdza rozmiar, ścieżki, tożsamość i flagi `fromCache/hasPendingWrites`. Zmiana wcześniejszego dokumentu, podmiana późniejszego wiersza lub wycofanie potwierdzenia strony odrzuca całe pobranie. Normalne dwukrotne zapytanie owner-scoped i dostęp lokalny pozostają bez zmian.
