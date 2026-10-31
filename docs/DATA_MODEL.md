@@ -1,3 +1,9 @@
+## WP-07 — zgodność tożsamości podczas scalenia Attempt v1 w WWW/PWA (2026-10-31)
+
+Bez zmiany schematu `Attempt v1`, `RankingCompatibilityKey v1`, ścieżek Firestore, Room, reguł ani danych. Przy kolizji identyfikatorów `(studentId,attemptId)` lokalna kopia o poprawnej arytmetyce nie zastępuje poprawnego rekordu zdalnego, jeżeli różni się `testId`, wersją schematu, `source`, flagami demo/rankingu lub zestawem i wartościami skalarów `rankingKey`. Brak pola w starym archiwum jest różnicą proweniencji, nie domniemaniem zgodności. Spójne kopie zachowują lokalne pierwszeństwo; przy uszkodzonym wyniku zdalnym możliwy jest odzysk z poprawnej kopii lokalnej. Porównanie nie wywołuje getterów i nie modyfikuje dokumentów. Historyczne `allow read` nadal ufa starym owner UID; odrębna migracja i ręczne bramki WP-07 pozostają obowiązujące. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — liczba udzielonych odpowiedzi w lokalnym archiwum (2026-10-31)
 
 Bez nowej wersji schematu i bez zapisu migracyjnego: lokalna historia WWW/PWA oraz odczyt legacy stosują wspólną walidację liczników `correctCount/wrongCount/skippedCount/totalQuestions`, jeśli te pola istnieją. W częściowym archiwum brak licznika pozostaje brakiem, ale obecne wartości muszą być nieujemnymi bezpiecznymi liczbami całkowitymi; nie można przekroczyć `totalQuestions`, a kompletna trójka musi sumować się dokładnie. Uszkodzony wpis zostaje w pamięci dla odzysku, bez punktacji w statystykach i bez pierwszeństwa w scalaniu. Firestore/Room/RankingCompatibilityKey/Attempt v1 bez zmian. WP-07 PARTIAL.
