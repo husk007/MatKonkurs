@@ -1,3 +1,13 @@
+## WP-07 — kolejność archiwalnej historii wg chwil UTC (2026-10-31)
+
+`web/src/history-score-text.js` używa teraz współdzielonego `compareAttemptCompletedAt` podczas sortowania wyniku `mergeArchivedHistory`. Prawidłowe daty RFC3339 z różnymi offsetami lub precyzją ułamków sekund są porównywane jako rzeczywiste chwile, malejąco. Niepoprawne, stare znaczniki czasu pozostają w prywatnej historii do ręcznej naprawy, lecz znajdują się za poprawnymi; nie zmieniono deduplikacji według `(studentId, attemptId)`, preferencji spójnej punktacji ani lokalnego pierwszeństwa przy równoważnych kopiach.
+
+**Wykonane:** odtworzono z aktualnego `main` trzy błędne scenariusze sortowania (pierwotnie 13/16 testów PASS), następnie w lokalnym podzbiorze z Node.js 22.16.0 wykonano natywnie **27/27 PASS** dla `history-score-text.test.js` (12 istniejących i 4 nowe przypadki), `history-merge-regression.test.js` (7) oraz `attempt-completed-at.test.js` (4). Testowane moduły produkcyjne `history-score-text.js` i `attempt-completed-at.js` odpowiadają zapisanym Git blob SHA. Testy jednostkowe z rozszerzonego pliku zostały lokalnie odtworzone; nie przeprowadzono całego `node tools/run-offline-tests.mjs` z powodu braku DNS do pobrania pełnego checkoutu. `node --check` zmienionego modułu i testu: **2/2 PASS**.
+
+Brak `npm ci`, potwierdzonego `backend/package-lock.json`, Firebase Admin/Rules Emulator, Gradle, testów przeglądarkowych, produkcyjnych danych i wdrożenia; GitHub Actions celowo pominięto (limit). To poprawka kolejności wyświetlania i lokalnego scalenia, nie ochrona serwerowego odczytu historii dawnego właściciela. WP-07 pozostaje PARTIAL, a operacje na Firestore i migracja v2 nadal wymagają ręcznych bramek.
+
+---
+
 ## WP-07 — lokalna walidacja publicznej historii bez Firebase (2026-10-31)
 
 Natywne `node --test web/src/legacy-public-attempt-shape.test.js` (Node >=22) sprawdza kompletność zadeklarowanego Attempt v1, zakresy, daty, zgodność punktów i zachowanie starszych częściowych dokumentów. Regresje wywołania aktywnego adaptera są też w `web/src/legacy-history-server-snapshot.test.js`; uruchom je wraz z `web/src/legacy-history-owner-guard.test.js` oraz `node tools/run-offline-tests.mjs` na **pełnym checkoutcie**. W odtworzonym lokalnie podzbiorze z sześcioma plikami identycznymi z GitHub (sprawdzone blob SHA): natywny Node 22 **18/18 PASS** dla helpera i aktywnej strony historii oraz **6/6 `node --check` PASS**. Całej macierzy repo nie wykonano. Testy te nie zastępują `npm ci`, Firebase Admin/Rules Emulator, kontroli uprawnień kont ani uruchomienia w przeglądarce. GitHub Actions wstrzymano z powodu limitu; WP-07 PARTIAL.

@@ -1,3 +1,11 @@
+## WP-07 — chronologia scalonej historii WWW/PWA (2026-10-31)
+
+`Attempt v1.completedAt` zachowuje typ `string` i format date-time. Poprawna chwila jest już porównywana wspólnym parserem RFC3339 (z uwzględnieniem offsetu i pełnej precyzji ułamków sekund) również przy scalaniu lokalnej i zdalnej historii WWW/PWA. Poprzednie porównanie tekstowe `localeCompare` mogło ustawić późniejsze UTC za wcześniejszym czasem lokalnym. Starsze wpisy z błędną datą pozostają dostępne do odzyskiwania, lecz są prezentowane po poprawnie datowanych rekordach. Deduplikacja i własność `(studentId, attemptId)` bez zmian.
+
+Nie zmieniono schematu `Attempt v1`, `RankingCompatibilityKey v1`, ścieżek Firestore, Room, reguł dostępu, własności ucznia ani danych w magazynie. Ta korekta dotyczy wyłącznie kolejności lokalnego scalenia; serwerowy dostęp dawnych właścicieli do legacy `attempts` nadal wymaga odrębnej migracji v2 oraz manualnych bramek WP-07. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — walidacja aktywnego publicznego Attempt bez zmiany schematu (2026-10-31)
 
 Format `Attempt v1` w `shared/contracts/v1/attempt.schema.json` i `RankingCompatibilityKey v1` nie zmienia się. Klientowy `isValidPublicLegacyAttemptShape` sprawdza wymagane pola, typy, zakresy, liczby odpowiedzi i spójność punktów **gdy dokument deklaruje `schemaVersion:'1.0'`**. Nieoznaczone wersją legacy może być niekompletne, ale jego obecne pola muszą mieć poprawne wartości. Ta zgodność nie oznacza migracji v2, zmiany Room, Firestore Rules ani zapewnienia praw dawnych właścicieli. Odmowa nie poprawia i nie usuwa zdalnych danych. WP-07 PARTIAL.

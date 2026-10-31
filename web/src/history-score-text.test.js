@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {presentHistoryScore, summarizeHistoryScores} from './history-score-text.js';
+import {presentHistoryScore, summarizeHistoryScores, mergeArchivedHistory} from './history-score-text.js';
 
 const valid = {totalPoints: 13.5, maxPoints: 20, percentage: 67.5};
 
@@ -63,4 +63,37 @@ test('an entirely damaged history never reports fabricated averages', () => {
 test('bad getters are excluded from aggregate results', () => {
   const row = new Proxy(valid, {get(){throw new Error('private source');}});
   assert.deepEqual(summarizeHistoryScores([valid,row]).invalidCount, 1);
+});
+
+const archived = (attemptId, completedAt, extra = {}) => ({
+  attemptId, studentId: 'child', completedAt, rankingKey: {contestId:'kangur'},
+  totalPoints: 4, maxPoints: 10, percentage: 40, ...extra
+});
+
+test('merged history is sorted by the actual UTC instant, not timestamp text', () => {
+  const earlier = archived('earlier', '2026-10-31T10:30:00+02:00'); // 08:30Z
+  const later = archived('later', '2026-10-31T09:15:00Z'); // 09:15Z
+  assert.deepEqual(mergeArchivedHistory([earlier], [later]).map(x => x.attemptId),
+    ['later', 'earlier']);
+});
+
+test('chronological merge respects sub-second precision across UTC offsets', () => {
+  const earlier = archived('earlier', '2026-10-31T10:00:00.900000000+01:00');
+  const later = archived('later', '2026-10-31T09:00:00.900000001Z');
+  assert.deepEqual(mergeArchivedHistory([earlier, later], []).map(x => x.attemptId),
+    ['later', 'earlier']);
+});
+
+test('malformed old timestamps are retained but do not precede verified instants', () => {
+  const damaged = archived('damaged', '2026-02-30T11:00:00Z');
+  const valid = archived('valid', '2025-01-01T12:00:00Z');
+  assert.deepEqual(mergeArchivedHistory([damaged, valid], []).map(x => x.attemptId),
+    ['valid', 'damaged']);
+  assert.deepEqual(mergeArchivedHistory([damaged], []), [damaged]);
+});
+
+test('same attempt ID dedup still prefers coherent local history without modifying rows', () => {
+  const remote = archived('same', '2026-10-31T10:00:00Z', {percentage:999});
+  const local = archived('same', '2026-10-31T11:00:00+01:00');
+  assert.deepEqual(mergeArchivedHistory([local], [remote]), [local]);
 });
