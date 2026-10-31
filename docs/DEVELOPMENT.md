@@ -1,3 +1,9 @@
+## WP-07 — regresja składowych punktacji w nieaktywnym dual-read (2026-10-31)
+
+Na pełnym checkoutcie z Node.js >=22 uruchom `node --test web/src/attempt-dual-read.test.js`, następnie `node tools/run-offline-tests.mjs`. Nowe przypadki dla legacy i `attemptsV2` odrzucają pozornie poprawne procenty przy sprzecznych `earnedPoints` lub `startPoints`; testy poprawnego zaokrąglenia i ujemnej kary mają zgodne rozbicie, osobna próbka `0.1 + 0.2 ≈ 0.3` jest dozwolona. W bieżącym przebiegu wykonano **tylko adaptowane 20/20 przypadków V8 PASS** na rzeczywistym kodzie/testach pobranych z GitHub (przed zmianą 19/20 PASS), **nie natywny Node `--test`**. Brak pełnego checkoutu przez DNS; nie wykonywano macierzy offline, `npm ci`, audytu `backend/package-lock.json`, Firebase Emulator, Gradle, Vite/przeglądarki ani manualnego odbioru. GitHub Actions pominięto zgodnie z limitem. WP-07 PARTIAL; migrację produkcyjną i zmianę Rules nadal blokują ręczne bramki.
+
+---
+
 ## WP-07 — regresje kolizji spójnych wyników historii (2026-10-31)
 
 Na kompletnym checkoutcie Node >= 22 uruchom:
