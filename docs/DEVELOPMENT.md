@@ -1,3 +1,11 @@
+## WP-07 — test spójności rozbicia punktów historii (2026-10-31)
+
+Na kompletnym checkoutcie z Node >=22 uruchom `node --test web/src/archived-point-breakdown.test.js web/src/legacy-unversioned-consistency.test.js`, a następnie `node tools/run-offline-tests.mjs`. Walidacja klienta odrzuca `startPoints + earnedPoints != totalPoints` w pełnym Attempt v1 i częściowych dokumentach legacy, przy tolerancji błędu dodawania liczb zmiennoprzecinkowych. Brak składnika nie oznacza automatycznej utraty archiwum. Nowy test obejmuje także kary, zaokrąglenia, overflow, gettery i brak modyfikacji rekordu.
+
+**Faktyczna kontrola przed PR:** Node.js 22.16.0 na lokalnie odtworzonych modułach o sprawdzonych bazowych SHA GitHub: nowe regresje wykazały 2/4 PASS przed poprawką; po poprawce **11/11 PASS** (6 nowych + 5 istniejących). Kontrola składni zmienionych dwóch modułów i nowego testu **3/3 PASS**. Nie wykonywano pełnego checkoutu, ośmiu etapów offline, `npm ci`, zweryfikowanego `backend/package-lock.json`, Firebase Rules/Admin Emulator, Gradle, Vite/przeglądarki ani live (DNS kontenera nie rozwiązuje GitHub). GitHub Actions pominięto z powodu limitu. Przed migracją Firestore v2 wymagane są backup, audyt własności, IAM/Auth/App Check, testy starych klientów, monitoring/rollback i ręczna zgoda. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — regresje niesprzecznej częściowej historii WWW (2026-10-31)
 
 Na zaufanym, kompletnym checkoutcie z Node.js >=22 uruchom `node --test web/src/legacy-public-attempt-shape.test.js web/src/legacy-unversioned-consistency.test.js`, potem `node tools/run-offline-tests.mjs`. Nowe testy sprawdzają, że rekord bez `schemaVersion` nie może twierdzić jednocześnie `2/10 punktów` i `99%`, nie może przekraczać maksimum ani deklarować więcej odpowiedzi niż pytań; poprawne częściowe dane oraz ujemne kary pozostają zgodne. Na lokalnie odtworzonym, bajtowo zgodnym podzbiorze Node 22.16.0: **11/11 PASS**, trzy kontrole składni **3/3 PASS**; na poprzedniej implementacji nowe regresje dawały **2 PASS / 3 FAIL**. Nie twierdzimy, że uruchomiono wszystkie testy repozytorium.
