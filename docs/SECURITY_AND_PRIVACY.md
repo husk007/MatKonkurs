@@ -1,3 +1,9 @@
+## WP-07 — wynik serwerowy nie jest zastępowany odmiennym lokalnym wynikiem (2026-10-31)
+
+Kontrola scalania aktywnej historii WWW/PWA odrzuca pierwszeństwo lokalnego archiwum przy różnicy punktów, rozbicia, liczników lub czasu, nawet gdy obie kopie mają poprawną arytmetykę oraz ten sam identyfikator i proweniencję. Nie należy utożsamiać zgodności algebraicznej z autentycznością wyniku. Porównanie nie wykonuje getterów pól metadanych punktacji. Nie usuwa to lokalnej kopii i nie nadaje wynikom demo praw rankingowych; przypadek uszkodzonego zdalnego wyniku nadal umożliwia lokalny odzysk. To **kontrola prezentacji/wyboru kopii w kliencie**, nie dowód podpisu wyniku ani serwerowe uprawnienie. Starsze reguły `attempts` nadal pozwalają poprzedniemu właścicielowi odczytać historyczne dane bezpośrednim SDK; migracja v2/Rules Emulator i ręczne zatwierdzenie pozostają obowiązkowe. Bez dostępu do prywatnych Sources/PDF, kluczy odpowiedzi, sekretów i danych produkcyjnych.
+
+---
+
 ## WP-07 — kolizja proweniencji przy lokalnym scalaniu historii (2026-10-31)
 
 Lokalna kopia historycznego wyniku może mieć poprawny procent, a mimo to pochodzić z innego testu, konkursu, rocznika, profilu, trybu albo mieć inne `source`/flagi rankingu niż rekord zdalny o tym samym `studentId` i `attemptId`. Samą spójnością punktów nie wolno w takim przypadku nadpisywać w widoku poprawnego wyniku serwerowego. Nowy strażnik `sameHistoryProvenance` porównuje wyłącznie własne wartości skalarne i pełen zestaw kluczy `rankingKey`, niezależnie od kolejności właściwości. Niezgodna lub niepełna kopia lokalna nie wypiera spójnego wyniku zdalnego; zgodna pozostaje preferowana zgodnie z poprzednią semantyką. Wyjątki getterów są neutralizowane bez wypisywania szczegółów. Nie ma migracji, kasowania ani zmian istniejących danych.

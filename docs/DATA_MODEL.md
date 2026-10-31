@@ -1,3 +1,9 @@
+## WP-07 — integralność wartości przy kolizji historii WWW/PWA (2026-10-31)
+
+Bez zmiany `Attempt v1`, Firestore, Room, `RankingCompatibilityKey v1` i schematów. Przy tej samej parze `(studentId,attemptId)` oraz zgodnej proweniencji lokalny odtworzony wynik nie zastępuje spójnego wyniku serwerowego, jeśli różnią się znane wartości albo sama obecność punktów, liczników odpowiedzi, liczby pytań lub czasu trwania. Wartości porównywane są jako własne skalary, bez wywoływania getterów. Zgodne kopie zachowują lokalne pierwszeństwo, a wadliwa zdalna punktacja może zostać odzyskana z poprawnej lokalnej. Nie ma utrwalania naprawczego ani nadania uprawnienia rankingowego. Odczyt dawnych właścicieli na poziomie reguł legacy nadal pozostaje nierozwiązany; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — zgodność tożsamości podczas scalenia Attempt v1 w WWW/PWA (2026-10-31)
 
 Bez zmiany schematu `Attempt v1`, `RankingCompatibilityKey v1`, ścieżek Firestore, Room, reguł ani danych. Przy kolizji identyfikatorów `(studentId,attemptId)` lokalna kopia o poprawnej arytmetyce nie zastępuje poprawnego rekordu zdalnego, jeżeli różni się `testId`, wersją schematu, `source`, flagami demo/rankingu lub zestawem i wartościami skalarów `rankingKey`. Brak pola w starym archiwum jest różnicą proweniencji, nie domniemaniem zgodności. Spójne kopie zachowują lokalne pierwszeństwo; przy uszkodzonym wyniku zdalnym możliwy jest odzysk z poprawnej kopii lokalnej. Porównanie nie wywołuje getterów i nie modyfikuje dokumentów. Historyczne `allow read` nadal ufa starym owner UID; odrębna migracja i ręczne bramki WP-07 pozostają obowiązujące. **WP-07 PARTIAL.**
