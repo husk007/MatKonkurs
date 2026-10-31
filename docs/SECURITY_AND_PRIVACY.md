@@ -1,6 +1,6 @@
 ## WP-07 — odłączenie publicznej historii od callbacków SDK (2026-10-31)
 
-Aktywny koordynator historii WWW/PWA nie przechowuje już referencji do wierszy z callbacku Firestore na czas drugiego odczytu listy uczniów. Tworzy odłączoną projekcję publicznego Attempt v1 i RankingCompatibilityKey v1 przed `await` oraz odrzuca złośliwe/getterowe lub dodatkowe pola. Odtworzono możliwość późnej podmiany danych i przecieku `solution` w starym kodzie; po zmianie trzy izolowane sondy V8 PASS. Nie zastępuje to serwerowego odcięcia dawnego właściciela (legacy `allow read` nadal przepuszcza bezpośredni SDK), testów Rules Emulator ani manualnej migracji. Nie ma zmian reguł, danych dzieci, kluczy, PDF ani wdrożenia.
+Aktywny koordynator historii WWW/PWA nie przechowuje już referencji do wierszy z callbacku Firestore na czas drugiego odczytu listy uczniów. Tworzy odłączoną projekcję publicznego Attempt v1 i RankingCompatibilityKey v1 przed `await` oraz odrzuca złośliwe/getterowe lub dodatkowe pola. Odtworzono możliwość późnej podmiany danych i przecieku `solution` w starym kodzie; po zmianie trzy izolowane sondy V8 PASS oraz 25/25 adaptowanych przypadków testowych V8 PASS; natywny Node/Emulator nieuruchomiony. Nie zastępuje to serwerowego odcięcia dawnego właściciela (legacy `allow read` nadal przepuszcza bezpośredni SDK), testów Rules Emulator ani manualnej migracji. Nie ma zmian reguł, danych dzieci, kluczy, PDF ani wdrożenia.
 
 ---
 
