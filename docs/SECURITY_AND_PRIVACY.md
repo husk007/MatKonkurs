@@ -1,3 +1,9 @@
+## WP-07 — neutralizacja nieufnych parametrów dual-read (2026-10-31)
+
+Przygotowany koordynator historii v1/v2 nie odczytuje już getterów z argumentu przed `try/catch`. Zaakceptowane są wyłącznie trzy własne dane wejściowe, bez akcesorów, dodatkowych kluczy i symboli; błędne lub odwołane Proxy daje jednolity `attempt/dual-read-review-required`, nie surowe komunikaty wyjątku. Odrzucenie niczego nie zapisuje ani nie kasuje. Testy izolowane V8 przeszły 24/24 po poprawce (przed 21/24), ale nie uruchomiono natywnego Node ani SDK. Mechanizm pozostaje **nieaktywny** i nie rozwiązuje uprawnień `allow read` historycznych właścicieli w Firestore; wymagana jest migracja v2 po testach emulatora i ręcznych bramkach bezpieczeństwa. Nie udostępniano kluczy odpowiedzi, Sources/PDF ani sekretów. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — sprzeczna punktacja nie przechodzi przez przygotowany dual-read (2026-10-31)
 
 Nieaktywny koordynator odczytu historii v1/v2 odrzuca wynik, którego składowe punktacji przeczą zadeklarowanej sumie, nawet gdy procent odpowiada tej sumie. Kontrola używa istniejącego, neutralizującego błędy helpera i nie publikuje danych ani wyjątków z rekordu. Oba magazyny są sprawdzane symetrycznie, bez wdrażania nowych reguł, mutowania historii, udostępniania prywatnych kluczy odpowiedzi lub materiałów Sources/PDF. **To walidacja klientowa, a nie serwerowe ACL ani dowód własności wyniku.** Legacy `allow read` nadal może pozwolić dawnemu właścicielowi na odczyt przez bezpośredni SDK. Wymagane są testy Firebase Rules/Admin Emulator, audyt danych i właścicieli, backup, IAM/Auth/App Check, zgodność starych klientów, monitoring/rollback i ręczna zgoda przed produkcyjną migracją. WP-07 PARTIAL.
