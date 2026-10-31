@@ -8,10 +8,12 @@ import {collectOfflineSyntaxFiles, checkOfflineSyntaxFiles} from './check-offlin
 const paths = [
   'backend/src/generation-core.mjs', 'backend/src/firebase-runtime.mjs',
   'backend/src/gemini-model-ports.mjs', 'backend/scripts/check-lockfile.mjs',
+  'backend/test/generation-core.test.mjs',
   'backend/emulator-tests/firestore-admin.test.mjs',
   'shared/generator-protocol.mjs', 'tools/run-offline-tests.mjs',
   'tools/attempt-backfill/create-only.mjs',
   'tools/source-importer/src/indexer.mjs',
+  'tools/source-importer/test/indexer.test.mjs',
   'tools/firebase/certificate-parser.cjs', 'tests/security-model.static.test.cjs',
   'web/vite.config.js', 'web/src/main.js'
 ];
@@ -38,6 +40,8 @@ test('covers backend, SDK-dependent entry points, shared and importer without in
   const files = collectOfflineSyntaxFiles(root);
   assert.equal(files.length, paths.length + 3);
   assert.ok(files.some(file => file.endsWith('backend/src/firebase-runtime.mjs')));
+  assert.ok(files.some(file => file.endsWith('backend/test/generation-core.test.mjs')));
+  assert.ok(files.some(file => file.endsWith('tools/source-importer/test/indexer.test.mjs')));
   assert.ok(files.some(file => file.endsWith('backend/emulator-tests/firestore-admin.test.mjs')));
   assert.ok(files.some(file => file.endsWith('web/src/main.js')));
   assert.ok(files.some(file => file.endsWith('tools/attempt-backfill/create-only.mjs')));
@@ -121,4 +125,28 @@ test('unimported migration-admin modules cannot evade the syntax gate', t => {
   const result = checkOfflineSyntaxFiles(files, {log: () => {}});
   assert.equal(result.failed.length, 1);
   assert.ok(result.failed[0].endsWith('tools/attempt-backfill/unused-operator-tool.mjs'));
+});
+
+test('dependency-free syntax sweep parses backend and source importer test files', t => {
+  const {root, put} = fixture(t);
+  const first = collectOfflineSyntaxFiles(root);
+  const backend = join(root, 'backend/test/generation-core.test.mjs');
+  const importer = join(root, 'tools/source-importer/test/indexer.test.mjs');
+  assert.ok(first.includes(backend));
+  assert.ok(first.includes(importer));
+  assert.deepEqual(checkOfflineSyntaxFiles(first, {log: () => {}}).failed, []);
+  put('backend/test/generation-core.test.mjs', 'import test from "node:test";test("broken", () => { const x = ; });\n');
+  put('tools/source-importer/test/indexer.test.mjs', 'import test from "node:test";test("broken", () => { const y = ; });\n');
+  const broken = checkOfflineSyntaxFiles(collectOfflineSyntaxFiles(root), {log: () => {}});
+  assert.deepEqual(broken.failed.sort(), [backend, importer].sort());
+});
+
+test('missing or empty test source directories cannot silently reduce syntax coverage', t => {
+  const {root} = fixture(t);
+  rmSync(join(root, 'backend/test'), {recursive: true, force: true});
+  assert.throws(() => collectOfflineSyntaxFiles(root),
+    /Missing syntax source directory: backend\/test/);
+  mkdirSync(join(root, 'backend/test'), {recursive: true});
+  assert.throws(() => collectOfflineSyntaxFiles(root),
+    /Empty syntax source directory: backend\/test/);
 });

@@ -8,15 +8,17 @@ import {offlineChildEnvironment} from './offline-environment.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIRECTORIES = Object.freeze([
-  'backend/src', 'backend/scripts', 'backend/emulator-tests',
-  'shared', 'tools', 'tools/attempt-backfill', 'tools/firebase', 'tools/source-importer/src',
+  'backend/src', 'backend/scripts', 'backend/test', 'backend/emulator-tests',
+  'shared', 'tools', 'tools/attempt-backfill', 'tools/firebase',
+  'tools/source-importer/src', 'tools/source-importer/test',
   'tests', 'web', 'web/src'
 ]);
 const REQUIRED = Object.freeze([
   'backend/src/generation-core.mjs', 'backend/src/firebase-runtime.mjs',
-  'backend/src/gemini-model-ports.mjs', 'shared/generator-protocol.mjs',
+  'backend/src/gemini-model-ports.mjs', 'backend/test/generation-core.test.mjs',
+  'shared/generator-protocol.mjs',
   'tools/run-offline-tests.mjs', 'tools/attempt-backfill/create-only.mjs',
-  'tools/source-importer/src/indexer.mjs',
+  'tools/source-importer/src/indexer.mjs', 'tools/source-importer/test/indexer.test.mjs',
   'tools/firebase/certificate-parser.cjs', 'tests/security-model.static.test.cjs',
   'web/vite.config.js', 'web/src/main.js'
 ]);
