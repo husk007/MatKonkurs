@@ -1,3 +1,11 @@
+## WP-07 — kolizja proweniencji w lokalnym scalenia historii (2026-10-31)
+
+Lokalna kopia historycznego wyniku może mieć poprawny procent, a mimo to pochodzić z innego testu, konkursu, rocznika, profilu, trybu albo mieć inne `source`/flagi rankingu niż rekord zdalny o tym samym `studentId` i `attemptId`. Samą spójnością punktów nie wolno w takim przypadku nadpisywać w widoku poprawnego wyniku serwerowego. Nowy strażnik `sameHistoryProvenance` porównuje wyłącznie własne wartości skalarne i pełen zestaw kluczy `rankingKey`, niezależnie od kolejności właściwości. Niezgodna lub niepełna kopia lokalna nie wypiera spójnego wyniku zdalnego; zgodna pozostaje preferowana zgodnie z poprzednią semantyką. Wyjątki getterów są neutralizowane bez wypisywania szczegółów. Nie ma migracji, kasowania ani zmian istniejących danych.
+
+Jest to **wyłącznie** bezpieczeństwo prezentacji i deduplikacji w aktualnym WWW/PWA, nie zatwierdzenie punktacji do rankingu, autoryzacja Firebase ani cofnięcie uprawnień historycznego właściciela `attempts`. Produkcyjne Rules nadal wymagają zatwierdzonej migracji do modelu v2, testów Emulator na fikcyjnych kontach i manualnej kontroli backupu, IAM/Auth/App Check, zgodności klientów, monitoringu i rollbacku. Bez zmian prywatnego answer key, Sources/PDF, danych dzieci, uprawnień i sekretów. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — niewiarygodne liczniki przy lokalnym odzyskiwaniu historii (2026-10-31)
 
 Odtworzona historia WWW/PWA nie może już przedstawiać jako prawidłowej punktacji rekordu, w którym liczba udzielonych odpowiedzi przekracza liczbę pytań, pełne liczniki nie sumują się do `totalQuestions` albo ich typ jest niepoprawny. Wspólny walidator ma tę samą semantykę co aktywna projekcja historii Firestore. Osobne, niekompletne dawne wpisy pozostają dostępne do odzysku; niczego nie usuwamy ani nie przepisujemy. Wyjątki getterów nie ujawniają informacji prywatnych. To ochrona wyświetlania i scalania po stronie klienta, nie nowa autoryzacja i nie dowód autentyczności wyniku.
