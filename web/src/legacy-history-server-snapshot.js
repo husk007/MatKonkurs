@@ -62,17 +62,21 @@ export function detachedPublicLegacyAttempt(payload) {
 
 export function confirmedLegacyAttemptPage(snapshot, ownerUid) {
   try {
+    // Read once: SDK and fake QuerySnapshot implementations may differ in how
+    // they materialize docs, and callbacks may mutate an existing array.
+    const docs = snapshot?.docs;
     if (typeof ownerUid !== 'string' || !ownerUid ||
-        !snapshot || !Array.isArray(snapshot.docs) ||
+        !Array.isArray(docs) ||
         !Number.isSafeInteger(snapshot.size) ||
-        snapshot.size !== snapshot.docs.length || snapshot.size > MAX_QUERY_ROWS ||
+        snapshot.size !== docs.length || snapshot.size > MAX_QUERY_ROWS ||
         snapshot.metadata?.fromCache !== false ||
         snapshot.metadata?.hasPendingWrites !== false) throw refused();
 
     // Preflight the entire page before accessing any document data. This
     // prevents a later pending document from contaminating an earlier read.
     const ids = new Set();
-    for (const doc of snapshot.docs) {
+    const verified = [];
+    for (const doc of docs) {
       if (!doc || typeof doc.id !== 'string' || !doc.id ||
           doc.ref?.path !== 'attempts/' + doc.id ||
           typeof doc.data !== 'function' ||
@@ -80,17 +84,33 @@ export function confirmedLegacyAttemptPage(snapshot, ownerUid) {
           doc.metadata?.hasPendingWrites !== false ||
           ids.has(doc.id)) throw refused();
       ids.add(doc.id);
+      verified.push({doc, id: doc.id, data: doc.data});
     }
 
     const payloads = [];
-    for (const doc of snapshot.docs) {
-      const envelope = detachedRecord(doc.data(), ENVELOPE_FIELDS);
+    for (const {doc, id, data} of verified) {
+      if (doc.id !== id || doc.ref?.path !== 'attempts/' + id ||
+          doc.data !== data || doc.metadata?.fromCache !== false ||
+          doc.metadata?.hasPendingWrites !== false) throw refused();
+      const envelope = detachedRecord(data.call(doc), ENVELOPE_FIELDS);
       if (envelope.ownerUserId !== ownerUid ||
           !Object.hasOwn(envelope, 'payload')) throw refused();
       const payload = detachedPublicLegacyAttempt(envelope.payload);
-      if (payload.attemptId !== doc.id ||
+      if (payload.attemptId !== id ||
           typeof payload.studentId !== 'string' || !payload.studentId) throw refused();
       payloads.push(payload);
+    }
+    // A later data() callback must not invalidate a previously verified row
+    // or replace another row after the page-level preflight.
+    if (docs.length !== verified.length || snapshot.size !== verified.length ||
+        snapshot.metadata?.fromCache !== false ||
+        snapshot.metadata?.hasPendingWrites !== false) throw refused();
+    for (let i = 0; i < verified.length; i++) {
+      const {doc, id, data} = verified[i];
+      if (docs[i] !== doc || doc.id !== id ||
+          doc.ref?.path !== 'attempts/' + id || doc.data !== data ||
+          doc.metadata?.fromCache !== false ||
+          doc.metadata?.hasPendingWrites !== false) throw refused();
     }
     return payloads;
   } catch {

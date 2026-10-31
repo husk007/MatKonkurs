@@ -1,3 +1,14 @@
+## WP-07 — weryfikacja niezmienności strony Firestore legacy (2026-10-31)
+
+Pełny zaufany checkout, Node >=22:
+```sh
+node --test web/src/legacy-history-server-snapshot.test.js web/src/legacy-history-owner-guard.test.js
+node tools/run-offline-tests.mjs
+```
+Regresja wymaga odrzucenia całej strony, gdy callback `data()` zmienia `metadata.hasPendingWrites` kolejnego dokumentu, podmienia element `docs` lub zmienia flagi metadanych całej strony po pierwszej walidacji. Poprawna zatwierdzona strona musi nadal zwracać odłączony publiczny payload. W obecnym przebiegu **12/12 testów PASS wyłącznie w adaptowanym harnessie V8**; natywne polecenia powyżej nie zostały uruchomione (DNS GitHub). Brak instalacji npm, Firebase SDK/Emulator, Gradle, Vite i live. GitHub Actions pominięte celowo; brak manualnego evidence. Kontrola klienta nie potwierdza izolacji danych w regułach legacy.
+
+---
+
 ## WP-07 — odłączony snapshot przed drugą listą uczniów (2026-10-31)
 
 Na pełnym checkoutcie Node >=22 uruchom `node --test web/src/legacy-history-owner-guard.test.js web/src/legacy-history-server-snapshot.test.js`, potem `node tools/run-offline-tests.mjs`. Nowe przypadki testują zmianę `studentId`, prywatnego `solution` i zagnieżdżonego `rankingKey` przez callback końcowej listy uczniów, a także niedozwolone pola, gettery i sparse tablice. Koordynator kopiuje wyłącznie własne publiczne pola do nowego wyniku **przed** drugim odczytem listy. Testy dowodzą tylko granicy aplikacji, nie bezpieczeństwa serwerowych Rules.

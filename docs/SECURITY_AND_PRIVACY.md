@@ -1,3 +1,9 @@
+## WP-07 — niezmienność strony historii podczas odczytu (2026-10-31)
+
+Aktywny odczyt starych wyników WWW/PWA blokuje zmianę tożsamości dokumentu, tablicy wyników i flag `fromCache`/`hasPendingWrites` pomiędzy wstępną kontrolą całej strony a zwróceniem odłączonego payloadu. Zapamiętuje zatwierdzone referencje i metody `data`, odmawia przy podmianie dokumentu lub zmianie metadanych, a błędy SDK neutralizuje bez wypisywania danych dzieci. W izolowanej symulacji stare zachowanie akceptowało podmianę kolejnego wiersza po preflight. Nowe testy są modelowe; **nie** przeprowadzono weryfikacji rzeczywistego SDK/Emulator. Ta poprawka nie zastępuje Firestore Rules: legacy `allow read` nadal pozostaje dostępne dla historycznego właściciela, więc serwerowa migracja wymaga oddzielnego audytu i ręcznego zatwierdzenia. Nie zmieniono danych dzieci, prywatnych kluczy odpowiedzi, materiałów Sources/PDF, uprawnień ani deploymentu.
+
+---
+
 ## WP-07 — odłączenie publicznej historii od callbacków SDK (2026-10-31)
 
 Aktywny koordynator historii WWW/PWA nie przechowuje już referencji do wierszy z callbacku Firestore na czas drugiego odczytu listy uczniów. Tworzy odłączoną projekcję publicznego Attempt v1 i RankingCompatibilityKey v1 przed `await` oraz odrzuca złośliwe/getterowe lub dodatkowe pola. Odtworzono możliwość późnej podmiany danych i przecieku `solution` w starym kodzie; po zmianie trzy izolowane sondy V8 PASS oraz 25/25 adaptowanych przypadków testowych V8 PASS; natywny Node/Emulator nieuruchomiony. Nie zastępuje to serwerowego odcięcia dawnego właściciela (legacy `allow read` nadal przepuszcza bezpośredni SDK), testów Rules Emulator ani manualnej migracji. Nie ma zmian reguł, danych dzieci, kluczy, PDF ani wdrożenia.
