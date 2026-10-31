@@ -20,3 +20,21 @@ export function isCoherentAttemptScore(value) {
     return false; // A hostile getter/proxy is invalid, never a partial score.
   }
 }
+
+// Archived results may contain a starting bonus and negative penalties. When
+// all three components are present, their arithmetic must agree; allow only
+// floating-point addition error, not a second independently claimed score.
+export function isCoherentAttemptPointBreakdown(value) {
+  try {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+    const {startPoints, earnedPoints, totalPoints} = value;
+    if (![startPoints, earnedPoints, totalPoints].every(number =>
+      typeof number === 'number' && Number.isFinite(number))) return false;
+    const sum = startPoints + earnedPoints;
+    const tolerance = 8 * Number.EPSILON * Math.max(1,
+      Math.abs(startPoints), Math.abs(earnedPoints), Math.abs(totalPoints));
+    return Number.isFinite(sum) && Math.abs(sum - totalPoints) <= tolerance;
+  } catch {
+    return false;
+  }
+}

@@ -1,4 +1,4 @@
-import {isCoherentAttemptScore} from './attempt-score-integrity.js';
+import {isCoherentAttemptScore, isCoherentAttemptPointBreakdown} from './attempt-score-integrity.js';
 import {isValidAttemptCompletedAt} from './attempt-completed-at.js';
 
 // The active legacy reader still encounters pre-versioned WWW history. Check
@@ -52,6 +52,8 @@ export function isValidPublicLegacyAttemptShape(attempt) {
     // of schemaVersion; do not fabricate missing archived fields.
     if (own(attempt, 'totalPoints') && own(attempt, 'maxPoints') &&
         attempt.totalPoints > attempt.maxPoints) return false;
+    if (['startPoints', 'earnedPoints', 'totalPoints'].every(key => own(attempt, key)) &&
+        !isCoherentAttemptPointBreakdown(attempt)) return false;
     if (['totalPoints', 'maxPoints', 'percentage'].every(key => own(attempt, key)) &&
         !isCoherentAttemptScore(attempt)) return false;
     if (own(attempt, 'totalQuestions')) {

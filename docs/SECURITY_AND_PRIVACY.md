@@ -1,3 +1,11 @@
+## WP-07 — nieufna historia i punkty składowe (2026-10-31)
+
+Aktywna projekcja historii WWW/PWA odrzuca również rekord z niezgodnymi składowymi `startPoints`, `earnedPoints` i `totalPoints`, o ile podano je wszystkie. Fałszywy wynik nie może przejść tylko dlatego, że deklarowany procent odpowiada zadeklarowanemu `totalPoints`. Poprawny zapis z ujemną karą lub tolerancją IEEE-754 pozostaje dostępny; częściowe archiwum nie jest uzupełniane i brak danych nie powoduje kasowania historii. Odrzucenie zdalnej strony zachowuje cache lokalny. Bez zmian uprawnień, reguł i baz, bez dostępu do prywatnych odpowiedzi lub Sources/PDF.
+
+To walidacja **po pobraniu** przez aktualnego klienta, nie autoryzacja Firestore. Historyczny właściciel nadal może odczytać legacy za pomocą bezpośredniego SDK; wymagane są osobno testy emulatora, audyt właścicieli, zgodność starszych klientów i zatwierdzona migracja bez utraty danych. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — sprzeczna historyczna punktacja nie wchodzi do aktywnej historii (2026-10-31)
 
 Po bezpiecznym odłączeniu koperty Firestore aktywny czytnik WWW/PWA sprawdza również spójność obecnych pól częściowego, nieoznaczonego wersją Attempt: maksimum i wynik/procent oraz liczniki odpowiedzi. Dawniej np. `totalPoints=2,maxPoints=10,percentage=99` bez `schemaVersion` przechodziło kontrolę. Niespójny wiersz odrzuca całą zdalną stronę, ale nie kasuje zarchiwizowanych danych ani lokalnego cache. Poprawny częściowy zapis nadal może być odczytany. Regresje natywne Node 22 na izolowanym podzbiorze: 11/11 PASS (3 nowe przypadki FAIL przed naprawą), nie na pełnym repo/SDK.
