@@ -1,3 +1,7 @@
+## WP-07 — parsowanie jednostkowych testów backendu i importera (2026-10-31)
+
+Etap składni `node tools/run-offline-tests.mjs` obejmuje teraz także pliki `.mjs/.js/.cjs` bezpośrednio w `backend/test/` i `tools/source-importer/test/`. Brak katalogu albo wymaganego `generation-core.test.mjs` / `indexer.test.mjs` uniemożliwia pozytywny wynik. To tylko `node --check` bez importowania bibliotek i nie zastępuje `node --test` ani Firebase Emulator. Lokalnie na odtworzonym podzbiorze sprawdzono 10/10 testów Node oraz 2/2 kontrole składni; całej macierzy nie wykonano z powodu DNS. Nadal brak zweryfikowanego `backend/package-lock.json`, `npm ci`, Firebase Admin/Rules Emulator, Gradle, przeglądarki i manualnego odbioru. GitHub Actions pominięte (limit). WP-07 PARTIAL.
+
 ## WP-07 — test certyfikatu podpisującego APK w offline runnerze (2026-10-31)
 
 Szósty etap `node tools/run-offline-tests.mjs` wymaga teraz **obu** testów Node: `tests/security-model.static.test.cjs` i `tests/certificate-parser.test.cjs`. Dotychczas testy prawidłowego odcisku SHA-1/SHA-256, rotacji podpisu i odrzucania Source Stamp nie były uruchamiane przez macierz, mimo że plik istniał w repo. Brak pliku blokuje rozpoczęcie macierzy; negatywne `node:test` zatrzymuje wynik 8/8. To test parsera certyfikatu **bez** faktycznego podpisania APK, bez keystore i bez urządzenia.

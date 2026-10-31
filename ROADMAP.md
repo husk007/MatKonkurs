@@ -1,3 +1,13 @@
+## WP-07 — kontrola składni także dla regresji backendu i importera (2026-10-31)
+
+**WP-07 PARTIAL.** W ośmioetapowym runnerze etap `backend/shared SDK-independent syntax` obejmował kod produkcyjny, lecz nie parsował bezpośrednio `backend/test/` ani `tools/source-importer/test/` (52 istniejące pliki `.test.mjs`). Dodałem te dwa katalogi do skanera, a obecność `generation-core.test.mjs` i `indexer.test.mjs` jest obowiązkowa. Błędna składnia także w nieimportowanym teście jest teraz wykrywana samym `node --check`, bez pobierania zależności. Skan katalogów jest nie-rekurencyjny jak dotychczas; testy SDK/Rules Emulator nadal wymagają odrębnej bramki.
+
+**Faktyczne kontrole:** Node.js 22.16.0 na lokalnie odtworzonych, identycznych blobach wyjściowych `check-offline-syntax.mjs`, `check-offline-syntax.test.mjs` i `offline-environment.mjs`: najpierw nowe regresje **6/10 PASS, 4 FAIL**, po zmianie **10/10 PASS**. `node --check` obu zmienionych plików **2/2 PASS**. Inwentaryzacja aktualnego drzewa GitHub wykazała 232 pliki `.mjs/.js/.cjs`: poprzedni zakres składni obejmował 180, po zmianie deklarowane 232 (wszystkie bezpośrednie pliki obecnych katalogów). **Nie uruchomiono** całego `node tools/run-offline-tests.mjs` na pełnym checkoutcie (DNS github.com), `npm ci`, zatwierdzonego `backend/package-lock.json`, Firebase Admin/Rules Emulator, Gradle, Vite ani przeglądarki. GitHub Actions pominięte z uwagi na limit. Inwentaryzacja nie zastępuje przeprowadzenia pełnego testu.
+
+**NEXT:** na pełnym zaufanym checkoutcie wykonać `node --test tools/check-offline-syntax.test.mjs`, następnie `node tools/run-offline-tests.mjs`, zweryfikować lockfile backendu i `npm ci`, uruchomić Firebase Admin/Rules Emulator na fikcyjnych danych. Przed operacjami produkcyjnymi wymagane backup, audyt własności, IAM/Auth/App Check, testy starszych klientów, monitoring, rollback i ręczna zgoda. Serwerowy legacy odczyt historii przez byłego właściciela pozostaje nierozwiązany. **WP-07 nie oznaczać DONE.**
+
+---
+
 ## WP-07 — regresje odcisku certyfikatu APK w macierzy offline (2026-10-31)
 
 **WP-07 PARTIAL.** Ośmioetapowy runner wywoływał statyczny test reguł Firestore, ale **pomijał istniejące** `tests/certificate-parser.test.cjs` (14 scenariuszy walidacji certyfikatu podpisującego APK, rotacji i wykluczenia Source Stamp/public key). Test parsowania certyfikatu jest teraz wymaganym plikiem szóstego etapu. Brak testu zatrzymuje precheck, a jego niepowodzenie powoduje FAIL etapu i całej macierzy. Nie włączono `tests/firestore.rules.test.cjs`, który wymaga Firebase SDK/Rules Emulator; nie zmieniono certyfikatu, procesu podpisywania, danych, kontraktów ani reguł Firebase.
