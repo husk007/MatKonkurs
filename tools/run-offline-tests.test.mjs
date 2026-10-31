@@ -12,6 +12,7 @@ function fixture(t) {
     const full = join(root, path);
     mkdirSync(dirname(full), {recursive: true});
     writeFileSync(full, contents);
+    return full;
   };
   put('shared/validate-contracts.mjs', 'process.exitCode = 0;\n');
   put('tools/check-offline-syntax.mjs', 'process.exitCode = 0;\n');
@@ -211,4 +212,20 @@ test('actual Node test process cannot run injected NODE_OPTIONS startup hook', t
   });
   assert.deepEqual(result, {passed: 1, failed: 0, total: 1});
   assert.equal(existsSync(marker), false);
+});
+
+test('new CommonJS tool regressions are executed and a failing CJS test makes the suite red', t => {
+  const {root, put} = fixture(t);
+  const cjs = put('tools/attempt-backfill/future-audit.test.cjs',
+    'const test = require("node:test"); test("CJS failure",()=>{throw Error("broken")});\n');
+  const js = put('tools/future-regression.test.js',
+    'const test = require("node:test"); test("JS pass",()=>{});\n');
+  const plan = collectOfflineSuites(root);
+  assert.ok(plan[6].args.includes(cjs));
+  assert.ok(plan[6].args.includes(js));
+  assert.equal(plan[6].args.length, 19);
+  const logs = [];
+  const result = executeOfflineSuites(plan, {root, log: line => logs.push(line)});
+  assert.deepEqual(result, {passed: 7, failed: 1, total: 8});
+  assert.ok(logs.some(line => line.includes('FAIL: offline runner regression tests')));
 });

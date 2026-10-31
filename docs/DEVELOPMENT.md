@@ -1,3 +1,13 @@
+## WP-07 — naprawa testu discovery i rozszerzenie wykrywania regresji Node (2026-10-31)
+
+W ośmiopakietowej macierzy offline `tools/run-offline-tests.test.mjs` miał błędną atrapę `put()`: zapisywał plik, ale nie zwracał jego ścieżki. Test integracji nowego autodiscovery z poprzedniego PR porównywał zatem plan z `undefined` i nie mógł przejść na pełnym repo. Atrapa zwraca teraz rzeczywistą ścieżkę pliku. Jednocześnie `discoverOfflineToolTests` zbiera pliki `*.test.mjs`, `*.test.cjs` i `*.test.js` bezpośrednio z `tools/` i `tools/attempt-backfill/`, żeby regresje CommonJS nie były po cichu pomijane. Dotychczasowe testy obowiązkowe nadal są wymagane, a Firebase SDK/Rules Emulator nie jest uruchamiany przez tę automatyczną selekcję.
+
+Faktyczne lokalne kontrole Node 22.16.0 na odtworzonym podzbiorze: testy odkrywania 4/4 PASS (nowy test wcześniej FAIL), 2/2 syntaktyczne `node --check` PASS. Dodatkowo 2/2 izolowane testy reprodukujące błąd `undefined`/poprawną ścieżkę PASS; w natywnym procesie Node trzy odkryte pliki MJS/JS/CJS: celowa awaria CJS daje 2 PASS/1 FAIL i status 1, po poprawieniu fixture 3/3 PASS/status 0. Nowy test integracyjny pełnego runnera jest dodany do repozytorium, lecz **nie został uruchomiony** bez pełnego checkoutu (DNS github.com). Na zaufanym checkoutcie wykonać `node --test tools/offline-tool-tests.test.mjs tools/run-offline-tests.test.mjs`, następnie `node tools/run-offline-tests.mjs`.
+
+Nie wykonano `npm ci`, audytu `backend/package-lock.json` (pliku nadal nie ma), Firebase Admin/Rules Emulator, Gradle, WWW/przeglądarki ani wdrożenia. GitHub Actions celowo pominięto. Nie zmieniono kontraktów, reguł, danych, uprawnień ani Source PDF. Manualne evidence WP-07 i serwerowy odczyt legacy historii przez byłego właściciela pozostają otwarte. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — automatyczne włączanie testów operatora do macierzy offline (2026-10-31)
 
 `node tools/run-offline-tests.mjs` zbiera teraz dodatkowe testy `*.test.mjs` bezpośrednio z katalogów `tools/` i `tools/attempt-backfill/`. Wymagane historyczne testy pozostają jawnie sprawdzane, żeby przypadkowe usunięcie nie obniżyło pokrycia. Nowe pliki w tych dwóch katalogach nie wymagają edycji ręcznej listy; testy SDK/emulatorowe z innych katalogów pozostają odrębne.
