@@ -45,9 +45,11 @@ test('client attempts remain ranking-ineligible and existing eligible attempts s
     /resource\.data\.payload\.rankingEligible\s*==\s*false/);
 });
 
-test('legacy attempt updates retain the original pupil ID', () => {
-  const attempts = rulesBlock('attempts');
-  assert.match(attempts, /resource\.data\.payload\.studentId\s*==\s*request\.resource\.data\.payload\.studentId/);
+test('legacy attempt and skill-stat updates retain the original pupil ID', () => {
+  for (const collection of ['attempts', 'skillStats']) {
+    const rules = rulesBlock(collection);
+    assert.match(rules, /resource\.data\.payload\.studentId\s*==\s*request\.resource\.data\.payload\.studentId/);
+  }
 });
 
 test('prepared versioned attempt paths bind owner, parent pupil and document identity', () => {
