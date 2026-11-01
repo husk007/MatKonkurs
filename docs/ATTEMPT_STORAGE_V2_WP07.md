@@ -1,3 +1,9 @@
+## WP-07 — weryfikacja Student v1 w transakcji backfill (2026-11-01)
+
+Nieaktywny `createAtomicOwnerFencedV2Writer` wymaga teraz w transakcji `students/{studentId}.studentId === studentId` oraz niepustego `ownerUserId` zgodnego z prywatnym wynikiem; oba pola musza byc wlasnymi polami danych bez accessorow. Wczesniej sam pasujacy `ownerUserId` nie wykrywal obcego/brakujacego `studentId`. Dowolne dodatkowe pola zwyklego Student v1 pozostaja dozwolone; Proxy jest odrzucany przed refleksja. Brak zapisu przy odmowie. Kontrole odczytu legacy, celu i `transaction.create` zostaja bez zmian. Weryfikacja lokalna Node 22: 13/13 PASS i 3/3 check, z uproszczonym helperem sciezki w odtworzonym podzbiorze; nie Firebase Emulator ani pelny checkout. Bez zmiany danych, Rules, API klienta lub schematu. Bezpieczne odciecie historycznego dostepu dawnych wlascicieli nadal wymaga osobnego rozwiazania i bramek manualnych. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — pelny operatorowy adapter dla wstepnie zatwierdzonego backfill (2026-11-01)
 
 tools/attempt-backfill/admin-backfill-adapter.mjs eksportuje createOwnerFencedAdminBackfillAdapter({db}) dla przekazanego przez operatora, zaufanego Firebase Admin Firestore. Wynikiem jest zamrozony zestaw getLegacy, getStudentOwner, getV2 i createV2 do podania w parametrze adapter biblioteki copyLegacyAttemptsCreateOnly. Jest to biblioteka bez automatycznej inicjalizacji SDK, konta uslugowego, odczytow, wpisow i wywolan na import. getLegacy sprawdza attempts/{attemptId}, getStudentOwner sprawdza obecny students/{studentId}, getV2 potwierdza jedynie istnienie scisle kanonicznego students/{studentId}/attemptsV2/{attemptId}; nie zwraca zawartosci docelowego wyniku. Metody sprawdzaja path, id i ref snapshotow, brak/zmiane danych oraz odrzucaja nieufne gettery wlasciciela. createV2 to poprzedni transakcyjny createAtomicOwnerFencedV2Writer(db): przed zapisem sprawdza wlasciciela, niezmienione zrodlo i pusty cel w jednej transakcji.

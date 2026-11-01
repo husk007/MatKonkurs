@@ -1,3 +1,18 @@
+## WP-07 — regresje transakcyjnej tozsamosci ucznia (2026-11-01)
+
+Na pelnym checkoutcie uruchom:
+```sh
+node --check tools/attempt-backfill/atomic-owner-fenced-create.mjs
+node --check tools/attempt-backfill/atomic-owner-fenced-create.test.mjs
+node --check tools/attempt-backfill/transaction-current-student.test.mjs
+node --test tools/attempt-backfill/atomic-owner-fenced-create.test.mjs tools/attempt-backfill/transaction-current-student.test.mjs
+node --test tools/attempt-backfill/*.test.mjs
+node tools/run-offline-tests.mjs
+```
+W przebiegu wykonano Node.js 22.16.0: 13/13 natywnych testow PASS i 3 kontrole skladni PASS, lecz tylko na rekonstruowanym podzbiorze z uproszczonym `versionedAttemptDocumentSegments`. Zestaw bazowy 7 testow otrzymal pelny Student v1 w atrapach, nowe 6 testow obejmuje brak i rozbieznosc studentId, getter, Proxy oraz prawidlowy null-prototype. Przed zmiana 3/4 podstawowych nowych regresji nie przechodzily. Nie ma dowodu testu pelnego repo ani Admin/Rules Emulator, `npm ci` i backend lockfile, Gradle/Vite, live Firebase lub GitHub Actions (limit). Nie uruchamiaj migracji bez wymaganych dowodow operatorskich i zgody. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — test nieaktywnego adaptera Admin backfill (2026-11-01)
 
 Na zaufanym pelnym checkoutcie z Node >=22 uruchom:

@@ -1,3 +1,9 @@
+## WP-07 — transaction fence takze dla identyfikatora ucznia (2026-11-01)
+
+Wczesniej Admin transakcja przed create-only sprawdzala aktualny ownerUserId, ale nie wewnetrzne `studentId` dokumentu rodzica. Przy niezgodnym dokumencie Student v1 o tym samym wlascicielu mozliwe bylo utworzenie kopii wyniku. Teraz wymagane sa oba wlasne pola danych: zgodny `studentId`, niepusty zgodny `ownerUserId`; accessor nie jest wywolywany, a Proxy jest odrzucany. Odmowa pozostaje neutralna, bez logow prywatnych ID. Sprawdzono 13/13 natywnych testow Node na odtworzonym podzbiorze (helper identyfikatorow WWW uproszczony), nie na prawdziwym SDK/Emulator. To nie naprawia stalego `allow read` na legacy `attempts` ani nie potwierdza produkcyjnego backupu, IAM, App Check czy zgodnosci klientow. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — izolacja odczytow przy operatorskim Admin backfill (2026-11-01)
 
 Nowy, nieaktywny createOwnerFencedAdminBackfillAdapter({db}) laczy ograniczone, jednoznaczne odczyty legacy oraz aktualnego dokumentu ucznia z juz przygotowanym transakcyjnym create-only v2. Admin SDK pomija reguly klientowe, dlatego helper weryfikuje kanoniczne sciezki oraz identyfikatory dokumentow w snapshotach, sprawdza wymagane wlasne pola danych studentId/ownerUserId, nie wywoluje getterow danych operatora i neutralizuje bledy SDK. Obecnosc kopii v2 sprawdza bez pobierania jej tresci ani kluczy. Moduly nie inicjalizuja SDK ani nie wykonaja zadnego odczytu lub zapisu przed wezwaniem metod. Sam helper nie dowodzi zgodnosci z Rules, nie przeprowadza migracji ani nie usuwa mozliwosci direct read dawnego wlasciciela przez stare legacy allow read.

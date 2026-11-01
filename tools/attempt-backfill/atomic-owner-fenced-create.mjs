@@ -34,6 +34,20 @@ function ownData(record, names) {
 // Firestore transactions track every read and retry on concurrent changes.
 // Only a transaction that sees the *current* student owner, matching source,
 // and an absent target may create the new document. Never set/upsert/delete.
+// Confirm the identity of the current parent document inside the same transaction.
+// Admin SDK bypasses Rules. A matching owner UID alone is not sufficient if
+// students/{studentId} contains a different or incomplete Student v1 record.
+function currentStudentOwner(record, studentId) {
+  if (isProxy(record) || !record || typeof record !== 'object' || Array.isArray(record) ||
+      ![Object.prototype, null].includes(Object.getPrototypeOf(record))) throw refuse();
+  const identity = Object.getOwnPropertyDescriptor(record, 'studentId');
+  const owner = Object.getOwnPropertyDescriptor(record, 'ownerUserId');
+  if (!identity || !Object.hasOwn(identity, 'value') || identity.value !== studentId ||
+      !owner || !Object.hasOwn(owner, 'value') ||
+      typeof owner.value !== 'string' || !owner.value) throw refuse();
+  return owner.value;
+}
+
 export function createAtomicOwnerFencedV2Writer(db) {
   if (!db || typeof db.doc !== 'function' || typeof db.runTransaction !== 'function') {
     throw refuse();
@@ -63,8 +77,8 @@ export function createAtomicOwnerFencedV2Writer(db) {
         if (!studentSnapshot?.exists || !sourceSnapshot?.exists || targetSnapshot?.exists) throw refuse();
         const currentStudent = studentSnapshot.data();
         const currentSource = sourceSnapshot.data();
-        if (isProxy(currentStudent) || isProxy(currentSource) ||
-            currentStudent?.ownerUserId !== envelope.ownerUserId ||
+        if (isProxy(currentSource) ||
+            currentStudentOwner(currentStudent, studentId) !== envelope.ownerUserId ||
             !isDeepStrictEqual(currentSource, expected)) throw refuse();
         transaction.create(target, structuredClone(expected));
       });
