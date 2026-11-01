@@ -1,3 +1,19 @@
+## WP-07 — test nieaktywnego transakcyjnego adaptera backfill (2026-11-01)
+
+Na zaufanym checkoutcie z Node >=22:
+
+```sh
+node --check tools/attempt-backfill/atomic-owner-fenced-create.mjs
+node --check tools/attempt-backfill/atomic-owner-fenced-create.test.mjs
+node --test tools/attempt-backfill/atomic-owner-fenced-create.test.mjs
+node --test tools/attempt-backfill/*.test.mjs
+node tools/run-offline-tests.mjs
+```
+
+W przebiegu przygotowującym zmianę wykonano **7/7 nowych testów PASS** i **2/2 kontrole składni PASS** w Node 22.16.0 na izolowanym podzbiorze. Dwa wykorzystane istniejące moduły WWW zostały porównane z `main` przez Git blob SHA. Testy używają atrap Firestore `runTransaction/get/create`, **nie** prawdziwego Firebase Admin SDK ani Rules Emulator; pełnego checkoutu i ośmiu etapów offline nie wykonano. Nie wykonywano `npm ci` (wymagany zaufany `backend/package-lock.json`), Gradle, Vite/browser, usług produkcyjnych ani GitHub Actions (limit). W Emulatorze należy sprawdzić konflikt, równoległą zmianę właściciela, zmianę dokumentu źródłowego, istnienie celu i zachowanie `transaction.create` przy ponowieniu transakcji. Sama flaga approval nie jest dowodem ręcznego odbioru. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — sprawdzenie prywatnych tablic eksportu (2026-11-01)
 
 `readBackfillEntryOptions` wymaga `legacyDocuments` i `existingV2Documents` jako zwykłych, gęstych tablic do 10 000 elementów, bez getterów indeksów, nadpisanego iteratora, pól dodatkowych, symboli i obcego prototypu. Natywnie uruchomiono Node.js 22.16.0 na odtworzonym podzbiorze o zgodnych Git blob SHA: `node --test backfill-entry-options.test.mjs backfill-collection-shape.test.mjs` **16/16 PASS** (nowe regresje przed poprawką 2/8 PASS) i `node --check` trzech plików **3/3 PASS**. Dwa testy integracyjne dopisane do `create-only.test.mjs` **nie były uruchomione** z uwagi na brak kompletnego checkoutu/DNS.
