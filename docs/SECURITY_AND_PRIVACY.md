@@ -1,3 +1,9 @@
+## WP-07 — ograniczenie środowiska destructive Rules test (2026-11-01)
+
+Testowa suite Firestore Rules wywołuje `env.clearFirestore()` po każdym przypadku. Wymaga teraz wyraźnie lokalnego `FIRESTORE_EMULATOR_HOST` i spójnego projektu `demo-matkonkurs-rules` jeszcze przed załadowaniem SDK. Błędny port, adres zewnętrzny lub rozbieżny identyfikator projektu powoduje odmowę bez próby czyszczenia. Preflight nie stanowi sandboxa sieciowego i nie zastępuje manualnej kontroli konfiguracji; nie zmienia produkcyjnych reguł i nie rozwiązuje dawnego dostępu do legacy `attempts`. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — wymagane pola w prywatnych kopiach historii nie mogą być ukryte (2026-11-01)
 
 Dla operatorowego, nieaktywnego `Attempt v1 → attemptsV2` wymagane pola wierszy legacy, envelope, payloadu i rankingu muszą być własnymi **enumerowalnymi** danymi. Sam deskryptor `value` nie wystarcza: `structuredClone` nie zachowuje pól `enumerable:false`. Analogiczna kontrola dotyczy pól identyfikacji istniejącego v2. Nie wykonujemy nieufnych getterów/Proxy, odrzucamy dodatkowe klucze i nie zapisujemy prywatnych źródeł ani odpowiedzi. To lokalna granica operatora, a nie sandbox Admin SDK ani naprawa dostępu dawnych właścicieli do legacy `attempts`. Nie zmieniono Firestore Rules ani schematu; brakuje realnego testu Rules/Admin Emulator i manualnego zatwierdzenia migracji. WP-07 PARTIAL.
