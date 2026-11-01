@@ -1,3 +1,11 @@
+## WP-07 — testy przygotowanego odczytu legacy według ucznia (2026-11-01)
+
+Na pełnym checkoutcie z Node.js >=22 uruchom `node --test web/src/attempt-firestore-pages.test.js web/src/attempt-current-student-scope.test.js` i następnie `node tools/run-offline-tests.mjs`. Nowy drugi test obejmuje przyszły tryb `legacyReadScope:'current-students'`, filtry `ownerUserId` + `payload.studentId`, kursory, dziecko przeniesione/usunięte, zmianę sesji, ignorowanie filtra przez atrapę SDK i indeks Firestore. Uruchomienie na odtworzonym zestawie dokładnych plików GitHub: **28/28 natywnych Node PASS**, 2 kontrole składni. Nie zastępuje to testów prawdziwego Firebase Rules Emulator ani uruchomienia całego projektu.
+
+Dopóki lokalny Emulator nie potwierdzi działania nowych zapytań przy docelowej regule `ownsStudent`, dotychczasowych klientów i indeksów, **nie** aktywować opcji w `web/src/firebase.js` i nie zmieniać produkcyjnego `allow read`. Bez aktywacji stary problem byłego właściciela nadal istnieje. Wymagane osobno: prywatny backup, audyt własności/orphanów, zaufany backend lockfile + `npm ci`, IAM/Auth/App Check, monitoring/rollback i zgoda operatora. Żadnych wdrożeń w tym pakiecie. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — test niemutowalnej tożsamości skillStats (2026-11-01)
 
 Nowa regresja `legacy skill stats cannot be silently reassigned to a second owned pupil` w `tests/firestore.rules.test.cjs` tworzy dwa fikcyjne profile jednego właściciela i sprawdza odmowę `update` oraz `set` zmieniających `payload.studentId`, bez blokowania korekty `payload.attempts` dla tego samego ucznia. Odpowiedni test statyczny obejmuje także istniejące `attempts`.

@@ -1,3 +1,13 @@
+## WP-07 — odczyt według aktualnego ucznia jako etap przygotowania do zaostrzenia Rules (2026-11-01)
+
+W nieaktywnym adapterze `web/src/attempt-firestore-pages.js` można przygotować odczyt historycznych `attempts` osobno dla każdego ucznia potwierdzonego przez serwerowy `students` (`legacyReadScope:'current-students'`). Każde zapytanie wymaga obu równości `ownerUserId` i `payload.studentId`; kursor jest jednorazowy, a błędna tożsamość ucznia odrzuca całą stronę. Pozostawiono aktywny stary czytnik i reguły bez zmian, więc jest to **wyłącznie przygotowanie kompatybilności**, nie faktyczna autoryzacja w Firestore ani rozwiązanie dostępu byłego opiekuna. Domyślny tryb biblioteki nadal obejmuje historyczne `ownerUserId`.
+
+Własność nie jest przenoszona ani historia kasowana. Nowa opcja świadomie nie pokazuje rekordów dzieci przeniesionych/usuniętych, lecz nie dowodzi poprawności i kompletności migracji; prywatny, niefiltrowany audyt Admin musi nadal wykryć takie dane. Bieżące `allow read: if isOwner(resource.data)` dla `attempts` i `skillStats` nadal umożliwia bezpośredni dostęp dawnemu właścicielowi. Reguły nie są filtrami zapytań: przed zmianą `allow read` konieczny realny Rules Emulator z dwoma klientami (stary owner-wide i nowy per-student), przeniesionym uczniem, indeksem i odmową byłemu opiekunowi. Nie deklarujemy, że podwójny filtr na pewno przejdzie z przyszłą regułą `ownsStudent` bez potwierdzenia.
+
+Lokalnie uruchomiono 28/28 natywnych testów Node 22 z fikcyjnym SDK na spójnym podzbiorze, składnia 2/2; nie uruchomiono Firebase Emulator, pełnej macierzy, produkcyjnej migracji ani deployu. Przed zmianami nadal wymagane backup, audyt własności/orphanów, IAM/Auth/App Check, kompatybilność dawnych klientów, monitoring, rollback i świadoma zgoda operatora. Nie udostępniano danych dzieci, Sources/PDF, odpowiedzi ani sekretów. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — nieprzenoszalny identyfikator ucznia w legacy skillStats (2026-11-01)
 
 Sama zgodność `ownerUserId` nie chroni przed przesunięciem zapisanych statystyk między dwoma dziećmi jednego właściciela. Firestore `skillStats/{statId}` odmawia teraz aktualizacji zmieniającej `payload.studentId` istniejącego wpisu, także przez `set` traktowany jako aktualizacja. Korekta liczników dla tego samego profilu nadal przechodzi dotychczasową kontrolę właściciela. Jest to wzmocnienie integralności zapisów, **nie** odebranie historycznego odczytu dawnym właścicielom. Zmiany są wyłącznie w repo: przed wdrożeniem Rules potrzebne są rzeczywisty Rules Emulator, test zgodności aktualnych klientów, backup, audyt i ręczne zatwierdzenie. Statyczna adaptacja V8: 11/11 PASS; emulator/Node full checkout nieuruchomione. WP-07 PARTIAL.

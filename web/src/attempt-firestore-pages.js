@@ -89,7 +89,11 @@ function readAttemptRows(docs, studentId, ownerUid, seen) {
 // No collectionGroup queries: v2 is read only under server-verified students.
 // Deleted student parents can leave orphaned v2 records; audit before rollout.
 // Every read includes ownerUserId == ownerUid so Firestore Rules can prove it.
-export async function prepareOwnerAttemptSdkPageReaders({db, sdk, ownerUid, sessionIsCurrent, pageSize = 100} = {}) {
+// Opt-in current-students legacy pagination prepares a future rules cutover;
+// it is NOT enabled by the app and does not establish Rules compatibility.
+export async function prepareOwnerAttemptSdkPageReaders({
+  db, sdk, ownerUid, sessionIsCurrent, pageSize = 100, legacyReadScope = 'all-owner'
+} = {}) {
   async function safe(work) {
     try { assertSession(sessionIsCurrent); return await work(); }
     catch (error) {
@@ -101,7 +105,8 @@ export async function prepareOwnerAttemptSdkPageReaders({db, sdk, ownerUid, sess
   return safe(async () => {
     if (!db || typeof ownerUid !== 'string' || !ownerUid || ownerUid.length > 256 ||
         typeof sessionIsCurrent !== 'function' || !Number.isInteger(pageSize) ||
-        pageSize < 1 || pageSize > MAX_PAGE_SIZE || !sdkAvailable(sdk)) throw refused();
+        pageSize < 1 || pageSize > MAX_PAGE_SIZE || !sdkAvailable(sdk) ||
+        !['all-owner', 'current-students'].includes(legacyReadScope)) throw refused();
     const ownerFilter = () => sdk.where('ownerUserId', '==', ownerUid);
     const orderById = () => sdk.orderBy(sdk.documentId());
     // Fetch every student on the server in one bounded owner-only query.
@@ -122,8 +127,10 @@ export async function prepareOwnerAttemptSdkPageReaders({db, sdk, ownerUid, sess
     const scope = ({ownerUid: askedOwner}) => {
       if (askedOwner !== ownerUid) throw refused();
     };
-    const queryPage = async (collectionPath, after) => {
-      const constraints = [ownerFilter(), orderById(), sdk.limit(pageSize + 1)];
+    const queryPage = async (collectionPath, after, studentId = null) => {
+      const constraints = [ownerFilter()];
+      if (studentId !== null) constraints.push(sdk.where('payload.studentId', '==', studentId));
+      constraints.push(orderById(), sdk.limit(pageSize + 1));
       if (after !== null) constraints.push(sdk.startAfter(after));
       const docs = await serverDocs(sdk, sdk.query(collectionPath, ...constraints), sessionIsCurrent);
       if (docs.length > pageSize + 1) throw refused();
@@ -131,12 +138,42 @@ export async function prepareOwnerAttemptSdkPageReaders({db, sdk, ownerUid, sess
     };
     const fetchLegacyPage = args => safe(async () => {
       scope(args ?? {});
-      const after = legacyCursors.consume(args?.cursor);
-      const docs = await queryPage(sdk.collection(db, 'attempts'), after);
-      const page = docs.slice(0, pageSize);
-      const rows = readAttemptRows(page, null, ownerUid, seenLegacy);
-      const hasMore = docs.length > pageSize;
-      return hasMore ? {rows, hasMore, cursor: legacyCursors.issue(page.at(-1))} : {rows, hasMore};
+      const state = legacyCursors.consume(args?.cursor);
+      if (legacyReadScope === 'all-owner') {
+        // Backwards-compatible owner-only query shape: it still matches former pupils.
+        // Never use it as proof of CURRENT ownership or future Rules access.
+        const docs = await queryPage(sdk.collection(db, 'attempts'), state);
+        const page = docs.slice(0, pageSize);
+        const rows = readAttemptRows(page, null, ownerUid, seenLegacy);
+        const hasMore = docs.length > pageSize;
+        return hasMore ? {rows, hasMore, cursor: legacyCursors.issue(page.at(-1))} : {rows, hasMore};
+      }
+      // Prepared per-pupil query shape: owner and CURRENT pupil equality are
+      // both explicit. It deliberately excludes transferred/orphaned pupils;
+      // a separate privileged inventory must account for them before cutover.
+      const position = state ?? {index: 0, after: null};
+      for (let index = position.index; index < ids.length; index++) {
+        const studentId = ids[index];
+        const after = index === position.index ? position.after : null;
+        const docs = await queryPage(sdk.collection(db, 'attempts'), after, studentId);
+        if (!docs.length) continue;
+        const page = docs.slice(0, pageSize);
+        const rows = readAttemptRows(page, null, ownerUid, seenLegacy);
+        // A stubbed/malfunctioning SDK must not bypass the query's pupil filter.
+        // Inspect own values only; never execute a getter from a private row.
+        for (const row of rows) {
+          const payload = Object.getOwnPropertyDescriptor(row.data, 'payload');
+          if (!payload || !Object.hasOwn(payload, 'value') ||
+              !payload.value || typeof payload.value !== 'object') throw refused();
+          const subject = Object.getOwnPropertyDescriptor(payload.value, 'studentId');
+          if (!subject || !Object.hasOwn(subject, 'value') || subject.value !== studentId) throw refused();
+        }
+        const moreInStudent = docs.length > pageSize;
+        const hasMore = moreInStudent || index + 1 < ids.length;
+        const next = moreInStudent ? {index, after: page.at(-1)} : {index: index + 1, after: null};
+        return hasMore ? {rows, hasMore, cursor: legacyCursors.issue(next)} : {rows, hasMore};
+      }
+      return {rows: [], hasMore: false};
     });
     const fetchVersionedPage = args => safe(async () => {
       scope(args ?? {});
