@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
+import { isProxy } from 'node:util/types';
 import {readAdminEntryOptions} from './admin-entry-options.mjs';
 import {readBackfillEntryOptions} from './backfill-entry-options.mjs';
 import { assertAttemptDocumentIdentity } from '../../web/src/attempt-identity.js';
@@ -30,7 +31,7 @@ function ensure(value) { if (!value) throw refuse(); }
 // Reject accessors, prototypes, symbols and extra fields before copying any
 // legacy payload into an owner-readable location. Admin SDK bypasses Rules.
 function exactRecord(value, fields) {
-  ensure(value !== null && typeof value === 'object' && !Array.isArray(value));
+  ensure(!isProxy(value) && value !== null && typeof value === 'object' && !Array.isArray(value));
   const proto = Object.getPrototypeOf(value);
   ensure(proto === Object.prototype || proto === null);
   const descriptors = Object.getOwnPropertyDescriptors(value);
@@ -86,7 +87,7 @@ function validatedExistingV2Row(source) {
   exactRecord(source, ['path', 'data']);
   const data = exactRecord(source.data, ['ownerUserId', 'payload']);
   const payload = data.payload;
-  ensure(payload !== null && typeof payload === 'object' && !Array.isArray(payload));
+  ensure(!isProxy(payload) && payload !== null && typeof payload === 'object' && !Array.isArray(payload));
   const proto = Object.getPrototypeOf(payload);
   ensure(proto === Object.prototype || proto === null);
   const descriptors = Object.getOwnPropertyDescriptors(payload);

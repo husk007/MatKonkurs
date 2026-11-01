@@ -1,3 +1,9 @@
+## WP-07 — prywatne dane eksportu a Proxy (2026-11-01)
+
+Biblioteczne narzędzia operatora Node 22 odrzucają `Proxy` w opcjach audytu, prywatnych listach i polach Attempt przed refleksją getterów/kluczy. Nie dopuszcza to do przypadkowego wykonywania pułapek tych wartości podczas preflightu. Nie izoluje jednak dowolnego kodu JS ani zaufanych adapterów. Zweryfikowano natywnie helpery (6/6 testów), nie uruchomiono pełnego backfill test/Emulator. Serwerowe reguły legacy nadal mogą pozwalać dawnemu właścicielowi odczytać wynik; potrzebna bezpieczna migracja i ręczne bramki WP-07.
+
+---
+
 ## WP-07 — prywatne tablice eksportu migracyjnego (2026-11-01)
 
 Przygotowany operatorowy backfill `attempts` → `attemptsV2` odrzuca tablice wejściowe z indeksowymi akcesorami, dziurami, nadpisanym iteratorem, dodatkowymi polami/symbolami, obcym prototypem lub ponad 10 000 wierszy. Kontrola ma zapobiegać wykonaniu getterów zwykłych tablic i fałszywemu wrażeniu kompletności eksportu przed uprzywilejowanym `create`. Nie jest sandboxem dla Proxy, nie zmienia uprawnień Firestore i nie odbiera byłemu właścicielowi odczytu legacy. Testy: natywne 16/16 i składnia 3/3 PASS na odtworzonym podzbiorze, bez pełnego repo/emulatora. Migracja produkcyjna nadal wymaga odrębnego audytu własności, backupu, IAM/Auth/App Check, testów reguł i kompatybilności oraz zgody operatora. **WP-07 PARTIAL.**

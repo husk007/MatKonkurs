@@ -1,3 +1,5 @@
+import { isProxy } from 'node:util/types';
+
 // Internal boundary for the operator-only create-if-absent backfill. Untrusted
 // option getters must not run before the entry point's neutral error handler.
 const REQUIRED = ['ownerUid', 'legacyDocuments', 'existingV2Documents'];
@@ -8,7 +10,9 @@ const MAX_EXPORT_ROWS = 10000;
 // Array.map() otherwise invokes inherited/index accessors before row validation,
 // while sparse or augmented lists can hide rows or change the iteration policy.
 function assertDenseExportRows(rows) {
-  if (!Array.isArray(rows) || Object.getPrototypeOf(rows) !== Array.prototype) {
+  // Reject even transparent/revoked proxies without invoking their traps.
+  // Array.isArray(proxy) and Object.getPrototypeOf(proxy) cannot provide that guarantee.
+  if (isProxy(rows) || !Array.isArray(rows) || Object.getPrototypeOf(rows) !== Array.prototype) {
     throw new TypeError('Invalid backfill options');
   }
   const descriptors = Object.getOwnPropertyDescriptors(rows);
@@ -26,7 +30,7 @@ function assertDenseExportRows(rows) {
 }
 
 export function readBackfillEntryOptions(options) {
-  if (!options || typeof options !== 'object' || Array.isArray(options)) {
+  if (isProxy(options) || !options || typeof options !== 'object' || Array.isArray(options)) {
     throw new TypeError('Invalid backfill options');
   }
   const prototype = Object.getPrototypeOf(options);
@@ -48,7 +52,7 @@ export function readBackfillEntryOptions(options) {
     values[key] = descriptor.value;
   }
   // Validate both collections before create-only planning or any SDK access.
-  // Proxy traps are not sandboxed, but ordinary array getters are never read.
+  // Proxies are refused before any property reflection; regular accessors are not read.
   assertDenseExportRows(values.legacyDocuments);
   assertDenseExportRows(values.existingV2Documents);
   return values;

@@ -1,8 +1,12 @@
+import { isProxy } from 'node:util/types';
+
 // Internal boundary for trusted operator-only entrypoints. Reading a caller's
 // properties with destructuring in the parameter list executes accessors before
 // the caller's neutral catch block; only own data descriptors are permitted.
 export function readAdminEntryOptions(options, required) {
-  if (!options || typeof options !== 'object' || Array.isArray(options)) {
+  // A proxy can spoof descriptors and execute traps during reflection; fail before
+  // Object.getPrototypeOf or Object.getOwnPropertyDescriptors is invoked.
+  if (isProxy(options) || !options || typeof options !== 'object' || Array.isArray(options)) {
     throw new TypeError('Invalid operator options');
   }
   const prototype = Object.getPrototypeOf(options);
