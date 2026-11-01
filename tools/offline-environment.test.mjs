@@ -52,3 +52,26 @@ test('actual Node subprocess does not receive injected credentials or Node flags
   assert.equal(child.status, 0, child.stderr);
   assert.deepEqual(JSON.parse(child.stdout.trim()), {});
 });
+
+test('only standard LC_* categories are forwarded, not arbitrary secret-looking variables', () => {
+  const inherited = {
+    LC_ALL: 'pl_PL.UTF-8', LC_TIME: 'C', LC_MESSAGES: 'pl_PL.UTF-8',
+    LC_MEASUREMENT: 'metric', LC_IDENTIFICATION: 'pl_PL.UTF-8',
+    LC_API_TOKEN: 'hidden-token', LC_FIREBASE_KEY: 'hidden-key',
+    LC_GITHUB_TOKEN: 'hidden-gh-token', LC_CUSTOM: 'hidden-custom'
+  };
+  assert.deepEqual(offlineChildEnvironment(inherited), {
+    LC_ALL: 'pl_PL.UTF-8', LC_TIME: 'C', LC_MESSAGES: 'pl_PL.UTF-8',
+    LC_MEASUREMENT: 'metric', LC_IDENTIFICATION: 'pl_PL.UTF-8'
+  });
+});
+
+test('unknown LC_* values cannot reach a real Node test subprocess', () => {
+  const inherited = {...process.env, LC_API_TOKEN: 'canary',
+    LC_FIREBASE_KEY: 'canary', LC_TIME: 'C'};
+  const child = spawnSync(process.execPath, ['-e',
+    'console.log(JSON.stringify({token:process.env.LC_API_TOKEN, firebase:process.env.LC_FIREBASE_KEY, time:process.env.LC_TIME}))'],
+  {env: offlineChildEnvironment(inherited), encoding: 'utf8'});
+  assert.equal(child.status, 0, child.stderr);
+  assert.deepEqual(JSON.parse(child.stdout.trim()), {time: 'C'});
+});

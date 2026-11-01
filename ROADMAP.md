@@ -1,3 +1,13 @@
+## WP-07 — zamknięta lista zmiennych locale w testach offline (2026-11-01)
+
+**WP-07 PARTIAL.** Node offline runner przekazywał do procesów testowych każdą zmienną o nazwie LC_*, więc np. LC_API_TOKEN lub LC_FIREBASE_KEY mogły przenieść sekret operatora mimo filtrowania innych zmiennych. Zastąpiono ogólny wzorzec zamkniętą listą rzeczywistych kategorii locale POSIX/glibc (m.in. LC_ALL, LC_CTYPE, LC_TIME); pozostała polityka hosta bez zmian. To nie jest sandbox procesu ani FS.
+
+**Wykonano:** Node.js 22.16.0, izolowany podzbiór dwóch plików zgodnych z Git blob SHA. Dwa nowe testy przed poprawką FAIL (w tym rzeczywisty subprocess otrzymywał fikcyjne LC_*), a po poprawce 6/6 PASS. Dwa sprawdzenia składni Node PASS. Nie wykonano pełnej 8-etapowej macierzy na repo, zatwierdzonego backend/package-lock.json, npm ci, Firebase Admin/Rules Emulator, Gradle, WWW/browser ani testów live. Actions pominięto (limit).
+
+**NEXT:** pełny checkout i 8-etapowy runner, audyt i utworzenie lockfile z zaufanego npm, npm ci, Admin/Rules Emulator na fikcyjnych kontach, następnie manualne backup/ownership/orphan, IAM/Auth/App Check, zgodność starszych klientów, monitoring i rollback. Legacy próby pozostają bezpośrednio dostępne dla dawnych właścicieli przez stare Rules. Nie wykonywano migracji/deployu i nie zmieniano schematów, uprawnień ani prywatnych Sources/PDF. **WP-07 nie DONE.**
+
+---
+
 ## WP-07 — zamknięta bramka bezpieczeństwa testów Rules Emulator (2026-11-01)
 
 **WP-07 PARTIAL.** Suite `tests/firestore.rules.test.cjs` używa `clearFirestore()` między przypadkami. Wcześniej wymagała tylko niepustego `FIRESTORE_EMULATOR_HOST`, więc mogła trafić do zdalnego serwera emulatora lub niespójnie skonfigurowanego projektu. Teraz niezależna od SDK kontrola sprawdza wyłącznie lokalny host (`localhost`, `127.0.0.1`, `[::1]`), port 1–65535, jawny projekt `demo-matkonkurs-rules` i zgodność wszystkich ustawionych zmiennych identyfikatora projektu. Działa **przed** importem `@firebase/rules-unit-testing` i przed `clearFirestore()`. Nowe regresje są dołączone do offline runnera; nie zmieniono samych Firestore Rules, kontraktów, danych ani uprawnień produkcyjnych.

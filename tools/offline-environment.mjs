@@ -6,7 +6,14 @@ const HOST_KEYS = new Set([
   'TEMP', 'TMP', 'TMPDIR', 'LANG', 'LANGUAGE', 'TZ',
   'JAVA_HOME', 'CI', 'TERM', 'COLORTERM', 'NO_COLOR'
 ]);
-const LOCALE_KEY = /^LC_[A-Z0-9_]+$/u;
+// Do not pass arbitrary LC_* variables: they may contain secrets even when
+// their names happen to resemble locale categories. Only POSIX/glibc locale
+// categories are required for consistent Node test formatting.
+const LOCALE_KEYS = new Set([
+  'LC_ALL', 'LC_COLLATE', 'LC_CTYPE', 'LC_MESSAGES', 'LC_MONETARY',
+  'LC_NUMERIC', 'LC_TIME', 'LC_PAPER', 'LC_NAME', 'LC_ADDRESS',
+  'LC_TELEPHONE', 'LC_MEASUREMENT', 'LC_IDENTIFICATION'
+]);
 
 export function offlineChildEnvironment(inherited = process.env) {
   if (!inherited || typeof inherited !== 'object' || Array.isArray(inherited)) {
@@ -16,7 +23,7 @@ export function offlineChildEnvironment(inherited = process.env) {
   const seen = new Set();
   for (const [name, value] of Object.entries(inherited)) {
     const normalized = name.toUpperCase();
-    if (!HOST_KEYS.has(normalized) && !LOCALE_KEY.test(normalized)) continue;
+    if (!HOST_KEYS.has(normalized) && !LOCALE_KEYS.has(normalized)) continue;
     if (seen.has(normalized)) {
       throw new TypeError('Ambiguous offline host environment key');
     }
