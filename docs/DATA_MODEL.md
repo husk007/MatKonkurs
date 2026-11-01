@@ -1,3 +1,9 @@
+## WP-07 — nieaktywny per-student read legacy Attempt v1 (2026-11-01)
+
+Nie zmieniono schematu `Attempt v1`, `Student v1`, dokumentów `attempts/{attemptId}` ani `students/{studentId}/attemptsV2/{attemptId}`, kolekcji Room czy klucza rankingu. Przygotowano wyłącznie alternatywny **odczyt** legacy: jedno zapytanie `attempts` na obecnego ucznia z równaniami `ownerUserId == uid` i `payload.studentId == studentId` oraz nowy niewdrożony indeks z tych dwóch pól, zachowując dotychczasowy indeks historii. Aktywny Android/WWW i reguły odczytu się nie zmieniły. Ten tryb celowo nie obejmuje dawnych/osieroconych profili; kompletność kopii musi potwierdzić oddzielny audyt Admin, a prawa dostępowe — rzeczywisty Rules Emulator i ręczny plan przełączenia. Nie dokonywano migracji ani usuwania danych. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — niezmienność powiązania SkillStat v1 z uczniem (2026-11-01)
 
 Legacy `skillStats/{statId}` nadal zawiera niezmieniony `{ownerUserId, payload: SkillStat v1}`. Aktualizacja istniejącego wpisu nie może już zmienić `payload.studentId`, nawet gdy obydwa identyfikatory uczniów należą do tego samego właściciela. Zmiana innych dozwolonych pól liczników dla pierwotnego ucznia pozostaje możliwa. Nie zmieniono kolekcji, schematu, reguł odczytu, Room ani historycznych rekordów; nie przeprowadzono migracji ani wdrożenia. Przed produkcyjną aktywacją reguły wymagają walidacji w Rules Emulator i akceptacji operatora. WP-07 PARTIAL.
