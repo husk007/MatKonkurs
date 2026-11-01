@@ -1,3 +1,9 @@
+## WP-07 — create-only backfill: zgodność składników punktacji (2026-11-01)
+
+Bramka operatorskiego przenoszenia historii legacy do v2 odrzuca sprzeczne składowe punktacji nawet przy prawidłowym procencie. Walidacja poprzedza plan i każdą próbę `create`, zwraca neutralną odmowę, nie loguje danych ucznia ani prywatnego answer key. Nie wykonano żadnego zapisu, dostępu do produkcyjnych danych, deployu Rules ani migracji. Izolowane testy V8 32/32 PASS, nie natywny Node/SDK. Stary `allow read` dla dawnego ownera nadal wymaga odrębnej serwerowej migracji oraz: Przed migracją wymagane: backup, audyt aktualnej własności uczniów i osieroconych dokumentów, IAM/Auth/App Check, Rules/Admin Emulator na fikcyjnych kontach, zgodność starych klientów, monitoring, rollback i ręczna zgoda operatora. Bez zatwierdzenia nie włączać zapisu v2 ani nie usuwać legacy. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — nieufne pola JavaScript w przywróconej historii (2026-11-01)
 
 mergeArchivedHistory nie wykonuje własnych getterów pól identyfikacji, daty ani punktacji: przed odczytem wymaga deskryptorów danych. Odmowa nie ujawnia treści wyjątku. Proxy może jednak wykonać pułapkę podczas dodatkowego porównania deskryptora i odczytu; to ochrona aplikacyjna, a nie sandbox lub dowód autentyczności serwera. Pozostawiono istniejące reguły Firestore i dane; stary właściciel może nadal odczytywać legacy attempts bezpośrednim SDK przy dotychczasowych regułach allow read. Przed migracją v2 wymagane Rules/Admin Emulator, backup, audyt obecnych właścicieli i orphanów, IAM/Auth/App Check, testy starszych klientów, monitoring/rollback i ręczna zgoda. Bez zmian prywatnych Sources/PDF, privateAnswerKeys, rubryk lub sekretów. WP-07 PARTIAL.

@@ -182,6 +182,7 @@ test('historical rounded percentages and negative penalties remain copyable', as
   rounded.data.payload.maxPoints = 3;
   rounded.data.payload.percentage = 67;
   const penalty = row('pupil-2', 'negative');
+  penalty.data.payload.earnedPoints = -1;
   penalty.data.payload.totalPoints = -1;
   penalty.data.payload.maxPoints = 10;
   penalty.data.payload.percentage = 0;
@@ -391,4 +392,44 @@ test('preflight refuses invalid completion timestamps before any migration write
   const valid = row();
   valid.data.payload.completedAt = '2026-10-30T12:00:00+02:00';
   assert.equal((await copyLegacyAttemptsCreateOnly(options([valid]))).planned, 1);
+});
+
+test('inconsistent archived point components cannot enter dry-run or create-only migration', async () => {
+  const bad = row('private-student', 'private-attempt');
+  bad.data.payload.startPoints = 1; // 1 + 2 != 2, but 2/10 still gives 20%.
+  let touched = false;
+  const adapter = new Proxy({}, {get(){touched = true; throw Error('private');}});
+  for (const write of [false, true]) {
+    await assert.rejects(copyLegacyAttemptsCreateOnly({
+      ...options([bad]), adapter, write, approvals: approved
+    }), error => error.code === 'attempt/backfill-review-required' &&
+      !error.message.includes('private-student'));
+  }
+  assert.equal(touched, false);
+});
+
+test('valid IEEE-754 point breakdown remains copyable without changing stored numbers', async () => {
+  const source = row('pupil-1', 'float');
+  Object.assign(source.data.payload, {
+    startPoints: 0.1, earnedPoints: 0.2, totalPoints: 0.3,
+    maxPoints: 1, percentage: 30
+  });
+  const adapter = validAdapter([source]);
+  const result = await copyLegacyAttemptsCreateOnly({
+    ...options([source]), adapter, write:true, approvals:approved
+  });
+  assert.equal(result.created, 1);
+  assert.deepEqual(adapter.created.get('students/pupil-1/attemptsV2/float'), source.data);
+});
+
+test('privileged migration rejects inconsistent source on a late read without writes', async () => {
+  const source = row();
+  const altered = structuredClone(source);
+  altered.data.payload.startPoints = 1;
+  const adapter = validAdapter([source]);
+  adapter.getLegacy = async () => altered;
+  await assert.rejects(copyLegacyAttemptsCreateOnly({
+    ...options([source]), adapter, write:true, approvals:approved
+  }), {code:'attempt/backfill-review-required'});
+  assert.equal(adapter.created.size, 0);
 });

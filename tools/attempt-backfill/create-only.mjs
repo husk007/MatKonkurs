@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { assertAttemptDocumentIdentity } from '../../web/src/attempt-identity.js';
-import { isCoherentAttemptScore } from '../../web/src/attempt-score-integrity.js';
+import { isCoherentAttemptScore, isCoherentAttemptPointBreakdown } from '../../web/src/attempt-score-integrity.js';
 import { isValidAttemptCompletedAt } from '../../web/src/attempt-completed-at.js';
 import { planLegacyAttemptBackfill, versionedAttemptDocumentSegments } from '../../web/src/attempt-storage-v2.js';
 
@@ -62,7 +62,7 @@ function assertSafeEnvelope(envelope, ownerUid, identity) {
     p.correctCount + p.wrongCount + p.skippedCount === p.totalQuestions);
   // Keep privileged create-only migration aligned with the future dual-read:
   // do not copy archival scores that the validated reader would reject.
-  ensure(isCoherentAttemptScore(p));
+  ensure(isCoherentAttemptScore(p) && isCoherentAttemptPointBreakdown(p));
   ensure(versionedAttemptDocumentSegments(identity).join('/') ===
     ['students', identity.studentId, 'attemptsV2', identity.attemptId].join('/'));
 }
