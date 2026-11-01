@@ -160,3 +160,26 @@ test('valid negative earned points and a starting bonus remain copyable', async 
   assert.equal(await createAtomicOwnerFencedV2Writer(db)(path,valid),true);
   assert.deepEqual(created.get(path),valid);
 });
+
+test('required non-enumerable data never disappears in a privileged v2 create', async () => {
+  // structuredClone omits hidden own fields even though property descriptors
+  // can read them. A direct caller must be refused before any SDK operations.
+  const hiddenFields = [
+    ['ownerUserId'], ['payload'], ['payload', 'studentId'],
+    ['payload', 'attemptId'], ['payload', 'testId'], ['payload', 'rankingKey'],
+    ['payload', 'rankingKey', 'profileVersion'],
+    ['payload', 'totalPoints'], ['payload', 'rankingEligible']
+  ];
+  for (const keys of hiddenFields) {
+    const input = record();
+    const parent = keys.slice(0, -1).reduce((object, key) => object[key], input);
+    const last = keys.at(-1);
+    Object.defineProperty(parent, last, {
+      value: parent[last], enumerable: false, writable: true, configurable: true
+    });
+    const {db, created, events} = fakeDb({source: input});
+    await refuses(createAtomicOwnerFencedV2Writer(db)(path, input));
+    assert.equal(created.size, 0, keys.join('.'));
+    assert.equal(events.length, 0, keys.join('.'));
+  }
+});

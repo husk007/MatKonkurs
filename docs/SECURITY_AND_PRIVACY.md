@@ -1,3 +1,9 @@
+## WP-07 — pełne pola przy transakcyjnym klonowaniu Attempt (2026-11-01)
+
+Przygotowany operatorowy writer v1 → v2 odrzuca teraz również wymagane pola o `enumerable:false`. Wcześniej `Object.getOwnPropertyDescriptors` potwierdzał istnienie pola, lecz późniejsze `structuredClone` mogło je pominąć, tworząc uprzywilejowany dokument bez `ownerUserId`, `attemptId` lub metadanych rankingu. Dotyczy envelope, Attempt i RankingCompatibilityKey. Brak jakiegokolwiek zapisu do produkcji; zmiana nie naprawia bezpośredniego odczytu legacy przez dawnego właściciela i nie zastępuje Firebase Rules/Admin Emulator. W izolowanej adaptacji V8 nowy test: przed zmianą 10/11 PASS, po 11/11 PASS. Wymagane dalej natywne testy, emulator, backup, audyt ownership, IAM/Auth/App Check, zgodność starszych klientów, monitoring/rollback i zgoda operatora. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — niezaufane wartosci skalarne w transakcyjnym backfill (2026-11-01)
 
 Sama lista wlasnych pol danych Attempt v1 nie dowodzila ich typow. Bezposrednie wywolanie `createAtomicOwnerFencedV2Writer` z obiektem w `testId` moglo uruchomic getter podczas klonowania, a z niespojnymi punktami lub `rankingEligible:true` moglo dojsc do uprzywilejowanego zapisu, jesli zrodlo bylo identyczne. Teraz writer sprawdza skalarne wartosci, punktacje, liczniki, zrodlo, timestamp i ranking przed uruchomieniem SDK. Admin nadal omija Rules, a ta zmiana nie odbiera odczytu dawnym wlascicielom na legacy `attempts`. Kontrole 7/9 PASS przed i 10/10 PASS po zmianie na odtworzonym podzbiorze Node 22; bez emulatora i produkcyjnych danych. Nie uruchamiano migracji. **WP-07 PARTIAL.**

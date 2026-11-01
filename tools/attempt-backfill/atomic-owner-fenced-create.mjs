@@ -27,10 +27,13 @@ function refuse() {
 function ownData(record, names) {
   if (isProxy(record) || !record || typeof record !== 'object' || Array.isArray(record) ||
       ![Object.prototype, null].includes(Object.getPrototypeOf(record))) throw refuse();
+  // structuredClone ignores non-enumerable fields. A hidden but validated
+  // required field must never disappear from an Admin SDK create-only write.
   const descriptors = Object.getOwnPropertyDescriptors(record);
   if (Reflect.ownKeys(descriptors).length !== names.length ||
       !names.every(name => Object.hasOwn(descriptors, name) &&
-        Object.hasOwn(descriptors[name], 'value'))) throw refuse();
+        Object.hasOwn(descriptors[name], 'value') &&
+        descriptors[name].enumerable === true)) throw refuse();
   return Object.fromEntries(names.map(name => [name, descriptors[name].value]));
 }
 
