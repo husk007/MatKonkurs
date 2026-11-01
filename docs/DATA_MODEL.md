@@ -1,3 +1,9 @@
+## WP-07 — create-only backfill: zgodność składników punktacji (2026-11-01)
+
+Bez zmiany Attempt v1, ścieżek Firestore ani Room: niewykonywany produkcyjnie operatorowy create-only backfill stosuje do pełnego wyniku zarówno kontrolę `totalPoints/maxPoints/percentage`, jak i `startPoints + earnedPoints ≈ totalPoints`. Nie kopiuje sprzecznych składników do v2; poprawne dane nie są zaokrąglane ani przepisywane. Ta walidacja nie ustanawia uprawnień właściciela ani nie zastępuje ręcznej migracji; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — deskryptory własnych pól przy scalaniu historii (2026-11-01)
 
 Scalanie lokalnej i serwerowej historii WWW/PWA wymaga zwykłych własnych pól danych do identyfikacji próby, ucznia, daty i punktacji. Wpis z własnym getterem w tych polach jest pomijany bez wywołania tego gettera; niezgodne dane Proxy nie zastępują poprawnej historii. Prawidłowe obiekty z prototypem null i starsze częściowe rekordy pozostają dostępne. Brak nowej wersji Attempt, rankingu, profilu, Firestore lub Room; dane nie są usuwane ani migrowane. To nie dowód autentyczności rekordu i nie serwerowa kontrola byłego właściciela. WP-07 PARTIAL.

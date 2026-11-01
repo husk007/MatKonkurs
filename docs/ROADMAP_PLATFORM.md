@@ -1,3 +1,9 @@
+## WP-07 — create-only backfill: zgodność składników punktacji (2026-11-01)
+
+**WP-07 PARTIAL.** Operatorski, nieaktywny `copyLegacyAttemptsCreateOnly` odrzuca teraz arytmetycznie sprzeczne `startPoints/earnedPoints/totalPoints` zarówno w planie, jak i przy ponownych odczytach przed `create`. 32/32 testy w izolowanej adaptacji V8 (31/32 przed poprawką), bez natywnego Node i Firebase Emulator; Nie wykonano pełnego checkoutu ani 8-etapowego runnera offline (DNS github.com), natywnych testów Node repo, backend/package-lock.json (brak), npm ci, Firebase Admin/Rules Emulator, Gradle, Vite/przeglądarki ani produkcyjnej migracji. GitHub Actions pominięto ze względu na limit. Przed migracją wymagane: backup, audyt aktualnej własności uczniów i osieroconych dokumentów, IAM/Auth/App Check, Rules/Admin Emulator na fikcyjnych kontach, zgodność starych klientów, monitoring, rollback i ręczna zgoda operatora. Bez zatwierdzenia nie włączać zapisu v2 ani nie usuwać legacy. Nie włączać migracji ani nie uznawać WP za DONE.
+
+---
+
 ## WP-07 — automatic discovery of offline operator regressions (2026-10-31)
 
 **PARTIAL.** The offline runner now retains its mandatory historical regression list and automatically discovers newly added `*.test.mjs` files directly under `tools/` and `tools/attempt-backfill/`. Missing mandatory tests or missing/empty tool directories fail precheck; Firebase SDK/emulator tests remain separate. Node 22 focused tests on the new discovery module: **3/3 PASS**, two syntax checks PASS. Runner integration tests have been added but not run against the complete repository because checkout DNS is unavailable. No backend lockfile/npm install, Firebase Emulator, data migration, Rules deployment, IAM/App Check or other manual evidence. Actions skipped (quota). **WP-07 not DONE.**

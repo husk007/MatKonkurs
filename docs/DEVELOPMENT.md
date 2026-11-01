@@ -1,3 +1,9 @@
+## WP-07 — create-only backfill: zgodność składników punktacji (2026-11-01): kontrole lokalne
+
+Po pełnym zaufanym checkoutcie na Node >= 22 uruchom `node --test tools/attempt-backfill/create-only.test.mjs` oraz `node tools/run-offline-tests.mjs`. Nowe przypadki pilnują błędnego rozbicia punktów przy dry-run i przed zapisem, ponownego odczytu zmienionych danych oraz poprawnego IEEE-754. W tym przebiegu wykonano **32/32 adaptowanych przypadków V8 PASS** (31/32 na wersji poprzedniej), **nie** natywny Node. Nie wykonano pełnego checkoutu ani 8-etapowego runnera offline (DNS github.com), natywnych testów Node repo, backend/package-lock.json (brak), npm ci, Firebase Admin/Rules Emulator, Gradle, Vite/przeglądarki ani produkcyjnej migracji. GitHub Actions pominięto ze względu na limit. Pozostają niezależne bramki backupu, własności, IAM/Auth/App Check, zgodności starych klientów, monitoringu/rollback i zgody operatora. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — lokalne regresje deskryptorów danych historii (2026-11-01)
 
 Na pełnym checkoutcie Node >=22 uruchomić:

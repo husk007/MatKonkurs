@@ -1,3 +1,13 @@
+## WP-07 — create-only backfill: zgodność składników punktacji (2026-11-01)
+
+**WP-07 PARTIAL.** Przygotowany operatorski `copyLegacyAttemptsCreateOnly` odrzuca teraz także wyniki, w których `startPoints + earnedPoints` nie zgadza się z `totalPoints`, nawet gdy `totalPoints/maxPoints/percentage` są spójne. Wspólny walidator `isCoherentAttemptPointBreakdown` działa na wejściu dry-run oraz przy każdej ponownej walidacji przed atomowym `doc.create`. Zachowano poprawne ujemne kary i tolerancję IEEE-754; poprawiono wcześniej niezgodną arytmetycznie fiksturę testową. Nie zmieniono schematów, uprawnień, zależności ani danych.
+
+**Weryfikacja faktyczna:** 32/32 przypadki w izolowanej adaptacji JavaScript V8 na rzeczywistym kodzie modułów odczytanym z GitHub; na wersji bazowej z nowymi regresjami 31/32 (nowa regresja FAIL). Adaptacja używa zastępników Node `node:test`, `node:assert`, `structuredClone` i `isDeepStrictEqual` — **nie jest natywnym `node --test` ani testem Firebase SDK**. Nie wykonano pełnego checkoutu ani 8-etapowego runnera offline (DNS github.com), natywnych testów Node repo, backend/package-lock.json (brak), npm ci, Firebase Admin/Rules Emulator, Gradle, Vite/przeglądarki ani produkcyjnej migracji. GitHub Actions pominięto ze względu na limit.
+
+**NEXT:** na pełnym zaufanym checkoutcie `node --test tools/attempt-backfill/create-only.test.mjs`, potem `node tools/run-offline-tests.mjs`, audyt zależności backendu i emulatory. Przed migracją wymagane: backup, audyt aktualnej własności uczniów i osieroconych dokumentów, IAM/Auth/App Check, Rules/Admin Emulator na fikcyjnych kontach, zgodność starych klientów, monitoring, rollback i ręczna zgoda operatora. Bez zatwierdzenia nie włączać zapisu v2 ani nie usuwać legacy. **WP-07 nie DONE.**
+
+---
+
 ## WP-07 — odczyt własnych pól przy scalaniu historii WWW/PWA (2026-11-01)
 
 **WP-07 PARTIAL.** Przy lokalnym scalaniu odtworzona historia mogła zawierać accessors JS w polach attemptId, studentId, completedAt, rankingKey lub punktacji. Dotychczas wykonywały się podczas identyfikacji i sortowania, mimo że nieufne dane nie powinny wykonywać kodu. Teraz sprawdzane są własne deskryptory danych, zanim wykonywany jest zwykły odczyt. Accessor powoduje pominięcie wiersza bez wywołania gettera. Wymagane pola są własnymi danymi; niezgodność deskryptora z wartościami Proxy także odrzuca wiersz (pułapki Proxy nadal mogą się wykonać — to nie sandbox). Poprawne rekordy, null-prototype, częściowe legacy i odzysk po niespójnej punktacji zdalnej nadal działają. Bez kasowania i migracji zapisanej historii.
