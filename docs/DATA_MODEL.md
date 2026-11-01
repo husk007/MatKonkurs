@@ -1,3 +1,9 @@
+## WP-07 — niezmienność powiązania SkillStat v1 z uczniem (2026-11-01)
+
+Legacy `skillStats/{statId}` nadal zawiera niezmieniony `{ownerUserId, payload: SkillStat v1}`. Aktualizacja istniejącego wpisu nie może już zmienić `payload.studentId`, nawet gdy obydwa identyfikatory uczniów należą do tego samego właściciela. Zmiana innych dozwolonych pól liczników dla pierwotnego ucznia pozostaje możliwa. Nie zmieniono kolekcji, schematu, reguł odczytu, Room ani historycznych rekordów; nie przeprowadzono migracji ani wdrożenia. Przed produkcyjną aktywacją reguły wymagają walidacji w Rules Emulator i akceptacji operatora. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — walidacja Attempt v1 w nieaktywnym writerze v2 (2026-11-01)
 
 Przy transakcyjnym create-only `students/{studentId}/attemptsV2/{attemptId}` eksportowany writer dodatkowo sprawdza typy wszystkich publicznych pol `Attempt v1`, `RankingCompatibilityKey v1`, liczniki, skladniki punktacji i date. Odrzuca `rankingEligible:true` oraz obiekty w polach skalarnych przed klonowaniem; prawidlowe ujemne `earnedPoints` pozostaja obslugiwane. To nie zmienia `schemaVersion:'1.0'`, ukladu Firestore, Room, klientow ani danych; nie uruchamia migracji. Test Node na izolowanym podzbiorze 10/10 PASS, bez SDK/Emulator. **WP-07 PARTIAL.**
