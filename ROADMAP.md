@@ -1,3 +1,13 @@
+## WP-07 — enumerowalne pola prywatnych eksportów historii (2026-11-01)
+
+**WP-07 PARTIAL.** Operatorski, nieaktywny `copyLegacyAttemptsCreateOnly` uznawał za poprawne wymagane pola `enumerable:false`, chociaż `structuredClone` pomija je w prywatnym eksporcie. Mogło to powodować mylący dry-run oraz dopuszczać niepełny snapshot do późniejszego preflight. Wspólny, niezależny od SDK `hasExactEnumerableOwnDataFields` wymaga dokładnie wskazanych własnych, enumerowalnych pól danych w wierszu legacy, envelope, Attempt i kluczu rankingu; zgodna kontrola dotyczy też kluczowych pól wiersza i tożsamości istniejącego v2. Gettery/Proxy i nieznane pola nie są wykonywane ani kopiowane. Poprawne zwykłe i null-prototype rekordy pozostają wspierane. Bez zmian schematów, reguł, klientów, danych, zależności ani produkcyjnego uruchomienia migracji.
+
+**Faktycznie wykonano:** Node.js 22.16.0 — `node --test tools/attempt-backfill/exact-enumerable-record.test.mjs` **6/6 PASS** i `node --check` helpera/testu **2/2 PASS** na izolowanej lokalnej kopii. Zmiana implementacji i dodatkowy test integracyjny `create-only.test.mjs` wymagają wykonania na pełnym checkoutcie; nie są dowodem, że pełny operator lub Firebase Emulator przeszedł. Nie wykonano 8 etapów offline, `npm ci` (brak zweryfikowanego `backend/package-lock.json`), Admin/Rules Emulator, Gradle i WWW/browser. Actions pominięto (limit).
+
+**NEXT:** pełny checkout, `node --test tools/attempt-backfill/*.test.mjs`, `node tools/run-offline-tests.mjs`, zweryfikowany lockfile/`npm ci`, Admin/Rules Emulator na fikcyjnych kontach i ręczna weryfikacja backupu, bieżącej własności/orphanów, IAM/Auth/App Check, starszych klientów, monitoringu oraz rollbacku. Dawny właściciel nadal może bezpośrednio czytać legacy `attempts` przez stare Rules; nie wdrażać backfill bez decyzji operatora. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — bezpieczne porównanie źródłowego snapshotu Admin (2026-11-01)
 
 **WP-07 PARTIAL.** Nieaktywny transakcyjny writer migracji Attempt v1 → v2 porównywał surowy obiekt zwrócony przez adapter `transaction.get(...).data()` z walidowaną kopią za pomocą `isDeepStrictEqual`. W Node.js takie porównanie **wywołuje gettery**, a getter zwracający prawidłową wartość może przejść porównanie. Przy podmienionym / syntetycznym adapterze możliwy był niepożądany efekt uboczny lub akceptacja źródła z akcesorem. Teraz snapshot jest porównywany z zaufanym szablonem wyłącznie poprzez własne, enumerowalne deskryptory danych; zagnieżdżone Proxy, gettery, pola dodatkowe i brakujące są odrzucane bez wykonywania pułapek. Zgodne zwykłe obiekty i null-prototype pozostają akceptowane. Nie zmieniono Firestore Rules, schematów, Room, klientów, uprawnień ani zależności; nie wykonywano migracji.
