@@ -1,3 +1,13 @@
+## WP-07 — test niemutowalnej tożsamości skillStats (2026-11-01)
+
+Nowa regresja `legacy skill stats cannot be silently reassigned to a second owned pupil` w `tests/firestore.rules.test.cjs` tworzy dwa fikcyjne profile jednego właściciela i sprawdza odmowę `update` oraz `set` zmieniających `payload.studentId`, bez blokowania korekty `payload.attempts` dla tego samego ucznia. Odpowiedni test statyczny obejmuje także istniejące `attempts`.
+
+Na pełnym, zaufanym checkoutcie wykonaj `node --test tests/security-model.static.test.cjs` i `node tools/run-offline-tests.mjs`; następnie uruchom Rules Emulator w odseparowanym lokalnym projekcie `demo-matkonkurs-rules` według `docs/FIREBASE_REFERENCE_LIBRARY.md`. Nie kieruj testu na rzeczywisty projekt: suite używa `clearFirestore()` i wymaga prawidłowego loopback hosta. Dopiero po teście rzeczywistych reguł, zgodności klientów oraz ręcznej zgodzie można planować deploy.
+
+W tym przebiegu przeprowadzono **izolowaną adaptację 11 testów statycznych V8** z aktualnych plików GitHub: przed zmianą 10/11, po 11/11 PASS; składnię dwóch edytowanych plików testowych sparsowano. Nie uruchomiono natywnego Node suite ani Firebase Emulator z powodu braku pełnego checkoutu, zależności i potwierdzonego lockfile; brak GitHub Actions (limit). WP-07 PARTIAL.
+
+---
+
 ## WP-07 — lokalny test jawnych kategorii LC_* (2026-11-01)
 
 Offline runner przekazuje do procesów tylko podstawowe zmienne hosta i standardowe kategorie locale POSIX/glibc. Niestandardowe LC_API_TOKEN i LC_FIREBASE_KEY są pomijane tak samo jak NPM_TOKEN i NODE_OPTIONS.
