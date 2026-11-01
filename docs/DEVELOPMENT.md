@@ -1,3 +1,16 @@
+## WP-07 — testy czasu zakończenia przy zbieżnych kopiach historii (2026-11-01)
+
+Na pełnym checkoutcie Node >= 22 uruchom:
+
+```sh
+node --test web/src/history-completion-provenance.test.js web/src/history-provenance-merge.test.js web/src/history-merge-score-provenance.test.js web/src/history-merge-regression.test.js web/src/history-score-text.test.js web/src/history-point-breakdown-parity.test.js web/src/history-answer-count-parity.test.js
+node tools/run-offline-tests.mjs
+```
+
+W tej iteracji na odtworzonym, zweryfikowanym Git blob SHA podzbiorze uruchomiono natywnie siedem wymienionych zestawów w Node.js 22.16.0: **59/59 PASS** po zmianie (nowe regresje 3/8 przed); dodatkowo **11/11 `node --check` PASS**. Odtwarzany zestaw nie jest pełnym checkoutem: ośmiu etapów runnera nie uruchomiono; brak `backend/package-lock.json` i zaufanego `npm ci`, Firebase Admin/Rules Emulator, Gradle, Vite/browser i produkcyjnego IAM/Auth/App Check. GitHub Actions nie uruchamiano z powodu limitu. Przed migracją zachować odrębne manualne bramki backupu, audytu właścicieli, zgodności dawnych klientów, monitoringu, rollback i decyzji operatora. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — regresje argumentów przygotowanego dual-read (2026-10-31)
 
 Na kompletnym zaufanym checkoutcie (Node >=22) uruchom:
