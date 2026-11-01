@@ -1,0 +1,120 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createAtomicOwnerFencedV2Writer} from './atomic-owner-fenced-create.mjs';
+
+const record = () => ({ownerUserId:'parent-1',payload:{
+  schemaVersion:'1.0', studentId:'pupil-1', attemptId:'attempt-1', testId:'test-1',
+  rankingKey:{schemaVersion:'1.0',contestId:'kangur',editionId:null,grade:3,
+    category:null,stage:null,mode:'training',scoringModel:'kangur-v1',profileVersion:'1.0'},
+  startPoints:0,earnedPoints:2,totalPoints:2,maxPoints:10,percentage:20,
+  correctCount:1,wrongCount:0,skippedCount:1,totalQuestions:2,
+  durationSeconds:90,completedAt:'2026-10-29T18:00:00Z',
+  isDemoOffline:true,rankingEligible:false,source:'web-history-v0'
+}});
+const path = 'students/pupil-1/attemptsV2/attempt-1';
+function fakeDb({studentOwner = 'parent-1', source = record(), target = null,
+  beforeTransaction = () => {}, fail = null} = {}) {
+  const refs = new Map();
+  const created = new Map();
+  const events = [];
+  const db = {
+    doc(p) {refs.set(p, true); return {path:p};},
+    async runTransaction(callback) {
+      beforeTransaction();
+      const tx = {
+        async get(ref) {
+          events.push('get:'+ref.path);
+          if (fail) throw new Error(fail);
+          const current = ref.path === 'students/pupil-1' ? (studentOwner === null ? null : {ownerUserId:studentOwner}) :
+            ref.path === 'attempts/attempt-1' ? source :
+            ref.path === path ? target : undefined;
+          return {exists:current != null, data() {return current;}};
+        },
+        create(ref, data) {
+          events.push('create:'+ref.path);
+          created.set(ref.path,data);
+        }
+      };
+      return callback(tx);
+    }
+  };
+  return {db,created,events};
+}
+const refuses = async promise => assert.rejects(promise,
+  error => error.code === 'attempt/backfill-review-required' &&
+    !error.message.includes('pupil') && !error.message.includes('attempt-1'));
+
+test('transaction reads current parent, legacy and target before atomic create', async () => {
+  const {db,created,events} = fakeDb();
+  const data = record();
+  const writer = createAtomicOwnerFencedV2Writer(db);
+  assert.equal(await writer(path,data), true);
+  assert.deepEqual(created.get(path),data);
+  assert.deepEqual(events, [
+    'get:students/pupil-1','get:attempts/attempt-1',
+    'get:'+path,'create:'+path
+  ]);
+});
+
+test('former owner cannot copy a result when student now belongs to another account', async () => {
+  for (const studentOwner of ['parent-2',null]) {
+    const {db,created,events} = fakeDb({studentOwner});
+    await refuses(createAtomicOwnerFencedV2Writer(db)(path,record()));
+    assert.equal(created.size,0);
+    assert.equal(events.filter(value => value.startsWith('create:')).length,0);
+  }
+});
+
+test('a changed or missing legacy source fails without a destination write', async () => {
+  for (const source of [null,{...record(),payload:{...record().payload,totalPoints:3}}]) {
+    const {db,created} = fakeDb({source});
+    await refuses(createAtomicOwnerFencedV2Writer(db)(path,record()));
+    assert.equal(created.size,0);
+  }
+});
+
+test('pre-existing v2 target is never overwritten', async () => {
+  const {db,created} = fakeDb({target:record()});
+  await refuses(createAtomicOwnerFencedV2Writer(db)(path,record()));
+  assert.equal(created.size,0);
+});
+
+test('unexpected paths, identities and untrusted input accessors are refused without getters', async () => {
+  const {db,created,events} = fakeDb();
+  const writer = createAtomicOwnerFencedV2Writer(db);
+  await refuses(writer('students/other/attemptsV2/attempt-1',record()));
+  const input = record(); let triggered=0;
+  Object.defineProperty(input,'payload',{get(){triggered++;throw Error('private');}});
+  await refuses(writer(path,input));
+  const payloadProxy = record(); payloadProxy.payload = new Proxy(payloadProxy.payload,
+    {get(){triggered++;throw Error('private');}});
+  await refuses(writer(path,payloadProxy));
+  assert.equal(triggered,0);
+  assert.equal(created.size,0);
+  const forbidden = record(); forbidden.payload.correctAnswer = 'private';
+  await refuses(writer(path,forbidden));
+  const accessor = record();
+  Object.defineProperty(accessor.payload,'totalPoints',
+    {get(){triggered++;throw Error('private');}});
+  await refuses(writer(path,accessor));
+  const rankingProxy = record(); rankingProxy.payload.rankingKey =
+    new Proxy(rankingProxy.payload.rankingKey,{get(){triggered++;throw Error('private');}});
+  await refuses(writer(path,rankingProxy));
+  assert.equal(triggered,0);
+  assert.equal(events.length,0);
+});
+
+test('caller mutation after invocation does not poison the transaction create data', async () => {
+  const {db,created} = fakeDb();
+  const input = record();
+  const pending = createAtomicOwnerFencedV2Writer(db)(path,input);
+  input.payload.totalPoints = 999;
+  assert.equal(await pending,true);
+  assert.equal(created.get(path).payload.totalPoints,2);
+});
+
+test('SDK failure is neutral, with no private diagnostic string exposed', async () => {
+  const {db,created} = fakeDb({fail:'private child path pupil-1'});
+  await refuses(createAtomicOwnerFencedV2Writer(db)(path,record()));
+  assert.equal(created.size,0);
+});
