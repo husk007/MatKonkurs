@@ -1,3 +1,13 @@
+## WP-07 — walidacja skalarnych pol Attempt przed atomowym zapisem v2 (2026-11-01)
+
+**WP-07 PARTIAL.** Eksportowany, nieaktywny `createAtomicOwnerFencedV2Writer` sprawdzal wlasne nazwy pol, ale wywolany bezposrednio mogl przekazac do `structuredClone` obiekt w miejscu skalarnego `testId` (uruchamiajac jego getter), a nawet skopiowac niezgodny z Attempt v1 wynik przy pasujacym zrodle. Teraz waliduje przed klonowaniem typy wszystkich skalarnych pol, kompletnosc i arytmetyke punktacji, liczniki, wersje rankingu, zrodlo, rzeczywista date RFC3339 i `rankingEligible === false`. Kontrola wykorzystuje lokalne kopie wlasnych deskryptorow danych; nie czyta nieufnych getterow. Bez zmian klientow, kontraktow, Rules, Room, Firebase, sekretow, Sources/PDF lub danych. Nie wlaczono backfill.
+
+**Faktyczne kontrole:** Node 22.16.0, odtworzony izolowany podzbior zawierajacy writer, istniejace testy i kod odpowiednich modulow WWW: przed zmiana 7/9 testow PASS, po poprawce 10/10 PASS, skladnia zmienionego kodu i testu 2/2 PASS. Nie byl to pelny checkout ani realny Firebase Admin SDK/Rules Emulator; brak `backend/package-lock.json` / `npm ci`, osem etapow `node tools/run-offline-tests.mjs`, Android/Gradle, Vite/browser i testow live. GitHub Actions celowo pominieto (limit).
+
+**NEXT:** na pelnym zaufanym checkoutcie `node --test tools/attempt-backfill/*.test.mjs`, pelny runner offline, zweryfikowany lockfile i `npm ci`, rzeczywisty Admin/Rules Emulator na kontach testowych z retry i zmiana wlasciciela. Przed jakakolwiek migracja: backup, audyt wlascicieli/orphanow, IAM/Auth/App Check, starsi klienci, monitoring, rollback, zgoda operatora. Bezposredni odczyt legacy przez dawnego wlasciciela nadal otwarty. **WP-07 nie DONE.**
+
+---
+
 ## WP-07 — atomowa kontrola tozsamosci rodzica Student v1 (2026-11-01)
 
 **WP-07 PARTIAL.** Przygotowany, nieaktywny `createAtomicOwnerFencedV2Writer` w tej samej transakcji wymaga teraz, aby `students/{studentId}` mial wlasne pola danych `studentId` zgodne z sciezka i niepusty `ownerUserId` zgodny z wlascicielem wyniku. Wczesniejszy test sprawdzal jedynie owner UID, przez co niekompletny lub niespojny dokument rodzica z tym samym UID przechodzil do `transaction.create`. Nie sa odczytywane gettery obu pol; Proxy jest odrzucany. Pozostale pola Student v1, w tym displayName, sa dozwolone. Bez zmian Attempt v1, Room, Rules, schematu, zaleznosci i danych uzytkownikow; bez produkcyjnego backfill.

@@ -1,3 +1,9 @@
+## WP-07 — walidacja Attempt v1 w nieaktywnym writerze v2 (2026-11-01)
+
+Przy transakcyjnym create-only `students/{studentId}/attemptsV2/{attemptId}` eksportowany writer dodatkowo sprawdza typy wszystkich publicznych pol `Attempt v1`, `RankingCompatibilityKey v1`, liczniki, skladniki punktacji i date. Odrzuca `rankingEligible:true` oraz obiekty w polach skalarnych przed klonowaniem; prawidlowe ujemne `earnedPoints` pozostaja obslugiwane. To nie zmienia `schemaVersion:'1.0'`, ukladu Firestore, Room, klientow ani danych; nie uruchamia migracji. Test Node na izolowanym podzbiorze 10/10 PASS, bez SDK/Emulator. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — atomowa integralnosc dokumentu Student v1 (2026-11-01)
 
 Przy nieaktywnym kopiowaniu Attempt v1 do attemptsV2 zapis transakcyjny potwierdza teraz oba wlasne pola `students/{studentId}`: `studentId` musi odpowiadac docelowej sciezce, a `ownerUserId` aktualnemu wlascicielowi wyniku. Brak/mismatch/accesor blokuje `create`; dodatkowe dane profilu ucznia nie sa czytane przez walidator. Bez migracji lub zmiany Student v1/Attempt v1/Room/Firestore Rules. Testy izolowane Node 22: 13/13 PASS, bez SDK/Emulator. **WP-07 PARTIAL.**

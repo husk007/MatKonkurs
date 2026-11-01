@@ -1,3 +1,9 @@
+## WP-07 — typy pol Attempt v1 przed create-only (2026-11-01)
+
+Nieaktywny transakcyjny writer weryfikuje nie tylko dozwolone nazwy pol, ale tez typy danych, date ukonczenia, zgodnosc punktacji i licznikow, wersje rankingu oraz zakaz `rankingEligible: true`. Bezposrednie wywolanie eksportowanego adaptera z zagniezdzonym obiektem zamiast skalarnego `testId` nie wywoluje juz gettera podczas `structuredClone`. Dane sa walidowane przed transakcja; zrodlo legacy, obecny wlasciciel i brak celu nadal sa sprawdzane w transakcji. Jest to dodatkowe zabezpieczenie operatorskie, a nie nowy schemat danych, zmiana Rules czy wlaczenie migracji. Legacy odczyt dawnych wlascicieli pozostaje nierozwiazany. Testy izolowane Node 22: 10/10 PASS po zmianie, nie rzeczywisty Emulator. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — weryfikacja Student v1 w transakcji backfill (2026-11-01)
 
 Nieaktywny `createAtomicOwnerFencedV2Writer` wymaga teraz w transakcji `students/{studentId}.studentId === studentId` oraz niepustego `ownerUserId` zgodnego z prywatnym wynikiem; oba pola musza byc wlasnymi polami danych bez accessorow. Wczesniej sam pasujacy `ownerUserId` nie wykrywal obcego/brakujacego `studentId`. Dowolne dodatkowe pola zwyklego Student v1 pozostaja dozwolone; Proxy jest odrzucany przed refleksja. Brak zapisu przy odmowie. Kontrole odczytu legacy, celu i `transaction.create` zostaja bez zmian. Weryfikacja lokalna Node 22: 13/13 PASS i 3/3 check, z uproszczonym helperem sciezki w odtworzonym podzbiorze; nie Firebase Emulator ani pelny checkout. Bez zmiany danych, Rules, API klienta lub schematu. Bezpieczne odciecie historycznego dostepu dawnych wlascicieli nadal wymaga osobnego rozwiazania i bramek manualnych. **WP-07 PARTIAL.**
