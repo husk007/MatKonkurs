@@ -1,3 +1,9 @@
+## WP-07 — tożsamość stron odczytu Attempt v1/v2 (2026-11-01)
+
+Bez zmiany `Attempt v1`, `Student v1`, ich `schemaVersion`, ścieżek `attempts/{attemptId}` i `students/{studentId}/attemptsV2/{attemptId}` oraz Room. Przygotowany adapter odczytu odrzuca surowe strony v2, jeśli `payload.studentId` nie odpowiada rodzicowi w ścieżce albo `payload.attemptId` nie jest identyczny z ID dokumentu. Ten sam warunek dotyczy opcjonalnego per-student legacy read; w starej ścieżce owner-wide nie ma nowego filtra po obecnym uczniu, aby nie udawać zakończonej migracji. Własne enumerowalne pola tożsamości zastępują odczyt getterów/dziedziczenia. Żadnych nowych kolekcji, zapisów, usuwania lub migracji; aktywny klient nadal używa dotychczasowego trybu. WP-07 PARTIAL — przed aktywacją wymagane rzeczywiste testy Rules i ręczne bramki.
+
+---
+
 ## WP-07 — nieaktywny per-student read legacy Attempt v1 (2026-11-01)
 
 Nie zmieniono schematu `Attempt v1`, `Student v1`, dokumentów `attempts/{attemptId}` ani `students/{studentId}/attemptsV2/{attemptId}`, kolekcji Room czy klucza rankingu. Przygotowano wyłącznie alternatywny **odczyt** legacy: jedno zapytanie `attempts` na obecnego ucznia z równaniami `ownerUserId == uid` i `payload.studentId == studentId` oraz nowy niewdrożony indeks z tych dwóch pól, zachowując dotychczasowy indeks historii. Aktywny Android/WWW i reguły odczytu się nie zmieniły. Ten tryb celowo nie obejmuje dawnych/osieroconych profili; kompletność kopii musi potwierdzić oddzielny audyt Admin, a prawa dostępowe — rzeczywisty Rules Emulator i ręczny plan przełączenia. Nie dokonywano migracji ani usuwania danych. **WP-07 PARTIAL.**
