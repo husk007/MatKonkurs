@@ -1,3 +1,13 @@
+## WP-07 — atomowa kontrola tozsamosci rodzica Student v1 (2026-11-01)
+
+**WP-07 PARTIAL.** Przygotowany, nieaktywny `createAtomicOwnerFencedV2Writer` w tej samej transakcji wymaga teraz, aby `students/{studentId}` mial wlasne pola danych `studentId` zgodne z sciezka i niepusty `ownerUserId` zgodny z wlascicielem wyniku. Wczesniejszy test sprawdzal jedynie owner UID, przez co niekompletny lub niespojny dokument rodzica z tym samym UID przechodzil do `transaction.create`. Nie sa odczytywane gettery obu pol; Proxy jest odrzucany. Pozostale pola Student v1, w tym displayName, sa dozwolone. Bez zmian Attempt v1, Room, Rules, schematu, zaleznosci i danych uzytkownikow; bez produkcyjnego backfill.
+
+**Faktycznie wykonano:** Node.js 22.16.0, lokalny odtworzony podzbior transakcyjnego writer/testow: przed zmiana 1/4 nowych regresji PASS, po poprawce **13/13 testow PASS** (7 dotychczasowych po dostosowaniu fikstury Student v1 i 6 nowych), skladnia 3/3 PASS. W lokalnym podzbiorze `versionedAttemptDocumentSegments` zastapiono uproszczonym helperem tozsamosci, wiec nie jest to test calego checkoutu ani rzeczywistego Admin SDK/Emulator. Nie wykonano `node tools/run-offline-tests.mjs`, `npm ci` i weryfikacji brakujacego `backend/package-lock.json`, Firebase Rules/Admin Emulator, Gradle, WWW/przegladarki, migracji ani GitHub Actions (wyczerpany limit).
+
+**NEXT:** pelny zaufany checkout, `node --test tools/attempt-backfill/*.test.mjs`, cala osmiostopniowa macierz offline, zweryfikowane zaleznosci backendu i Admin/Rules Emulator na fikcyjnych kontach (w tym retry, zmiana wlasciciela, niespojny dokument ucznia). Legacy `attempts` nadal moze byc bezposrednio czytane przez dawnego wlasciciela; przed jakimkolwiek zapisem: backup, audyt aktualnych wlascicieli/orphanow, IAM/Auth/App Check, stare klienty, monitoring/rollback i reczna zgoda operatora. **WP-07 nie DONE.**
+
+---
+
 ## WP-07 — operatorowy adapter odczytow Firestore + transakcyjny zapis v2 (2026-11-01)
 
 **WP-07 PARTIAL.** Dodano nieaktywny createOwnerFencedAdminBackfillAdapter({db}) w tools/attempt-backfill/admin-backfill-adapter.mjs. Spina operatorowy copyLegacyAttemptsCreateOnly z rzeczywistym kontraktem odczytow Admin SDK (legacy attempts, biezacy students, istnienie attemptsV2) i z istniejacym createAtomicOwnerFencedV2Writer dla atomowego, create-only zapisu. Wszystkie ref/snapshot ID i sciezki sa sprawdzane, a odczyt celu zwraca jedynie informacje o istnieniu, bez prywatnej tresci. Fabryka niczego nie pobiera i nie zapisuje; wyjatki sa neutralizowane. Stare adaptery testowe nadal nie nadaja sie do produkcji. Zmiana nie wlacza migracji, nie zmienia Rules, Attempt v1, Room, schematu, klientow, sekretow ani Sources/PDF.
