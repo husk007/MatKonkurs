@@ -1,3 +1,18 @@
+## WP-07 — testy budżetu stron przygotowanej historii (2026-11-02)
+
+Dla nieaktywnego skomponowanego czytnika v1/v2 sprawdź na pełnym checkoutcie z Node >=22:
+
+```sh
+node --check web/src/attempt-firestore-pages.js
+node --check web/src/attempt-snapshot-pages.js
+node --test web/src/attempt-snapshot-pages.test.js web/src/attempt-current-student-scope.test.js web/src/attempt-validated-read.test.js
+node tools/run-offline-tests.mjs
+```
+
+Nowy test ponad 100 stron sprawdza **101 obecnych uczniów** z osobnymi kopiami v1 i v2; limit 10 000 rekordów na źródło i 100 stron dla samodzielnego koordynatora pozostają obowiązujące. Odrzucenie błędnego budżetu musi nastąpić przed callbackiem SDK. W izolowanym JavaScript V8 (nie natywnym Node) sprawdzono reprodukcję błędu i naprawę 101/101; dopisane pliki testowe nie były uruchomione. Nie traktować tego jako dowodu zapytań Firebase: przed włączeniem klienta wymagane są prawdziwe Rules/Admin Emulator, audyt indeksów, zaufany `backend/package-lock.json` i `npm ci`, backup, audyt własności, zgodność starszych klientów, IAM/Auth/App Check, monitoring/rollback i zgoda operatora. Nie zmieniono reguł ani danych. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — weryfikacja opcjonalnego odczytu per-uczeń (2026-11-01)
 
 Po pobraniu pełnego checkoutu na Node >=22 uruchom `node --test web/src/attempt-validated-read.test.js web/src/attempt-current-student-scope.test.js`, a następnie `node tools/run-offline-tests.mjs`. Nowe testy skomponowanego odczytu sprawdzają filtr `payload.studentId` w atrapie SDK, ale **nie** są testami rzeczywistego Firebase Rules. Przed jakąkolwiek aktywacją wykonaj niezależnie testy zapytań właściciela i obecnego ucznia w lokalnym demo Rules Emulator oraz audyt starych klientów. Ten podpakiet nie uruchamia `firebase.js`, nie wdraża indeksów, nie tworzy ani nie usuwa dokumentów i nie zastępuje pełnych testów backendu, wymagającego audytowanego `backend/package-lock.json` i `npm ci`. GitHub Actions pozostają pominięte z powodu wyczerpanego limitu. **WP-07 PARTIAL.**

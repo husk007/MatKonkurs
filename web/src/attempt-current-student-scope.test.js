@@ -165,6 +165,28 @@ test('two-source coordinator consumes scoped legacy and v2 without merging ident
 });
 
 
+
+test('101 current pupils with mirrored attempts can exceed 100 pages without silent truncation', async () => {
+  const f = fixture();
+  for (let i = 0; i < 101; i++) {
+    const studentId = 's-' + String(i).padStart(3, '0');
+    const attemptId = 'attempt-' + i;
+    f.student(studentId);
+    f.legacy(attemptId, studentId);
+    f.add('students/' + studentId + '/attemptsV2', attemptId,
+      {ownerUserId: 'parent', payload: {studentId, attemptId}});
+  }
+  const readers = await f.make({legacyReadScope: 'current-students', pageSize: 100});
+  assert.ok(readers.maxPagesPerSource >= 101);
+  const records = await collectCompleteOwnerAttemptSnapshots({
+    ownerUid: 'parent', sessionIsCurrent: () => true, ...readers
+  });
+  assert.equal(records.legacyDocuments.length, 101);
+  assert.equal(records.versionedDocuments.length, 101);
+  assert.equal(f.calls.filter(q => q.ref.path === 'attempts').length, 101);
+  assert.equal(f.calls.filter(q => q.ref.path.includes('attemptsV2')).length, 101);
+});
+
 test('future scoped legacy query has a dedicated composite index without dropping old indexes', () => {
   const indexes=JSON.parse(readFileSync(new URL('../../firestore.indexes.json',import.meta.url)));
   const attempts=indexes.indexes.filter(row=>row.collectionGroup==='attempts'&&row.queryScope==='COLLECTION');
