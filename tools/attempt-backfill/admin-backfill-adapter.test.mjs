@@ -121,7 +121,7 @@ test('target created after read is never overwritten by transaction', async () =
 
 test('invalid IDs, paths, spoofed snapshot metadata and failed reads refuse neutrally', async () => {
   const f = fakeDb(), adapter = createOwnerFencedAdminBackfillAdapter({db:f.db});
-  for (const input of ['../x','a/b','__private__','\\u0000','\\ud800']) {
+  for (const input of ['../x','a/b','__private__','\u0000','\ud800']) {
     await refuse(adapter.getLegacy(input));
     await refuse(adapter.getStudentOwner(input));
   }
