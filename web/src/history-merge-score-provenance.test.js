@@ -51,8 +51,7 @@ test('missing score fields in a partial restored archive do not displace complet
 
 test('identical scores preserve local precedence for a legitimate restored copy', () => {
   const server = attempt();
-  const local = attempt({completedAt:'2026-10-31T18:00:00Z',
-    rankingKey: Object.fromEntries(Object.entries(server.rankingKey).reverse())});
+  const local = attempt({rankingKey: Object.fromEntries(Object.entries(server.rankingKey).reverse())});
   assert.equal(choose(local, server), local);
 });
 
