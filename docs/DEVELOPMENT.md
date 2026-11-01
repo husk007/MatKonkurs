@@ -1,3 +1,16 @@
+## WP-07 — test nieaktywnego adaptera Admin backfill (2026-11-01)
+
+Na zaufanym pelnym checkoutcie z Node >=22 uruchom:
+- node --check tools/attempt-backfill/admin-backfill-adapter.mjs
+- node --check tools/attempt-backfill/admin-backfill-adapter.test.mjs
+- node --test tools/attempt-backfill/admin-backfill-adapter.test.mjs
+- node --test tools/attempt-backfill/*.test.mjs
+- node tools/run-offline-tests.mjs
+
+W tym przebiegu: Node.js 22.16.0, node --test tools/attempt-backfill/admin-backfill-adapter.test.mjs: 10/10 PASS w odtworzonym lokalnie podzbiorze; node --check nowych 2 plikow: 2/2 PASS. Git blob SHA obu nowych plikow zgodny z lokalnie testowanym kodem. Istniejace moduly zalezne zostaly odtworzone jako podzbior, nie jest to dowod testu na pelnym checkoutcie ani test rzeczywistego SDK/emulatora. Nie uruchomiono pelnego node tools/run-offline-tests.mjs (DNS github.com blokuje checkout), zaufanego backend/package-lock.json i npm ci, rzeczywistego Firebase Admin/Rules Emulator, Android/Gradle, WWW/Vite/browser ani uslug live. GitHub Actions pominieto (limit). Nastepny krok to test adaptera z rzeczywistym SDK i emulatorem, w tym transakcyjne retry i zmiana wlasciciela pomiedzy odczytami oraz czesciowo przerwana partia. Przed wlaczeniem write operator musi potwierdzic backup, raport obecnych wlascicieli i orphanow, IAM/Auth/App Check, stare klienty, monitoring, rollback i zgode. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — test nieaktywnego transakcyjnego adaptera backfill (2026-11-01)
 
 Na zaufanym checkoutcie z Node >=22:
