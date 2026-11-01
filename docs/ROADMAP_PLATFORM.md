@@ -1,3 +1,11 @@
+## WP-07 — staged per-current-pupil legacy query for future Rules cutover (2026-11-01)
+
+**PARTIAL.** The inactive WWW/PWA `prepareOwnerAttemptSdkPageReaders` now optionally builds server-only, owner-plus-current-pupil filtered legacy queries via `legacyReadScope:'current-students'`; cursor pagination stays per pupil, with same-owner transferred/deleted pupils excluded and checked against the confirmed roster. A new `attempts` composite index covers the proposed owner/student filters. The default owner-only mode, active `firebase.js`, Firestore Rules, Android/Room, schemas, backend and all live data are unchanged. The new client query **does not itself fix** direct former-owner SDK access: the legacy `allow read` still trusts archived `ownerUserId`.
+
+Actually run: Node.js 22.16.0 native focused existing and new tests **28/28 PASS**, syntax **2/2 PASS**, on a reconstructed SHA-matched source subset. Not run: full eight-stage offline suite, real Firebase SDK/Admin/Rules Emulator, npm ci and audited backend lockfile, Gradle, browser, live rollout or Actions (quota). Before any opt-in activation or Rules tightening, prove index and query authorization in Emulator (including older clients, transferred/deleted profiles), review missing/orphaned legacy records, backup, IAM/Auth/App Check, monitoring/rollback and obtain manual approval. **WP-07 not DONE.**
+
+---
+
 ## WP-07 — immutable student identity in legacy skill stats (2026-11-01)
 
 **PARTIAL.** The previous `skillStats/{statId}` update rule permitted a parent who owns two pupils to rewrite an existing skill record's `payload.studentId` to the other pupil. The rule now preserves the old pupil ID on all updates, including overwrite-style `set`, while retaining normal corrections for the same pupil. Added a static regression for both legacy attempts and skill stats, plus a prepared Rules Emulator regression for a same-owner two-pupil case. No schema, Room, Android, WWW, backend dependencies, or production data changed.
