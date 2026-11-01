@@ -1,3 +1,11 @@
+## WP-07 — shared demo-only gate for Firestore Admin emulator suites (2026-11-01)
+
+**PARTIAL.** The general Admin emulator suite now uses the same dependency-free, fail-closed project/loopback/port policy as the inactive attempt-backfill Admin suite. Previously the general suite allowed a contradictory `GOOGLE_CLOUD_PROJECT` and a loopback host with TCP port 0 or greater than 65535. It now validates both project environment variables, restricts the port to 1–65535 and refuses before importing local backend runtime modules or the Firebase Admin SDK. Existing backfill gate behavior is preserved; no production service, Rules, schema, dependency, user data or migration is changed.
+
+Actual evidence: Node.js 22.16.0, 2/2 focused tests and 3/3 syntax checks on a reconstructed subset (the general entrypoint was a lightweight stand-in after its gate), not a full-checkout run or SDK/emulator test. GitHub Actions skipped (quota). NEXT: reviewed `backend/package-lock.json` and `npm ci`, complete eight-stage offline suite, true Admin/Rules Emulator on demo projects, followed by separate manual Auth/App Check, IAM/billing/TTL/monitoring, old-client compatibility, backup/owner-orphan audit, rollback and deployment approval. Former-owner direct legacy reads remain unresolved. **WP-07 not DONE.**
+
+---
+
 ## WP-07 — serializacja konfliktów w testach Admin Firestore (2026-11-01)
 
 **WP-07 PARTIAL.** Poprawiono przygotowane, ale jeszcze niewykonane testy konkurencyjnej zmiany właściciela ucznia i edycji legacy. Poprzedni test wykonywał i oczekiwał na zewnętrzny zapis **wewnątrz** transakcji po `tx.get()`, co przy pesymistycznej blokadzie odczytu Firestore mogło zakleszczyć suite. Nowe scenariusze rozpoczynają pisanie równolegle **poza** transakcją i sprawdzają dwa legalne porządki serializacji: odmowę stworzenia kopii po zmianie źródła/właściciela albo utworzenie niezmiennej kopii **przed** zmianą. Używają precyzji nanosekund `createTime/updateTime`, wymagają neutralnej odmowy przy braku kopii, zachowują fikcyjne dane, ograniczone sprzątanie i bramkę demo projektu. Nie deklarują deterministycznej liczby retry; to nie jest dowód testu emulatorowego.

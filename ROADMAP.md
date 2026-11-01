@@ -1,3 +1,13 @@
+## WP-07 — wspólna bramka bezpieczeństwa testów Admin Firestore (2026-11-01)
+
+**WP-07 PARTIAL.** Druga, ogólna suite Admin SDK Firestore sprawdzała tylko pierwszą zmienną projektu i format loopback hosta, ale akceptowała port 0/65536 oraz sprzeczne `GCLOUD_PROJECT` i `GOOGLE_CLOUD_PROJECT`. Obie suite — ogólna i testy nieaktywnej migracji v1 → v2 — korzystają teraz z jednego walidatora projektu `demo-matkonkurs-backend`, loopback i portu 1–65535. Ogólny entrypoint uruchamia bramkę **przed dynamicznym importem modułów projektowych i Firebase Admin SDK**; błędne środowisko kończy się odmową bez inicjowania SDK. Istniejący tekst odmowy backfill i zachowanie poprawnej konfiguracji pozostają zgodne. Nie zmieniono schematów, Rules, zależności, Androida/WWW, danych, ani nie wykonano migracji.
+
+**Faktycznie wykonano:** Node.js 22.16.0 na izolowanym podzbiorze, test współdzielonej bramki i procesu z zastępczym entrypointem ogólnej suite **2/2 PASS**, `node --check` helpera, testu i zastępczego entrypointu **3/3 PASS**. Testowany helper i nowy test mają zgodne Git blob SHA; pełna ogólna suite nie została uruchomiona. Nie wykonano pełnego checkoutu/8 etapów offline, `backend/package-lock.json` i `npm ci`, Firebase Admin/Rules Emulator, Android/Gradle, WWW/browser, usług live ani Actions (limit).
+
+**NEXT:** zaufany pełny checkout, pełna macierz `node tools/run-offline-tests.mjs`, przegląd i utworzenie `backend/package-lock.json` przez npm w zaufanej sieci, `npm ci`, dwa rzeczywiste przebiegi demo Emulator Suite. Dawny właściciel nadal może bezpośrednio odczytać legacy `attempts` przez stare Rules. Przed produkcyjną migracją obowiązują prywatny backup, audyt ownership/orphan, IAM/Auth/App Check, zgodność starszych klientów, monitoring/rollback i ręczna zgoda operatora. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — enumerowalne pola prywatnych eksportów historii (2026-11-01)
 
 **WP-07 PARTIAL.** Operatorski, nieaktywny `copyLegacyAttemptsCreateOnly` uznawał za poprawne wymagane pola `enumerable:false`, chociaż `structuredClone` pomija je w prywatnym eksporcie. Mogło to powodować mylący dry-run oraz dopuszczać niepełny snapshot do późniejszego preflight. Wspólny, niezależny od SDK `hasExactEnumerableOwnDataFields` wymaga dokładnie wskazanych własnych, enumerowalnych pól danych w wierszu legacy, envelope, Attempt i kluczu rankingu; zgodna kontrola dotyczy też kluczowych pól wiersza i tożsamości istniejącego v2. Gettery/Proxy i nieznane pola nie są wykonywane ani kopiowane. Poprawne zwykłe i null-prototype rekordy pozostają wspierane. Bez zmian schematów, reguł, klientów, danych, zależności ani produkcyjnego uruchomienia migracji.
