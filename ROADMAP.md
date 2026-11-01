@@ -1,3 +1,13 @@
+## WP-07 — nieufne opcje operatorskiego backfill create-only (2026-11-01)
+
+**WP-07 PARTIAL.** W operatorskim, nieaktywnym `copyLegacyAttemptsCreateOnly` destrukturyzacja `ownerUid/legacyDocuments/existingV2Documents/adapter/write/approvals` działała przed blokiem neutralnej odmowy. Nieufny getter mógł wtedy uruchomić kod i ujawnić diagnostykę spoza `attempt/backfill-review-required`. Wejście jest teraz czytane wyłącznie z własnych deskryptorów danych, wewnątrz `try/catch`, przy wymaganych trzech polach i opcjonalnych trzech parametrach; symbole, nieznane pola, akcesory i obce prototypy są odrzucane. Flagi zatwierdzeń także przechodzą istniejącą kontrolę własnych pól danych. Nie zmieniono semantyki create-only, Firestore Rules, wersji schematu ani danych.
+
+**Wykonane:** Node.js 22.16.0 — natywne testy nowego helpera **8/8 PASS**, `node --check` helpera i testów **2/2 PASS** na lokalnym podzbiorze. Dopisano 3 regresje integracyjne do istniejącego `create-only.test.mjs`; nie zostały uruchomione w pełnym repo. Brak checkoutu (DNS github.com), ośmiu etapów offline, `npm ci` (brak `backend/package-lock.json`), Firebase Admin/Rules Emulator, Gradle, Vite/przeglądarki, migracji produkcyjnej. GitHub Actions celowo pominięto (limit).
+
+**NEXT:** na pełnym zaufanym checkoutcie uruchomić `node --test tools/attempt-backfill/*.test.mjs`, `node tools/run-offline-tests.mjs`, potem zaufany backend lockfile/npm ci oraz Rules/Admin Emulator na fikcyjnych kontach. Przed produkcyjnym przeniesieniem wyników: backup, audyt obecnych właścicieli i orphanów, IAM/Auth/App Check, kompatybilność dawnych klientów, monitoring/rollback i zgoda operatora. Samo podanie flag `true` nie zastępuje manualnego evidence; serwerowy odczyt historyczny dla dawnego właściciela w legacy Rules nadal otwarty. **WP-07 nie DONE.**
+
+---
+
 ## WP-07 — create-only backfill: zgodność składników punktacji (2026-11-01)
 
 **WP-07 PARTIAL.** Przygotowany operatorski `copyLegacyAttemptsCreateOnly` odrzuca teraz także wyniki, w których `startPoints + earnedPoints` nie zgadza się z `totalPoints`, nawet gdy `totalPoints/maxPoints/percentage` są spójne. Wspólny walidator `isCoherentAttemptPointBreakdown` działa na wejściu dry-run oraz przy każdej ponownej walidacji przed atomowym `doc.create`. Zachowano poprawne ujemne kary i tolerancję IEEE-754; poprawiono wcześniej niezgodną arytmetycznie fiksturę testową. Nie zmieniono schematów, uprawnień, zależności ani danych.

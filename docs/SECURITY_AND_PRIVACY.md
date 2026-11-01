@@ -1,3 +1,9 @@
+## WP-07 — operator-only backfill: neutralne wejście i zatwierdzenia (2026-11-01)
+
+Przed poprawką destrukturyzacja opcji `copyLegacyAttemptsCreateOnly` wykonywała się poza `try/catch`; getter mógł uruchomić kod i zwrócić wyjątek zawierający prywatne dane operatora. Teraz wymagane/opcjonalne parametry są pobierane przez własne deskryptory danych pod neutralną granicą błędów, a zatwierdzenia przez istniejący dokładny odczyt flag. Testy nowego helpera Node: 8/8 PASS, ale pełne testy integracyjne i emulator są nadal otwarte. Proxy może wykonywać pułapki podczas inspekcji — ta kontrola nie jest sandboxem i nie zastępuje autoryzacji. Flagi zatwierdzeń `true` nie dowodzą wykonania backupu ani emulatorów. Nie ma zmian Rules, dostępu do danych dzieci, prywatnych odpowiedzi, Sources/PDF ani zapisów. Historyczne legacy `allow read` nadal może ujawniać wyniki byłemu właścicielowi; przed migracją konieczny audyt i manualne bramki. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — create-only backfill: zgodność składników punktacji (2026-11-01)
 
 Bramka operatorskiego przenoszenia historii legacy do v2 odrzuca sprzeczne składowe punktacji nawet przy prawidłowym procencie. Walidacja poprzedza plan i każdą próbę `create`, zwraca neutralną odmowę, nie loguje danych ucznia ani prywatnego answer key. Nie wykonano żadnego zapisu, dostępu do produkcyjnych danych, deployu Rules ani migracji. Izolowane testy V8 32/32 PASS, nie natywny Node/SDK. Stary `allow read` dla dawnego ownera nadal wymaga odrębnej serwerowej migracji oraz: Przed migracją wymagane: backup, audyt aktualnej własności uczniów i osieroconych dokumentów, IAM/Auth/App Check, Rules/Admin Emulator na fikcyjnych kontach, zgodność starych klientów, monitoring, rollback i ręczna zgoda operatora. Bez zatwierdzenia nie włączać zapisu v2 ani nie usuwać legacy. WP-07 PARTIAL.

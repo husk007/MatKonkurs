@@ -1,3 +1,9 @@
+## WP-07 — dane i granica parametrów migracji (2026-11-01)
+
+Biblioteczny, nieaktywny backfill create-only przyjmuje trzy wymagane własne pola parametrów `ownerUid`, `legacyDocuments`, `existingV2Documents` oraz opcjonalne `adapter`, `write`, `approvals`. Odrzuca pola niespodziewane, symbole i akcesory przed wykonaniem ich getterów. Flagi operatora są kopiowane jako własne dane bez akcesorów. Bez modyfikacji `Attempt v1`, `attemptsV2`, `students`, schematu rankingu, Firestore, Room lub źródeł PDF; żadnych migracji ani zapisów produkcyjnych. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — create-only backfill: zgodność składników punktacji (2026-11-01)
 
 Bez zmiany Attempt v1, ścieżek Firestore ani Room: niewykonywany produkcyjnie operatorowy create-only backfill stosuje do pełnego wyniku zarówno kontrolę `totalPoints/maxPoints/percentage`, jak i `startPoints + earnedPoints ≈ totalPoints`. Nie kopiuje sprzecznych składników do v2; poprawne dane nie są zaokrąglane ani przepisywane. Ta walidacja nie ustanawia uprawnień właściciela ani nie zastępuje ręcznej migracji; WP-07 PARTIAL.
