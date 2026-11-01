@@ -13,7 +13,7 @@ test('corrupt restored local score must not replace coherent server history', ()
   assert.equal(mergeArchivedHistory([corrupt], [good])[0], good);
 });
 test('local coherent record retains legacy precedence over another coherent copy', () => {
-  const original = row('a','same',20), local = row('a','same',20,'2026-10-29T12:00:00.000Z');
+  const original = row('a','same',20), local = row('a','same',20);
   assert.equal(mergeArchivedHistory([local], [original])[0],local);
 });
 test('bad remote is replaced by coherent local and invalid unique rows are retained', () => {
