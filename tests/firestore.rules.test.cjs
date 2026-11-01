@@ -1,6 +1,9 @@
 const { before, after, beforeEach, test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const {assertRulesEmulatorEnvironment} = require('./firestore-rules-environment.cjs');
+// This suite calls clearFirestore(); reject unsafe targets before SDK import.
+const rulesProjectId = assertRulesEmulatorEnvironment();
 const {
   initializeTestEnvironment,
   assertSucceeds,
@@ -110,11 +113,8 @@ async function seed(path, data) {
 }
 
 before(async () => {
-  if (!process.env.FIRESTORE_EMULATOR_HOST) {
-    throw new Error('Start the suite with firebase emulators:exec --only firestore');
-  }
   env = await initializeTestEnvironment({
-    projectId: 'demo-matkonkurs-rules',
+    projectId: rulesProjectId,
     firestore: { rules: fs.readFileSync('firestore.rules', 'utf8') },
   });
 });
