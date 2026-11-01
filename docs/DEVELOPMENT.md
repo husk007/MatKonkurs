@@ -1,3 +1,11 @@
+## WP-07 — kontrola projektu i adresu przed Rules Emulator (2026-11-01)
+
+`tests/firestore.rules.test.cjs` uruchamia czyszczenie danych **całego lokalnego emulatora** między przypadkami. Nie uruchamiaj tego testu przeciwko zdalnemu serwerowi ani właściwemu projektowi Firebase. Nowy `tests/firestore-rules-environment.cjs` wymaga `demo-matkonkurs-rules`, zgodności ustawionych `GCLOUD_PROJECT`/`GOOGLE_CLOUD_PROJECT`/`GCP_PROJECT`/`FIREBASE_PROJECT` i `FIRESTORE_EMULATOR_HOST` wskazującego loopback z portem 1–65535. Sprawdzenie następuje przed importem `@firebase/rules-unit-testing`.
+
+Bez instalacji SDK: `node --test tests/firestore-rules-environment.test.cjs`; pełna macierz: `node tools/run-offline-tests.mjs`. Rzeczywista akceptacja Rules wymaga osobno `GCLOUD_PROJECT=demo-matkonkurs-rules npx --no-install firebase emulators:exec --only firestore --project demo-matkonkurs-rules 'npm run test:firestore'` po instalacji zatwierdzonych zależności. Sam test preflight nie uruchamia Rules Emulator i nie potwierdza uprawnień klienta. Zakres uruchomiony w tej zmianie: 2/2 natywne testy helpera i izolowanego nagłówka entrypointu (nie całej suite), 3/3 kontrole składni, Node 22.16.0. WP-07 PARTIAL; brak `npm ci`, pełnego offline runnera i testów Firebase SDK/Rules.
+
+---
+
 ## WP-07 — walidacja enumerowalności eksportu Attempt (2026-11-01)
 
 Przygotowany operatorowy backfill wymaga, by każde obowiązkowe pole eksportu legacy/v2 było własnym, enumerowalnym polem danych: `structuredClone` pomija `enumerable:false`. Bramka `tools/attempt-backfill/exact-enumerable-record.mjs` jest niezależna od Firebase SDK. Test pomocniczy można uruchomić bez npm: `node --test tools/attempt-backfill/exact-enumerable-record.test.mjs`. Na pełnym checkoutcie obowiązkowo wykonać też `node --test tools/attempt-backfill/create-only.test.mjs` oraz `node tools/run-offline-tests.mjs`. Dopisane scenariusze integracyjne sprawdzają pola ukryte w wierszach legacy i v2 przed odczytami Admin oraz przy zapisie; nie zostały wykonane w izolowanym środowisku. Wykonano 6/6 testów helpera i 2/2 kontrole składni (Node 22.16.0), bez pełnego checkoutu, npm ci, emulatorów i GitHub Actions. Migracja produkcyjna nie została uruchomiona; WP-07 PARTIAL.
