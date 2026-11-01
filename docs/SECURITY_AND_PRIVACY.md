@@ -1,3 +1,9 @@
+## WP-07 — wymagane pola w prywatnych kopiach historii nie mogą być ukryte (2026-11-01)
+
+Dla operatorowego, nieaktywnego `Attempt v1 → attemptsV2` wymagane pola wierszy legacy, envelope, payloadu i rankingu muszą być własnymi **enumerowalnymi** danymi. Sam deskryptor `value` nie wystarcza: `structuredClone` nie zachowuje pól `enumerable:false`. Analogiczna kontrola dotyczy pól identyfikacji istniejącego v2. Nie wykonujemy nieufnych getterów/Proxy, odrzucamy dodatkowe klucze i nie zapisujemy prywatnych źródeł ani odpowiedzi. To lokalna granica operatora, a nie sandbox Admin SDK ani naprawa dostępu dawnych właścicieli do legacy `attempts`. Nie zmieniono Firestore Rules ani schematu; brakuje realnego testu Rules/Admin Emulator i manualnego zatwierdzenia migracji. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — bezpieczne porównanie historycznego źródła migracji (2026-11-01)
 
 Przy przygotowanym, nieaktywnym zapisie `attemptsV2` wynik z `transaction.get(legacy).data()` jest traktowany jako nieufny: `isDeepStrictEqual` potrafi wykonać getter z jego wnętrza. Nowa granica porównuje wyłącznie własne enumerowalne pola danych z wcześniej zwalidowaną i sklonowaną kopią Attempt v1; odrzuca gettery i zagnieżdżone Proxy przed zapisem, bez odczytu ich pułapek. Żadne źródłowe zadania, odpowiedzi, klucze ani dane dzieci nie są logowane. Nie zmieniono reguł ani schematów, nie wykonywano migracji. To nie zastępuje Firestore Emulator, audytu właścicieli ani zabezpieczenia odczytu dawnych `attempts` przed byłym właścicielem. WP-07 PARTIAL.
