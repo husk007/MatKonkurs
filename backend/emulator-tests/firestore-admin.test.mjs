@@ -1,19 +1,16 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import {
-  createFirestorePorts, generatorJobId, generationQuotaId
-} from '../src/firestore-ports.mjs';
-import { makeGeneratorError, makeGeneratorSuccess } from '../../shared/generator-protocol.mjs';
+import {assertAdminFirestoreEmulatorEnvironment} from './backfill-emulator-environment.mjs';
 
 // Dedicated suite: deliberately excluded from `npm test` so that unit tests do
 // not accidentally pass as an emulator check. NEVER point this at production.
-const projectId = process.env.GCLOUD_PROJECT ?? process.env.GOOGLE_CLOUD_PROJECT;
-const emulatorHost = process.env.FIRESTORE_EMULATOR_HOST;
-if (projectId !== 'demo-matkonkurs-backend' ||
-    !/^(?:127\.0\.0\.1|localhost|\[::1\]):\d{1,5}$/.test(emulatorHost ?? '')) {
-  throw new Error('WP-07 emulator test requires loopback FIRESTORE_EMULATOR_HOST and demo-matkonkurs-backend project');
-}
+// Fail closed before loading Firestore ports or Firebase Admin SDK.
+const projectId = assertAdminFirestoreEmulatorEnvironment();
+const {createFirestorePorts, generatorJobId, generationQuotaId} =
+  await import('../src/firestore-ports.mjs');
+const {makeGeneratorError, makeGeneratorSuccess} =
+  await import('../../shared/generator-protocol.mjs');
 
 const { initializeApp, deleteApp } = await import('firebase-admin/app');
 const { getFirestore, Timestamp } = await import('firebase-admin/firestore');

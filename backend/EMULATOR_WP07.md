@@ -1,3 +1,11 @@
+## WP-07 — wspólne sprawdzenie środowiska przed Admin SDK (2026-11-01)
+
+Zarówno `backend/emulator-tests/firestore-admin.test.mjs`, jak i `attempt-backfill-admin.test.mjs` wymagają teraz dokładnie projektu demo `demo-matkonkurs-backend`, wyłącznie lokalnego `FIRESTORE_EMULATOR_HOST` z portem 1–65535 oraz zgodności obu zmiennych `GCLOUD_PROJECT` i `GOOGLE_CLOUD_PROJECT`, jeżeli są ustawione. Ogólny test Admin wykonuje wspólny helper przed dynamicznym importem Firebase SDK i modułów runtime. Starsza bramka dopuszczała błędny port lub drugą, sprzeczną zmienną projektu. Wymóg dotyczy testów lokalnych; nie jest wdrożeniem, nie zmienia Firestore Rules i nie odblokowuje migracji v1 → v2.
+
+Uruchomione natywnie Node.js 22.16.0: dwa testy wspólnego helpera i odmowy entrypointu (2/2 PASS) oraz trzy kontrole składni PASS na izolowanym zestawie z zastępczym entrypointem. **Nie uruchomiono pełnej suite Admin z Firebase SDK ani prawdziwego emulatora.** Na pełnym checkoutcie powtórz `node --test backend/test/shared-admin-emulator-gate.test.mjs backend/test/attempt-backfill-emulator-gate.test.mjs`, następnie pełną macierz offline i dwa oddzielne przebiegi Emulator Suite po zatwierdzeniu lockfile i `npm ci`. App Check, IAM, stare klienty, backup, migracja, monitoring i zgoda operatora pozostają odrębnymi bramkami. GitHub Actions nie wykonywano (limit). **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — bezpieczne środowisko emulatora i regresje wyścigu transakcji (2026-11-01)
 
 **WP-07 PARTIAL.** Bramka nieaktywnej migracji Admin Firestore odrzuca teraz port TCP poza zakresem 1–65535 oraz rozbieżne wartości `GCLOUD_PROJECT` i `GOOGLE_CLOUD_PROJECT`. Działa bez zależności i przed importem SDK. Zachowano wymóg `demo-matkonkurs-backend` i loopback. Rozszerzono rzeczywistą suite emulatorową o trzy scenariusze: zmiana właściciela po pierwszym odczycie transakcyjnym, zmiana legacy po pierwszym odczycie oraz niespójny `studentId` w dokumencie ucznia. Pierwsze dwa jawnie wymagają ponowienia transakcji i odmowy zapisu. Testy używają wyłącznie fikcyjnych identyfikatorów, nie aktywują backfill i nie zmieniają Rules, schematów, Room, Androida, WWW ani zależności.
