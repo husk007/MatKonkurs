@@ -1,3 +1,9 @@
+## WP-07 — opcjonalny zakres skomponowanego odczytu historii (2026-11-01)
+
+Nie zmieniono `Attempt v1`, `Attempt v2`, identyfikatorów dokumentów, `schemaVersion`, kolekcji `attempts`/`students/*/attemptsV2`, Room ani indeksów. Nieuaktywniona kompozycja odczytu WWW może teraz użyć istniejącego `legacyReadScope:'current-students'`, przekazując go do adaptera SDK z ograniczeniem do aktualnych profili ucznia. Bez opcji domyślny odczyt `all-owner` nie zmienia semantyki. Sam filtr klienta nie zastępuje reguł autoryzacyjnych i nie chroni przed bezpośrednim legacy read dawnego właściciela. Żadnych migracji lub operacji na danych, WP-07 PARTIAL.
+
+---
+
 ## WP-07 — tożsamość stron odczytu Attempt v1/v2 (2026-11-01)
 
 Bez zmiany `Attempt v1`, `Student v1`, ich `schemaVersion`, ścieżek `attempts/{attemptId}` i `students/{studentId}/attemptsV2/{attemptId}` oraz Room. Przygotowany adapter odczytu odrzuca surowe strony v2, jeśli `payload.studentId` nie odpowiada rodzicowi w ścieżce albo `payload.attemptId` nie jest identyczny z ID dokumentu. Ten sam warunek dotyczy opcjonalnego per-student legacy read; w starej ścieżce owner-wide nie ma nowego filtra po obecnym uczniu, aby nie udawać zakończonej migracji. Własne enumerowalne pola tożsamości zastępują odczyt getterów/dziedziczenia. Żadnych nowych kolekcji, zapisów, usuwania lub migracji; aktywny klient nadal używa dotychczasowego trybu. WP-07 PARTIAL — przed aktywacją wymagane rzeczywiste testy Rules i ręczne bramki.

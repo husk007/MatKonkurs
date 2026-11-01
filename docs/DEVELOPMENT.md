@@ -1,3 +1,9 @@
+## WP-07 — weryfikacja opcjonalnego odczytu per-uczeń (2026-11-01)
+
+Po pobraniu pełnego checkoutu na Node >=22 uruchom `node --test web/src/attempt-validated-read.test.js web/src/attempt-current-student-scope.test.js`, a następnie `node tools/run-offline-tests.mjs`. Nowe testy skomponowanego odczytu sprawdzają filtr `payload.studentId` w atrapie SDK, ale **nie** są testami rzeczywistego Firebase Rules. Przed jakąkolwiek aktywacją wykonaj niezależnie testy zapytań właściciela i obecnego ucznia w lokalnym demo Rules Emulator oraz audyt starych klientów. Ten podpakiet nie uruchamia `firebase.js`, nie wdraża indeksów, nie tworzy ani nie usuwa dokumentów i nie zastępuje pełnych testów backendu, wymagającego audytowanego `backend/package-lock.json` i `npm ci`. GitHub Actions pozostają pominięte z powodu wyczerpanego limitu. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — regresje tożsamości stron Firestore SDK (2026-11-01)
 
 Na pełnym zaufanym checkoutcie (Node >=22) uruchom:
