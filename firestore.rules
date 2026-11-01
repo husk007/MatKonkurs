@@ -343,6 +343,10 @@ service cloud.firestore {
         validSkillStatEnvelope(request.resource.data);
       allow update: if signedIn() &&
         resource.data.ownerUserId == request.auth.uid &&
+        // Prevent silent relabelling of historical skill stats to another
+        // pupil owned by the same parent, as for legacy attempts.
+        resource.data.payload is map &&
+        resource.data.payload.studentId == request.resource.data.payload.studentId &&
         validSkillStatEnvelope(request.resource.data);
     }
 
