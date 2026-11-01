@@ -43,7 +43,7 @@ function fixture() {
       let docs = [...(records.get(query.ref.path) ?? [])];
       for (const item of query.constraints.filter(c => c.type === 'where')) {
         assert.equal(item.operator, '==');
-        docs = docs.filter(row => row.data()[item.name] === item.value);
+        docs = docs.filter(row => item.name.split('.').reduce((value, key) => value?.[key], row.data()) === item.value);
       }
       docs.sort((a, b) => a.id.localeCompare(b.id));
       const after = query.constraints.find(c => c.type === 'after');
@@ -83,6 +83,62 @@ async function refused(work, code = 'attempt/verified-read-failed') {
   await assert.rejects(work, error => error?.code === code &&
     !/secret|Sources|student-|pupil\.pdf/.test(error.message));
 }
+
+test('scoped validated read excludes legacy rows from transferred or removed pupils', async () => {
+  const f = fixture();
+  f.student('s1');
+  f.legacy(attempt('s1', 'current'));
+  f.legacy(attempt('transferred', 'old'));
+  f.legacy(attempt('removed', 'orphan'));
+  const result = await f.read({legacyReadScope: 'current-students'});
+  assert.deepEqual(result.records.map(row => row.attemptId), ['current']);
+  assert.deepEqual([result.legacyOnly, result.versionedOnly, result.mirrored], [1, 0, 0]);
+  const queries = f.calls.filter(query => query.ref.path === 'attempts');
+  assert.equal(queries.length, 1);
+  assert.ok(queries[0].constraints.some(c => c.type === 'where' &&
+    c.name === 'ownerUserId' && c.value === 'parent'));
+  assert.ok(queries[0].constraints.some(c => c.type === 'where' &&
+    c.name === 'payload.studentId' && c.value === 's1'));
+  assert.equal(f.calls.filter(q => q.ref.path === 'students').length, 2);
+});
+
+test('default validated read remains legacy owner-wide and refuses former-pupil history', async () => {
+  const f = fixture(); f.student('s1');
+  f.legacy(attempt('s1', 'current'));
+  f.legacy(attempt('gone', 'legacy-old'));
+  await refused(() => f.read());
+  assert.ok(f.calls.some(q => q.ref.path === 'attempts' &&
+    !q.constraints.some(c => c.name === 'payload.studentId')));
+});
+
+test('scoped validated read paginates two pupils and reconciles mirrored v2 records', async () => {
+  const f = fixture(); f.student('s1'); f.student('s2');
+  f.legacy(attempt('s1', 'a')); f.legacy(attempt('s1', 'b'));
+  f.legacy(attempt('s2', 'c')); f.legacy(attempt('gone', 'old'));
+  f.versioned(attempt('s2', 'c'));
+  const result = await f.read({legacyReadScope: 'current-students', pageSize: 1});
+  assert.deepEqual(result.records.map(r => r.attemptId).sort(), ['a', 'b', 'c']);
+  assert.deepEqual([result.legacyOnly, result.versionedOnly, result.mirrored], [2, 0, 1]);
+  const queries = f.calls.filter(q => q.ref.path === 'attempts');
+  assert.equal(queries.length, 3);
+  assert.deepEqual(queries.map(q => q.constraints.find(c => c.name === 'payload.studentId')?.value),
+    ['s1', 's1', 's2']);
+  assert.equal(f.calls.filter(q => q.ref.path === 'students').length, 2);
+});
+
+test('scoped validated read fails closed when roster changes before the final server check', async () => {
+  const f = fixture(); f.student('s1');
+  f.legacy(attempt('s1', 'current'));
+  f.setHook(async q => { if (q.ref.path === 'attempts') f.removeStudent('s1'); });
+  await refused(() => f.read({legacyReadScope: 'current-students'}));
+  assert.equal(f.calls.filter(q => q.ref.path === 'students').length, 2);
+});
+
+test('invalid composed legacy scope is refused before any Firestore query', async () => {
+  const f = fixture(); f.student('s1');
+  await refused(() => f.read({legacyReadScope: 'unsafe'}));
+  assert.equal(f.calls.length, 0);
+});
 
 test('only validated records leave the composed read; copies deduplicate and child IDs do not collide', async () => {
   const f = fixture();

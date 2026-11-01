@@ -1,3 +1,11 @@
+## WP-07 — pełny zweryfikowany odczyt z opcjonalnym filtrem obecnego ucznia (2026-11-01)
+
+`collectValidatedOwnerAttemptHistory({ ..., legacyReadScope:'current-students' })` przekazuje teraz wybrany, wcześniej przygotowany zakres do `prepareOwnerAttemptSdkPageReaders`. Bez tego argumentu pozostaje `all-owner` (stary odczyt legacy po właścicielu). Kompozycja nie zwraca częściowych danych: najpierw czyta obie kolekcje stronami, następnie waliduje i scala Attempt v1/v2, a przed zwróceniem wyniku ponownie sprawdza po stronie serwera kompletną listę aktualnych uczniów. Opcja `current-students` pomija wyniki dzieci przeniesionych lub usuniętych zamiast uznawać je za dostępne dawnej rodzinie. Ponieważ nie wykonuje uprzywilejowanej inwentaryzacji, **nie dowodzi** kompletności migracji i nie upoważnia do usuwania legacy.
+
+Dodano pięć regresji do `web/src/attempt-validated-read.test.js` oraz obsługę filtrów po zagnieżdżonym `payload.studentId` w atrapowym SDK testów. Rzeczywisty Firestore SDK, Rules Emulator i zapytania klienta z nowym indeksem nie zostały wykonane. Aktywne `web/src/firebase.js` i Android nie korzystają z nowej opcji; żadnego deployu, migracji, aktualizacji reguł ani zapisów danych. Przed aktywacją nadal obowiązuje backup, aktualny audyt obecnej własności/orphanów, kompatybilność starych klientów, IAM/Auth/App Check, monitoring/rollback, testy emulatorowe i ręczna zgoda. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — przygotowany wariant odczytu legacy wyłącznie dla aktualnych uczniów (2026-11-01)
 
 Przygotowany, **niewłączony** czytnik `prepareOwnerAttemptSdkPageReaders` ma opcję `legacyReadScope: 'current-students'`. Z serwerowo potwierdzonej listy `students` wybiera identyfikatory dzieci należących obecnie do użytkownika i stronicuje `attempts` osobno dla każdego ucznia z **dwoma filtrami równości**: `ownerUserId == uid` oraz `payload.studentId == studentId`, uporządkowane po ID dokumentu. Odrzuca wyniki o innym `studentId`, fałszywe/ponownie użyte kursory i zmianę sesji. Ostatnia kontrola listy uczniów w istniejącym `confirmStudentRoster` pozostaje wymagana. Nowy indeks `attempts(ownerUserId ASC, payload.studentId ASC)` jest tylko w repozytorium, nie został wdrożony.

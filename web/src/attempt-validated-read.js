@@ -30,12 +30,12 @@ function assertCurrent(sessionIsCurrent) {
 export async function collectValidatedOwnerAttemptHistory(options = {}) {
   let sessionIsCurrent;
   try {
-    const { db, sdk, ownerUid, pageSize = 100 } = options;
+    const { db, sdk, ownerUid, pageSize = 100, legacyReadScope = 'all-owner' } = options;
     sessionIsCurrent = options.sessionIsCurrent;
     if (typeof sessionIsCurrent !== 'function') throw refused();
     assertCurrent(sessionIsCurrent);
     const readers = await prepareOwnerAttemptSdkPageReaders({
-      db, sdk, ownerUid, sessionIsCurrent, pageSize
+      db, sdk, ownerUid, sessionIsCurrent, pageSize, legacyReadScope
     });
     assertCurrent(sessionIsCurrent);
     const { legacyDocuments, versionedDocuments } = await collectCompleteOwnerAttemptSnapshots({
