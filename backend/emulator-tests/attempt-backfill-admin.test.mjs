@@ -115,9 +115,8 @@ test('Admin read bridge sees current owner and target presence without a write',
   assert.equal((await f.target.get()).exists, true);
 });
 
-// Force a concurrent Firestore write after the first transactional read,
-// but before the attempted create. A genuine Admin transaction must retry,
-// observe the new state and refuse the copy. No production IDs are used.
+// Exercise both safe serialization orders with real concurrent operations.
+// No production IDs are used.
 // Admin Firestore can use pessimistic locks. Waiting for an external update
 // after tx.get() can deadlock: the update itself waits for that lock. Start
 // truly concurrent operations outside the transaction instead. Either safe
