@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { isProxy } from 'node:util/types';
+import {hasExactEnumerableOwnDataFields} from './exact-enumerable-record.mjs';
 import {readAdminEntryOptions} from './admin-entry-options.mjs';
 import {readBackfillEntryOptions} from './backfill-entry-options.mjs';
 import { assertAttemptDocumentIdentity } from '../../web/src/attempt-identity.js';
@@ -31,15 +32,9 @@ function ensure(value) { if (!value) throw refuse(); }
 // Reject accessors, prototypes, symbols and extra fields before copying any
 // legacy payload into an owner-readable location. Admin SDK bypasses Rules.
 function exactRecord(value, fields) {
-  ensure(!isProxy(value) && value !== null && typeof value === 'object' && !Array.isArray(value));
-  const proto = Object.getPrototypeOf(value);
-  ensure(proto === Object.prototype || proto === null);
-  const descriptors = Object.getOwnPropertyDescriptors(value);
-  const keys = Reflect.ownKeys(descriptors);
-  ensure(keys.length === fields.length);
-  for (const field of fields) {
-    ensure(Object.hasOwn(descriptors, field) && Object.hasOwn(descriptors[field], 'value'));
-  }
+  // structuredClone drops non-enumerable fields. Reject them at the earliest
+  // operator export boundary, even in a dry-run, before SDK preflight.
+  ensure(hasExactEnumerableOwnDataFields(value, fields));
   return value;
 }
 function finiteNumber(n) { return typeof n === 'number' && Number.isFinite(n); }
@@ -92,7 +87,9 @@ function validatedExistingV2Row(source) {
   ensure(proto === Object.prototype || proto === null);
   const descriptors = Object.getOwnPropertyDescriptors(payload);
   for (const name of ['studentId', 'attemptId']) {
-    ensure(Object.hasOwn(descriptors, name) && Object.hasOwn(descriptors[name], 'value'));
+    ensure(Object.hasOwn(descriptors, name) &&
+      Object.hasOwn(descriptors[name], 'value') &&
+      descriptors[name].enumerable === true);
   }
   return {path: source.path, data};
 }
