@@ -1,3 +1,9 @@
+## WP-07 — atomowa integralnosc dokumentu Student v1 (2026-11-01)
+
+Przy nieaktywnym kopiowaniu Attempt v1 do attemptsV2 zapis transakcyjny potwierdza teraz oba wlasne pola `students/{studentId}`: `studentId` musi odpowiadac docelowej sciezce, a `ownerUserId` aktualnemu wlascicielowi wyniku. Brak/mismatch/accesor blokuje `create`; dodatkowe dane profilu ucznia nie sa czytane przez walidator. Bez migracji lub zmiany Student v1/Attempt v1/Room/Firestore Rules. Testy izolowane Node 22: 13/13 PASS, bez SDK/Emulator. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — adapter Admin dla kopii Attempt v1 do attemptsV2 (2026-11-01)
 
 Nowy createOwnerFencedAdminBackfillAdapter({db}) nie zmienia modelu danych ani dokumentow: odczytuje istniejace attempts/{attemptId} (envelope Attempt v1), aktualne students/{studentId} (Student v1: studentId i ownerUserId) oraz samo istnienie students/{studentId}/attemptsV2/{attemptId}. Zapis nadal wymaga oddzielnie zatwierdzonej transakcji create-only z kontrola wlasciciela i niezmiennosci zrodla. Bez nowego schemaVersion, bez migracji Room, zmian Firestore Rules, klientow, usuwania starych wynikow czy dodatkowych danych dzieci. Odczyt dawnego wlasciciela przez stare legacy Rules nadal wymaga rozwiazania. Testy na atrapach Node 22: 10/10 PASS w izolowanym podzbiorze; nie emulator ani produkcja. **WP-07 PARTIAL.**
