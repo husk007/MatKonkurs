@@ -1,3 +1,9 @@
+## WP-07 — bezpieczne porównanie historycznego źródła migracji (2026-11-01)
+
+Przy przygotowanym, nieaktywnym zapisie `attemptsV2` wynik z `transaction.get(legacy).data()` jest traktowany jako nieufny: `isDeepStrictEqual` potrafi wykonać getter z jego wnętrza. Nowa granica porównuje wyłącznie własne enumerowalne pola danych z wcześniej zwalidowaną i sklonowaną kopią Attempt v1; odrzuca gettery i zagnieżdżone Proxy przed zapisem, bez odczytu ich pułapek. Żadne źródłowe zadania, odpowiedzi, klucze ani dane dzieci nie są logowane. Nie zmieniono reguł ani schematów, nie wykonywano migracji. To nie zastępuje Firestore Emulator, audytu właścicieli ani zabezpieczenia odczytu dawnych `attempts` przed byłym właścicielem. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — serializacja konfliktów w testach Admin Firestore (2026-11-01)
 
 **WP-07 PARTIAL.** Poprawiono przygotowane, ale jeszcze niewykonane testy konkurencyjnej zmiany właściciela ucznia i edycji legacy. Poprzedni test wykonywał i oczekiwał na zewnętrzny zapis **wewnątrz** transakcji po `tx.get()`, co przy pesymistycznej blokadzie odczytu Firestore mogło zakleszczyć suite. Nowe scenariusze rozpoczynają pisanie równolegle **poza** transakcją i sprawdzają dwa legalne porządki serializacji: odmowę stworzenia kopii po zmianie źródła/właściciela albo utworzenie niezmiennej kopii **przed** zmianą. Używają precyzji nanosekund `createTime/updateTime`, wymagają neutralnej odmowy przy braku kopii, zachowują fikcyjne dane, ograniczone sprzątanie i bramkę demo projektu. Nie deklarują deterministycznej liczby retry; to nie jest dowód testu emulatorowego.

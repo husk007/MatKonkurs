@@ -1,4 +1,4 @@
-import {isDeepStrictEqual} from 'node:util';
+import {matchesOwnAttemptSnapshot} from './own-attempt-snapshot.mjs';
 import {isProxy} from 'node:util/types';
 import {versionedAttemptDocumentSegments} from '../../web/src/attempt-storage-v2.js';
 import {isCoherentAttemptScore, isCoherentAttemptPointBreakdown} from '../../web/src/attempt-score-integrity.js';
@@ -110,9 +110,8 @@ export function createAtomicOwnerFencedV2Writer(db) {
         if (!studentSnapshot?.exists || !sourceSnapshot?.exists || targetSnapshot?.exists) throw refuse();
         const currentStudent = studentSnapshot.data();
         const currentSource = sourceSnapshot.data();
-        if (isProxy(currentSource) ||
-            currentStudentOwner(currentStudent, studentId) !== envelope.ownerUserId ||
-            !isDeepStrictEqual(currentSource, expected)) throw refuse();
+        if (currentStudentOwner(currentStudent, studentId) !== envelope.ownerUserId ||
+            !matchesOwnAttemptSnapshot(currentSource, expected)) throw refuse();
         transaction.create(target, structuredClone(expected));
       });
       return true;
