@@ -1,3 +1,13 @@
+## WP-07 — lokalny test jawnych kategorii LC_* (2026-11-01)
+
+Offline runner przekazuje do procesów tylko podstawowe zmienne hosta i standardowe kategorie locale POSIX/glibc. Niestandardowe LC_API_TOKEN i LC_FIREBASE_KEY są pomijane tak samo jak NPM_TOKEN i NODE_OPTIONS.
+
+Na pełnym checkoutcie Node >=22 należy uruchomić osobno: node --check tools/offline-environment.mjs; node --check tools/offline-environment.test.mjs; node --test tools/offline-environment.test.mjs; node tools/run-offline-tests.mjs.
+
+W tym przebiegu faktycznie wykonano tylko dwa sprawdzenia składni oraz sześć testów pomocniczego modułu na izolowanym, zgodnym z Git SHA podzbiorze: 6/6 PASS, dwa nowe FAIL przed poprawką. Ośmiu etapów na pełnym checkoutcie, npm ci, emulatorów Firebase, Gradle, WWW/browser i usług live nie uruchomiono. Actions pominięto (limit). Filtr nie jest sandboxem. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — kontrola projektu i adresu przed Rules Emulator (2026-11-01)
 
 `tests/firestore.rules.test.cjs` uruchamia czyszczenie danych **całego lokalnego emulatora** między przypadkami. Nie uruchamiaj tego testu przeciwko zdalnemu serwerowi ani właściwemu projektowi Firebase. Nowy `tests/firestore-rules-environment.cjs` wymaga `demo-matkonkurs-rules`, zgodności ustawionych `GCLOUD_PROJECT`/`GOOGLE_CLOUD_PROJECT`/`GCP_PROJECT`/`FIREBASE_PROJECT` i `FIRESTORE_EMULATOR_HOST` wskazującego loopback z portem 1–65535. Sprawdzenie następuje przed importem `@firebase/rules-unit-testing`.
