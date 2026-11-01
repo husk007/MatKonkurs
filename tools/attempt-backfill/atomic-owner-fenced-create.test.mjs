@@ -25,7 +25,7 @@ function fakeDb({studentOwner = 'parent-1', source = record(), target = null,
         async get(ref) {
           events.push('get:'+ref.path);
           if (fail) throw new Error(fail);
-          const current = ref.path === 'students/pupil-1' ? (studentOwner === null ? null : {ownerUserId:studentOwner}) :
+          const current = ref.path === 'students/pupil-1' ? (studentOwner === null ? null : {studentId:'pupil-1',ownerUserId:studentOwner}) :
             ref.path === 'attempts/attempt-1' ? source :
             ref.path === path ? target : undefined;
           return {exists:current != null, data() {return current;}};
