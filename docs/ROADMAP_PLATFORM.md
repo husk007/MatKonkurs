@@ -1,3 +1,9 @@
+## WP-07 — atomic Student v1 identity check (2026-11-01)
+
+**PARTIAL.** The inert privileged backfill transaction now checks current `students/{studentId}.studentId` matches the target parent path and current `ownerUserId` matches the legacy attempt owner. Both must be own data properties; accessor and Proxy inputs fail closed. Previously matching owner UID alone was insufficient. Additional ordinary Student v1 fields remain supported. Focused native Node 22 regression and prior transaction tests: **13/13 PASS**, syntax **3/3 PASS** on a reconstructed subset with a simplified WWW identity-path helper; not the full repository or Firebase SDK/Emulator. No data, schema, Rules, Room or dependencies changed. NEXT: full offline suites and SDK/Rules emulators, backend dependency lock/install validation and manual owner/orphan audit, backup, old-client compatibility, IAM/App Check, monitoring/rollback and explicit operator approval. Former-owner legacy direct reads remain unresolved. **WP-07 not DONE.**
+
+---
+
 ## WP-07 — inert Admin backfill read bridge to atomic writer (2026-11-01)
 
 **PARTIAL.** createOwnerFencedAdminBackfillAdapter({db}) supplies getLegacy/getStudentOwner/getV2 with strict canonical Firestore snapshot/path checks and createV2 bound to createAtomicOwnerFencedV2Writer(db). Constructor does nothing on import and performs no network/write before explicit method calls. V2 existence queries do not return private payloads. Tests on an isolated reconstructed Node 22 subset: 10/10 PASS with fake Firestore, 2/2 syntax checks; both new files match tested Git blob SHA, but existing dependencies were reconstructed rather than fully checked out. No real Firebase SDK/Rules Emulator, npm ci/verified lockfile, full offline suites, Android/Web build, live deployment or GitHub Actions (quota).
