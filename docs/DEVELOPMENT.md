@@ -1,3 +1,9 @@
+## WP-07 — walidacja enumerowalności eksportu Attempt (2026-11-01)
+
+Przygotowany operatorowy backfill wymaga, by każde obowiązkowe pole eksportu legacy/v2 było własnym, enumerowalnym polem danych: `structuredClone` pomija `enumerable:false`. Bramka `tools/attempt-backfill/exact-enumerable-record.mjs` jest niezależna od Firebase SDK. Test pomocniczy można uruchomić bez npm: `node --test tools/attempt-backfill/exact-enumerable-record.test.mjs`. Na pełnym checkoutcie obowiązkowo wykonać też `node --test tools/attempt-backfill/create-only.test.mjs` oraz `node tools/run-offline-tests.mjs`. Dopisane scenariusze integracyjne sprawdzają pola ukryte w wierszach legacy i v2 przed odczytami Admin oraz przy zapisie; nie zostały wykonane w izolowanym środowisku. Wykonano 6/6 testów helpera i 2/2 kontrole składni (Node 22.16.0), bez pełnego checkoutu, npm ci, emulatorów i GitHub Actions. Migracja produkcyjna nie została uruchomiona; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — bezpieczne porównanie źródłowego snapshotu Admin (2026-11-01)
 
 **WP-07 PARTIAL.** Nieaktywny transakcyjny writer migracji Attempt v1 → v2 porównywał surowy obiekt zwrócony przez adapter `transaction.get(...).data()` z walidowaną kopią za pomocą `isDeepStrictEqual`. W Node.js takie porównanie **wywołuje gettery**, a getter zwracający prawidłową wartość może przejść porównanie. Przy podmienionym / syntetycznym adapterze możliwy był niepożądany efekt uboczny lub akceptacja źródła z akcesorem. Teraz snapshot jest porównywany z zaufanym szablonem wyłącznie poprzez własne, enumerowalne deskryptory danych; zagnieżdżone Proxy, gettery, pola dodatkowe i brakujące są odrzucane bez wykonywania pułapek. Zgodne zwykłe obiekty i null-prototype pozostają akceptowane. Nie zmieniono Firestore Rules, schematów, Room, klientów, uprawnień ani zależności; nie wykonywano migracji.
