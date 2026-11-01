@@ -43,13 +43,13 @@ test('coherent local result can still recover an invalid remote score', () => {
   const local = archived('2026-10-31T11:00:00Z');
   assert.equal(choose(local,remote),local);
 });
-test('malicious completion date accessor cannot overwrite remote or execute twice', () => {
+test('malicious completion date accessor cannot overwrite remote or execute at all', () => {
   const remote = archived(), local = archived();
   let calls = 0;
   Object.defineProperty(local, 'completedAt', {enumerable:true,
     get() {calls++; if(calls>1)throw Error('private child record');return remote.completedAt;}});
   assert.equal(choose(local,remote),remote);
-  assert.equal(calls,1);
+  assert.equal(calls,0);
 });
 test('distinct student histories stay independent after conservative timestamp checking', () => {
   const remote = archived(), local = archived('2026-10-31T20:00:00Z', {studentId:'student-b'});
