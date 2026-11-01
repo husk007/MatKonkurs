@@ -1,3 +1,9 @@
+## WP-07 — kontrola opcji operatorskiego create-only (2026-11-01)
+
+Natywnie uruchomiono `node --test tools/attempt-backfill/backfill-entry-options.test.mjs` (**8/8 PASS**) oraz dwie kontrole `node --check` na lokalnie utworzonym, odizolowanym helperze/testach (Node 22.16.0). Pełny checkout nadal blokuje DNS github.com. Nowe trzy testy integracyjne zostały dopisane do `create-only.test.mjs`, ale nie zostały wykonane natywnie; po odzyskaniu repo uruchomić `node --test tools/attempt-backfill/*.test.mjs` i `node tools/run-offline-tests.mjs`. Nie wykonano `npm ci` (brak zatwierdzonego backend lockfile), Firebase Admin/Rules Emulator, Gradle, Vite/browser ani produkcyjnej migracji. GitHub Actions pominięto z uwagi na limit. Manualne potwierdzenie backupu, właścicieli, IAM/Auth/App Check, zgodności starych klientów, monitoringu i rollbacku pozostaje wymagane. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — create-only backfill: zgodność składników punktacji (2026-11-01): kontrole lokalne
 
 Po pełnym zaufanym checkoutcie na Node >= 22 uruchom `node --test tools/attempt-backfill/create-only.test.mjs` oraz `node tools/run-offline-tests.mjs`. Nowe przypadki pilnują błędnego rozbicia punktów przy dry-run i przed zapisem, ponownego odczytu zmienionych danych oraz poprawnego IEEE-754. W tym przebiegu wykonano **32/32 adaptowanych przypadków V8 PASS** (31/32 na wersji poprzedniej), **nie** natywny Node. Nie wykonano pełnego checkoutu ani 8-etapowego runnera offline (DNS github.com), natywnych testów Node repo, backend/package-lock.json (brak), npm ci, Firebase Admin/Rules Emulator, Gradle, Vite/przeglądarki ani produkcyjnej migracji. GitHub Actions pominięto ze względu na limit. Pozostają niezależne bramki backupu, własności, IAM/Auth/App Check, zgodności starych klientów, monitoringu/rollback i zgody operatora. WP-07 PARTIAL.

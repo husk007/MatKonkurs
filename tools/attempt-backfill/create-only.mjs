@@ -1,4 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
+import {readAdminEntryOptions} from './admin-entry-options.mjs';
+import {readBackfillEntryOptions} from './backfill-entry-options.mjs';
 import { assertAttemptDocumentIdentity } from '../../web/src/attempt-identity.js';
 import { isCoherentAttemptScore, isCoherentAttemptPointBreakdown } from '../../web/src/attempt-score-integrity.js';
 import { isValidAttemptCompletedAt } from '../../web/src/attempt-completed-at.js';
@@ -97,11 +99,11 @@ function validatedExistingV2Row(source) {
 // Never run writes without separate backup, Rules Emulator, deployment and
 // authorization evidence. Adapter.createV2 MUST be Firestore Admin doc.create
 // (atomic create-if-absent), never set/update/upsert. An error stops this run.
-export async function copyLegacyAttemptsCreateOnly({
-  ownerUid, legacyDocuments, existingV2Documents, adapter,
-  write = false, approvals = null
-}) {
+export async function copyLegacyAttemptsCreateOnly(options = {}) {
   try {
+    // Resolve only own data descriptors inside the neutral error boundary.
+    const {ownerUid, legacyDocuments, existingV2Documents, adapter,
+      write = false, approvals = null} = readBackfillEntryOptions(options);
     // Snapshot the private export synchronously, before the first adapter await.
     // A caller/SDK may otherwise mutate the same objects during preflight.
     ensure(Array.isArray(legacyDocuments));
@@ -114,9 +116,13 @@ export async function copyLegacyAttemptsCreateOnly({
     const initialById = new Map(baseline.map(source => [source.id, source]));
     const counts = { planned: plan.toCreate.length, needsReview: plan.needsReview.length, created: 0, dryRun: true };
     if (write !== true) return counts;
-    ensure(plan.needsReview.length === 0 && approvals?.backupReviewed === true &&
-      approvals?.rulesEmulatorPassed === true && approvals?.rulesDeployed === true &&
-      approvals?.operatorAuthorized === true);
+    // Flags are a manual operator acknowledgement, not emulator/backup evidence.
+    // Do not execute accessors embedded in an untrusted approval object.
+    const flags = readAdminEntryOptions(approvals,
+      ['backupReviewed', 'rulesEmulatorPassed', 'rulesDeployed', 'operatorAuthorized']);
+    ensure(plan.needsReview.length === 0 && flags.backupReviewed === true &&
+      flags.rulesEmulatorPassed === true && flags.rulesDeployed === true &&
+      flags.operatorAuthorized === true);
     ensure(adapter && typeof adapter.getLegacy === 'function' &&
       typeof adapter.getV2 === 'function' && typeof adapter.getStudentOwner === 'function' &&
       typeof adapter.createV2 === 'function');

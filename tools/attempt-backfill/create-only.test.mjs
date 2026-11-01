@@ -433,3 +433,57 @@ test('privileged migration rejects inconsistent source on a late read without wr
   }), {code:'attempt/backfill-review-required'});
   assert.equal(adapter.created.size, 0);
 });
+
+test('operator entry options with getters are rejected before any getter runs', async () => {
+  for (const key of ['ownerUid', 'legacyDocuments', 'existingV2Documents',
+    'adapter', 'write', 'approvals']) {
+    const given = {...options([row()]), adapter: validAdapter([row()]),
+      write: true, approvals: approved};
+    let calls = 0;
+    Object.defineProperty(given, key, {enumerable: true, get() {
+      calls++;
+      throw Error('private diagnostic from operator input');
+    }});
+    await assert.rejects(copyLegacyAttemptsCreateOnly(given),
+      error => error.code === 'attempt/backfill-review-required' &&
+        !error.message.includes('private diagnostic'));
+    assert.equal(calls, 0, key);
+  }
+});
+
+test('operator entry rejects extra and symbolic keys and revoked proxies', async () => {
+  const normal = options([row()]);
+  const unusual = [
+    {...normal, adminSecret: 'should not be read'},
+    Object.assign(Object.create(null), normal, {[Symbol('private')]: 'secret'})
+  ];
+  const revoked = Proxy.revocable(normal, {});
+  revoked.revoke();
+  unusual.push(revoked.proxy);
+  for (const given of unusual) {
+    await assert.rejects(copyLegacyAttemptsCreateOnly(given),
+      {code: 'attempt/backfill-review-required'});
+  }
+  const safe = await copyLegacyAttemptsCreateOnly(
+    Object.assign(Object.create(null), normal));
+  assert.equal(safe.planned, 1);
+});
+
+test('approval flag getters never run and never authorize a privileged write', async () => {
+  for (const key of Object.keys(approved)) {
+    const flags = {...approved};
+    let calls = 0;
+    Object.defineProperty(flags, key, {enumerable: true, get() {
+      calls++;
+      throw Error('private operator secret');
+    }});
+    const sources = [row()];
+    const adapter = validAdapter(sources);
+    await assert.rejects(copyLegacyAttemptsCreateOnly({
+      ...options(sources), adapter, write: true, approvals: flags
+    }), error => error.code === 'attempt/backfill-review-required' &&
+      !error.message.includes('private operator secret'));
+    assert.equal(calls, 0, key);
+    assert.equal(adapter.created.size, 0);
+  }
+});
