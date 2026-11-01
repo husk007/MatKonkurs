@@ -1,6 +1,8 @@
 import {isDeepStrictEqual} from 'node:util';
 import {isProxy} from 'node:util/types';
 import {versionedAttemptDocumentSegments} from '../../web/src/attempt-storage-v2.js';
+import {isCoherentAttemptScore, isCoherentAttemptPointBreakdown} from '../../web/src/attempt-score-integrity.js';
+import {isValidAttemptCompletedAt} from '../../web/src/attempt-completed-at.js';
 
 // Admin SDK-only adapter for an already validated Attempt v1 export. Use as
 // adapter.createV2 in copyLegacyAttemptsCreateOnly. No SDK, credentials,
@@ -15,6 +17,7 @@ const RANKING_FIELDS = [
   'schemaVersion', 'contestId', 'editionId', 'grade', 'category', 'stage',
   'mode', 'scoringModel', 'profileVersion'
 ];
+const SOURCES = new Set(['android-room-v3', 'web-history-v0', 'shared-v1']);
 function refuse() {
   return Object.assign(new Error('Migracja historii wymaga przegladu. Nie potwierdzono zapisu.'), {
     code: 'attempt/backfill-review-required'
@@ -29,6 +32,32 @@ function ownData(record, names) {
       !names.every(name => Object.hasOwn(descriptors, name) &&
         Object.hasOwn(descriptors[name], 'value'))) throw refuse();
   return Object.fromEntries(names.map(name => [name, descriptors[name].value]));
+}
+
+// Defense in depth for direct operator use of the exported writer: checking
+// property names is not enough. A nested object in a scalar field could execute
+// its getter during structuredClone, while Admin SDK writes bypass client Rules.
+// Check only the descriptor-derived copies, never the caller's original fields.
+function validatedAttemptV1(payload, ranking) {
+  const nonempty = value => typeof value === 'string' && value.length > 0;
+  const finite = value => typeof value === 'number' && Number.isFinite(value);
+  if (payload.schemaVersion !== '1.0' || payload.rankingEligible !== false ||
+      typeof payload.isDemoOffline !== 'boolean' || !SOURCES.has(payload.source) ||
+      !nonempty(payload.testId) || !isValidAttemptCompletedAt(payload.completedAt) ||
+      ranking.schemaVersion !== '1.0' || !nonempty(ranking.contestId) ||
+      !Number.isInteger(ranking.grade) || ranking.grade < 1 || ranking.grade > 12 ||
+      !nonempty(ranking.mode) || !nonempty(ranking.scoringModel) ||
+      !nonempty(ranking.profileVersion) ||
+      ![ranking.editionId, ranking.category, ranking.stage].every(
+        value => value === null || typeof value === 'string') ||
+      !['startPoints', 'earnedPoints', 'totalPoints', 'maxPoints', 'percentage'].every(
+        key => finite(payload[key])) ||
+      !['correctCount', 'wrongCount', 'skippedCount', 'totalQuestions', 'durationSeconds'].every(
+        key => Number.isSafeInteger(payload[key]) && payload[key] >= 0) ||
+      payload.correctCount + payload.wrongCount + payload.skippedCount !== payload.totalQuestions ||
+      !isCoherentAttemptScore(payload) || !isCoherentAttemptPointBreakdown(payload)) {
+    throw refuse();
+  }
 }
 
 // Firestore transactions track every read and retry on concurrent changes.
@@ -56,13 +85,14 @@ export function createAtomicOwnerFencedV2Writer(db) {
     try {
       const envelope = ownData(inputData, ['ownerUserId', 'payload']);
       const payload = ownData(envelope.payload, ATTEMPT_FIELDS);
-      ownData(payload.rankingKey, RANKING_FIELDS);
+      const ranking = ownData(payload.rankingKey, RANKING_FIELDS);
+      validatedAttemptV1(payload, ranking);
       const {studentId, attemptId} = payload;
       const segments = versionedAttemptDocumentSegments({studentId, attemptId});
       if (targetPath !== segments.join('/') ||
           typeof envelope.ownerUserId !== 'string' || !envelope.ownerUserId) throw refuse();
       // Freeze the expected value by copying it before the first async boundary.
-      // All public-field shapes have been checked before this clone.
+      // All Attempt v1 scalars and ranking fields are validated before this clone.
       const expected = structuredClone(inputData);
       const student = db.doc('students/' + studentId);
       const legacy = db.doc('attempts/' + attemptId);

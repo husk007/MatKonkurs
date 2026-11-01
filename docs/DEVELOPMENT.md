@@ -1,3 +1,19 @@
+## WP-07 — regresja wartosci skalarnych transakcyjnego writer (2026-11-01)
+
+Na pelnym checkoutcie (Node >=22) uruchom:
+
+```sh
+node --check tools/attempt-backfill/atomic-owner-fenced-create.mjs
+node --check tools/attempt-backfill/atomic-owner-fenced-create.test.mjs
+node --test tools/attempt-backfill/atomic-owner-fenced-create.test.mjs
+node --test tools/attempt-backfill/*.test.mjs
+node tools/run-offline-tests.mjs
+```
+
+W tym przebiegu wykonano jedynie dwie kontrole skladni i natywne regresje writer: przed poprawka 7/9 PASS, po zmianie 10/10 PASS, na odtworzonym podzbiorze plikow Node 22.16.0. Nie wykonano pelnego checkoutu, pozostałych etapow offline, `backend/package-lock.json` / `npm ci`, Firebase Admin/Rules Emulator, Gradle, Vite/przegladarki ani live. GitHub Actions pominieto z powodu limitu. Przed migracja wymagane sa niezalezne manualne dowody backupu, audytu obecnych wlascicieli, IAM/Auth/App Check, kompatybilnosci i rollbacku oraz autoryzacja operatora. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — regresje transakcyjnej tozsamosci ucznia (2026-11-01)
 
 Na pelnym checkoutcie uruchom:

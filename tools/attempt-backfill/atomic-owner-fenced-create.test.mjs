@@ -118,3 +118,45 @@ test('SDK failure is neutral, with no private diagnostic string exposed', async 
   await refuses(createAtomicOwnerFencedV2Writer(db)(path,record()));
   assert.equal(created.size,0);
 });
+
+test('direct atomic writer rejects invalid Attempt v1 scalars before cloning nested getters', async () => {
+  const {db,created,events} = fakeDb();
+  const writer = createAtomicOwnerFencedV2Writer(db);
+  let getterCalls = 0;
+  const unsafe = record();
+  unsafe.payload.testId = {get secret() {getterCalls++; return 'private';}};
+  await refuses(writer(path,unsafe));
+  assert.equal(getterCalls,0);
+  assert.equal(events.length,0);
+  assert.equal(created.size,0);
+});
+
+test('direct atomic writer refuses ineligible scoring, invalid dates and ranking certification', async () => {
+  const mutated = [
+    p => { p.rankingEligible = true; },
+    p => { p.source = 'private-source'; },
+    p => { p.completedAt = '2026-02-30T12:00:00Z'; },
+    p => { p.totalPoints = 3; p.percentage = 30; },
+    p => { p.correctCount = 2; },
+    p => { p.rankingKey.grade = '3'; },
+    p => { p.isDemoOffline = 'false'; },
+    p => { p.startPoints = Infinity; },
+    p => { p.rankingKey.contestId = {nested: 'not-a-string'}; }
+  ];
+  for (const mutate of mutated) {
+    const input = record(); mutate(input.payload);
+    const {db,created,events} = fakeDb({source:input});
+    await refuses(createAtomicOwnerFencedV2Writer(db)(path,input));
+    assert.equal(created.size,0);
+    assert.equal(events.length,0);
+  }
+});
+
+test('valid negative earned points and a starting bonus remain copyable', async () => {
+  const valid = record();
+  valid.payload.startPoints = 10;
+  valid.payload.earnedPoints = -8;
+  const {db,created} = fakeDb({source:valid});
+  assert.equal(await createAtomicOwnerFencedV2Writer(db)(path,valid),true);
+  assert.deepEqual(created.get(path),valid);
+});
