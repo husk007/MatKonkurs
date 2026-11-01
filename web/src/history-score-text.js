@@ -119,7 +119,29 @@ export function mergeArchivedHistory(local, remote) {
       let attemptId, studentId, completedAt, rankingKey, percentage;
       try {
         if (!row || typeof row !== 'object' || Array.isArray(row)) continue;
-        ({attemptId, studentId, completedAt, rankingKey, percentage} = row);
+        // The restored archive is not trusted JavaScript. Never execute an own
+        // getter when deriving a pupil/attempt key, score or sort order. JSON
+        // records are ordinary own data properties; an accessor is not one.
+        const required = ['attemptId', 'completedAt', 'rankingKey',
+          'totalPoints', 'maxPoints', 'percentage'];
+        const fields = ['studentId', ...required, ...ATTEMPT_SCORE_FIELDS];
+        const values = Object.create(null);
+        let unsafe = false;
+        for (const field of new Set(fields)) {
+          const descriptor = Object.getOwnPropertyDescriptor(row, field);
+          if (descriptor && !Object.hasOwn(descriptor, 'value')) {
+            unsafe = true;
+            break;
+          }
+          values[field] = descriptor?.value;
+        }
+        if (unsafe || required.some(field => !Object.hasOwn(row, field))) continue;
+        // A Proxy can report a safe data descriptor while returning different
+        // values (or throwing) on property access. Keep that old rejection
+        // boundary, but only *after* rejecting own accessors without calling them.
+        const verify = [...required, ...(Object.hasOwn(row, 'studentId') ? ['studentId'] : [])];
+        if (verify.some(field => row[field] !== values[field])) continue;
+        ({attemptId, studentId, completedAt, rankingKey, percentage} = values);
       } catch { continue; }
       if (typeof attemptId !== 'string' || !attemptId || !rankingKey ||
           typeof completedAt !== 'string' || !Number.isFinite(percentage)) continue;
