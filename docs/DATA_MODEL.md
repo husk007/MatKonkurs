@@ -1,3 +1,9 @@
+## WP-07 — adapter Admin dla kopii Attempt v1 do attemptsV2 (2026-11-01)
+
+Nowy createOwnerFencedAdminBackfillAdapter({db}) nie zmienia modelu danych ani dokumentow: odczytuje istniejace attempts/{attemptId} (envelope Attempt v1), aktualne students/{studentId} (Student v1: studentId i ownerUserId) oraz samo istnienie students/{studentId}/attemptsV2/{attemptId}. Zapis nadal wymaga oddzielnie zatwierdzonej transakcji create-only z kontrola wlasciciela i niezmiennosci zrodla. Bez nowego schemaVersion, bez migracji Room, zmian Firestore Rules, klientow, usuwania starych wynikow czy dodatkowych danych dzieci. Odczyt dawnego wlasciciela przez stare legacy Rules nadal wymaga rozwiazania. Testy na atrapach Node 22: 10/10 PASS w izolowanym podzbiorze; nie emulator ani produkcja. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — transakcyjna kontrola tożsamości przed kopią v1 → v2 (2026-11-01)
 
 Nowa, nieaktywna biblioteka operatora nie zmienia `Attempt v1`, `schemaVersion:'1.0'`, `RankingCompatibilityKey v1`, żadnej kolekcji, Room ani istniejących rekordów. Przygotowany zapis `students/{studentId}/attemptsV2/{attemptId}` używa w jednej transakcji potwierdzenia `students/{studentId}.ownerUserId`, pełnej tożsamości istniejącego `attempts/{attemptId}` oraz braku celu, po czym wyłącznie `transaction.create`. Brak aktualnego rodzica albo zmiana właściciela/źródła zatrzymuje zapis, nie przypisuje automatycznie historii nowemu właścicielowi. Historyczny dostęp `attempts` według zapisanego `ownerUserId` pozostaje nierozwiązany. Emulator, audyt i ręczna zgoda są obowiązkowe przed produkcyjnym backfill; WP-07 PARTIAL.
