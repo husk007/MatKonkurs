@@ -487,3 +487,41 @@ test('approval flag getters never run and never authorize a privileged write', a
     assert.equal(adapter.created.size, 0);
   }
 });
+
+test('private export accessors never reach the backfill planner or writer', async () => {
+  for (const collection of ['legacyDocuments', 'existingV2Documents']) {
+    let getterCalls = 0, sdkCalls = 0;
+    const sources = [row()];
+    const evilRows = [null];
+    Object.defineProperty(evilRows, 0, {get() {
+      getterCalls++;
+      throw Error('private answer and owner');
+    }});
+    const adapter = {
+      getLegacy: async () => { sdkCalls++; return sources[0]; },
+      getV2: async () => { sdkCalls++; return null; },
+      getStudentOwner: async () => { sdkCalls++; return 'parent'; },
+      createV2: async () => { sdkCalls++; return true; }
+    };
+    const input = {...options(sources), adapter, write:true, approvals:approved,
+      [collection]: evilRows};
+    await assert.rejects(copyLegacyAttemptsCreateOnly(input),
+      error => error.code === 'attempt/backfill-review-required' &&
+        !error.message.includes('private'));
+    assert.equal(getterCalls, 0, collection);
+    assert.equal(sdkCalls, 0, collection);
+  }
+});
+
+test('sparse and decorated private exports cannot proceed as successful dry-runs', async () => {
+  for (const collection of ['legacyDocuments', 'existingV2Documents']) {
+    const sparse = new Array(1);
+    const decorated = [];
+    decorated.secret = 'not a row';
+    for (const rows of [sparse, decorated]) {
+      const input = {...options([row()]), [collection]:rows};
+      await assert.rejects(copyLegacyAttemptsCreateOnly(input),
+        {code:'attempt/backfill-review-required'});
+    }
+  }
+});

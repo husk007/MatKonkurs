@@ -1,3 +1,9 @@
+## WP-07 — preflight prywatnych eksportów historii (2026-11-01)
+
+Przygotowana migracja `attempts/{attemptId}` do `students/{studentId}/attemptsV2/{attemptId}` odrzuca teraz niedozwolone struktury obu przekazanych tablic eksportowych przed planowaniem kopii. Dozwolone są zwykłe, gęste tablice najwyżej 10 000 elementów bez własnych akcesorów/dodatkowych kluczy i z niezmienionym prototypem. Reguła jest walidacją danych operatora, **nie** nową wersją Attempt, zmianą schematu Firestore/Room ani aktywacją v2. Nie przepisano, nie skasowano ani nie odczytano danych produkcyjnych. Weryfikacja helpera Node 22: 16/16 PASS, 3 kontrole składni PASS; testy integracyjne backfill/Emulator nadal wymagane. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — dane i granica parametrów migracji (2026-11-01)
 
 Biblioteczny, nieaktywny backfill create-only przyjmuje trzy wymagane własne pola parametrów `ownerUid`, `legacyDocuments`, `existingV2Documents` oraz opcjonalne `adapter`, `write`, `approvals`. Odrzuca pola niespodziewane, symbole i akcesory przed wykonaniem ich getterów. Flagi operatora są kopiowane jako własne dane bez akcesorów. Bez modyfikacji `Attempt v1`, `attemptsV2`, `students`, schematu rankingu, Firestore, Room lub źródeł PDF; żadnych migracji ani zapisów produkcyjnych. WP-07 PARTIAL.

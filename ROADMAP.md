@@ -1,3 +1,13 @@
+## WP-07 — szczelna granica tablic prywatnego eksportu historii (2026-11-01)
+
+**WP-07 PARTIAL.** Operatorski, nieaktywny `copyLegacyAttemptsCreateOnly` sprawdza teraz przed planowaniem i wywołaniami SDK obie tablice eksportu: `legacyDocuments` i `existingV2Documents`. Dozwolone są tylko zwykłe, gęste tablice z maksymalnie 10 000 elementów, których indeksy są własnymi polami danych. Dziury, akcesory na indeksach, tablice o obcym prototypie, własny iterator, symbole lub dodatkowe właściwości są odrzucane. Nie dochodzi do wykonania getterów zwykłych tablic; pułapki Proxy nie są izolowane. Wywołujący otrzymuje neutralne `attempt/backfill-review-required` bez zapisu danych. Bez zmian Attempt v1, Firestore Rules, Room, schematów, zależności, Androida, prywatnych Sources/PDF i bez uruchomienia migracji.
+
+**Wykonane kontrole:** Node.js 22.16.0, izolowany podzbiór plików o porównanych Git blob SHA: nowe regresje przed zmianą **2/8 PASS**, po zmianie wraz z zastaną suitą **16/16 PASS**; `node --check` helpera i obu testów **3/3 PASS**. Do `create-only.test.mjs` dopisano dwa testy integracyjne granicy eksportu, ale nie uruchomiono ich natywnie. Nie uruchomiono pełnego checkoutu (DNS GitHub), `node tools/run-offline-tests.mjs`, `npm ci` (brak `backend/package-lock.json`), Firebase Admin/Rules Emulator, Gradle, Vite/przeglądarki ani testów live. GitHub Actions pominięto ze względu na wyczerpany limit.
+
+**NEXT:** pełny zaufany checkout, `node --test tools/attempt-backfill/*.test.mjs` i osiem etapów offline, potem zweryfikowany backend lockfile/`npm ci` i Rules/Admin Emulator na fikcyjnych kontach. Przed produkcyjną migracją: backup, audyt bieżących właścicieli i osieroconych dokumentów, IAM/Auth/App Check, zgodność dawnych klientów, monitoring, rollback i ręczna zgoda operatora. Serwerowy odczyt legacy przez dawnego właściciela pozostaje nierozwiązany. **WP-07 nie oznaczać DONE.**
+
+---
+
 ## WP-07 — nieufne opcje operatorskiego backfill create-only (2026-11-01)
 
 **WP-07 PARTIAL.** W operatorskim, nieaktywnym `copyLegacyAttemptsCreateOnly` destrukturyzacja `ownerUid/legacyDocuments/existingV2Documents/adapter/write/approvals` działała przed blokiem neutralnej odmowy. Nieufny getter mógł wtedy uruchomić kod i ujawnić diagnostykę spoza `attempt/backfill-review-required`. Wejście jest teraz czytane wyłącznie z własnych deskryptorów danych, wewnątrz `try/catch`, przy wymaganych trzech polach i opcjonalnych trzech parametrach; symbole, nieznane pola, akcesory i obce prototypy są odrzucane. Flagi zatwierdzeń także przechodzą istniejącą kontrolę własnych pól danych. Nie zmieniono semantyki create-only, Firestore Rules, wersji schematu ani danych.

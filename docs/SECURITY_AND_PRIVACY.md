@@ -1,3 +1,9 @@
+## WP-07 — prywatne tablice eksportu migracyjnego (2026-11-01)
+
+Przygotowany operatorowy backfill `attempts` → `attemptsV2` odrzuca tablice wejściowe z indeksowymi akcesorami, dziurami, nadpisanym iteratorem, dodatkowymi polami/symbolami, obcym prototypem lub ponad 10 000 wierszy. Kontrola ma zapobiegać wykonaniu getterów zwykłych tablic i fałszywemu wrażeniu kompletności eksportu przed uprzywilejowanym `create`. Nie jest sandboxem dla Proxy, nie zmienia uprawnień Firestore i nie odbiera byłemu właścicielowi odczytu legacy. Testy: natywne 16/16 i składnia 3/3 PASS na odtworzonym podzbiorze, bez pełnego repo/emulatora. Migracja produkcyjna nadal wymaga odrębnego audytu własności, backupu, IAM/Auth/App Check, testów reguł i kompatybilności oraz zgody operatora. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — operator-only backfill: neutralne wejście i zatwierdzenia (2026-11-01)
 
 Przed poprawką destrukturyzacja opcji `copyLegacyAttemptsCreateOnly` wykonywała się poza `try/catch`; getter mógł uruchomić kod i zwrócić wyjątek zawierający prywatne dane operatora. Teraz wymagane/opcjonalne parametry są pobierane przez własne deskryptory danych pod neutralną granicą błędów, a zatwierdzenia przez istniejący dokładny odczyt flag. Testy nowego helpera Node: 8/8 PASS, ale pełne testy integracyjne i emulator są nadal otwarte. Proxy może wykonywać pułapki podczas inspekcji — ta kontrola nie jest sandboxem i nie zastępuje autoryzacji. Flagi zatwierdzeń `true` nie dowodzą wykonania backupu ani emulatorów. Nie ma zmian Rules, dostępu do danych dzieci, prywatnych odpowiedzi, Sources/PDF ani zapisów. Historyczne legacy `allow read` nadal może ujawniać wyniki byłemu właścicielowi; przed migracją konieczny audyt i manualne bramki. WP-07 PARTIAL.

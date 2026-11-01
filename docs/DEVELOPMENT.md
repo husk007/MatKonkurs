@@ -1,3 +1,11 @@
+## WP-07 — sprawdzenie prywatnych tablic eksportu (2026-11-01)
+
+`readBackfillEntryOptions` wymaga `legacyDocuments` i `existingV2Documents` jako zwykłych, gęstych tablic do 10 000 elementów, bez getterów indeksów, nadpisanego iteratora, pól dodatkowych, symboli i obcego prototypu. Natywnie uruchomiono Node.js 22.16.0 na odtworzonym podzbiorze o zgodnych Git blob SHA: `node --test backfill-entry-options.test.mjs backfill-collection-shape.test.mjs` **16/16 PASS** (nowe regresje przed poprawką 2/8 PASS) i `node --check` trzech plików **3/3 PASS**. Dwa testy integracyjne dopisane do `create-only.test.mjs` **nie były uruchomione** z uwagi na brak kompletnego checkoutu/DNS.
+
+Na pełnym checkoutcie: `node --test tools/attempt-backfill/*.test.mjs` i `node tools/run-offline-tests.mjs`. Osobne etapy: sprawdzony `backend/package-lock.json`, `npm ci`, Firebase Admin/Rules Emulator na fikcyjnych kontach, Android/Gradle, WWW/Vite i ręczny odbiór. Nic z tych etapów nie zostało tu wykonane; GitHub Actions pominięto (limit). Bez operatorowego backupu, audytu własności, IAM/Auth/App Check, kompatybilności klientów, monitoringu/rollback i zgody nie uruchamiać produkcyjnego backfill. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — kontrola opcji operatorskiego create-only (2026-11-01)
 
 Natywnie uruchomiono `node --test tools/attempt-backfill/backfill-entry-options.test.mjs` (**8/8 PASS**) oraz dwie kontrole `node --check` na lokalnie utworzonym, odizolowanym helperze/testach (Node 22.16.0). Pełny checkout nadal blokuje DNS github.com. Nowe trzy testy integracyjne zostały dopisane do `create-only.test.mjs`, ale nie zostały wykonane natywnie; po odzyskaniu repo uruchomić `node --test tools/attempt-backfill/*.test.mjs` i `node tools/run-offline-tests.mjs`. Nie wykonano `npm ci` (brak zatwierdzonego backend lockfile), Firebase Admin/Rules Emulator, Gradle, Vite/browser ani produkcyjnej migracji. GitHub Actions pominięto z uwagi na limit. Manualne potwierdzenie backupu, właścicieli, IAM/Auth/App Check, zgodności starych klientów, monitoringu i rollbacku pozostaje wymagane. WP-07 PARTIAL.
