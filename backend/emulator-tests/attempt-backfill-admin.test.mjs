@@ -2,6 +2,7 @@ import test, {after} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {assertBackfillEmulatorEnvironment} from './backfill-emulator-environment.mjs';
+import {assertRaceSerialization} from './assert-race-serialization.mjs';
 
 // Real Admin SDK / Firestore Emulator acceptance for the INACTIVE v1 -> v2
 // migration. Never run this against a real Firebase project or real pupils.
@@ -117,57 +118,33 @@ test('Admin read bridge sees current owner and target presence without a write',
 // Force a concurrent Firestore write after the first transactional read,
 // but before the attempted create. A genuine Admin transaction must retry,
 // observe the new state and refuse the copy. No production IDs are used.
-function withReadConflict(db, path, concurrentWrite) {
-  let callbacks = 0;
-  let injected = 0;
-  return {
-    database: {
-      doc: value => db.doc(value),
-      runTransaction: update => db.runTransaction(tx => {
-        callbacks++;
-        return update({
-          async get(ref) {
-            const snapshot = await tx.get(ref);
-            if (ref.path === path && injected === 0) {
-              injected++;
-              await concurrentWrite();
-            }
-            return snapshot;
-          },
-          create: (ref, data) => tx.create(ref, data)
-        });
-      })
-    },
-    evidence: () => ({callbacks, injected})
-  };
-}
-
-test('real Admin retry rejects ownership transfer after the first transaction read', async t => {
+// Admin Firestore can use pessimistic locks. Waiting for an external update
+// after tx.get() can deadlock: the update itself waits for that lock. Start
+// truly concurrent operations outside the transaction instead. Either safe
+// serial order is acceptable: refuse an obsolete owner/source, or commit the
+// exact copy before the competing update (checked by Firestore timestamps).
+test('concurrent owner transfer and copy preserve commit order', async t => {
   const f = await fixture(t);
   const movedOwner = `wp07-new-parent-${randomUUID()}`;
-  const race = withReadConflict(db, f.student.path,
-    () => f.student.update({ownerUserId: movedOwner}));
-  await assert.rejects(
-    createAtomicOwnerFencedV2Writer(race.database)(f.target.path, f.data), isRefusal
-  );
-  assert.equal(race.evidence().injected, 1);
-  assert.ok(race.evidence().callbacks >= 2, 'Firestore must retry after the conflicting owner write');
-  assert.equal((await f.student.get()).data().ownerUserId, movedOwner);
-  assert.equal((await f.target.get()).exists, false);
+  const results = await Promise.allSettled([
+    createAtomicOwnerFencedV2Writer(db)(f.target.path, f.data),
+    f.student.update({ownerUserId: movedOwner})
+  ]);
+  const [target, changed] = await Promise.all([f.target.get(), f.student.get()]);
+  assert.equal(changed.data().ownerUserId, movedOwner);
+  assertRaceSerialization({results, target, changed, expected: f.data, isRefusal});
 });
 
-test('real Admin retry rejects legacy change after the source snapshot', async t => {
+test('concurrent legacy update and copy preserve commit order', async t => {
   const f = await fixture(t);
   const changedTestId = `wp07-other-test-${randomUUID()}`;
-  const race = withReadConflict(db, f.source.path,
-    () => f.source.update({'payload.testId': changedTestId}));
-  await assert.rejects(
-    createAtomicOwnerFencedV2Writer(race.database)(f.target.path, f.data), isRefusal
-  );
-  assert.equal(race.evidence().injected, 1);
-  assert.ok(race.evidence().callbacks >= 2, 'Firestore must retry after the conflicting legacy write');
-  assert.equal((await f.source.get()).data().payload.testId, changedTestId);
-  assert.equal((await f.target.get()).exists, false);
+  const results = await Promise.allSettled([
+    createAtomicOwnerFencedV2Writer(db)(f.target.path, f.data),
+    f.source.update({'payload.testId': changedTestId})
+  ]);
+  const [target, changed] = await Promise.all([f.target.get(), f.source.get()]);
+  assert.equal(changed.data().payload.testId, changedTestId);
+  assertRaceSerialization({results, target, changed, expected: f.data, isRefusal});
 });
 
 test('real Admin transaction rejects inconsistent student identity despite matching owner', async t => {

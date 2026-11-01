@@ -1,3 +1,13 @@
+## WP-07 — serializacja konfliktów w testach Admin Firestore (2026-11-01)
+
+**WP-07 PARTIAL.** Poprawiono przygotowane, ale jeszcze niewykonane testy konkurencyjnej zmiany właściciela ucznia i edycji legacy. Poprzedni test wykonywał i oczekiwał na zewnętrzny zapis **wewnątrz** transakcji po `tx.get()`, co przy pesymistycznej blokadzie odczytu Firestore mogło zakleszczyć suite. Nowe scenariusze rozpoczynają pisanie równolegle **poza** transakcją i sprawdzają dwa legalne porządki serializacji: odmowę stworzenia kopii po zmianie źródła/właściciela albo utworzenie niezmiennej kopii **przed** zmianą. Używają precyzji nanosekund `createTime/updateTime`, wymagają neutralnej odmowy przy braku kopii, zachowują fikcyjne dane, ograniczone sprzątanie i bramkę demo projektu. Nie deklarują deterministycznej liczby retry; to nie jest dowód testu emulatorowego.
+
+**Wykonane:** Node.js 22.16.0, 9/9 natywnych testów nowego helpera serializacji PASS, 2/2 kontrole składni helpera i testów PASS na odtworzonym lokalnie podzbiorze. Pełne testy `backend/emulator-tests/*.test.mjs` **nieuruchomione**: brak kompletnego checkoutu, zatwierdzonego `backend/package-lock.json`, `npm ci` i Firebase Emulator. Nie wykonano ośmiu etapów `node tools/run-offline-tests.mjs`, Rules Emulator, Android/WWW, usług live, migracji ani deployu. GitHub Actions pominięto (limit).
+
+**NEXT:** pełny checkout, audyt lockfile i `npm ci`, lokalna macierz offline oraz rzeczywiste testy Admin/Rules Emulator, w tym obserwacja obu możliwych kolejności zapisu. Bezpośredni odczyt legacy przez dawnego właściciela nadal nie jest rozwiązany. Przed wdrożeniem wymagane: backup, audyt bieżącej własności/orphanów, IAM/Auth/App Check, zgodność starych klientów, monitoring/rollback i ręczna zgoda operatora. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — pełne pola przy transakcyjnym klonowaniu Attempt (2026-11-01)
 
 Przygotowany operatorowy writer v1 → v2 odrzuca teraz również wymagane pola o `enumerable:false`. Wcześniej `Object.getOwnPropertyDescriptors` potwierdzał istnienie pola, lecz późniejsze `structuredClone` mogło je pominąć, tworząc uprzywilejowany dokument bez `ownerUserId`, `attemptId` lub metadanych rankingu. Dotyczy envelope, Attempt i RankingCompatibilityKey. Brak jakiegokolwiek zapisu do produkcji; zmiana nie naprawia bezpośredniego odczytu legacy przez dawnego właściciela i nie zastępuje Firebase Rules/Admin Emulator. W izolowanej adaptacji V8 nowy test: przed zmianą 10/11 PASS, po 11/11 PASS. Wymagane dalej natywne testy, emulator, backup, audyt ownership, IAM/Auth/App Check, zgodność starszych klientów, monitoring/rollback i zgoda operatora. **WP-07 PARTIAL.**
