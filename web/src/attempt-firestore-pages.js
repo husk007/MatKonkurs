@@ -62,25 +62,43 @@ function makeCursorStore() {
   };
 }
 
+// DocumentSnapshot.data() should be plain Firestore data. A synthetic SDK or
+// rehydrated object must not smuggle identity through an accessor/inheritance.
+function ownValue(object, key) {
+  if (!object || typeof object !== 'object' || Array.isArray(object)) throw refused();
+  const field = Object.getOwnPropertyDescriptor(object, key);
+  if (!field || !Object.hasOwn(field, 'value') || field.enumerable !== true) throw refused();
+  return field.value;
+}
+
 function checkStudent(snapshot, ownerUid) {
   const id = snapshot?.id;
   versionedAttemptDocumentSegments({studentId: id, attemptId: 'probe'});
   if (snapshot?.ref?.path !== 'students/' + id || typeof snapshot.data !== 'function') throw refused();
   const data = snapshot.data();
-  if (!data || data.studentId !== id || data.ownerUserId !== ownerUid) throw refused();
+  if (ownValue(data, 'studentId') !== id || ownValue(data, 'ownerUserId') !== ownerUid) throw refused();
   return id;
 }
 
-function readAttemptRows(docs, studentId, ownerUid, seen) {
+function readAttemptRows(docs, studentId, ownerUid, seen, expectedLegacyStudentId = null) {
   return docs.map(snapshot => {
     const attemptId = snapshot?.id;
     const path = studentId === null ? 'attempts/' + attemptId :
       versionedAttemptDocumentSegments({studentId, attemptId}).join('/');
     if (typeof attemptId !== 'string' || snapshot?.ref?.path !== path ||
         typeof snapshot.data !== 'function' || seen.has(path)) throw refused();
-    seen.add(path);
     const data = snapshot.data();
-    if (!data || typeof data !== 'object' || data.ownerUserId !== ownerUid) throw refused();
+    if (ownValue(data, 'ownerUserId') !== ownerUid) throw refused();
+    // A path-scoped v2 result must belong to that exact pupil and document ID.
+    // The future per-pupil legacy query needs the same independent check:
+    // Firestore Rules/SDK filters are not a replacement for local validation.
+    const expectedStudentId = studentId ?? expectedLegacyStudentId;
+    if (expectedStudentId !== null) {
+      const payload = ownValue(data, 'payload');
+      if (ownValue(payload, 'studentId') !== expectedStudentId ||
+          ownValue(payload, 'attemptId') !== attemptId) throw refused();
+    }
+    seen.add(path);
     return studentId === null ? {id: attemptId, data} : {path, data};
   });
 }
@@ -158,16 +176,9 @@ export async function prepareOwnerAttemptSdkPageReaders({
         const docs = await queryPage(sdk.collection(db, 'attempts'), after, studentId);
         if (!docs.length) continue;
         const page = docs.slice(0, pageSize);
-        const rows = readAttemptRows(page, null, ownerUid, seenLegacy);
-        // A stubbed/malfunctioning SDK must not bypass the query's pupil filter.
-        // Inspect own values only; never execute a getter from a private row.
-        for (const row of rows) {
-          const payload = Object.getOwnPropertyDescriptor(row.data, 'payload');
-          if (!payload || !Object.hasOwn(payload, 'value') ||
-              !payload.value || typeof payload.value !== 'object') throw refused();
-          const subject = Object.getOwnPropertyDescriptor(payload.value, 'studentId');
-          if (!subject || !Object.hasOwn(subject, 'value') || subject.value !== studentId) throw refused();
-        }
+        // Independently check both the pupil and document identity, even if a
+        // stubbed SDK ignores one of the server query's equality filters.
+        const rows = readAttemptRows(page, null, ownerUid, seenLegacy, studentId);
         const moreInStudent = docs.length > pageSize;
         const hasMore = moreInStudent || index + 1 < ids.length;
         const next = moreInStudent ? {index, after: page.at(-1)} : {index: index + 1, after: null};

@@ -1,3 +1,19 @@
+## WP-07 — regresje tożsamości stron Firestore SDK (2026-11-01)
+
+Na pełnym zaufanym checkoutcie (Node >=22) uruchom:
+
+```sh
+node --check web/src/attempt-firestore-pages.js
+node --check web/src/attempt-firestore-pages.test.js
+node --check web/src/attempt-current-student-scope.test.js
+node --test web/src/attempt-firestore-pages.test.js web/src/attempt-current-student-scope.test.js
+node tools/run-offline-tests.mjs
+```
+
+Nowe regresje: v2 z obcym `payload.studentId`, niezgodnym `payload.attemptId`, z getterem identyfikatora albo dziedziczonym `ownerUserId`; przyszły per-student legacy z obcym ID i getterem. Dotychczasowe prawidłowe strony i domyślny `all-owner` pozostają obsługiwane. W tej zmianie **33/33 PASS wyłącznie w adaptacji JavaScript V8** z dokładnych blobów GitHub; adaptery `node:test`/`assert` były zastępcze, więc **nie jest to wynik natywnego Node**. Pełny checkout nadal niedostępny przez DNS, nie wykonano ośmiu etapów offline, `npm ci`, realnego Firebase SDK/Rules/Admin Emulator, testów Android/WWW ani GitHub Actions (limit). Zmiany biblioteczne nie są aktywowane. Legacy odczyt byłego opiekuna pozostaje otwarty; produkcyjny rollout wymaga oddzielnej autoryzacji i dowodów manualnych.
+
+---
+
 ## WP-07 — testy przygotowanego odczytu legacy według ucznia (2026-11-01)
 
 Na pełnym checkoutcie z Node.js >=22 uruchom `node --test web/src/attempt-firestore-pages.test.js web/src/attempt-current-student-scope.test.js` i następnie `node tools/run-offline-tests.mjs`. Nowy drugi test obejmuje przyszły tryb `legacyReadScope:'current-students'`, filtry `ownerUserId` + `payload.studentId`, kursory, dziecko przeniesione/usunięte, zmianę sesji, ignorowanie filtra przez atrapę SDK i indeks Firestore. Uruchomienie na odtworzonym zestawie dokładnych plików GitHub: **28/28 natywnych Node PASS**, 2 kontrole składni. Nie zastępuje to testów prawdziwego Firebase Rules Emulator ani uruchomienia całego projektu.

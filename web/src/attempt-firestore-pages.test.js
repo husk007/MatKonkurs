@@ -223,3 +223,36 @@ test('roster confirmation refuses omitted and foreign attempt subjects', async (
   assert.equal(await readers.confirmStudentRoster(['s1']), true);
   assert.equal(f.calls.length, 2);
 });
+
+test('v2 raw pages reject mismatched pupil and attempt identities independently of SDK filtering', async () => {
+  for (const payload of [
+    {studentId:'b',attemptId:'row'},
+    {studentId:'a',attemptId:'different'},
+    {studentId:'a'}
+  ]) {
+    const f=fixture();f.student('a');
+    f.add('students/a/attemptsV2','row',{ownerUserId:'parent',payload});
+    const {fetchVersionedPage}=await f.make();
+    await rejects(()=>fetchVersionedPage({ownerUid:'parent'}));
+  }
+});
+
+test('v2 raw page never executes an accessor pretending to be a pupil identity', async () => {
+  const f=fixture();f.student('a');let called=0;
+  const payload=Object.defineProperty({attemptId:'row'},'studentId',{
+    enumerable:true,get(){called++;throw Error('private-token');}
+  });
+  f.add('students/a/attemptsV2','row',{ownerUserId:'parent',payload});
+  const {fetchVersionedPage}=await f.make();
+  await rejects(()=>fetchVersionedPage({ownerUid:'parent'}));
+  assert.equal(called,0);
+});
+
+test('v2 raw page rejects inherited owner even if a permissive SDK matched it', async () => {
+  const f=fixture();f.student('a');
+  const data=Object.create({ownerUserId:'parent'});
+  data.payload={studentId:'a',attemptId:'row'};
+  f.add('students/a/attemptsV2','row',data);
+  const {fetchVersionedPage}=await f.make();
+  await rejects(()=>fetchVersionedPage({ownerUid:'parent'}));
+});

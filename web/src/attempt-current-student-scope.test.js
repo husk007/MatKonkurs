@@ -174,3 +174,21 @@ test('future scoped legacy query has a dedicated composite index without droppin
   assert.ok(fields.some(row=>JSON.stringify(row)===JSON.stringify([
     ['ownerUserId','ASCENDING'],['payload.completedAt','DESCENDING']])));
 });
+
+test('scoped legacy page rejects a document whose payload attemptId disagrees with its path', async () => {
+  const f=fixture();f.student('a');
+  f.add('attempts','row',{ownerUserId:'parent',payload:{studentId:'a',attemptId:'other'}});
+  const {fetchLegacyPage}=await f.make({legacyReadScope:'current-students'});
+  await assert.rejects(()=>fetchLegacyPage({ownerUid:'parent'}),errorCode);
+});
+
+test('scoped legacy page does not execute a payload attemptId getter', async () => {
+  const f=fixture();f.student('a');let calls=0;
+  const payload=Object.defineProperty({studentId:'a'},'attemptId',{
+    enumerable:true,get(){calls++;throw Error('private-token');}
+  });
+  f.add('attempts','row',{ownerUserId:'parent',payload});
+  const {fetchLegacyPage}=await f.make({legacyReadScope:'current-students'});
+  await assert.rejects(()=>fetchLegacyPage({ownerUid:'parent'}),errorCode);
+  assert.equal(calls,0);
+});

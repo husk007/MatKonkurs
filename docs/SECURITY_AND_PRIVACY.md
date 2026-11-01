@@ -1,3 +1,9 @@
+## WP-07 — odmowa surowych stron z podmienioną tożsamością ucznia (2026-11-01)
+
+Nieaktywny czytnik Firestore zwracał wiersz `students/a/attemptsV2/x` z `payload.studentId=b`, o ile `ownerUserId` odpowiadał kontu. Samo ograniczenie zapytania do gałęzi ucznia i właściciela nie było niezależną kontrolą zawartości. Teraz w v2 i przygotowanym legacy per-student są weryfikowane **własne, enumerowalne pola danych** właściciela, ucznia i ID próby. Wiersz podmieniony, odziedziczony lub z getterem jest odrzucany bez wywołania akcesora. Czytnik przekazuje wyłącznie surowe wiersze do późniejszego walidatora; nie staje się źródłem prawdy ani mechanizmem autoryzacji. Domyślny owner-wide legacy pozostaje celowo kompatybilny z dawnymi rekordami i nadal nie usuwa dostępu historycznego właściciela. Reguły Firestore/APP, prywatne answer keys, Sources, PDF, dane dzieci i ich struktury nie zostały zmienione. Zanim jakikolwiek wariant trafi do aktywnych klientów potrzebne są testy prawdziwego Emulatora, audyt danych i ręczna zgoda. Wykonano jedynie 33/33 dostosowane testy V8 na kodzie gałęzi; nie wykonywano natywnej suite Node ani deployu. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — odczyt według aktualnego ucznia jako etap przygotowania do zaostrzenia Rules (2026-11-01)
 
 W nieaktywnym adapterze `web/src/attempt-firestore-pages.js` można przygotować odczyt historycznych `attempts` osobno dla każdego ucznia potwierdzonego przez serwerowy `students` (`legacyReadScope:'current-students'`). Każde zapytanie wymaga obu równości `ownerUserId` i `payload.studentId`; kursor jest jednorazowy, a błędna tożsamość ucznia odrzuca całą stronę. Pozostawiono aktywny stary czytnik i reguły bez zmian, więc jest to **wyłącznie przygotowanie kompatybilności**, nie faktyczna autoryzacja w Firestore ani rozwiązanie dostępu byłego opiekuna. Domyślny tryb biblioteki nadal obejmuje historyczne `ownerUserId`.
