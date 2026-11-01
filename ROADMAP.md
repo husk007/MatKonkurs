@@ -1,3 +1,13 @@
+## WP-07 — niezmienna przynależność legacy skillStats do ucznia (2026-11-01)
+
+**WP-07 PARTIAL.** Reguła aktualizacji `skillStats/{statId}` pozwalała właścicielowi dwóch profili uczniów przepisać `payload.studentId` istniejących statystyk na drugiego ucznia, mimo zachowania tego samego `statId`. Przyjęta wcześniej zasada niezmienności identyfikatora dotyczyła tylko legacy `attempts`. Teraz `allow update` wymaga, aby poprzedni i nowy `payload.studentId` były identyczne; zwykła korekta liczników bieżącego ucznia pozostaje dopuszczona. Dodano statyczną regresję obu kolekcji oraz scenariusz Rules Emulator: dwóch uczniów tego samego właściciela, odmowa `update` i `set` zmieniających przynależność, zachowanie zwykłej aktualizacji licznika. Bez zmiany schematów, dziecięcych danych, Room, Android/WWW, uprawnień do Sources/PDF lub zależności.
+
+**Faktyczna weryfikacja:** 11/11 testów `tests/security-model.static.test.cjs` zaliczonych w izolowanej adaptacji JavaScript V8 z rzeczywistymi plikami aktualnej gałęzi GitHub; przed korektą Rules nowa regresja była nieudana (10/11). Składnia obu zmienionych plików testowych została sparsowana w V8. **Nie uruchomiono** natywnej suite Node na pełnym checkoutcie ani rzeczywistego Rules Emulator; nowy scenariusz emulatorowy jest przygotowany, niezweryfikowany. Nie wykonano `npm ci` (brak audytowanego backend lockfile), pełnych ośmiu etapów offline, Admin Emulator, Gradle ani WWW E2E. GitHub Actions pominięte (limit).
+
+**NEXT:** na zaufanym checkoutcie wykonać `node --test tests/security-model.static.test.cjs`, pełne `node tools/run-offline-tests.mjs` i Rules Emulator projektu demo, następnie zweryfikować starszych klientów i ręcznie zatwierdzić ewentualny deploy Rules. Osobno nadal nierozwiązany **bezpośredni odczyt legacy attempts/skillStats przez dawnego właściciela**, bo stare Rules stosują zapisany `ownerUserId`; nie zacieśniać odczytu bez audytu zapytań i bezstratnej migracji. Wymagane manualne backup/ownership/orphans, IAM/Auth/App Check, monitoring/rollback i zgoda operatora. Nie wdrażano reguł ani danych. **WP-07 nie DONE.**
+
+---
+
 ## WP-07 — zamknięta lista zmiennych locale w testach offline (2026-11-01)
 
 **WP-07 PARTIAL.** Node offline runner przekazywał do procesów testowych każdą zmienną o nazwie LC_*, więc np. LC_API_TOKEN lub LC_FIREBASE_KEY mogły przenieść sekret operatora mimo filtrowania innych zmiennych. Zastąpiono ogólny wzorzec zamkniętą listą rzeczywistych kategorii locale POSIX/glibc (m.in. LC_ALL, LC_CTYPE, LC_TIME); pozostała polityka hosta bez zmian. To nie jest sandbox procesu ani FS.
