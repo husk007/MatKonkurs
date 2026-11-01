@@ -578,3 +578,40 @@ test('operator approval proxy is rejected without traps or privileged writes', a
   assert.equal(traps, 0);
   assert.equal(adapter.created.size, 0);
 });
+
+test('hidden required fields in legacy or v2 exports are refused before planning or SDK calls', async () => {
+  for (const location of ['row-id','envelope-owner','attempt-id','ranking-version',
+    'v2-row-path','v2-envelope-owner','v2-payload-student']) {
+    const source = row();
+    let legacyDocuments = [source], existingV2Documents = [];
+    let parent, key;
+    if (location.startsWith('v2-')) {
+      const v2 = {path:'students/pupil-1/attemptsV2/attempt-1',data:structuredClone(source.data)};
+      existingV2Documents = [v2];
+      [parent,key] = location === 'v2-row-path' ? [v2,'path'] :
+        location === 'v2-envelope-owner' ? [v2.data,'ownerUserId'] :
+        [v2.data.payload,'studentId'];
+    } else {
+      [parent,key] = location === 'row-id' ? [source,'id'] :
+        location === 'envelope-owner' ? [source.data,'ownerUserId'] :
+        location === 'attempt-id' ? [source.data.payload,'attemptId'] :
+        [source.data.payload.rankingKey,'profileVersion'];
+    }
+    Object.defineProperty(parent, key, {value:parent[key],enumerable:false,
+      configurable:true,writable:true});
+    let sdkCalls = 0;
+    const adapter = {
+      getLegacy: async () => {sdkCalls++;throw Error('unexpected SDK read');},
+      getV2: async () => {sdkCalls++;throw Error('unexpected SDK read');},
+      getStudentOwner: async () => {sdkCalls++;throw Error('unexpected SDK read');},
+      createV2: async () => {sdkCalls++;throw Error('unexpected SDK write');}
+    };
+    for (const write of [false,true]) {
+      await assert.rejects(copyLegacyAttemptsCreateOnly({
+        ...options(legacyDocuments), existingV2Documents,
+        adapter, write, approvals:approved
+      }), {code:'attempt/backfill-review-required'}, location);
+    }
+    assert.equal(sdkCalls,0,location);
+  }
+});
