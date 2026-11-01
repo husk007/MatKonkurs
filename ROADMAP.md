@@ -1,3 +1,13 @@
+## WP-07 — zamknięta bramka bezpieczeństwa testów Rules Emulator (2026-11-01)
+
+**WP-07 PARTIAL.** Suite `tests/firestore.rules.test.cjs` używa `clearFirestore()` między przypadkami. Wcześniej wymagała tylko niepustego `FIRESTORE_EMULATOR_HOST`, więc mogła trafić do zdalnego serwera emulatora lub niespójnie skonfigurowanego projektu. Teraz niezależna od SDK kontrola sprawdza wyłącznie lokalny host (`localhost`, `127.0.0.1`, `[::1]`), port 1–65535, jawny projekt `demo-matkonkurs-rules` i zgodność wszystkich ustawionych zmiennych identyfikatora projektu. Działa **przed** importem `@firebase/rules-unit-testing` i przed `clearFirestore()`. Nowe regresje są dołączone do offline runnera; nie zmieniono samych Firestore Rules, kontraktów, danych ani uprawnień produkcyjnych.
+
+**Faktycznie wykonano:** Node.js 22.16.0, **2/2 PASS** testów preflight w odtworzonym lokalnym podzbiorze, w tym procesowe odmowy dla 13 złych konfiguracji z **odtworzonym nagłówkiem** entrypointu (nie pełnym plikiem suite); `node --check` helpera, nowego testu i zastępczego entrypointu **3/3 PASS**. Nie wykonano pełnej ośmioetapowej macierzy, działającego Firestore Rules/Admin Emulator, zweryfikowanego `backend/package-lock.json`, `npm ci`, Android/WWW, usług live ani GitHub Actions (limit). Jest to ochrona uruchamiania testów, **nie** dowód egzekwowania Rules przez Firestore.
+
+**NEXT:** kompletny checkout i `node tools/run-offline-tests.mjs`, zweryfikowany lockfile/`npm ci`, dwie rzeczywiste demo suite Admin i Rules, a następnie manualna weryfikacja IAM/Auth/App Check, backupu/ownership i orphanów, zgodności starszych klientów, monitoringu i rollbacku. Bezpośredni odczyt legacy `attempts` przez dawnego właściciela pozostaje nierozwiązany; nie wdrażać migracji ani nie oznaczać WP-07 DONE bez zgody operatora.
+
+---
+
 ## WP-07 — wspólna bramka bezpieczeństwa testów Admin Firestore (2026-11-01)
 
 **WP-07 PARTIAL.** Druga, ogólna suite Admin SDK Firestore sprawdzała tylko pierwszą zmienną projektu i format loopback hosta, ale akceptowała port 0/65536 oraz sprzeczne `GCLOUD_PROJECT` i `GOOGLE_CLOUD_PROJECT`. Obie suite — ogólna i testy nieaktywnej migracji v1 → v2 — korzystają teraz z jednego walidatora projektu `demo-matkonkurs-backend`, loopback i portu 1–65535. Ogólny entrypoint uruchamia bramkę **przed dynamicznym importem modułów projektowych i Firebase Admin SDK**; błędne środowisko kończy się odmową bez inicjowania SDK. Istniejący tekst odmowy backfill i zachowanie poprawnej konfiguracji pozostają zgodne. Nie zmieniono schematów, Rules, zależności, Androida/WWW, danych, ani nie wykonano migracji.
