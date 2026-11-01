@@ -1,3 +1,8 @@
+## WP-07 — deskryptory własnych pól przy scalaniu historii (2026-11-01)
+
+Scalanie lokalnej i serwerowej historii WWW/PWA wymaga zwykłych własnych pól danych do identyfikacji próby, ucznia, daty i punktacji. Wpis z własnym getterem w tych polach jest pomijany bez wywołania tego gettera; niezgodne dane Proxy nie zastępują poprawnej historii. Prawidłowe obiekty z prototypem null i starsze częściowe rekordy pozostają dostępne. Brak nowej wersji Attempt, rankingu, profilu, Firestore lub Room; dane nie są usuwane ani migrowane. To nie dowód autentyczności rekordu i nie serwerowa kontrola byłego właściciela. WP-07 PARTIAL.
+
+---
 ## WP-07 — integralność daty zakończenia podczas lokalnego scalania historii (2026-11-01)
 
 Bez zmiany `Attempt v1`, `RankingCompatibilityKey v1`, Firestore, Room czy danych: przy zbieżnej parze `(studentId, attemptId)` i prawidłowej punktacji lokalnie odtworzony rekord może zastąpić poprawny rekord serwerowy wyłącznie wtedy, gdy jego `completedAt` jest obecne i **identyczne jako własna wartość danych**. Inny zapis RFC3339, choćby wskazywał ten sam moment, oznacza niepotwierdzoną tożsamość kopii i pozostawia pierwszeństwo serwera. Wcześniejsza możliwość odzyskania poprawnego wyniku lokalnego przy niespójnej punktacji zdalnej pozostaje. To kontrola odczytu/scalania klienta, nie zapis, migracja ani dowód serwerowej autoryzacji; WP-07 PARTIAL.
