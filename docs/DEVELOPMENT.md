@@ -9,7 +9,7 @@ node --test web/src/attempt-snapshot-pages.test.js web/src/attempt-current-stude
 node tools/run-offline-tests.mjs
 ```
 
-Nowy test ponad 100 stron sprawdza **101 obecnych uczniów** z osobnymi kopiami v1 i v2; limit 10 000 rekordów na źródło i 100 stron dla samodzielnego koordynatora pozostają obowiązujące. Odrzucenie błędnego budżetu musi nastąpić przed callbackiem SDK. W izolowanym JavaScript V8 (nie natywnym Node) sprawdzono reprodukcję błędu i naprawę 101/101; dopisane pliki testowe nie były uruchomione. Nie traktować tego jako dowodu zapytań Firebase: przed włączeniem klienta wymagane są prawdziwe Rules/Admin Emulator, audyt indeksów, zaufany `backend/package-lock.json` i `npm ci`, backup, audyt własności, zgodność starszych klientów, IAM/Auth/App Check, monitoring/rollback i zgoda operatora. Nie zmieniono reguł ani danych. **WP-07 PARTIAL.**
+Nowy test ponad 100 stron sprawdza **101 obecnych uczniów** z osobnymi kopiami v1 i v2; limit 10 000 rekordów na źródło i 100 stron dla samodzielnego koordynatora pozostają obowiązujące. Odrzucenie błędnego budżetu musi nastąpić przed callbackiem SDK. W izolowanym JavaScript V8 (nie natywnym Node) sprawdzono reprodukcję błędu i naprawę 101/101 oraz uruchomiono adaptację dwóch rzeczywistych plików testowych z GitHub: **26/26 PASS** z uproszczonymi zamiennikami `node:test`/`assert`. Pełne natywne `node --test` nie było uruchomione. Nie traktować tego jako dowodu zapytań Firebase: przed włączeniem klienta wymagane są prawdziwe Rules/Admin Emulator, audyt indeksów, zaufany `backend/package-lock.json` i `npm ci`, backup, audyt własności, zgodność starszych klientów, IAM/Auth/App Check, monitoring/rollback i zgoda operatora. Nie zmieniono reguł ani danych. **WP-07 PARTIAL.**
 
 ---
 
