@@ -1,3 +1,11 @@
+## WP-07 — inert Admin backfill read bridge to atomic writer (2026-11-01)
+
+**PARTIAL.** createOwnerFencedAdminBackfillAdapter({db}) supplies getLegacy/getStudentOwner/getV2 with strict canonical Firestore snapshot/path checks and createV2 bound to createAtomicOwnerFencedV2Writer(db). Constructor does nothing on import and performs no network/write before explicit method calls. V2 existence queries do not return private payloads. Tests on an isolated reconstructed Node 22 subset: 10/10 PASS with fake Firestore, 2/2 syntax checks; both new files match tested Git blob SHA, but existing dependencies were reconstructed rather than fully checked out. No real Firebase SDK/Rules Emulator, npm ci/verified lockfile, full offline suites, Android/Web build, live deployment or GitHub Actions (quota).
+
+**NEXT:** full offline/SDK tests, fake-account Admin/Rules Emulator with retry/transfer race, verified backend lockfile and npm ci, then separate owner/orphan audit, backup, IAM/Auth/App Check, legacy-client compatibility, monitoring/rollback and operator approval. Legacy direct reads by former owners remain unresolved. No schema, Room, Rules, private Sources or user data changed. **WP-07 not DONE.**
+
+---
+
 ## WP-07 — transactional owner-fenced create-only adapter (2026-11-01)
 
 **PARTIAL.** Prepared `tools/attempt-backfill/atomic-owner-fenced-create.mjs` for operator-only v1 → v2 copying. A single Firestore Admin transaction reads the current `students/{studentId}` owner, unchanged legacy `attempts/{attemptId}`, and absent `attemptsV2` target before `transaction.create`. The earlier nontransactional adapter contract is retained for tests but must not be used for production migration. This is not a production backfill, a Rules deployment, an active client v2 switch or a repair of former-owner direct legacy reads.
