@@ -364,6 +364,26 @@ test('legacy attempt documents cannot be reassigned to a second pupil using the 
   assert.equal((await assertSucceeds(ref.get())).data().payload.rankingEligible, false);
 });
 
+test('legacy skill stats cannot be silently reassigned to a second owned pupil', async () => {
+  const owner = dbFor(OWNER);
+  await assertSucceeds(owner.doc('students/student-1').set(student()));
+  await assertSucceeds(owner.doc('students/student-2').set(student(OWNER, 'student-2')));
+  const stat = owner.doc('skillStats/stat-1');
+  await assertSucceeds(stat.set({ownerUserId: OWNER, payload: skillStatPayload()}));
+
+  // Both pupils belong to this parent: owner-only checks are insufficient.
+  await assertFails(stat.update({'payload.studentId': 'student-2'}));
+  await assertFails(stat.set({ownerUserId: OWNER,
+    payload: skillStatPayload({studentId: 'student-2'})}));
+  assert.equal((await assertSucceeds(stat.get())).data().payload.studentId, 'student-1');
+
+  // Ordinary correction of one pupil's skill counters must still work.
+  await assertSucceeds(stat.update({'payload.attempts': 4}));
+  const current = (await assertSucceeds(stat.get())).data();
+  assert.equal(current.payload.studentId, 'student-1');
+  assert.equal(current.payload.attempts, 4);
+});
+
 test('clients cannot assert ranking eligibility or modify existing eligible attempts', async () => {
   const owner = dbFor(OWNER);
   await assertSucceeds(owner.doc('students/student-1').set(student()));
