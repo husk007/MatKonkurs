@@ -1,3 +1,11 @@
+## WP-07 — operatorowe wejścia Proxy bez wykonywania pułapek (2026-11-01)
+
+**WP-07 PARTIAL.** Przygotowany backfill create-only i współdzielony helper audytu Admin odrzucają obiekty `Proxy` (również unieważnione) przed odczytaniem prototypów lub deskryptorów: opcje operatora, tablice eksportu, wiersze, zagnieżdżone Attempt/rankingKey i flagi zatwierdzeń. Użyto wbudowanego `node:util/types.isProxy` (Node >=22), bez nowych pakietów. Zwykłe obiekty i null-prototype pozostają dostępne. To nie sandbox dla kodu operatora/Admin SDK; nie zmieniono schematów, Firestore Rules, Room, prywatnych Sources/PDF ani danych.
+
+**Wykonano:** Node 22.16.0 na lokalnie odtworzonych helperach — **6/6 nowych natywnych regresji PASS**, **2/2 składnia PASS**. Regresje integracyjne w `create-only.test.mjs` dodano, lecz pełnego pliku i całej macierzy nie uruchomiono (DNS github.com). Bez `backend/package-lock.json`, `npm ci`, Firebase Admin/Rules Emulator, Gradle, przeglądarki, danych live i GitHub Actions (limit). **NEXT:** pełny checkout; `node --test tools/attempt-backfill/*.test.mjs`; `node tools/run-offline-tests.mjs`; zweryfikowany lockfile/npm ci; emulator na fikcyjnych kontach. Przed migracją: backup, audyt aktualnych właścicieli i orphanów, IAM/Auth/App Check, zgodność starych klientów, monitoring, rollback, ręczna zgoda. Bezpośredni odczyt legacy przez byłego właściciela nadal nierozwiązany. **WP-07 nie DONE.**
+
+---
+
 ## WP-07 — szczelna granica tablic prywatnego eksportu historii (2026-11-01)
 
 **WP-07 PARTIAL.** Operatorski, nieaktywny `copyLegacyAttemptsCreateOnly` sprawdza teraz przed planowaniem i wywołaniami SDK obie tablice eksportu: `legacyDocuments` i `existingV2Documents`. Dozwolone są tylko zwykłe, gęste tablice z maksymalnie 10 000 elementów, których indeksy są własnymi polami danych. Dziury, akcesory na indeksach, tablice o obcym prototypie, własny iterator, symbole lub dodatkowe właściwości są odrzucane. Nie dochodzi do wykonania getterów zwykłych tablic; pułapki Proxy nie są izolowane. Wywołujący otrzymuje neutralne `attempt/backfill-review-required` bez zapisu danych. Bez zmian Attempt v1, Firestore Rules, Room, schematów, zależności, Androida, prywatnych Sources/PDF i bez uruchomienia migracji.

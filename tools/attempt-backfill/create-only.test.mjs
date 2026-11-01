@@ -525,3 +525,56 @@ test('sparse and decorated private exports cannot proceed as successful dry-runs
     }
   }
 });
+
+test('private export object proxies are refused without traps or SDK calls', async () => {
+  for (const placement of ['row', 'envelope', 'payload', 'ranking', 'v2-payload']) {
+    const original = row();
+    let traps = 0;
+    const malicious = target => new Proxy(target, {
+      get() { traps++; throw Error('private child data'); },
+      getPrototypeOf() { traps++; throw Error('private child data'); },
+      ownKeys() { traps++; throw Error('private child data'); },
+      getOwnPropertyDescriptor() { traps++; throw Error('private child data'); }
+    });
+    let legacyDocuments = [original], existingV2Documents = [];
+    if (placement === 'row') legacyDocuments = [malicious(original)];
+    if (placement === 'envelope') original.data = malicious(original.data);
+    if (placement === 'payload') original.data.payload = malicious(original.data.payload);
+    if (placement === 'ranking') original.data.payload.rankingKey = malicious(original.data.payload.rankingKey);
+    if (placement === 'v2-payload') {
+      const v2 = structuredClone(original.data);
+      v2.payload = malicious(v2.payload);
+      existingV2Documents = [{path: 'students/pupil-1/attemptsV2/attempt-1', data: v2}];
+    }
+    let sdkCalls = 0;
+    const adapter = {
+      getLegacy: async () => {sdkCalls++; throw Error('unexpected read');},
+      getV2: async () => {sdkCalls++; throw Error('unexpected read');},
+      getStudentOwner: async () => {sdkCalls++; throw Error('unexpected read');},
+      createV2: async () => {sdkCalls++; throw Error('unexpected write');}
+    };
+    await assert.rejects(copyLegacyAttemptsCreateOnly({
+      ...options(legacyDocuments), existingV2Documents, adapter, write: true,
+      approvals: approved
+    }), error => error.code === 'attempt/backfill-review-required' &&
+      !error.message.includes('private'));
+    assert.equal(traps, 0, placement);
+    assert.equal(sdkCalls, 0, placement);
+  }
+});
+
+test('operator approval proxy is rejected without traps or privileged writes', async () => {
+  let traps = 0;
+  const flags = new Proxy({...approved}, {
+    getPrototypeOf() {traps++; throw Error('secret');},
+    ownKeys() {traps++; throw Error('secret');},
+    get() {traps++; throw Error('secret');}
+  });
+  const input = [row()];
+  const adapter = validAdapter(input);
+  await assert.rejects(copyLegacyAttemptsCreateOnly({
+    ...options(input), adapter, write: true, approvals: flags
+  }), {code: 'attempt/backfill-review-required'});
+  assert.equal(traps, 0);
+  assert.equal(adapter.created.size, 0);
+});

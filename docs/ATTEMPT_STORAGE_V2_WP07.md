@@ -1,3 +1,9 @@
+## WP-07 — odrzucanie Proxy w prywatnym eksporcie przed migracją (2026-11-01)
+
+`copyLegacyAttemptsCreateOnly` odrzuca `Proxy` opcji, list, rekordów i zagnieżdżonych `payload/rankingKey`; `readAdminEntryOptions` dodatkowo odrzuca proksowane flagi i opcje audytu. Wbudowane `isProxy` działa przed refleksją własności — pułapki obiektu wejściowego nie są uruchamiane w tych ścieżkach. Dane nie zostały odczytane ani zmigrowane w Firestore. To granica danych w Node 22, nie sandbox adapterów lub SDK. Rzeczywiście uruchomiono 6/6 natywnych testów helperów i dwie kontrole składni; integracyjne regresje backfill i emulator pozostają do wykonania. Bez zmian Firestore Rules/Room/schematów/klientów. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — walidacja tablic eksportu przed create-only backfill (2026-11-01)
 
 Operatorowy `copyLegacyAttemptsCreateOnly` wywołuje `readBackfillEntryOptions` przed planowaniem i dostępnymi zapisami. Obie listy prywatnego eksportu muszą być zwykłymi, gęstymi tablicami o długości <= 10 000, zawierającymi wyłącznie własne indeksy jako pola danych. Zabroniono indeksowych getterów, sparse arrays, własnych dodatkowych pól, symboli, iteratorów i obcych prototypów. Walidacja nie odczytuje wartości indeksów; pułapki Proxy nadal wymagają zaufanej granicy wejściowej. Neutralna odmowa `attempt/backfill-review-required` nie usuwa historii i nie zastępuje zatwierdzenia migracji. Testy Node 22 na podzbiorze o zgodnych SHA: 16/16 PASS (nowe 2/8 przed), składnia 3/3 PASS; nowe integracyjne testy `create-only.test.mjs` pozostają nieuruchomione, podobnie jak pełna macierz, SDK i emulator. Nie aktywowano v2, nie zmieniono Firestore/Room/schematów. Wymagane dalej backend lockfile/`npm ci`, fikcyjny Admin/Rules Emulator, manualny backup, aktualna własność uczniów, IAM/Auth/App Check, zgodność dawnych klientów, monitoring/rollback i ręczna zgoda. **WP-07 PARTIAL.**
