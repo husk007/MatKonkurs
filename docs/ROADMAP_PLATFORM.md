@@ -1,3 +1,11 @@
+## WP-07 — explicit locale allowlist for offline Node children (2026-11-01)
+
+**PARTIAL.** The offline runner previously forwarded arbitrary LC_* variables (including possible LC_API_TOKEN or LC_FIREBASE_KEY values) to its child test processes. The filter now permits only standard POSIX/glibc locale categories and existing basic host keys. This is defense in depth, not a filesystem/network sandbox, and does not change production services, schemas, Firestore Rules, Android, web, child records, private Sources or dependencies.
+
+Actual verification: Node 22.16.0 isolated two-file subset with matching Git blob SHAs; two new tests reproduced the leak before patch, then 6/6 native tests PASS and 2/2 syntax checks PASS. Not run: full checkout/eight-stage runner, trusted backend/package-lock.json and npm ci, Firebase Admin/Rules Emulator, Android/WWW, live services or GitHub Actions (quota). Former-owner direct legacy reads, backup/current-owner-orphan audit, IAM/Auth/App Check, older-client compatibility, monitoring/rollback and manual acceptance remain outstanding. **WP-07 not DONE.**
+
+---
+
 ## WP-07 — fail-closed Firestore Rules Emulator invocation (2026-11-01)
 
 **PARTIAL.** The client Rules test suite clears all emulator Firestore documents between tests. The previous check only required a nonempty `FIRESTORE_EMULATOR_HOST`, which did not reject remote hosts, invalid ports or conflicting project variables. A dependency-free CJS guard now requires `demo-matkonkurs-rules` via the explicit project environment, checks all supplied project ID variables and a loopback endpoint with TCP port 1–65535, and executes before loading the Rules SDK. The preflight test is now included in the eight-stage offline runner. No Rules, backend SDK dependencies, migrations or production data were changed.
