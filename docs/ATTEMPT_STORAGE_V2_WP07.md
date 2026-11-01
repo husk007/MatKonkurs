@@ -1,3 +1,13 @@
+## WP-07 — bezpieczne środowisko emulatora i regresje wyścigu transakcji (2026-11-01)
+
+**WP-07 PARTIAL.** Bramka nieaktywnej migracji Admin Firestore odrzuca teraz port TCP poza zakresem 1–65535 oraz rozbieżne wartości `GCLOUD_PROJECT` i `GOOGLE_CLOUD_PROJECT`. Działa bez zależności i przed importem SDK. Zachowano wymóg `demo-matkonkurs-backend` i loopback. Rozszerzono rzeczywistą suite emulatorową o trzy scenariusze: zmiana właściciela po pierwszym odczycie transakcyjnym, zmiana legacy po pierwszym odczycie oraz niespójny `studentId` w dokumencie ucznia. Pierwsze dwa jawnie wymagają ponowienia transakcji i odmowy zapisu. Testy używają wyłącznie fikcyjnych identyfikatorów, nie aktywują backfill i nie zmieniają Rules, schematów, Room, Androida, WWW ani zależności.
+
+**Wykonano:** Node 22.16.0, natywne 6/6 PASS w lokalnym, izolowanym zestawie kontroli bezpiecznego środowiska (w tym uruchomienie procesu bez zależności Firebase) oraz składnia lokalnych plików testowych/helpera. Nie uruchomiono nowych trzech ani wcześniejszych pięciu testów z rzeczywistym Admin SDK: brak pełnego checkoutu, `backend/package-lock.json`, `npm ci` i Firestore Emulator. Brak ośmiu etapów offline, Rules Emulator, Gradle, Vite/browser, usług live, migracji i wdrożenia. GitHub Actions pominięte z uwagi na limit.
+
+**NEXT:** zweryfikować zależności i wygenerować/audytować lockfile w zaufanym środowisku npm; na pełnym checkoutcie wykonać `node tools/run-offline-tests.mjs`, prawdziwy Admin/Rules Emulator oraz nowe scenariusze retry. Przed produkcyjnym backfill nadal: prywatny backup, audyt właścicieli i orphanów, IAM/Auth/App Check, zgodność starszych klientów, monitoring, rollback, ręczna zgoda operatora. Historyczny bezpośredni odczyt `attempts` przez byłego właściciela pozostaje nierozwiązany. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — testy rzeczywistych transakcji Firebase Admin Emulator (2026-11-01)
 
 Przygotowano `backend/emulator-tests/attempt-backfill-admin.test.mjs` (pięć scenariuszy) do rzeczywistej walidacji nieaktywnego `createAtomicOwnerFencedV2Writer` i `createOwnerFencedAdminBackfillAdapter` na fikcyjnych dokumentach w lokalnym Firebase Firestore Emulator. Zakres: kopia create-only, przeniesienie właściciela, zmieniony/usunięty dokument legacy, współbieżne transakcje oraz operatorowe odczyty obecności v2. Weryfikacja bezpiecznego identyfikatora demo i loopback poprzedza import modułów i SDK. Testy usuwają tylko dokumenty o indywidualnych fikcyjnych identyfikatorach. Żadne funkcje nie uruchamiają migracji produkcyjnej ani nie stanowią zgody operatora.
