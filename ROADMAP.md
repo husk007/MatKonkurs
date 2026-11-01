@@ -1,3 +1,13 @@
+## WP-07 — bezpieczne porównanie źródłowego snapshotu Admin (2026-11-01)
+
+**WP-07 PARTIAL.** Nieaktywny transakcyjny writer migracji Attempt v1 → v2 porównywał surowy obiekt zwrócony przez adapter `transaction.get(...).data()` z walidowaną kopią za pomocą `isDeepStrictEqual`. W Node.js takie porównanie **wywołuje gettery**, a getter zwracający prawidłową wartość może przejść porównanie. Przy podmienionym / syntetycznym adapterze możliwy był niepożądany efekt uboczny lub akceptacja źródła z akcesorem. Teraz snapshot jest porównywany z zaufanym szablonem wyłącznie poprzez własne, enumerowalne deskryptory danych; zagnieżdżone Proxy, gettery, pola dodatkowe i brakujące są odrzucane bez wykonywania pułapek. Zgodne zwykłe obiekty i null-prototype pozostają akceptowane. Nie zmieniono Firestore Rules, schematów, Room, klientów, uprawnień ani zależności; nie wykonywano migracji.
+
+**Faktycznie wykonano:** Node.js 22.16.0 — 7/7 natywnych regresji nowego helpera PASS oraz 2/2 kontrole `node --check` PASS na izolowanym podzbiorze. Reprodukcja w Node potwierdza, że stary `isDeepStrictEqual` wywoływał getter i uznawał taki obiekt za równy. Dwa nowe testy integracyjne writera dopisano, **ale nie uruchomiono** bez pełnego checkoutu. Brak `node tools/run-offline-tests.mjs`, zweryfikowanego `backend/package-lock.json`, `npm ci`, Firebase Admin/Rules Emulator, Gradle i testów WWW/przeglądarkowych. Actions pominięto (limit).
+
+**NEXT:** na pełnym checkoutcie wykonać `node --test tools/attempt-backfill/*.test.mjs`, całą ośmioetapową macierz offline i rzeczywiste testy Admin/Rules Emulator na fikcyjnych kontach po audycie lockfile/npm. Nadal otwarty bezpośredni odczyt legacy przez dawnego właściciela. Przed migracją produkcyjną konieczne są backup, audyt własności i orphanów, IAM/Auth/App Check, starsze klienty, monitoring, rollback i ręczna zgoda operatora. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — serializacja konfliktów w testach Admin Firestore (2026-11-01)
 
 **WP-07 PARTIAL.** Poprawiono przygotowane, ale jeszcze niewykonane testy konkurencyjnej zmiany właściciela ucznia i edycji legacy. Poprzedni test wykonywał i oczekiwał na zewnętrzny zapis **wewnątrz** transakcji po `tx.get()`, co przy pesymistycznej blokadzie odczytu Firestore mogło zakleszczyć suite. Nowe scenariusze rozpoczynają pisanie równolegle **poza** transakcją i sprawdzają dwa legalne porządki serializacji: odmowę stworzenia kopii po zmianie źródła/właściciela albo utworzenie niezmiennej kopii **przed** zmianą. Używają precyzji nanosekund `createTime/updateTime`, wymagają neutralnej odmowy przy braku kopii, zachowują fikcyjne dane, ograniczone sprzątanie i bramkę demo projektu. Nie deklarują deterministycznej liczby retry; to nie jest dowód testu emulatorowego.

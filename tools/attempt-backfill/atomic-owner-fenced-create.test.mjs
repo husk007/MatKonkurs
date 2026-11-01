@@ -161,6 +161,44 @@ test('valid negative earned points and a starting bonus remain copyable', async 
   assert.deepEqual(created.get(path),valid);
 });
 
+test('Firestore legacy snapshot accessors cannot masquerade as valid source without execution', async () => {
+  for (const keys of [
+    ['ownerUserId'], ['payload'], ['payload', 'testId'],
+    ['payload', 'rankingKey', 'profileVersion']
+  ]) {
+    const source = record();
+    const parent = keys.slice(0, -1).reduce((object, key) => object[key], source);
+    const last = keys.at(-1), original = parent[last];
+    let getterCalls = 0;
+    Object.defineProperty(parent, last, {
+      enumerable: true, get() {getterCalls++; return original;}
+    });
+    const {db, created, events} = fakeDb({source});
+    await refuses(createAtomicOwnerFencedV2Writer(db)(path, record()));
+    assert.equal(getterCalls, 0, keys.join('.'));
+    assert.equal(created.size, 0, keys.join('.'));
+    assert.equal(events.some(event => event.startsWith('create:')), false);
+  }
+});
+
+test('Firestore legacy nested proxy and additional keys cannot pass source identity', async () => {
+  const source = record();
+  let proxyTraps = 0;
+  source.payload.rankingKey = new Proxy(source.payload.rankingKey, {
+    get() {proxyTraps++; throw new Error('private');},
+    ownKeys() {proxyTraps++; throw new Error('private');}
+  });
+  const {db, created} = fakeDb({source});
+  await refuses(createAtomicOwnerFencedV2Writer(db)(path, record()));
+  assert.equal(proxyTraps, 0);
+  assert.equal(created.size, 0);
+  const decorated = record();
+  decorated.payload.correctAnswer = 'private';
+  const other = fakeDb({source:decorated});
+  await refuses(createAtomicOwnerFencedV2Writer(other.db)(path, record()));
+  assert.equal(other.created.size, 0);
+});
+
 test('required non-enumerable data never disappears in a privileged v2 create', async () => {
   // structuredClone omits hidden own fields even though property descriptors
   // can read them. A direct caller must be refused before any SDK operations.
