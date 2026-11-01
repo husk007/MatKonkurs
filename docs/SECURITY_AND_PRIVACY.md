@@ -1,3 +1,8 @@
+## WP-07 — nieufne pola JavaScript w przywróconej historii (2026-11-01)
+
+mergeArchivedHistory nie wykonuje własnych getterów pól identyfikacji, daty ani punktacji: przed odczytem wymaga deskryptorów danych. Odmowa nie ujawnia treści wyjątku. Proxy może jednak wykonać pułapkę podczas dodatkowego porównania deskryptora i odczytu; to ochrona aplikacyjna, a nie sandbox lub dowód autentyczności serwera. Pozostawiono istniejące reguły Firestore i dane; stary właściciel może nadal odczytywać legacy attempts bezpośrednim SDK przy dotychczasowych regułach allow read. Przed migracją v2 wymagane Rules/Admin Emulator, backup, audyt obecnych właścicieli i orphanów, IAM/Auth/App Check, testy starszych klientów, monitoring/rollback i ręczna zgoda. Bez zmian prywatnych Sources/PDF, privateAnswerKeys, rubryk lub sekretów. WP-07 PARTIAL.
+
+---
 ## WP-07 — odtworzona data nie może zmienić czasu zatwierdzonego wyniku (2026-11-01)
 
 Spójna arytmetyka i proweniencja testu nie stanowią dowodu, że przywrócony rekord lokalny ma oryginalne `completedAt`. Przy scalaniu historii WWW/PWA odmienne znaczniki czasu, brak pola lub jego nieufny accessor nie pozwalają już podmienić poprawnego wyniku serwera. Nie jest to podpis kryptograficzny ani niezależny dowód czasu — obowiązuje ostrożne pierwszeństwo zdalnej kopii bez kasowania danych. W kodzie nie zmieniono uprawnień, Firestore Rules, prywatnych odpowiedzi, Sources/PDF ani danych dzieci. Historyczne `allow read` dla dawnego `ownerUserId` nadal może umożliwiać bezpośredni dostęp SDK; emulator, audyt własności i ręczna migracja v2 pozostają obowiązkowe. WP-07 PARTIAL.
