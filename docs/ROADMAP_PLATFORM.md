@@ -1,3 +1,11 @@
+## WP-07 — transactional owner-fenced create-only adapter (2026-11-01)
+
+**PARTIAL.** Prepared `tools/attempt-backfill/atomic-owner-fenced-create.mjs` for operator-only v1 → v2 copying. A single Firestore Admin transaction reads the current `students/{studentId}` owner, unchanged legacy `attempts/{attemptId}`, and absent `attemptsV2` target before `transaction.create`. The earlier nontransactional adapter contract is retained for tests but must not be used for production migration. This is not a production backfill, a Rules deployment, an active client v2 switch or a repair of former-owner direct legacy reads.
+
+Actual evidence: **7/7 native Node 22 tests using a fake transaction PASS**, 2 syntax checks PASS; imported WWW modules match `main` Git blob SHAs. No full checkout/offline matrix, Firebase Admin/Rules Emulator, trusted backend lockfile/npm ci, Gradle, browser/live tests or GitHub Actions (quota). NEXT: emulator race/parent/source/target validation with synthetic accounts, full eight-stage offline matrix, dependency audit, manual backup/current-owner-orphan audit, IAM/Auth/App Check, old-client compatibility, monitoring/rollback and explicit approval. WP-07 remains PARTIAL.
+
+---
+
 ## WP-07 — bezpieczne kolekcje wejściowe create-only (2026-11-01)
 
 **PARTIAL.** `readBackfillEntryOptions` odrzuca niegęste, zmodyfikowane lub większe niż 10 000 elementów prywatne tablice `legacyDocuments` i `existingV2Documents` zanim operatorowy backfill użyje `Array.map` albo adaptera SDK. Własne akcesory na indeksach nie są wykonywane, niestandardowe iteratory/dodatkowe pola/symbole i prototypy są odrzucane; Proxy nie jest sandboxem. Błąd API migracji pozostaje neutralny. Nowe natywne testy jednostkowe Node 22 na podzbiorze o zgodnych Git blob SHA: 2/8 PASS przed, 16/16 PASS po wraz z istniejącymi testami helpera; 3 kontrole składni PASS. Dwa dopisane testy integracyjne nie zostały uruchomione. Bez produkcyjnych odczytów/zapisów, zmiany reguł, schematu lub zależności. Cały runner offline i Firebase Emulator nieuruchomione (brak pełnego checkoutu/DNS); backend lockfile i `npm ci` nadal wymagają zaufanego npm. Pozostają backup, audyt własności, IAM/Auth/App Check, zgodność starszych klientów, monitoring/rollback i ręczna zgoda operatora. Odczyt legacy przez dawnego właściciela nadal otwarty. **WP-07 nie DONE.**

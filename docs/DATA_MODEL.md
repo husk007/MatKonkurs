@@ -1,3 +1,9 @@
+## WP-07 — transakcyjna kontrola tożsamości przed kopią v1 → v2 (2026-11-01)
+
+Nowa, nieaktywna biblioteka operatora nie zmienia `Attempt v1`, `schemaVersion:'1.0'`, `RankingCompatibilityKey v1`, żadnej kolekcji, Room ani istniejących rekordów. Przygotowany zapis `students/{studentId}/attemptsV2/{attemptId}` używa w jednej transakcji potwierdzenia `students/{studentId}.ownerUserId`, pełnej tożsamości istniejącego `attempts/{attemptId}` oraz braku celu, po czym wyłącznie `transaction.create`. Brak aktualnego rodzica albo zmiana właściciela/źródła zatrzymuje zapis, nie przypisuje automatycznie historii nowemu właścicielowi. Historyczny dostęp `attempts` według zapisanego `ownerUserId` pozostaje nierozwiązany. Emulator, audyt i ręczna zgoda są obowiązkowe przed produkcyjnym backfill; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — preflight prywatnych eksportów historii (2026-11-01)
 
 Przygotowana migracja `attempts/{attemptId}` do `students/{studentId}/attemptsV2/{attemptId}` odrzuca teraz niedozwolone struktury obu przekazanych tablic eksportowych przed planowaniem kopii. Dozwolone są zwykłe, gęste tablice najwyżej 10 000 elementów bez własnych akcesorów/dodatkowych kluczy i z niezmienionym prototypem. Reguła jest walidacją danych operatora, **nie** nową wersją Attempt, zmianą schematu Firestore/Room ani aktywacją v2. Nie przepisano, nie skasowano ani nie odczytano danych produkcyjnych. Weryfikacja helpera Node 22: 16/16 PASS, 3 kontrole składni PASS; testy integracyjne backfill/Emulator nadal wymagane. **WP-07 PARTIAL.**

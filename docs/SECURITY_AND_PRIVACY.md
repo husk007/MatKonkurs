@@ -1,3 +1,11 @@
+## WP-07 — atomowy warunek obecnego właściciela podczas kopiowania Attempt v1 do v2 (2026-11-01)
+
+Przygotowany adapter operatorski `createAtomicOwnerFencedV2Writer(db)` sprawdza w **tej samej transakcji Firestore Admin** aktualny dokument ucznia, niezmienność dokumentu źródłowego legacy i brak dokumentu docelowego. Dopiero wtedy wykonuje `transaction.create`. To ogranicza wyścig pomiędzy ostatnim odczytem właściciela a uprzywilejowanym zapisem; sam `Admin SDK` omija reguły klienta. Przekazany `Attempt v1` i `rankingKey` przechodzą kontrolę dokładnego zestawu własnych pól danych bez akcesorów/Proxy. Błędy SDK są neutralizowane. To **nie** znosi bezpośredniego odczytu dawnych właścicieli przez historyczne `allow read` w `attempts`, nie autoryzuje publikacji i nie włącza migracji.
+
+Wykonano jedynie **7/7 testów Node 22 na symulowanym SDK**, 2/2 kontrole składni i porównanie Git blob SHA dwóch importowanych modułów WWW z `main`. Nie uruchomiono rzeczywistego Firebase Admin/Rules Emulator, npm ci, całej macierzy ani usług live. Przed jakimkolwiek użyciem: zatwierdzony backup, audyt obecnych właścicieli i osieroconych dokumentów, IAM/Auth/App Check, testy Firestore Rules/Admin Emulator (w tym równoległa zmiana właściciela), stare klienty, monitoring/rollback i zgoda operatora. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — prywatne dane eksportu a Proxy (2026-11-01)
 
 Biblioteczne narzędzia operatora Node 22 odrzucają `Proxy` w opcjach audytu, prywatnych listach i polach Attempt przed refleksją getterów/kluczy. Nie dopuszcza to do przypadkowego wykonywania pułapek tych wartości podczas preflightu. Nie izoluje jednak dowolnego kodu JS ani zaufanych adapterów. Zweryfikowano natywnie helpery (6/6 testów), nie uruchomiono pełnego backfill test/Emulator. Serwerowe reguły legacy nadal mogą pozwalać dawnemu właścicielowi odczytać wynik; potrzebna bezpieczna migracja i ręczne bramki WP-07.
