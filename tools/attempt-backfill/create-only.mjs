@@ -98,8 +98,10 @@ function validatedExistingV2Row(source) {
 }
 
 // Never run writes without separate backup, Rules Emulator, deployment and
-// authorization evidence. Adapter.createV2 MUST be Firestore Admin doc.create
-// (atomic create-if-absent), never set/update/upsert. An error stops this run.
+// authorization evidence. For a real migration, adapter.createV2 MUST be
+// createAtomicOwnerFencedV2Writer(db): its transaction reads current student
+// ownership, unchanged legacy source and absent target before tx.create.
+// Generic createV2 test doubles are not production-safe. Never set/upsert/delete.
 export async function copyLegacyAttemptsCreateOnly(options = {}) {
   try {
     // Resolve only own data descriptors inside the neutral error boundary.
