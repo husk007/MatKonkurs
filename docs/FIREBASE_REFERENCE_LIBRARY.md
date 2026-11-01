@@ -1,3 +1,11 @@
+## WP-07 — reguła integralności aktualizacji legacy skillStats (2026-11-01)
+
+W `skillStats/{statId}` nowa kontrola `allow update` porównuje `resource.data.payload.studentId` z `request.resource.data.payload.studentId`; dotychczas samo `ownerUserId` pozwalało rodzicowi przypisać istniejący wpis drugiemu własnemu uczniowi. Istniejący tryb odczytu `allow read: if isOwner(resource.data)` pozostaje bez zmian i nadal może udostępniać historyczne rekordy dawnemu właścicielowi po przeniesieniu profilu. Nie jest to zmiana schematu ani migracja.
+
+Nowy test w `tests/firestore.rules.test.cjs` wymaga dwóch lokalnych fikcyjnych uczniów tego samego właściciela. Przed **ręcznym wdrożeniem** uruchom kompletny Firestore Rules Emulator i sprawdź kompatybilność zapisów klientów, rollback i audyt danych. Test emulatorowy przygotowany, nieuruchomiony; adaptowane kontrole statyczne 11/11 PASS. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — bezpieczne uruchamianie testów Firestore Rules (2026-11-01)
 
 Testy `tests/firestore.rules.test.cjs` wywołują `clearFirestore()`, dlatego przed importem SDK wymagają jawnego projektu `demo-matkonkurs-rules` i lokalnego adresu emulatora (`localhost`, `127.0.0.1` albo `[::1]`) z portem TCP 1–65535. Wszystkie ustawione zmienne projektu muszą być zgodne. Nie wolno podłączać tej suite do zdalnego emulatora ani środowiska produkcyjnego. Nowy test offline sprawdza odmowę niewłaściwej konfiguracji; prawdziwy test Rules Emulator i ręczne wdrożenie regul pozostają oddzielnymi bramkami. Zmiana nie ogranicza jeszcze bezpośredniego odczytu historycznych `attempts` przez dawnych właścicieli. WP-07 PARTIAL.
