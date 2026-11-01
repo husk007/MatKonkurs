@@ -1,3 +1,13 @@
+## WP-07 — lokalne regresje deskryptorów danych historii (2026-11-01)
+
+Na pełnym checkoutcie Node >=22 uruchomić:
+
+    node --test web/src/history-merge-accessor-boundary.test.js web/src/history-merge-regression.test.js web/src/history-completion-provenance.test.js
+    node tools/run-offline-tests.mjs
+
+W tej iteracji: Node 22.16.0 na zrekonstruowanym podzbiorze zgodnym z Git blob SHA. Nowe regresje 3/13 PASS przed zmianą, 15/15 PASS po; wraz z dwoma zaktualizowanymi testami historycznymi 30/30 PASS. Sześć node --check PASS. Nie był to pełny checkout, więc nie wykonano całej ośmioetapowej macierzy, npm ci, zweryfikowanego backend/package-lock.json (brak), Firebase Admin/Rules Emulator, Gradle, Vite/przeglądarki ani usług produkcyjnych. GitHub Actions pominięte ze względu na limit. Pozostają manualne bramki backupu, własności danych, IAM/Auth/App Check, starszych klientów, monitoringu/rollback i zgody operatora. WP-07 PARTIAL.
+
+---
 ## WP-07 — testy czasu zakończenia przy zbieżnych kopiach historii (2026-11-01)
 
 Na pełnym checkoutcie Node >= 22 uruchom:
