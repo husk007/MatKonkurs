@@ -1,3 +1,9 @@
+## WP-07 — bezpieczne uruchamianie testów Firestore Rules (2026-11-01)
+
+Testy `tests/firestore.rules.test.cjs` wywołują `clearFirestore()`, dlatego przed importem SDK wymagają jawnego projektu `demo-matkonkurs-rules` i lokalnego adresu emulatora (`localhost`, `127.0.0.1` albo `[::1]`) z portem TCP 1–65535. Wszystkie ustawione zmienne projektu muszą być zgodne. Nie wolno podłączać tej suite do zdalnego emulatora ani środowiska produkcyjnego. Nowy test offline sprawdza odmowę niewłaściwej konfiguracji; prawdziwy test Rules Emulator i ręczne wdrożenie regul pozostają oddzielnymi bramkami. Zmiana nie ogranicza jeszcze bezpośredniego odczytu historycznych `attempts` przez dawnych właścicieli. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — bieżący właściciel przy usuwaniu historii (2026-10-31)
 
 Repozytoryjne reguły Firestore ograniczają `delete` w starych kolekcjach `attempts` i `skillStats` do bieżącego właściciela `students/{studentId}` wskazanego przez dokument historyczny. Nie zmieniono `read`: legacy odczyt oparty o `ownerUserId` nadal umożliwia dostęp dawnemu właścicielowi bezpośrednim SDK i wymaga osobnej migracji zapytań/starszych klientów. Przed **ręcznym wdrożeniem reguł** sprawdzić nowy test `tests/firestore.rules.test.cjs` w Rules Emulator dla przeniesionego/usuniętego i aktualnego ucznia, audyt danych oraz kompatybilność usuwania. Brak produkcyjnego deployu i brak zakończenia WP-07.
