@@ -1,3 +1,11 @@
+## WP-07 — dodatkowe testy Admin SDK na fikcyjnych wynikach (2026-11-01)
+
+Dodano dedykowany `emulator-tests/attempt-backfill-admin.test.mjs` do istniejącego `npm --prefix backend run test:firestore-emulator`, bez zmiany komendy. Pięć scenariuszy obejmuje transakcyjne create-only `attemptsV2`, obcego/nowego właściciela, zmianę i usunięcie legacy, współbieżny zapis oraz operatorowy adapter odczytu. Test uruchamia się tylko przy projekcie `demo-matkonkurs-backend` i `FIRESTORE_EMULATOR_HOST` wskazującym loopback; weryfikacja odbywa się przed importem Firebase Admin. Każdy przypadek tworzy wyłącznie unikatowe fikcyjne dokumenty, usuwa tylko własne ID. Realny Admin SDK omija Firestore Rules: ten zestaw nie potwierdza bezpieczeństwa klienta ani nie włącza produkcyjnej migracji.
+
+Kontrola faktyczna w tym cyklu: `node --test backend/test/attempt-backfill-emulator-gate.test.mjs` 2/2 PASS, składnia 2/2 PASS, Node 22.16.0. Pięć emulatorowych scenariuszy **nie zostało uruchomionych** (brak pełnego checkoutu, audytowanego `backend/package-lock.json`, zaufanego `npm ci` i działającego emulatora). Po zapewnieniu zależności wykonać `npx --no-install firebase emulators:exec --only firestore --project demo-matkonkurs-backend 'npm --prefix backend run test:firestore-emulator'`, pełny offline runner i osobny Rules Emulator. Przed realnym backfill wymagane backup, audyt ownership/orphan, IAM/Auth/App Check, zgodność starych klientów, monitoring/rollback, zgoda operatora. Stary odczyt `attempts` przez dawnych właścicieli pozostaje nierozwiązany. **WP-07 PARTIAL.**
+
+---
+
 ## Mandatory authoritative lease probe (2026-10-27)
 
 The trusted generator must recheck `generationJobs` using

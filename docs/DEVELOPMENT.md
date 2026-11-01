@@ -1,3 +1,20 @@
+## WP-07 — jak uruchomić nową regresję Admin SDK Emulator (2026-11-01)
+
+Zależności i kontrola bezpieczeństwa środowiska: najpierw sprawdzony `backend/package-lock.json`, root/backend `npm ci`, a następnie pełny checkout z Node >=22 i Firebase CLI. Do kontroli niewymagających Firebase SDK:
+
+```sh
+node --check backend/emulator-tests/attempt-backfill-admin.test.mjs
+node --check backend/test/attempt-backfill-emulator-gate.test.mjs
+node --test backend/test/attempt-backfill-emulator-gate.test.mjs
+node tools/run-offline-tests.mjs
+```
+
+Prawdziwe testy transakcyjne uruchamiaj **wyłącznie** na demo Firestore Emulator (bez poświadczeń i realnych uczniów), dotychczasową komendą `npx --no-install firebase emulators:exec --only firestore --project demo-matkonkurs-backend 'npm --prefix backend run test:firestore-emulator'`. Skrypt backendu automatycznie uwzględnia nowy plik `emulator-tests/*.test.mjs`; istniejącego skryptu i zależności nie zmieniono. Nie jest to test reguł klienta, który wymaga osobnego Rules Emulator.
+
+**Wykonano teraz tylko** Node.js 22.16.0: 2/2 testy fail-closed środowiska PASS i 2/2 kontrole składni PASS na lokalnych kopiach kodu zgodnych z GitHub blob SHA. Pięć testów wymagających rzeczywistego Admin SDK dodano, **nie uruchomiono** (brak audytowanego `backend/package-lock.json`, `npm ci` i emulatora); pełnego checkoutu i osiem etapów offline również nie wykonano. GitHub Actions pominięto z powodu limitu. Przed pracą z danymi produkcyjnymi nadal obowiązują ręczne bramki WP-07. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — regresja enumerowalności pól przed atomowym backfill (2026-11-01)
 
 Wymagane na pełnym checkoutcie z Node >= 22:
