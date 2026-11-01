@@ -1,3 +1,11 @@
+## WP-07 — fail-closed Firestore Rules Emulator invocation (2026-11-01)
+
+**PARTIAL.** The client Rules test suite clears all emulator Firestore documents between tests. The previous check only required a nonempty `FIRESTORE_EMULATOR_HOST`, which did not reject remote hosts, invalid ports or conflicting project variables. A dependency-free CJS guard now requires `demo-matkonkurs-rules` via the explicit project environment, checks all supplied project ID variables and a loopback endpoint with TCP port 1–65535, and executes before loading the Rules SDK. The preflight test is now included in the eight-stage offline runner. No Rules, backend SDK dependencies, migrations or production data were changed.
+
+Actual verification: Node.js 22.16.0, 2/2 native preflight tests and 3 syntax checks PASS in an isolated reconstruction. The spawned suite used a stand-in with the same patched bootstrap, NOT the complete Rules suite or a real Firebase Emulator. Still required: full checkout/offline runner, audited backend lockfile and npm ci, actual Admin and Rules Emulator runs, manual Auth/App Check/IAM, owner/orphan and backup audit, legacy client compatibility, monitoring/rollback, deployment approval. Old-owner legacy direct reads are unresolved; WP-07 not DONE.
+
+---
+
 ## WP-07 — shared demo-only gate for Firestore Admin emulator suites (2026-11-01)
 
 **PARTIAL.** The general Admin emulator suite now uses the same dependency-free, fail-closed project/loopback/port policy as the inactive attempt-backfill Admin suite. Previously the general suite allowed a contradictory `GOOGLE_CLOUD_PROJECT` and a loopback host with TCP port 0 or greater than 65535. It now validates both project environment variables, restricts the port to 1–65535 and refuses before importing local backend runtime modules or the Firebase Admin SDK. Existing backfill gate behavior is preserved; no production service, Rules, schema, dependency, user data or migration is changed.
