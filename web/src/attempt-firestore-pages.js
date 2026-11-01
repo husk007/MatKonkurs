@@ -6,6 +6,7 @@ import { versionedAttemptDocumentSegments } from './attempt-storage-v2.js';
 // Activation requires Rules Emulator, deployed rules, backup and rollout review.
 const MAX_STUDENTS = 200;
 const MAX_PAGE_SIZE = 200;
+const MAX_DOCUMENTS_PER_SOURCE = 10000;
 const sessionErrors = new WeakSet();
 
 function refused() {
@@ -224,6 +225,10 @@ export async function prepareOwnerAttemptSdkPageReaders({
       if (confirmed.size !== expected.size) throw refused();
       return true;
     });
-    return {fetchLegacyPage, fetchVersionedPage, confirmStudentRoster};
+    // A 10k-record scan may require more than 100 pages when split across
+    // up to 200 pupils (or when pageSize is small). Derive the bounded
+    // budget from the server-verified roster, never from untrusted records.
+    const maxPagesPerSource = Math.ceil(MAX_DOCUMENTS_PER_SOURCE / pageSize) + ids.length + 1;
+    return {fetchLegacyPage, fetchVersionedPage, confirmStudentRoster, maxPagesPerSource};
   });
 }

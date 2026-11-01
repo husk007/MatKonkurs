@@ -87,6 +87,39 @@ test('page cap never returns truncated snapshots', async () => {
   assert.equal(calls,100);
 });
 
+
+test('reviewed page budget can complete 101 pages while generic callers retain the 100-page default', async () => {
+  let calls = 0;
+  const result = await load({
+    maxPagesPerSource: 102,
+    fetchLegacyPage: async () => {
+      calls++;
+      return {rows: [{id: 'item-' + calls}], hasMore: calls < 101,
+        ...(calls < 101 ? {cursor: 'page-' + calls} : {})};
+    }
+  });
+  assert.equal(result.legacyDocuments.length, 101);
+  assert.equal(calls, 101);
+});
+
+test('invalid or unbounded custom page budgets fail before invoking callbacks', async () => {
+  let calls = 0;
+  for (const maxPagesPerSource of [null, 0, -1, 1.5, NaN, Infinity, 10202]) {
+    await errorCode(() => load({
+      maxPagesPerSource,
+      fetchLegacyPage: async () => {calls++; return {rows: [], hasMore: false};}
+    }));
+  }
+  assert.equal(calls, 0);
+  await errorCode(() => load({
+    maxPagesPerSource: 3,
+    fetchLegacyPage: async () => ({
+      rows: [++calls], hasMore: true, cursor: 'cursor-' + calls
+    })
+  }));
+  assert.equal(calls, 3); // Rejected instead of returning an incomplete history.
+});
+
 test('SDK errors including hostile code accessors do not leak private paths or tokens', async () => {
   await errorCode(() => load({fetchLegacyPage:async()=>{throw Error('private token /Sources/pupil.pdf');}}));
   await errorCode(() => load({fetchVersionedPage:async()=>{throw Error('private token');}}));

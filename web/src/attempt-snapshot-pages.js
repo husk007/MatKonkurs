@@ -4,6 +4,7 @@
 const MAX_PAGES_PER_SOURCE = 100;
 const MAX_ROWS_PER_PAGE = 500;
 const MAX_DOCUMENTS_PER_SOURCE = 10000;
+const MAX_ADAPTER_PAGES = MAX_DOCUMENTS_PER_SOURCE + 201; // Up to 200 pupils and a final page.
 const sessionErrors = new WeakSet();
 
 function incomplete() {
@@ -44,11 +45,11 @@ function pageEnvelope(response) {
   return { rows, hasMore, nextCursor: fields.cursor?.value };
 }
 
-async function readCompleteSource(fetchPage, ownerUid, sessionIsCurrent) {
+async function readCompleteSource(fetchPage, ownerUid, sessionIsCurrent, maxPagesPerSource) {
   const documents = [];
   const seenCursors = new Set();
   let cursor;
-  for (let index = 0; index < MAX_PAGES_PER_SOURCE; index++) {
+  for (let index = 0; index < maxPagesPerSource; index++) {
     assertCurrent(sessionIsCurrent);
     const response = await fetchPage({ownerUid, cursor});
     assertCurrent(sessionIsCurrent);
@@ -68,16 +69,19 @@ async function readCompleteSource(fetchPage, ownerUid, sessionIsCurrent) {
 // source can be silently skipped on denied access, timeout or index failure.
 // Do not enable v2 reads until Rules Emulator, deployed Rules and rollout gate.
 export async function collectCompleteOwnerAttemptSnapshots({
-  ownerUid, sessionIsCurrent, fetchLegacyPage, fetchVersionedPage
+  ownerUid, sessionIsCurrent, fetchLegacyPage, fetchVersionedPage,
+  maxPagesPerSource = MAX_PAGES_PER_SOURCE
 } = {}) {
   try {
     if (typeof ownerUid !== 'string' || !ownerUid ||
         typeof sessionIsCurrent !== 'function' ||
-        typeof fetchLegacyPage !== 'function' || typeof fetchVersionedPage !== 'function') throw incomplete();
+        typeof fetchLegacyPage !== 'function' || typeof fetchVersionedPage !== 'function' ||
+        !Number.isSafeInteger(maxPagesPerSource) || maxPagesPerSource < 1 ||
+        maxPagesPerSource > MAX_ADAPTER_PAGES) throw incomplete();
     assertCurrent(sessionIsCurrent);
-    const legacyDocuments = await readCompleteSource(fetchLegacyPage, ownerUid, sessionIsCurrent);
+    const legacyDocuments = await readCompleteSource(fetchLegacyPage, ownerUid, sessionIsCurrent, maxPagesPerSource);
     assertCurrent(sessionIsCurrent);
-    const versionedDocuments = await readCompleteSource(fetchVersionedPage, ownerUid, sessionIsCurrent);
+    const versionedDocuments = await readCompleteSource(fetchVersionedPage, ownerUid, sessionIsCurrent, maxPagesPerSource);
     assertCurrent(sessionIsCurrent);
     return {legacyDocuments, versionedDocuments};
   } catch (error) {
