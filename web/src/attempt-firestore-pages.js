@@ -140,7 +140,7 @@ export async function prepareOwnerAttemptSdkPageReaders({
       scope(args ?? {});
       const state = legacyCursors.consume(args?.cursor);
       if (legacyReadScope === 'all-owner') {
-        // Backwards-compatible operator view: includes history for former pupils.
+        // Backwards-compatible owner-only query shape: it still matches former pupils.
         // Never use it as proof of CURRENT ownership or future Rules access.
         const docs = await queryPage(sdk.collection(db, 'attempts'), state);
         const page = docs.slice(0, pageSize);
