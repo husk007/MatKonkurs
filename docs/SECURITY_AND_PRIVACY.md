@@ -1,3 +1,9 @@
+## WP-07 — odtworzona data nie może zmienić czasu zatwierdzonego wyniku (2026-11-01)
+
+Spójna arytmetyka i proweniencja testu nie stanowią dowodu, że przywrócony rekord lokalny ma oryginalne `completedAt`. Przy scalaniu historii WWW/PWA odmienne znaczniki czasu, brak pola lub jego nieufny accessor nie pozwalają już podmienić poprawnego wyniku serwera. Nie jest to podpis kryptograficzny ani niezależny dowód czasu — obowiązuje ostrożne pierwszeństwo zdalnej kopii bez kasowania danych. W kodzie nie zmieniono uprawnień, Firestore Rules, prywatnych odpowiedzi, Sources/PDF ani danych dzieci. Historyczne `allow read` dla dawnego `ownerUserId` nadal może umożliwiać bezpośredni dostęp SDK; emulator, audyt własności i ręczna migracja v2 pozostają obowiązkowe. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — neutralizacja nieufnych parametrów dual-read (2026-10-31)
 
 Przygotowany koordynator historii v1/v2 nie odczytuje już getterów z argumentu przed `try/catch`. Zaakceptowane są wyłącznie trzy własne dane wejściowe, bez akcesorów, dodatkowych kluczy i symboli; błędne lub odwołane Proxy daje jednolity `attempt/dual-read-review-required`, nie surowe komunikaty wyjątku. Odrzucenie niczego nie zapisuje ani nie kasuje. Testy izolowane V8 przeszły 24/24 po poprawce (przed 21/24), ale nie uruchomiono natywnego Node ani SDK. Mechanizm pozostaje **nieaktywny** i nie rozwiązuje uprawnień `allow read` historycznych właścicieli w Firestore; wymagana jest migracja v2 po testach emulatora i ręcznych bramkach bezpieczeństwa. Nie udostępniano kluczy odpowiedzi, Sources/PDF ani sekretów. WP-07 PARTIAL.

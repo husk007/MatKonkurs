@@ -50,8 +50,7 @@ test('partial local metadata must not overwrite full remote provenance', () => {
 
 test('same metadata with a different property order keeps the historical local precedence', () => {
   const remote = attempt();
-  const local = attempt({rankingKey: Object.fromEntries(Object.entries(remote.rankingKey).reverse()),
-    completedAt: '2026-10-31T19:10:00Z'});
+  const local = attempt({rankingKey: Object.fromEntries(Object.entries(remote.rankingKey).reverse())});
   assert.equal(merged(local, remote)[0], local);
 });
 

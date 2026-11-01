@@ -1,3 +1,9 @@
+## WP-07 — integralność daty zakończenia podczas lokalnego scalania historii (2026-11-01)
+
+Bez zmiany `Attempt v1`, `RankingCompatibilityKey v1`, Firestore, Room czy danych: przy zbieżnej parze `(studentId, attemptId)` i prawidłowej punktacji lokalnie odtworzony rekord może zastąpić poprawny rekord serwerowy wyłącznie wtedy, gdy jego `completedAt` jest obecne i **identyczne jako własna wartość danych**. Inny zapis RFC3339, choćby wskazywał ten sam moment, oznacza niepotwierdzoną tożsamość kopii i pozostawia pierwszeństwo serwera. Wcześniejsza możliwość odzyskania poprawnego wyniku lokalnego przy niespójnej punktacji zdalnej pozostaje. To kontrola odczytu/scalania klienta, nie zapis, migracja ani dowód serwerowej autoryzacji; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — wejście przygotowanego odczytu Attempt v1/v2 (2026-10-31)
 
 Nieaktywny adapter `reconcileAttemptHistoryDualRead` sprawdza argumenty jako dokładnie trzy własne pola danych (`ownerUid`, `legacyDocuments`, `versionedDocuments`), zanim odczyta ich wartości. Odrzuca akcesory, symbole i dodatkowe pola bez dostępu do Firestore. Zwykłe zaufane wejście i pusty snapshot zachowują dotychczasowy rezultat. Nie zmieniono Attempt v1, ścieżek `attempts`/`attemptsV2`, modelu właściciela, migracji ani danych. WP-07 PARTIAL.
