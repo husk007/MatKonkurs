@@ -1,3 +1,19 @@
+## WP-07 — regresja enumerowalności pól przed atomowym backfill (2026-11-01)
+
+Wymagane na pełnym checkoutcie z Node >= 22:
+
+```sh
+node --check tools/attempt-backfill/atomic-owner-fenced-create.mjs
+node --check tools/attempt-backfill/atomic-owner-fenced-create.test.mjs
+node --test tools/attempt-backfill/atomic-owner-fenced-create.test.mjs
+node --test tools/attempt-backfill/*.test.mjs
+node tools/run-offline-tests.mjs
+```
+
+Regresja sprawdza 9 wariantów nieenumerowalnych wymaganych pól envelope, Attempt i rankingKey, które `structuredClone` pominąłby podczas tworzenia `attemptsV2`. Przed zmianą test przyjmował niekompletne rekordy, po zmianie writer odmawia przed jakimkolwiek SDK I/O. Faktycznie wykonano izolowaną adaptację testów JavaScript V8 na kodzie pobranym z GitHub: przed zmianą 10/11 PASS, po 11/11 PASS, parsowanie kodu/testów PASS. Jest to emulacja części `node:test`, `structuredClone` i utili Node, **nie** natywny `node --test` ani test prawdziwego SDK. Brak pełnego checkoutu (DNS), `npm ci`, potwierdzonego `backend/package-lock.json`, Firebase Admin/Rules Emulator, Gradle, Vite, testów live. GitHub Actions nie uruchamiano z powodu limitu. Nie uruchamiać backfill bez osobnych manualnych dowodów i autoryzacji operatora. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — regresja wartosci skalarnych transakcyjnego writer (2026-11-01)
 
 Na pelnym checkoutcie (Node >=22) uruchom:
