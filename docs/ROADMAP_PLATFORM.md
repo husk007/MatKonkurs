@@ -1,3 +1,11 @@
+## WP-07 — immutable student identity in legacy skill stats (2026-11-01)
+
+**PARTIAL.** The previous `skillStats/{statId}` update rule permitted a parent who owns two pupils to rewrite an existing skill record's `payload.studentId` to the other pupil. The rule now preserves the old pupil ID on all updates, including overwrite-style `set`, while retaining normal corrections for the same pupil. Added a static regression for both legacy attempts and skill stats, plus a prepared Rules Emulator regression for a same-owner two-pupil case. No schema, Room, Android, WWW, backend dependencies, or production data changed.
+
+Evidence: the actual GitHub static suite evaluated against the actual GitHub rules and required fixture files in an isolated JavaScript V8 adapter, 10/11 before, **11/11 PASS** after; edited CJS files parsed. Real Node full-checkout suite and Firebase Emulator **NOT RUN**. No production rules deployment, Actions, backend lockfile, npm ci, or migration. Old-owner direct legacy reads are still unresolved. NEXT: trusted full checkout and native suite, real local Rules Emulator, audit of old clients and existing data, manual approval/deploy/rollback plus backup, IAM/Auth/App Check, ownership audit and monitoring. **WP-07 not DONE.**
+
+---
+
 ## WP-07 — explicit locale allowlist for offline Node children (2026-11-01)
 
 **PARTIAL.** The offline runner previously forwarded arbitrary LC_* variables (including possible LC_API_TOKEN or LC_FIREBASE_KEY values) to its child test processes. The filter now permits only standard POSIX/glibc locale categories and existing basic host keys. This is defense in depth, not a filesystem/network sandbox, and does not change production services, schemas, Firestore Rules, Android, web, child records, private Sources or dependencies.
