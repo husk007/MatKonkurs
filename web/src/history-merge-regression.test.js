@@ -29,10 +29,11 @@ test('malformed rows and throwing accessors do not break the merge', () => {
   const dangerous = new Proxy(row('a','bad'), {get(){throw Error('private/Sources.pdf');}});
   assert.deepEqual(mergeArchivedHistory([dangerous,null,{},row('a','good')], 'bad'),[row('a','good')]);
 });
-test('a volatile date accessor is inspected only once and cannot alter ordering later', () => {
+test('a volatile date accessor is rejected without invocation', () => {
   const changing = row('a','volatile');
   let calls=0;
   Object.defineProperty(changing,'completedAt',{get(){calls++;if(calls>1)throw Error('secret');return '2026-10-29T12:00:00.000Z';}});
-  assert.equal(mergeArchivedHistory([changing,row('a','earlier')],[])[0],changing);
-  assert.equal(calls,1);
+  const earlier = row('a','earlier');
+  assert.deepEqual(mergeArchivedHistory([changing,earlier],[]),[earlier]);
+  assert.equal(calls,0);
 });
