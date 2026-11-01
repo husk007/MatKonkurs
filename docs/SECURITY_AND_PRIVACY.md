@@ -1,3 +1,9 @@
+## WP-07 — ochrona środowiska testów przed sekretami w LC_* (2026-11-01)
+
+Filtr procesów uruchamianych przez lokalne testy Node dopuszczał wcześniej dowolną nazwę LC_*, np. LC_API_TOKEN, LC_FIREBASE_KEY. Nowa lista dopuszcza wyłącznie standardowe kategorie locale; fikcyjne sekrety nie przechodzą do subprocess. Na izolowanych, Git-SHA-identycznych plikach wykonano sześć testów natywnych Node: 6/6 PASS po zmianie, dwa nowe FAIL przed zmianą. Jest to obrona środowiska testowego, nie sandbox sieci/pliku ani usunięcie dotychczasowej luki dostępu dawnego właściciela do legacy attempts. Brak zmian produkcyjnych danych dzieci, kontraktów, Rules i prywatnych Sources. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — ograniczenie środowiska destructive Rules test (2026-11-01)
 
 Testowa suite Firestore Rules wywołuje `env.clearFirestore()` po każdym przypadku. Wymaga teraz wyraźnie lokalnego `FIRESTORE_EMULATOR_HOST` i spójnego projektu `demo-matkonkurs-rules` jeszcze przed załadowaniem SDK. Błędny port, adres zewnętrzny lub rozbieżny identyfikator projektu powoduje odmowę bez próby czyszczenia. Preflight nie stanowi sandboxa sieciowego i nie zastępuje manualnej kontroli konfiguracji; nie zmienia produkcyjnych reguł i nie rozwiązuje dawnego dostępu do legacy `attempts`. WP-07 PARTIAL.
