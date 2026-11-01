@@ -1,3 +1,13 @@
+## WP-07 — bezpieczne środowisko emulatora i regresje wyścigu transakcji (2026-11-01)
+
+**WP-07 PARTIAL.** Bramka nieaktywnej migracji Admin Firestore odrzuca teraz port TCP poza zakresem 1–65535 oraz rozbieżne wartości `GCLOUD_PROJECT` i `GOOGLE_CLOUD_PROJECT`. Działa bez zależności i przed importem SDK. Zachowano wymóg `demo-matkonkurs-backend` i loopback. Rozszerzono rzeczywistą suite emulatorową o trzy scenariusze: zmiana właściciela po pierwszym odczycie transakcyjnym, zmiana legacy po pierwszym odczycie oraz niespójny `studentId` w dokumencie ucznia. Pierwsze dwa jawnie wymagają ponowienia transakcji i odmowy zapisu. Testy używają wyłącznie fikcyjnych identyfikatorów, nie aktywują backfill i nie zmieniają Rules, schematów, Room, Androida, WWW ani zależności.
+
+**Wykonano:** Node 22.16.0, natywne 6/6 PASS w lokalnym, izolowanym zestawie kontroli bezpiecznego środowiska (w tym uruchomienie procesu bez zależności Firebase) oraz składnia lokalnych plików testowych/helpera. Nie uruchomiono nowych trzech ani wcześniejszych pięciu testów z rzeczywistym Admin SDK: brak pełnego checkoutu, `backend/package-lock.json`, `npm ci` i Firestore Emulator. Brak ośmiu etapów offline, Rules Emulator, Gradle, Vite/browser, usług live, migracji i wdrożenia. GitHub Actions pominięte z uwagi na limit.
+
+**NEXT:** zweryfikować zależności i wygenerować/audytować lockfile w zaufanym środowisku npm; na pełnym checkoutcie wykonać `node tools/run-offline-tests.mjs`, prawdziwy Admin/Rules Emulator oraz nowe scenariusze retry. Przed produkcyjnym backfill nadal: prywatny backup, audyt właścicieli i orphanów, IAM/Auth/App Check, zgodność starszych klientów, monitoring, rollback, ręczna zgoda operatora. Historyczny bezpośredni odczyt `attempts` przez byłego właściciela pozostaje nierozwiązany. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — dodatkowe testy Admin SDK na fikcyjnych wynikach (2026-11-01)
 
 Dodano dedykowany `emulator-tests/attempt-backfill-admin.test.mjs` do istniejącego `npm --prefix backend run test:firestore-emulator`, bez zmiany komendy. Pięć scenariuszy obejmuje transakcyjne create-only `attemptsV2`, obcego/nowego właściciela, zmianę i usunięcie legacy, współbieżny zapis oraz operatorowy adapter odczytu. Test uruchamia się tylko przy projekcie `demo-matkonkurs-backend` i `FIRESTORE_EMULATOR_HOST` wskazującym loopback; weryfikacja odbywa się przed importem Firebase Admin. Każdy przypadek tworzy wyłącznie unikatowe fikcyjne dokumenty, usuwa tylko własne ID. Realny Admin SDK omija Firestore Rules: ten zestaw nie potwierdza bezpieczeństwa klienta ani nie włącza produkcyjnej migracji.
