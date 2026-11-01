@@ -1,3 +1,13 @@
+## WP-07 — scenariusze rzeczywistego Firebase Admin Emulator dla nieaktywnej migracji historii (2026-11-01)
+
+**WP-07 PARTIAL.** Dodano `backend/emulator-tests/attempt-backfill-admin.test.mjs` z pięcioma scenariuszami wymagającymi prawdziwego Firebase Admin SDK i lokalnego Firestore Emulator: jednokrotny create-only, przeniesienie ucznia, zmiana/usunięcie legacy, równoczesne transakcje i odczyt z adaptera Admin. Testy tworzą tylko fikcyjne dokumenty o unikalnych ID, sprzątają własne rekordy; sprawdzenie `demo-matkonkurs-backend` i lokalnego hosta wyprzedza import SDK/adaptera. Nie dotykają danych produkcyjnych i nie uruchamiają operatorowego backfill. Dodano też test offline blokady środowiska, automatycznie wykrywany przez dotychczasowe `backend/test/*.test.mjs`.
+
+**Faktycznie wykonano:** Node.js 22.16.0, `node --test backend/test/attempt-backfill-emulator-gate.test.mjs` **2/2 PASS** na lokalnej kopii nowych plików oraz `node --check` obu plików **2/2 PASS**. Pięć testów z rzeczywistym Admin SDK zostało **dodanych, ale nieuruchomionych**: brak zaufanego `backend/package-lock.json` i `npm ci`, pakietów/emulatora i kompletnego lokalnego checkoutu. Nie wykonano całego `node tools/run-offline-tests.mjs`, Firebase Rules Emulator, Gradle, WWW/Vite/browser, live Firebase, migracji ani deployu. GitHub Actions pominięto (limit).
+
+**NEXT:** na pełnym zweryfikowanym checkoutcie przygotować/audytować lockfile i `npm ci`, uruchomić `node tools/run-offline-tests.mjs`, a następnie `npx --no-install firebase emulators:exec --only firestore --project demo-matkonkurs-backend 'npm --prefix backend run test:firestore-emulator'` oraz osobny Rules Emulator na fikcyjnych kontach. Zweryfikować realny retry transakcji i zmianę właściciela podczas zapisu. Wciąż otwarty jest bezpośredni odczyt legacy `attempts` przez dawnego właściciela. Przed produkcyjną migracją obowiązują backup, audyt ownership/orphanów, IAM/Auth/App Check, zgodność starszych klientów, monitoring/rollback i ręczna zgoda operatora. **Nie oznaczać WP-07 DONE.**
+
+---
+
 ## WP-07 — pola niewidoczne dla klonowania w atomowym backfill (2026-11-01)
 
 **WP-07 PARTIAL.** Przygotowany, nieaktywny `createAtomicOwnerFencedV2Writer` sprawdzał obecność własnych pól danych, ale dopuszczał ich `enumerable:false`. `structuredClone` pomija takie pola: bezpośredni operator mógł przejść walidację, a następnie utworzyć niekompletny dokument `attemptsV2` (np. bez `ownerUserId`, `attemptId`, `testId` albo `rankingKey.profileVersion`). Teraz każde wymagane pole envelope, Attempt v1 i RankingCompatibilityKey v1 musi być własnym **enumerowalnym polem danych**. Odmowa następuje przed odczytami SDK i transakcją; brak migracji, zmiany schematów, Rules, Room, klientów, zależności i danych.
