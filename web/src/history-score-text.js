@@ -58,7 +58,10 @@ export function summarizeHistoryScores(rows) {
 // values, not JSON serialization (property order is irrelevant), and never
 // invoke untrusted getters when deciding provenance.
 const ATTEMPT_PROVENANCE_FIELDS = [
-  'schemaVersion', 'testId', 'source', 'isDemoOffline', 'rankingEligible'
+  'schemaVersion', 'testId', 'source', 'isDemoOffline', 'rankingEligible',
+  // The committed completion instant is part of the attempt, not editable
+  // local sort metadata. Keep a coherent server row on any mismatch.
+  'completedAt'
 ];
 // A coherent restored score is not proof that it is the score committed on
 // the server. Require matching scoring facts before local precedence applies.
