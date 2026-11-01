@@ -1,3 +1,13 @@
+## WP-07 — pola niewidoczne dla klonowania w atomowym backfill (2026-11-01)
+
+**WP-07 PARTIAL.** Przygotowany, nieaktywny `createAtomicOwnerFencedV2Writer` sprawdzał obecność własnych pól danych, ale dopuszczał ich `enumerable:false`. `structuredClone` pomija takie pola: bezpośredni operator mógł przejść walidację, a następnie utworzyć niekompletny dokument `attemptsV2` (np. bez `ownerUserId`, `attemptId`, `testId` albo `rankingKey.profileVersion`). Teraz każde wymagane pole envelope, Attempt v1 i RankingCompatibilityKey v1 musi być własnym **enumerowalnym polem danych**. Odmowa następuje przed odczytami SDK i transakcją; brak migracji, zmiany schematów, Rules, Room, klientów, zależności i danych.
+
+**Faktyczne kontrole:** kod i testy z GitHub przetestowano w izolowanej adaptacji JavaScript V8 z odtworzonymi modułami zależnymi oraz atrapami `node:test`, `structuredClone` i `isDeepStrictEqual`: nowy test na bazowym `main` **FAIL (10/11 PASS)**, po poprawce **11/11 PASS**, parsowanie kodu i testu PASS. **To nie są natywne testy Node ani Firebase SDK.** Nie wykonano pełnego checkoutu (DNS GitHub), 8-etapowego `node tools/run-offline-tests.mjs`, `npm ci` ani weryfikacji brakującego `backend/package-lock.json`, prawdziwych Firebase Admin/Rules Emulator, Gradle, Vite/przeglądarki lub wdrożenia. GitHub Actions celowo pominięto (limit).
+
+**NEXT:** na zaufanym checkoutcie `node --test tools/attempt-backfill/*.test.mjs`, cały runner offline, zaufany lockfile/`npm ci`, rzeczywisty Rules/Admin Emulator na fikcyjnych kontach (w tym transakcje i zmiany właściciela). Dostęp byłego właściciela do starych `attempts` przez dotychczasowe Rules nadal otwarty; przed wdrożeniem wymaga osobnej migracji/kompatybilności oraz backupu, audytu własności, IAM/Auth/App Check, monitoringu, rollbacku i ręcznej zgody operatora. **WP-07 nie DONE.**
+
+---
+
 ## WP-07 — walidacja skalarnych pol Attempt przed atomowym zapisem v2 (2026-11-01)
 
 **WP-07 PARTIAL.** Eksportowany, nieaktywny `createAtomicOwnerFencedV2Writer` sprawdzal wlasne nazwy pol, ale wywolany bezposrednio mogl przekazac do `structuredClone` obiekt w miejscu skalarnego `testId` (uruchamiajac jego getter), a nawet skopiowac niezgodny z Attempt v1 wynik przy pasujacym zrodle. Teraz waliduje przed klonowaniem typy wszystkich skalarnych pol, kompletnosc i arytmetyke punktacji, liczniki, wersje rankingu, zrodlo, rzeczywista date RFC3339 i `rankingEligible === false`. Kontrola wykorzystuje lokalne kopie wlasnych deskryptorow danych; nie czyta nieufnych getterow. Bez zmian klientow, kontraktow, Rules, Room, Firebase, sekretow, Sources/PDF lub danych. Nie wlaczono backfill.
