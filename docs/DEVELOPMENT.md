@@ -1,3 +1,9 @@
+## WP-07 — spójny w pamięci obraz dwóch źródeł Attempt (2026-11-02)
+
+Pełny checkout, Node >=22: `node --test web/src/attempt-snapshot-pages.test.js web/src/attempt-current-student-scope.test.js web/src/attempt-dual-read.test.js`, następnie `node tools/run-offline-tests.mjs`. Koordynator dual-read odłącza od adaptera każdą zwróconą stronę przed następnym await. Testy weryfikują mutację danych legacy przez callback odczytu v2, mutację po zwróceniu v2, gettery, indeksy tablicy, dziury i cykle. Zmiany w tym WP nie uruchamiają jeszcze dual-read w aktywnej WWW. Rzeczywisty Node, Firebase Emulator, npm ci i manualne testy są niewykonane; tylko izolowane scenariusze V8. Nie uruchamiaj Actions do czasu przywrócenia limitu.
+
+---
+
 ## WP-07 — regresje deskryptorów odpowiedzi jobs.claim (2026-11-02)
 
 Na pełnym repo z Node >=22 uruchom:

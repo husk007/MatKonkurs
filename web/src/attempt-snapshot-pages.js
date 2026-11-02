@@ -45,6 +45,77 @@ function pageEnvelope(response) {
   return { rows, hasMore, nextCursor: fields.cursor?.value };
 }
 
+
+/**
+ * A page from the trusted SDK adapter must be detached before awaiting the
+ * second collection. The underlying SDK/mock callback may reuse mutable row
+ * objects; later changes must never rewrite previously accepted history.
+ * Copy only bounded, plain, descriptor-backed JSON-like data. Accessors,
+ * sparse arrays and exotic prototypes fail closed; this is not a browser
+ * Proxy sandbox or a substitute for Firestore Rules and final reconciliation.
+ */
+function detachSnapshotValue(value, budget, depth = 0) {
+  if (++budget.nodes > 256 || depth > 12) throw incomplete();
+  if (value === null || value === undefined || typeof value === 'boolean') return value;
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) throw incomplete();
+    return value;
+  }
+  if (typeof value === 'string') {
+    budget.characters += value.length;
+    if (value.length > 100000 || budget.characters > 100000) throw incomplete();
+    return value;
+  }
+  if (typeof value !== 'object' || budget.seen.has(value)) throw incomplete();
+  budget.seen.add(value);
+  const array = Array.isArray(value);
+  const proto = Object.getPrototypeOf(value);
+  if (!array && proto !== Object.prototype && proto !== null) throw incomplete();
+  const fields = Object.getOwnPropertyDescriptors(value);
+  const names = Reflect.ownKeys(fields);
+  if (array) {
+    if (value.length > 500 || names.length !== value.length + 1) throw incomplete();
+    const copy = [];
+    for (let i = 0; i < value.length; i++) {
+      const field = fields[String(i)];
+      if (!field || field.enumerable !== true || !Object.hasOwn(field, 'value'))
+        throw incomplete();
+      copy.push(detachSnapshotValue(field.value, budget, depth + 1));
+    }
+    return copy;
+  }
+  if (names.length > 100) throw incomplete();
+  const copy = Object.create(proto);
+  for (const name of names) {
+    if (typeof name !== 'string' || name.length > 128) throw incomplete();
+    const field = fields[name];
+    if (!field || field.enumerable !== true || !Object.hasOwn(field, 'value'))
+      throw incomplete();
+    Object.defineProperty(copy, name, {
+      value: detachSnapshotValue(field.value, budget, depth + 1),
+      enumerable: true, writable: true, configurable: true
+    });
+  }
+  return copy;
+}
+
+function detachPageRows(rows) {
+  // Array#map and spreading silently skip holes or evaluate indexed getters.
+  // Validate the entire index set before reading any row values.
+  const fields = Object.getOwnPropertyDescriptors(rows);
+  if (Reflect.ownKeys(fields).length !== rows.length + 1) throw incomplete();
+  const copy = [];
+  for (let i = 0; i < rows.length; i++) {
+    const field = fields[String(i)];
+    if (!field || field.enumerable !== true || !Object.hasOwn(field, 'value'))
+      throw incomplete();
+    copy.push(detachSnapshotValue(field.value, {
+      nodes: 0, characters: 0, seen: new WeakSet()
+    }));
+  }
+  return copy;
+}
+
 async function readCompleteSource(fetchPage, ownerUid, sessionIsCurrent, maxPagesPerSource) {
   const documents = [];
   const seenCursors = new Set();
@@ -55,7 +126,9 @@ async function readCompleteSource(fetchPage, ownerUid, sessionIsCurrent, maxPage
     assertCurrent(sessionIsCurrent);
     const page = pageEnvelope(response);
     if (documents.length + page.rows.length > MAX_DOCUMENTS_PER_SOURCE) throw incomplete();
-    documents.push(...page.rows);
+    const detached = detachPageRows(page.rows);
+    assertCurrent(sessionIsCurrent);
+    documents.push(...detached);
     if (!page.hasMore) return documents;
     if (Object.is(page.nextCursor, cursor) || seenCursors.has(page.nextCursor)) throw incomplete();
     seenCursors.add(page.nextCursor);
