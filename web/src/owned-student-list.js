@@ -61,8 +61,9 @@ export function projectConfirmedStudentList(snapshot, ownerUid) {
     } catch { throw refused(); }
   }
 
-  // Reject a page mutated by a later data() callback before returning anything.
-  if (snapshot.docs !== docs || snapshot.size !== verified.length ||
+  // Firestore may construct a fresh docs array for each getter invocation.
+  // Recheck the captured page and metadata, never array reference equality.
+  if (snapshot.size !== verified.length ||
       docs.length !== verified.length || !confirmed(snapshot)) throw refused();
   for (let i = 0; i < verified.length; i++) {
     const {doc, id, data} = verified[i];
