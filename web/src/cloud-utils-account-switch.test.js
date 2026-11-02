@@ -71,8 +71,8 @@ test('stable accounts still receive indexed or owner-only paginated history', as
   const paged = await readHistoryWithFallback({
     indexed: async () => { throw missingIndex; },
     onFallback: () => { notices++; },
-    page: async () => ({ rows: [{ completedAt: '2026-10-29' }], hasMore: false })
+    page: async () => ({ rows: [{ completedAt: '2026-10-29T00:00:00Z' }], hasMore: false })
   });
   assert.equal(notices, 1);
-  assert.deepEqual(paged, [{ completedAt: '2026-10-29' }]);
+  assert.deepEqual(paged, [{ completedAt: '2026-10-29T00:00:00Z' }]);
 });

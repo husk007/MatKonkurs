@@ -1,6 +1,6 @@
 import { assertHistorySnapshotSize, HISTORY_SYNC_MAX_ROWS } from './cloud-utils.js';
 import { confirmedLegacyAttemptPage } from './legacy-history-server-snapshot.js';
-import { compareAttemptCompletedAt } from './attempt-completed-at.js';
+import { sortLegacyHistoryNewestFirst } from './legacy-history-chronology.js';
 
 // Firestore orderBy('payload.completedAt') excludes old attempts that lack
 // this optional pre-versioned field. Read every owner-scoped document first;
@@ -17,9 +17,5 @@ export async function readCompleteLegacyOwnerPage({
     where('ownerUserId', '==', ownerUid), limit(HISTORY_SYNC_MAX_ROWS + 1)));
   assertHistorySnapshotSize(snapshot?.size);
   const rows = confirmedLegacyAttemptPage(snapshot, ownerUid);
-  return rows.sort((left, right) => {
-    if (left.completedAt === undefined) return right.completedAt === undefined ? 0 : 1;
-    if (right.completedAt === undefined) return -1;
-    return -compareAttemptCompletedAt(left.completedAt, right.completedAt);
-  });
+  return sortLegacyHistoryNewestFirst(rows);
 }

@@ -1,3 +1,5 @@
+import { sortLegacyHistoryNewestFirst } from './legacy-history-chronology.js';
+
 // Pure helpers: no credentials, SDK globals, network calls or UI side effects.
 // SDK diagnostics are untrusted. A throwing getter, revoked Proxy or object
 // with a custom toString must never replace an auth/index error or reach the UI.
@@ -61,7 +63,7 @@ export async function readHistoryWithFallback({ indexed, page, stillCurrent = ()
         typeof next.hasMore !== 'boolean') throw historyTooLarge();
     assertHistorySnapshotSize(rows.length + next.rows.length);
     rows.push(...next.rows);
-    if (!next.hasMore) return rows.sort((a, b) => String(b.completedAt || '').localeCompare(String(a.completedAt || '')));
+    if (!next.hasMore) return sortLegacyHistoryNewestFirst(rows);
     if (next.cursor === undefined || next.cursor === cursor) throw new Error('Nieprawid\u0142owy kursor historii.');
     cursor = next.cursor;
   }

@@ -1,3 +1,9 @@
+## WP-07 — zgodny porządek historii w podstawowym i zastępczym odczycie (2026-11-02)
+
+W trybie awaryjnego stronicowania klient dotąd sortował `completedAt` jako napis, co nie odzwierciedlało chwili UTC przy różnych offsetach. Wspólny comparator dla walidowanych publicznych rekordów zachowuje kolejność chronologiczną, ułamki sekund i pozycje wpisów bez daty. To wyłącznie poprawa prezentacji klienta, nie autoryzacja i nie naprawa istniejących legacy Rules pozwalających byłemu właścicielowi na bezpośredni odczyt historii. Wykonano 5/5 natywnych testów helpera i 2 kontrole składni na izolowanym podzbiorze; bez rzeczywistego Firebase Emulator, migracji, deployu ani manualnego evidence. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — pełność aktywnego odczytu legacy i granica autoryzacji (2026-11-02)
 
 Zapytanie Firestore `orderBy` po nieobowiązkowym `payload.completedAt` wyklucza stare dokumenty bez daty, nie zgłaszając problemu pełności. Bieżący WWW/PWA pobiera do 501 dokumentów tylko bieżącego `ownerUserId`, odrzuca nadmiar, sprawdza serwerowe metadane oraz całą listę aktualnych profili uczniów przed i po odczycie. Dopiero zweryfikowany zbiór jest sortowany bez utraty starszych, niepełnych wpisów. Nie jest to spójna transakcja wielozapytaniowa i **nie stanowi autoryzacji serwerowej**: historyczne Rules nadal dopuszczają dawnych właścicieli do bezpośredniego odczytu. Nie zmieniono ani nie wdrożono Rules, nie wykonywano migracji, nie udostępniono prywatnych źródeł czy odpowiedzi. Rzeczywisty Emulator oraz manualny audyt własności, backup, zgodność klientów, App Check i rollback pozostają wymagane. WP-07 PARTIAL.
