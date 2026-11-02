@@ -4,7 +4,7 @@ Zalogowana strona nie może uznawać rekordów `students` z lokalnego cache Fire
 
 Ograniczenie: to tylko lokalna granica prezentacji po stronie WWW. Nie zapewnia transakcyjnej izolacji danych, nie tworzy niezależnej polityki dostępu i nie wykrywa uniwersalnie JavaScript Proxy w przeglądarce. Firestore Rules pozostają autorytatywne; obecne reguły legacy `attempts` i `skillStats` wciąż umożliwiają dawnemu właścicielowi bezpośredni odczyt jego historycznych rekordów. Nie zmieniano Rules ani danych. Brak połączenia z serwerem blokuje pobranie listy profili WWW, nawet gdy istnieje cache — wymaga ręcznego testu kompatybilności offline, także dla starszych klientów.
 
-Natywnie Node 22 na izolowanym podzbiorze: 6/6 testów helpera i 2/2 kontrola składni PASS. Statyczne sprawdzenie integracji na gałęzi wykonane; pełna suite WWW, Firebase SDK/Emulator, `npm ci` i cała macierz offline nieuruchomione. Przed produkcyjną zmianą Rules/migracją nadal potrzebne są backup, audyt przeniesionych i osieroconych danych, IAM/Auth/App Check, rzeczywiste testy starych klientów, monitoring, plan wycofania zmian i ręczna zgoda operatora. **WP-07 PARTIAL.**
+Natywnie Node 22 na izolowanym podzbiorze: 7/7 testów helpera i 2/2 kontrola składni PASS. Statyczne sprawdzenie integracji na gałęzi wykonane; pełna suite WWW, Firebase SDK/Emulator, `npm ci` i cała macierz offline nieuruchomione. Przed produkcyjną zmianą Rules/migracją nadal potrzebne są backup, audyt przeniesionych i osieroconych danych, IAM/Auth/App Check, rzeczywiste testy starych klientów, monitoring, plan wycofania zmian i ręczna zgoda operatora. **WP-07 PARTIAL.**
 
 ---
 
