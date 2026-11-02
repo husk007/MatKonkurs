@@ -15,15 +15,15 @@ test('rejects missing, inherited and malformed states', () => {
   }
 });
 
-test('reads an accepted claim state only once', () => {
+test('claim state accessors fail closed without executing', () => {
   let reads = 0;
   const claimed = {};
   Object.defineProperty(claimed, 'state', {get() {
     reads++;
     return reads === 1 ? 'claimed' : 'conflict';
   }});
-  assert.equal(readGenerationClaimState(claimed), 'claimed');
-  assert.equal(reads, 1);
+  assert.equal(readGenerationClaimState(claimed), null);
+  assert.equal(reads, 0);
 });
 
 test('rejects getters that throw and revoked proxies without diagnostics', () => {
@@ -47,15 +47,15 @@ test('reads valid quota retry hints and bounds invalid metadata', () => {
   }
 });
 
-test('quota retry hint is read once even when its getter changes', () => {
+test('quota retry hint accessors never execute', () => {
   let reads = 0;
   const claim = {state: 'rate_limited'};
   Object.defineProperty(claim, 'retryAfterSeconds', {get() {
     reads++;
     return reads === 1 ? 39 : 99999;
   }});
-  assert.equal(readGenerationClaimRetryDelay(claim), 39);
-  assert.equal(reads, 1);
+  assert.equal(readGenerationClaimRetryDelay(claim), 3600);
+  assert.equal(reads, 0);
 });
 
 test('quota retry accessor failures never escape with private diagnostics', () => {

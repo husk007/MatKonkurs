@@ -1,3 +1,11 @@
+## WP-07 — wynik claim bez wykonania getterów i Proxy (2026-11-02)
+
+Adapter backendu odczytuje `jobs.claim` tylko przez własne, enumerowalne deskryptory danych zwykłego obiektu lub obiektu bez prototypu. Getter `state`/`leaseId` nie potwierdza dzierżawy ani nie uprawnia do płatnego Gemini; getter `retryAfterSeconds` nie zmienia czasu ponowienia. Proxy jest odrzucone przed refleksją, bez uruchamiania pułapek. To zabezpieczenie wewnętrznej odpowiedzi adaptera, nie serwerowe uwierzytelnianie, App Check ani autoryzacja do prywatnych PDF/kluczy.
+
+Izolowane testy natywne Node 22: 29/29 PASS, składnia 5/5 PASS. Nie sprawdzono pełnego backendu, `npm ci`, Firebase Emulator ani produkcji. Legacy `attempts` i `skillStats` nadal wymagają odrębnej migracji reguł po prywatnym audycie, backupie, teście starszych klientów, IAM/Auth/App Check, monitoringu, rollbacku i ręcznej zgodzie operatora. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — niepełne wyniki opisowe a lokalny eksport klucza (2026-11-02)
 
 Klient WWW przechowuje jeszcze klucz w pamięci, dlatego printableHtml jest jedynie lokalnym zabezpieczeniem, nie serwerowym rozdzieleniem PublicTest/PrivateAnswerKey. Poprawna zakończona ocena opisowa z partialCount > 0 może teraz otworzyć rozwiązania; spójność partialCount, wrongCount, rozłącznych flag correct/partial/skipped i przedziału punktów częściowych jest obowiązkowa. Brak danych lub aktywne podejście nie odblokują klucza. Starsze wyniki deterministyczne bez partialCount zachowują dotychczasowy sposób rozliczania błędów. Zwykły wydruk pozostaje bez odpowiedzi.
