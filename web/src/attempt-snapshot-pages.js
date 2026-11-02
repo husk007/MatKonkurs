@@ -142,15 +142,40 @@ async function readCompleteSource(fetchPage, ownerUid, sessionIsCurrent, maxPage
   throw incomplete(); // Never present a truncated collection as complete.
 }
 
+function readSnapshotOptions(options) {
+  if (options === null || typeof options !== 'object' || Array.isArray(options)) throw incomplete();
+  const proto = Object.getPrototypeOf(options);
+  if (proto !== Object.prototype && proto !== null) throw incomplete();
+  // Do not evaluate user-provided getters while collecting SDK callbacks,
+  // account identity or page budgets. A Proxy can still trap reflection in
+  // a browser; this only fences ordinary objects and their descriptors.
+  const descriptors = Object.getOwnPropertyDescriptors(options);
+  const read = (key, fallback) => {
+    const field = descriptors[key];
+    if (!field) return fallback;
+    if (field.enumerable !== true || !Object.hasOwn(field, 'value')) throw incomplete();
+    return field.value;
+  };
+  const pageLimit = read('maxPagesPerSource', MAX_PAGES_PER_SOURCE);
+  return {
+    ownerUid: read('ownerUid'),
+    sessionIsCurrent: read('sessionIsCurrent'),
+    fetchLegacyPage: read('fetchLegacyPage'),
+    fetchVersionedPage: read('fetchVersionedPage'),
+    maxPagesPerSource: pageLimit === undefined ? MAX_PAGES_PER_SOURCE : pageLimit
+  };
+}
+
 // Caller must supply two *owner-scoped* SDK page functions and a session guard
 // bound to the captured Firebase user object (not only its UID). Neither
 // source can be silently skipped on denied access, timeout or index failure.
 // Do not enable v2 reads until Rules Emulator, deployed Rules and rollout gate.
-export async function collectCompleteOwnerAttemptSnapshots({
-  ownerUid, sessionIsCurrent, fetchLegacyPage, fetchVersionedPage,
-  maxPagesPerSource = MAX_PAGES_PER_SOURCE
-} = {}) {
+export async function collectCompleteOwnerAttemptSnapshots(options = {}) {
+  let sessionIsCurrent;
   try {
+    const resolved = readSnapshotOptions(options);
+    const {ownerUid, fetchLegacyPage, fetchVersionedPage, maxPagesPerSource} = resolved;
+    sessionIsCurrent = resolved.sessionIsCurrent;
     if (typeof ownerUid !== 'string' || !ownerUid ||
         typeof sessionIsCurrent !== 'function' ||
         typeof fetchLegacyPage !== 'function' || typeof fetchVersionedPage !== 'function' ||

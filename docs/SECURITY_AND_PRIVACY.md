@@ -1,3 +1,9 @@
+## WP-07 — wejścia SDK dual-read bez akcesorów opcji (2026-11-02)
+
+Przygotowany `collectCompleteOwnerAttemptSnapshots` nie destrukturyzuje już niezaufanych opcji przed obsługą błędu; wymagane argumenty muszą być własnymi polami danych zwykłego obiektu. Getter `maxPagesPerSource` nie może ujawnić wyjątku ze ścieżką prywatnych Sources ani uruchomić callbacku SDK. Odrzucenie jest neutralne i nie zwraca części historii. Browser Proxy może nadal wykonywać pułapki refleksji; to nie izolacja JS, serwerowa autoryzacja ani ochrona przed historycznym bezpośrednim odczytem legacy przez byłego właściciela. Testy natywne, Rules/Admin Emulator, backup, audyt danych i manualna akceptacja przed migracją pozostają obowiązkowe. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — łączny limit tekstu odczytu historii (2026-11-02)
 
 Przygotowany koordynator stron `attempts` / `attemptsV2` sumuje teraz długości łańcuchów UTF-16 we wszystkich głębokich kopiach w ramach **jednego** odczytu dwóch źródeł. Wcześniejszy limit 100 000 jednostek na wiersz nie ograniczał sumy wielu stron; nowy limit 32 Mi jednostek przerwie pobieranie i odrzuci cały wynik zamiast wystawiać niekompletną historię. To ograniczenie rozmiaru tekstu, **nie** pełny limit pamięci, sandbox dla JS Proxy, spójność snapshotów serwera lub autoryzacja. Kopiowanie pozostałych typów nadal podlega wcześniejszym limitom strukturalnym. Aktywny czytnik WWW ani Firestore Rules nie zostały zmienione.
