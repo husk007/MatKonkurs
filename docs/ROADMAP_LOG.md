@@ -4,6 +4,20 @@ Ten plik jest **archiwum**, nie kolejką zadań. Do 2026-11-02 dziennik cykli ru
 
 ---
 
+## WP-07 — bezpieczne deskryptory argumentów zbierania historii v1/v2 (2026-11-02)
+
+**PARTIAL.** Nieaktywny koordynator `collectCompleteOwnerAttemptSnapshots` dotąd destrukturyzował opcje przed `try/catch`. Getter `maxPagesPerSource` lub innego argumentu mógł rzucić prywatną ścieżkę Sources i ominąć neutralny błąd, a getter callbacku mógł uruchomić obcy kod przed walidacją sesji. Opcje są teraz czytane wyłącznie z własnych, enumerowalnych deskryptorów zwykłego obiektu (także null-prototype). Brakujące i niepoprawne argumenty odmawiają przed odczytem danych. Domyślny limit 100 stron, jawne `undefined`, zwykłe i zamrożone opcje pozostają kompatybilne. Dodatkowe obce gettery nie są wykonywane. JavaScript Proxy w przeglądarce nadal może wykonywać pułapki refleksji — to **nie** sandbox ani reguła Firestore.
+
+**Faktyczna weryfikacja:** na źródle z main wykryto ujawnienie `private token /Sources/pupil.pdf` przez getter opcji. Po poprawce **26/26 scenariuszy PASS** w izolowanym JavaScript V8, z adaptacją istniejących testów Node (nie jest to natywne `node --test`). Brak kompletnego checkoutu (DNS github.com), `npm ci` (DNS registry.npmjs.org; brak `backend/package-lock.json`), pełnej macierzy, Firebase Admin/Rules Emulator, Gradle, przeglądarki i Actions (limit). Nie zmieniano kontraktów, schemaVersion, Room, Firestore Rules, aktywnego czytnika WWW, zależności, Sources ani danych produkcyjnych. Luka bezpośredniego odczytu historycznych `attempts`/`skillStats` przez byłych właścicieli pozostaje otwarta. Przed aktywacją potrzebne: pełne natywne testy, zaufany lockfile, Emulator, prywatny backup, audyt owner/orphans, kompatybilność starszych klientów, IAM/Auth/App Check, monitoring, rollback i ręczna zgoda operatora. **WP-07 NIE DONE.**
+
+---
+
+## WP-07 — wejście koordynatora odczytu Attempt bez getterów (2026-11-02)
+
+Na kompletnym checkoutcie (Node >= 22) uruchom `node --test web/src/attempt-snapshot-pages.test.js web/src/attempt-snapshot-total-budget.test.js web/src/attempt-snapshot-input.test.js` oraz `node tools/run-offline-tests.mjs`. Nowe regresje sprawdzają wstrzyknięcie getterów do argumentów `ownerUid`, `sessionIsCurrent`, callbacków SDK i limitu stron: nie wolno ich wykonać ani ujawnić ich wyjątków. Sprawdzają też własne deskryptory, zamrożone/null-prototype opcje, `undefined` przy opcjonalnym limicie i revoked Proxy. W tym cyklu wykonano 26/26 scenariuszy adaptowanych do V8 na pobranych źródłach; pełnego `node --test`, emulatora ani `npm ci` nie uruchomiono (DNS/lockfile). Browser Proxy nie daje ochrony przed samą refleksją. `attemptsV2` pozostaje nieaktywny.
+
+---
+
 ## WP-07 — łączny limit tekstu w przygotowanym dual-read Attempt (2026-11-02)
 
 **PARTIAL.** `web/src/attempt-snapshot-pages.js` wcześniej ograniczał każdy pojedynczy wiersz do 100 000 jednostek UTF-16, ale zerował licznik pomiędzy wierszami, stronami i kolekcjami. Dwie osobno poprawne strony mogły więc łącznie przekazać dziesiątki lub setki MB tekstu do pamięci WWW. Nowy limit **32 Mi (33 554 432) jednostek UTF-16** działa na sumę wszystkich stronic legacy `attempts` i v2 `attemptsV2` w ramach jednego wywołania. Przekroczenie powoduje neutralną odmowę całej historii, bez zwracania częściowego wyniku. Dotychczasowe limity na wiersz, liczbę stron i dokumentów pozostają; zwykłe małe rekordy z obu źródeł są nadal akceptowane. Nie jest to dokładny limit bajtów procesu, izolacja JS Proxy ani zabezpieczenie serwerowe.
