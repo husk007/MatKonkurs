@@ -11,7 +11,7 @@ node --test web/src/owned-student-list.test.js web/src/student-roster-identity.t
 node tools/run-offline-tests.mjs
 ```
 
-W tym podpakiecie uruchomiono **6/6** natywnych testów projekcji na izolowanym podzbiorze, **2/2** kontrole składni; siódmy test integracji źródła jest dodany, lecz nie został uruchomiony natywnie z pełnym `firebase.js`. Odrębne statyczne sprawdzenie bieżącego kodu gałęzi potwierdziło użycie `getDocsFromServer`, limit 201, filtr właściciela i istniejący guard sesji. Nie uruchomiono Firebase SDK ani emulatora.
+W tym podpakiecie uruchomiono **7/7** natywnych testów projekcji na izolowanym podzbiorze, **2/2** kontrole składni; ósmy test integracji źródła jest dodany, lecz nie został uruchomiony natywnie z pełnym `firebase.js`. Odrębne statyczne sprawdzenie bieżącego kodu gałęzi potwierdziło użycie `getDocsFromServer`, limit 201, filtr właściciela i istniejący guard sesji. Nie uruchomiono Firebase SDK ani emulatora.
 
 Manualnie zweryfikować WWW/PWA przy: dwóch kontach, przeniesieniu/usunięciu ucznia, słabej sieci i całkowitym offline, 200 i 201 profilach, starszych danych oraz powrocie do online. Lista profili na zalogowanym koncie nie jest już dostępna wyłącznie z cache; jeżeli produkt ma wspierać taki scenariusz, wymaga osobnej, jawnie zaprojektowanej warstwy offline i testu praw dostępu. Bez deployu, danych live i zmian Firestore Rules. `backend/package-lock.json`/`npm ci`, ośmiostopniowa macierz, Admin/Rules Emulator, Gradle/browser oraz manualne bramki WP-07 pozostają otwarte. Actions celowo nie uruchamiano.
 
