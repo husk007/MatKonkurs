@@ -1,3 +1,11 @@
+## WP-07 — combined Admin preflight includes legacy skillStats (2026-11-02)
+
+**PARTIAL.** The operator-only `inspectAttemptMigrationAdminPreflight({db})` now runs all four existing read-only inventories in sequence: legacy Attempt v1, Attempt v2, mirror coverage and legacy `skillStats` ownership. The pure summary requires the fourth report and rejects mismatched counts, false review flags, missing reports and accessors. Its aggregate-only output adds `scannedSkillStats`, `linkedSkillStats`, `missingStudentsSkillStats`, `ownerMismatchSkillStats`. A clean attempt mirror cannot hide missing/transferred pupils in skill statistics. There is no database/Room schema change or Firestore Rules, client, source material, SDK, dependency or deploy change.
+
+Actual checks: Node.js 22.16.0 native isolated summary suite **14/14 PASS**, two syntax checks **PASS**, SHA-identical GitHub blob copies; 14 integration cases in a V8 adapted graph of the real Admin audit modules **14/14 PASS**, but not native Node/SDK. Full checkout offline matrix, backend lockfile/npm ci, real Firebase Admin/Rules Emulator and manual operator evidence remain unexecuted. No production data were accessed. Sequential scans remain non-transactional; a false `reviewRequired` never overrides `manualApprovalRequired:true`. Existing legacy Firestore Rules still permit former-owner direct reads. NEXT: full local acceptance, Emulator Suite, private backup/current ownership and orphan audit, older-client and IAM/Auth/App Check tests, monitoring/rollback and manual authorization. **WP-07 not DONE.**
+
+---
+
 ## WP-07 — aggregate-only legacy skillStats ownership inventory (2026-11-02)
 
 **PARTIAL.** A new inert, operator-only Admin Firestore audit covers `skillStats/{statId}`, which the existing Attempt v1/v2 inventories did not inspect. `inspectLegacySkillStatsAdminInventory({db})` compares the old envelope owner to the student's current parent, counting linked, missing and transferred records without returning IDs, skill details or raw SDK errors. It uses unfiltered collection scans, pre/post counts, two complete document-revision passes and a second student-parent revision check. These are best-effort concurrency checks, **not** a transactionally consistent backup or authorization to migrate/delete. No SDK initialization, writes, Rules, Android/WWW or schema changes.

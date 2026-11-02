@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {inspectAttemptMigrationAdminPreflight} from './admin-migration-preflight.mjs';
 
 // A deliberately small, read-only Admin SDK test double. Unlike isolated
-// summary tests it executes the three real inventory adapters in sequence.
+// summary tests it executes the four real inventories in sequence.
 // All records and identities are synthetic; no Firebase credentials or I/O.
 const timestamp = (seconds = 100) => ({seconds, nanoseconds: 1});
 const attempt = (studentId, attemptId, owner = 'owner', points = 5) => ({
@@ -20,11 +20,15 @@ const versioned = (id, pupil = 'kid', owner = 'owner', points = 5) => ({
   id, exists: true, ref: {path: `students/${pupil}/attemptsV2/${id}`},
   updateTime: timestamp(), data: () => attempt(pupil, id, owner, points)
 });
+const skillStat = (id, pupil = 'kid', owner = 'owner') => ({
+  id, exists: true, ref: {path: `skillStats/${id}`}, updateTime: timestamp(),
+  data: () => ({ownerUserId: owner, payload: {studentId: pupil, skillId: 'synthetic-skill'}})
+});
 
-function fixture({old = [], v2 = [], parents = {}, streamRows = null,
+function fixture({old = [], v2 = [], stats = [], parents = {}, streamRows = null,
   errorAt = null, changedParentAt = null} = {}) {
   const calls = [];
-  const scans = {legacy: 0, v2: 0};
+  const scans = {legacy: 0, v2: 0, skillStats: 0};
   const parentReads = new Map();
   const query = (kind, items) => ({
     count() {
@@ -49,10 +53,11 @@ function fixture({old = [], v2 = [], parents = {}, streamRows = null,
   });
   const qOld = query('legacy', old);
   const qV2 = query('v2', v2);
+  const qStats = query('skillStats', stats);
   const db = {
     collection(name) {
-      assert.equal(name, 'attempts');
-      return qOld;
+      assert.ok(name === 'attempts' || name === 'skillStats');
+      return name === 'attempts' ? qOld : qStats;
     },
     collectionGroup(name) {
       assert.equal(name, 'attemptsV2');
@@ -92,19 +97,20 @@ function noPrivateFields(report) {
     'scannedLegacy', 'scannedV2', 'mirrored', 'conflicting',
     'legacyOnly', 'versionedOnly', 'missingStudentsLegacy',
     'ownerMismatchLegacy', 'missingStudentsV2', 'ownerMismatchV2',
-    'reviewRequired', 'manualApprovalRequired'
+    'scannedSkillStats', 'linkedSkillStats', 'missingStudentsSkillStats',
+    'ownerMismatchSkillStats', 'reviewRequired', 'manualApprovalRequired'
   ].sort());
   assert.ok(!/kid|\"owner\"|\"new-owner\"|payload|correctAnswer|solution|rubric|students\/|private/i.test(
     JSON.stringify(report)));
 }
 
-test('real three-adapter preflight accepts empty stores but never grants approval', async () => {
+test('real four-inventory preflight accepts empty stores but never grants approval', async () => {
   const f = fixture();
   const result = await inspectAttemptMigrationAdminPreflight({db: f.db});
   noPrivateFields(result);
   assert.equal(result.reviewRequired, false);
   assert.equal(result.scannedLegacy, 0);
-  assert.deepEqual(f.scans, {legacy: 4, v2: 4});
+  assert.deepEqual(f.scans, {legacy: 4, v2: 4, skillStats: 2});
 });
 
 test('identical v1/v2 envelopes and current parents give count-only report', async () => {
@@ -116,7 +122,7 @@ test('identical v1/v2 envelopes and current parents give count-only report', asy
   assert.equal(result.mirrored, 2);
   assert.equal(result.scannedLegacy, 2);
   assert.equal(result.reviewRequired, false);
-  assert.deepEqual(f.scans, {legacy: 4, v2: 4});
+  assert.deepEqual(f.scans, {legacy: 4, v2: 4, skillStats: 2});
   assert.equal(f.calls.filter(x => x === 'student:read').length, 8);
 });
 
@@ -148,7 +154,7 @@ test('revision drift in mirror confirmation fails closed despite stable counts',
     streamRows: (kind, count, rows) => kind === 'legacy' && count === 4
       ? [{...rows[0], updateTime:timestamp(101)}] : rows});
   await denied(() => inspectAttemptMigrationAdminPreflight({db:f.db}));
-  assert.deepEqual(f.scans, {legacy: 4, v2: 3});
+  assert.deepEqual(f.scans, {legacy: 4, v2: 3, skillStats: 0});
 });
 
 test('a parent changing during its inventory is never reported as verified', async () => {
@@ -161,7 +167,7 @@ test('a parent changing during its inventory is never reported as verified', asy
   assert.equal(f.scans.v2, 0);
 });
 
-test('all three adapter failures are neutral and no downstream step runs', async () => {
+test('legacy, v2 and mirror adapter failures are neutral and stop downstream scans', async () => {
   for (const [stage, errorAt] of [
     ['legacy', 'legacy:count'], ['v2', 'v2:count'], ['mirror', 'v2:stream:3']
   ]) {
@@ -208,4 +214,32 @@ test('extra operator keys and symbol metadata fail closed before any Admin reads
     await denied(() => inspectAttemptMigrationAdminPreflight(addExtra(f.db)));
     assert.deepEqual(f.calls, [], 'a malformed options object must never scan Firestore');
   }
+});
+
+
+test('combined preflight refuses clean status when only skillStats are stale', async () => {
+  const f = fixture({stats:[skillStat('a','kid','former'),skillStat('b','missing')],
+    parents:{kid:student('kid')}});
+  const report = await inspectAttemptMigrationAdminPreflight({db:f.db});
+  noPrivateFields(report);
+  assert.equal(report.scannedLegacy, 0);
+  assert.equal(report.scannedV2, 0);
+  assert.deepEqual([report.scannedSkillStats, report.linkedSkillStats,
+    report.missingStudentsSkillStats, report.ownerMismatchSkillStats], [2,0,1,1]);
+  assert.equal(report.reviewRequired, true);
+  assert.deepEqual(f.scans, {legacy:4,v2:4,skillStats:2});
+});
+
+test('invalid stat audit fails entire preflight without private details', async () => {
+  const f = fixture({stats:[skillStat('a')], parents:{kid:student('kid')},
+    streamRows:(kind,n,items) => kind==='skillStats' && n===2
+      ? [{...items[0], updateTime:timestamp(101)}] : items});
+  await denied(() => inspectAttemptMigrationAdminPreflight({db:f.db}));
+  assert.deepEqual(f.scans, {legacy:4,v2:4,skillStats:2});
+});
+
+test('skillStat count failure never produces a clean attempt-only summary', async () => {
+  const f = fixture({errorAt:'skillStats:count'});
+  await denied(() => inspectAttemptMigrationAdminPreflight({db:f.db}));
+  assert.equal(f.scans.skillStats, 0);
 });

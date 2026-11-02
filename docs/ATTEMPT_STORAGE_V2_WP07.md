@@ -1,3 +1,11 @@
+## WP-07 — wymagany audyt historycznych skillStats w combined preflight (2026-11-02)
+
+Przed ewentualnym backfill Attempt v1 → v2 należy odrębnie zweryfikować bieżącą własność `skillStats/{statId}`: nawet kompletne kopie `attemptsV2` nie dowodzą prawidłowego przypisania historycznych statystyk. `inspectAttemptMigrationAdminPreflight({db})` uruchamia teraz cztery skany read-only i włącza zagregowane liczniki skillStats do końcowego `reviewRequired`. `summarizeAttemptAdminPreflight` odrzuca wejście bez raportu skillStats; zgodny stary raport trzech audytów nie jest już wystarczający. Brak `reviewRequired` nie zastępuje `manualApprovalRequired:true`, prywatnego backupu ani audytu danych live.
+
+Nie zmieniono modeli Attempt/SkillStat/Student, wersji schematów, Room, Rules, docelowych ścieżek ani uruchomionego klienta. Natywne testy czystego podsumowania Node 22: 14/14 PASS na SHA-identycznej kopii; testy integracyjne 14/14 PASS jedynie w adaptacji V8, nie w Firestore Admin SDK. Wdrożenia, migracji i odczytu produkcyjnego nie było. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — ponowne sprawdzenie serwerowych stron po callbackach (2026-11-02)
 
 W przygotowanym, nieaktywnym adapterze odczytu `prepareOwnerAttemptSdkPageReaders` snapshot rosteru, legacy i v2 nie może utracić potwierdzenia serwerowego w trakcie synchronicznej materializacji `data()`. Po każdym odczycie adapter potwierdza ponownie `fromCache === false`, `hasPendingWrites === false`, rozmiar, kolejność i tożsamość przechwyconych dokumentów oraz ich metody `data`. Końcowy roster ma tę samą kontrolę. Getter `QuerySnapshot.docs` może tworzyć kolejne tablice, więc wiązanie dotyczy pierwszej pobranej tablicy, nie ponownego odczytu property. Nie włączono nowego SDK readera w `firebase.js`, nie zmieniono schematów/Rules ani nie przeniesiono historii.

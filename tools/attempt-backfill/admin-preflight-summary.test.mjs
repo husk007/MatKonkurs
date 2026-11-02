@@ -11,16 +11,26 @@ const mirror = (scannedLegacy = 0, scannedV2 = 0, mirrored = 0, conflicting = 0,
   scannedLegacy, scannedV2, mirrored, conflicting, legacyOnly, versionedOnly,
   reviewRequired: conflicting + legacyOnly + versionedOnly > 0
 });
-const audit = (legacy = inventory(), versioned = inventory(), matches = mirror()) =>
-  summarize({legacy, versioned, mirror: matches});
-const refuse = args => assert.throws(() => summarize(args), error =>
-  error?.code === 'attempt/admin-preflight-incomplete' &&
-  !/child|secret|pupil|students\//i.test(error.message));
+const audit = (legacy = inventory(), versioned = inventory(), matches = mirror(),
+  skillStats = inventory()) =>
+  summarize({legacy, versioned, mirror: matches, skillStats});
+const refuse = args => {
+  // Preserve hostile descriptors/getters in the original input rather than
+  // spreading or reading them while completing the expected four reports.
+  if (!Object.hasOwn(args, 'skillStats')) {
+    Object.defineProperty(args, 'skillStats', {value: inventory(), enumerable: true});
+  }
+  return assert.throws(() => summarize(args), error =>
+    error?.code === 'attempt/admin-preflight-incomplete' &&
+    !/child|secret|pupil|students\//i.test(error.message));
+};
 test('empty stores remain subject to manual approval', () => {
   assert.deepEqual(audit(), {
     scannedLegacy:0, scannedV2:0, mirrored:0, conflicting:0, legacyOnly:0,
     versionedOnly:0, missingStudentsLegacy:0, ownerMismatchLegacy:0,
-    missingStudentsV2:0, ownerMismatchV2:0, reviewRequired:false,
+    missingStudentsV2:0, ownerMismatchV2:0,
+    scannedSkillStats:0, linkedSkillStats:0, missingStudentsSkillStats:0,
+    ownerMismatchSkillStats:0, reviewRequired:false,
     manualApprovalRequired:true
   });
 });
@@ -89,4 +99,31 @@ test('inherited summary accessor cannot run before the neutral error boundary', 
   const input = Object.assign(Object.create(proto), {versioned:inventory(), mirror:mirror()});
   refuse(input);
   assert.equal(evaluated, 0);
+});
+
+test('skill-stat orphans and transferred pupils force review even with clean attempts', () => {
+  const report = audit(inventory(), inventory(), mirror(), inventory(3, 1, 1));
+  assert.deepEqual([report.scannedSkillStats, report.linkedSkillStats,
+    report.missingStudentsSkillStats, report.ownerMismatchSkillStats], [3, 1, 1, 1]);
+  assert.equal(report.reviewRequired, true);
+  assert.equal(report.manualApprovalRequired, true);
+});
+
+test('skillStats totals, flag, hidden fields and accessors fail closed', () => {
+  const base = {legacy:inventory(), versioned:inventory(), mirror:mirror()};
+  refuse({...base, skillStats:{...inventory(2), linked:1}});
+  refuse({...base, skillStats:{...inventory(1,1), reviewRequired:false}});
+  refuse({...base, skillStats:{...inventory(), studentName:'secret'}});
+  let called = 0;
+  const hostile = Object.defineProperty({...inventory()}, 'ownerMismatch', {
+    enumerable:true, get() {called++; throw Error('private-child-secret');}
+  });
+  refuse({...base, skillStats:hostile});
+  assert.equal(called, 0);
+});
+
+test('omitting the fourth required audit is not accepted as a clean preflight', () => {
+  assert.throws(() => summarize({legacy:inventory(), versioned:inventory(), mirror:mirror()}),
+    error => error?.code === 'attempt/admin-preflight-incomplete');
+  refuse({legacy:inventory(), versioned:inventory(), mirror:mirror(), skillStats:null});
 });
