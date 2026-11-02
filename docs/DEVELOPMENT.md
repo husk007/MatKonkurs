@@ -1,3 +1,22 @@
+## WP-07 — aktualna lista uczniów WWW z serwera (2026-11-02)
+
+`web/src/firebase.js:listStudents()` wymaga teraz świeżego `getDocsFromServer` zamiast potencjalnie przestarzałej listy z `getDocs`. `web/src/owned-student-list.js` weryfikuje dokumenty `students/{studentId}`, metadane serwera, identyfikatory/obecnego właściciela, kompletność listy (maksymalnie 200 rekordów) i tworzy odłączone pola UI. Nie wykonuje getterów `displayName`/`createdAt`/`updatedAt`. Rzeczywista ochrona uprawnień pozostaje po stronie Firestore Rules. Nie przełączono backendu ani źródła danych Android/Room.
+
+Na **pełnym** checkoutcie z Node >=22:
+
+```sh
+node --check web/src/owned-student-list.js
+node --check web/src/owned-student-list.test.js
+node --test web/src/owned-student-list.test.js web/src/student-roster-identity.test.js web/src/legacy-history-owner-guard.test.js
+node tools/run-offline-tests.mjs
+```
+
+W tym podpakiecie uruchomiono **7/7** natywnych testów projekcji na izolowanym podzbiorze, **2/2** kontrole składni; ósmy test integracji źródła jest dodany, lecz nie został uruchomiony natywnie z pełnym `firebase.js`. Odrębne statyczne sprawdzenie bieżącego kodu gałęzi potwierdziło użycie `getDocsFromServer`, limit 201, filtr właściciela i istniejący guard sesji. Nie uruchomiono Firebase SDK ani emulatora.
+
+Manualnie zweryfikować WWW/PWA przy: dwóch kontach, przeniesieniu/usunięciu ucznia, słabej sieci i całkowitym offline, 200 i 201 profilach, starszych danych oraz powrocie do online. Lista profili na zalogowanym koncie nie jest już dostępna wyłącznie z cache; jeżeli produkt ma wspierać taki scenariusz, wymaga osobnej, jawnie zaprojektowanej warstwy offline i testu praw dostępu. Bez deployu, danych live i zmian Firestore Rules. `backend/package-lock.json`/`npm ci`, ośmiostopniowa macierz, Admin/Rules Emulator, Gradle/browser oraz manualne bramki WP-07 pozostają otwarte. Actions celowo nie uruchamiano.
+
+---
+
 ## WP-07 — natywne regresje odczytu legacy Admin Attempt (2026-11-02)
 
 Odczytowy `inspectLegacyAttemptAdminInventory` weryfikuje przez deskryptory własnych, enumerowalnych pól dane `count()`, `attempts.data()`, `payload` i `students.data()`. Obiekt Proxy jest odrzucany przed introspekcją; obce gettery nie są wywoływane. Po scaleniu uruchom na pełnym checkoutcie z Node >=22:

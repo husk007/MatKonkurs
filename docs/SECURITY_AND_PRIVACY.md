@@ -1,3 +1,13 @@
+## WP-07 — nie prezentować profili uczniów z nieaktualnego cache WWW (2026-11-02)
+
+Zalogowana strona nie może uznawać rekordów `students` z lokalnego cache Firestore za aktualne potwierdzenie własności po przeniesieniu lub usunięciu profilu. Aktywna `listStudents()` odczytuje listę z serwera, ograniczoną do aktualnego `ownerUserId` i do 200 rekordów, a osobna projekcja weryfikuje `doc.id`, `ref.path`, identyfikatory właściciela i ucznia, brak lokalnych niezapisanych zmian oraz zgodność całej strony. Podczas odczytu pól tożsamości i prezentacji nie wywołuje własnych getterów dokumentów. Przy niepewnym snapshotcie odmawia wyświetlenia całej listy zamiast przekazać częściowe dane. Wymiana sesji w trakcie pobrania nadal powoduje odmowę.
+
+Ograniczenie: to tylko lokalna granica prezentacji po stronie WWW. Nie zapewnia transakcyjnej izolacji danych, nie tworzy niezależnej polityki dostępu i nie wykrywa uniwersalnie JavaScript Proxy w przeglądarce. Firestore Rules pozostają autorytatywne; obecne reguły legacy `attempts` i `skillStats` wciąż umożliwiają dawnemu właścicielowi bezpośredni odczyt jego historycznych rekordów. Nie zmieniano Rules ani danych. Brak połączenia z serwerem blokuje pobranie listy profili WWW, nawet gdy istnieje cache — wymaga ręcznego testu kompatybilności offline, także dla starszych klientów.
+
+Natywnie Node 22 na izolowanym podzbiorze: 7/7 testów helpera i 2/2 kontrola składni PASS. Statyczne sprawdzenie integracji na gałęzi wykonane; pełna suite WWW, Firebase SDK/Emulator, `npm ci` i cała macierz offline nieuruchomione. Przed produkcyjną zmianą Rules/migracją nadal potrzebne są backup, audyt przeniesionych i osieroconych danych, IAM/Auth/App Check, rzeczywiste testy starych klientów, monitoring, plan wycofania zmian i ręczna zgoda operatora. **WP-07 PARTIAL.**
+
+---
+
 ## WP-07 — tożsamość i liczniki w legacy Admin inventory bez getterów (2026-11-02)
 
 Read-only operatorski skan `attempts/{attemptId}` używa wyłącznie własnych, enumerowalnych deskryptorów danych dla agregatu count, envelope, identyfikatorów Attempt oraz aktualnego właściciela Student. Zanim sprawdzi prototyp lub pola, odrzuca Proxy; nie odczytuje getterów, również dla `count`. Przy błędzie odmawia neutralnie i nie ujawnia danych dzieci ani wyjątków SDK. Zwykłe dokumenty/null-prototype są obsługiwane. Regresje natywne Node 22: 17/17 PASS na izolowanym podzbiorze, bez rzeczywistego Firebase SDK/Emulator. To ograniczenie granicy syntetycznego adaptera, nie sandbox ani spójny obraz transakcyjny. Nie zmieniono Firebase Rules, uprawnień ani produkcyjnych danych.
