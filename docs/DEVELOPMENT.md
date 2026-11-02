@@ -1,3 +1,18 @@
+## WP-07 — test granicy tożsamości listy uczniów (2026-11-02)
+
+Aktywny czytnik historii WWW oraz przygotowany adapter SDK korzystają z `web/src/student-roster-identity.js` do sprawdzenia **własnych, enumerowalnych** pól `studentId` i `ownerUserId` otrzymanych z `DocumentSnapshot.data()`. Odrzucają accessors, pola odziedziczone, ukryte i obcy prototyp. Zwykłe dokumenty Student v1 z dodatkowymi polami, w tym z prototypem null, pozostają obsługiwane. Dla kompletnego repozytorium (Node >=22) uruchom:
+
+```sh
+node --check web/src/student-roster-identity.js
+node --check web/src/student-roster-identity.test.js
+node --test web/src/student-roster-identity.test.js web/src/legacy-history-owner-guard.test.js web/src/attempt-firestore-pages.test.js
+node tools/run-offline-tests.mjs
+```
+
+Faktycznie wykonano tylko natywny nowy helper `7/7 PASS`, dwie kontrole składni i dwa celowane testy integracyjne V8 na odczytanym z GitHub kodzie (reprodukcja przed zmianą, odmowa po zmianie). Pięć dodanych przypadków w istniejących suitach nie zostało uruchomionych natywnie. DNS uniemożliwia pełny checkout, a brak audytowanego `backend/package-lock.json` nadal blokuje zaufane `npm ci` i Admin Emulator. Nie uruchamiano Rules Emulator, Android/Gradle, Vite/browser ani Actions (limit). Brak zmian w Firebase Rules, danych, prywatnych Sources i produkcji; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — ponowne potwierdzenie strony SDK po data() (2026-11-02)
 
 Przygotowany, nieaktywny czytnik `attempt-firestore-pages.js` ponownie sprawdza `QuerySnapshot` i całą przypiętą stronę dokumentów po wywołaniach `data()`, także przy drugim odczycie listy uczniów. Odrzuca nowe `hasPendingWrites`, `fromCache`, zamianę obiektu dokumentu i zmianę tożsamości. Nie porównuje referencji `QuerySnapshot.docs` pomiędzy wywołaniami getterów. Regresje: `web/src/attempt-firestore-pages.test.js` — pięć odmów po zmianie metadanych/tożsamości i pozytywna kontrola świeżej tablicy `docs`.
