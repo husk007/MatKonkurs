@@ -1,12 +1,13 @@
 import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, signOut } from 'firebase/auth';
-import { getFirestore, collection, doc, getDoc, getDocs, getDocsFromServer, setDoc, runTransaction, query, where, orderBy, limit, startAfter } from 'firebase/firestore';
+import { getFirestore, collection, doc, getDoc, getDocs, getDocsFromServer, setDoc, updateDoc, runTransaction, query, where, orderBy, limit, startAfter } from 'firebase/firestore';
 import { initializeAppCheck, ReCaptchaV3Provider, ReCaptchaEnterpriseProvider, getToken } from 'firebase/app-check';
 import { readHistoryWithFallback, errorMessage, collectAccountDiagnostics } from './cloud-utils.js';
 import { runInAccountSession } from './account-session-guard.js';
 import { validAttemptIdentity, assertAttemptDocumentIdentity } from './attempt-identity.js';
 import { readCurrentOwnerLegacyHistory } from './legacy-history-owner-guard.js';
 import {projectConfirmedStudentList} from './owned-student-list.js';
+import {persistStudentProfile} from './student-profile-write.js';
 import { confirmedLegacyAttemptPage } from './legacy-history-server-snapshot.js';
 import { readCompleteLegacyOwnerPage } from './legacy-history-complete-query.js';
 const env = import.meta.env;
@@ -47,15 +48,16 @@ export async function listStudents() {
   });
 }
 export async function saveStudent(displayName, existing = null) {
-  const user = requireUser(), name = String(displayName).trim();
-  if (!name || name.length > 80) throw Error('Pseudonim musi mie\u0107 od 1 do 80 znak\u00f3w.');
-  if (existing && existing.ownerUserId !== user.uid) throw Error('Nieprawid\u0142owy w\u0142a\u015bciciel profilu.');
-  const studentId = existing?.studentId || crypto.randomUUID(), now = new Date().toISOString();
-  const data = { schemaVersion: '1.0', studentId, ownerUserId: user.uid, displayName: name, createdAt: existing?.createdAt || now, updatedAt: now };
-  return runInAccountSession(user, () => auth?.currentUser, async () => {
-    await setDoc(doc(db, 'students', studentId), data);
-    return data;
-  });
+  const user = requireUser();
+  return runInAccountSession(user, () => auth?.currentUser, check =>
+    persistStudentProfile({
+      ownerUid: user.uid, displayName, existing,
+      now: new Date().toISOString(), generateId: () => crypto.randomUUID(),
+      create: (studentId, data) => setDoc(doc(db, 'students', studentId), data),
+      // updateDoc cannot recreate a deleted pupil, unlike setDoc.
+      update: (studentId, patch) => updateDoc(doc(db, 'students', studentId), patch),
+      checkSession: check
+    }));
 }
 export async function loadHistory() {
   const user = requireUser(), uid = user.uid, col = collection(db, 'attempts');

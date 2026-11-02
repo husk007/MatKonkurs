@@ -1,3 +1,22 @@
+## WP-07 — bezpieczna edycja profilu ucznia WWW/PWA (2026-11-02)
+
+`web/src/student-profile-write.js` wydziela rozróżnienie operacji: nowy profil → `setDoc`, istniejący profil → `updateDoc` z **tylko** `displayName` i `updatedAt`. Nie wywołuj `setDoc` dla edycji z historycznego obiektu UI; może odtworzyć dokument po usunięciu. SDK odmawia edycji usuniętego profilu, a Firestore Rules autoryzują właściciela przy zapisie. `runInAccountSession` nadal ogrodza obie operacje, bez przypisywania zmienionej sesji do wyniku. `studentId`, `ownerUserId` i opcjonalna metadana starszego profilu nie są nadpisywane podczas zmiany pseudonimu.
+
+Na pełnym checkoutcie Node >=22 uruchom:
+
+```sh
+node --check web/src/student-profile-write.js
+node --check web/src/student-profile-write.test.js
+node --check web/src/student-profile-wiring.test.js
+node --check web/src/firebase.js
+node --test web/src/student-profile-write.test.js web/src/student-profile-wiring.test.js
+node tools/run-offline-tests.mjs
+```
+
+W tym cyklu natywnie uruchomiono **8/8** testów logiki helpera i **2/2** kontrole składni na izolowanym podzbiorze, identycznym z Git blob SHA. Statyczne odczytanie wersji `firebase.js` na gałęzi potwierdza rozdzielenie SDK, ale **nie** uruchomiono nowego testu `student-profile-wiring.test.js` na pełnym checkoutcie, Firestore Web SDK/Rules Emulator, przeglądarki, ośmiu etapów offline ani `npm ci`. Ręcznie sprawdzić rename podczas braku sieci, usunięcie/przeniesienie profilu i starych klientów. Produkcyjny deploy/migracja nadal wymaga osobnego odbioru i zgody operatora; GitHub Actions pominięte (limit).
+
+---
+
 ## WP-07 — aktualna lista uczniów WWW z serwera (2026-11-02)
 
 `web/src/firebase.js:listStudents()` wymaga teraz świeżego `getDocsFromServer` zamiast potencjalnie przestarzałej listy z `getDocs`. `web/src/owned-student-list.js` weryfikuje dokumenty `students/{studentId}`, metadane serwera, identyfikatory/obecnego właściciela, kompletność listy (maksymalnie 200 rekordów) i tworzy odłączone pola UI. Nie wykonuje getterów `displayName`/`createdAt`/`updatedAt`. Rzeczywista ochrona uprawnień pozostaje po stronie Firestore Rules. Nie przełączono backendu ani źródła danych Android/Room.

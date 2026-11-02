@@ -1,3 +1,9 @@
+## WP-07 — zapis pseudonimu bez przywracania usuniętego Student v1 (2026-11-02)
+
+Schemat `students/{studentId}` (**Student v1**, `schemaVersion:'1.0'`) nie zmienia się. Zapis **nowego** profilu w WWW/PWA nadal używa `setDoc` z losowym `studentId`, natomiast zmiana pseudonimu istniejącego profilu używa tylko `updateDoc` z polami `displayName` i `updatedAt`. Nie nadpisuje `ownerUserId`, `studentId`, `createdAt`, `schemaVersion` ani nie usuwa innych pól. Dla nieistniejącego po usunięciu dokumentu update kończy się błędem, zamiast odtworzyć profil na podstawie starego stanu przeglądarki. Firestore Rules nadal sprawdzają bieżącą własność w chwili zapisu; nie zmieniano reguł, kolekcji, indeksów ani Room i nie przeprowadzano migracji. Manualny odbiór Firebase i kompatybilność starszych klientów pozostają otwarte; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — opcjonalny zakres skomponowanego odczytu historii (2026-11-01)
 
 Nie zmieniono `Attempt v1`, `Attempt v2`, identyfikatorów dokumentów, `schemaVersion`, kolekcji `attempts`/`students/*/attemptsV2`, Room ani indeksów. Nieuaktywniona kompozycja odczytu WWW może teraz użyć istniejącego `legacyReadScope:'current-students'`, przekazując go do adaptera SDK z ograniczeniem do aktualnych profili ucznia. Bez opcji domyślny odczyt `all-owner` nie zmienia semantyki. Sam filtr klienta nie zastępuje reguł autoryzacyjnych i nie chroni przed bezpośrednim legacy read dawnego właściciela. Żadnych migracji lub operacji na danych, WP-07 PARTIAL.

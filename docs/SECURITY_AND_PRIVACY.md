@@ -1,3 +1,13 @@
+## WP-07 — zmiana pseudonimu nie może odtworzyć usuniętego profilu (2026-11-02)
+
+W WWW/PWA wcześniejsze `saveStudent(name, existing)` używało `setDoc` także przy zmianie pseudonimu. Jeżeli wcześniej wyświetlony profil został usunięty, ten zapis mógł utworzyć go ponownie z tym samym ID i lokalnie zapamiętanym `createdAt`. Obecna ścieżka **nowego** ucznia nadal używa `setDoc` z nowym UUID, a **zmiana pseudonimu** korzysta tylko z `updateDoc`, które odmawia, gdy dokument już nie istnieje. Aktualizowane są wyłącznie `displayName` i `updatedAt`; właściciel, `studentId`, `createdAt`, `schemaVersion` i inne dane pozostają po stronie serwera. Przed operacją sprawdzane są własne pola tożsamości oraz bieżąca sesja; późna odpowiedź po zmianie konta nie jest akceptowana.
+
+To **nie** zastępuje serwerowej autoryzacji: aktualne Firestore Rules nadal muszą sprawdzać, czy `resource.data.ownerUserId == request.auth.uid`, i weryfikować `validStudent`. Zmiana pseudonimu wymaga łączności z Firestore. Ewentualna kolizja UUID podczas tworzenia nowego profilu nie jest wyeliminowana transakcją; samo przejście z `setDoc` na `updateDoc` dotyczy wyłącznie edycji istniejącego profilu. Nadal otwarta jest osobna luka historycznego bezpośredniego odczytu `attempts`/`skillStats` przez poprzedniego właściciela.
+
+Regresje nowego helpera: Node.js 22.16.0 na odtworzonym izolowanym podzbiorze, **8/8 PASS**, **2/2 `node --check` PASS**, Git blob SHA kodu i testów zgodny z gałęzią. Weryfikacja przewodów SDK `firebase.js` jest statyczna, nie była uruchomionym Firebase Web SDK ani pełną suitą w checkoutcie. Manualnie sprawdzić usunięcie/przeniesienie profilu między odczytem i zapisem, offline, starsze profile, dwie sesje oraz działanie Rules w lokalnym emulatorze. Bez zmian Rules, danych, migracji, Room i wdrożenia. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — nie prezentować profili uczniów z nieaktualnego cache WWW (2026-11-02)
 
 Zalogowana strona nie może uznawać rekordów `students` z lokalnego cache Firestore za aktualne potwierdzenie własności po przeniesieniu lub usunięciu profilu. Aktywna `listStudents()` odczytuje listę z serwera, ograniczoną do aktualnego `ownerUserId` i do 200 rekordów, a osobna projekcja weryfikuje `doc.id`, `ref.path`, identyfikatory właściciela i ucznia, brak lokalnych niezapisanych zmian oraz zgodność całej strony. Podczas odczytu pól tożsamości i prezentacji nie wywołuje własnych getterów dokumentów. Przy niepewnym snapshotcie odmawia wyświetlenia całej listy zamiast przekazać częściowe dane. Wymiana sesji w trakcie pobrania nadal powoduje odmowę.

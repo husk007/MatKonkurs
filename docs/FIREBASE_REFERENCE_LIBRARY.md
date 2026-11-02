@@ -1,3 +1,9 @@
+## WP-07 — kontrola aktualizacji pseudonimu Student v1 (2026-11-02)
+
+Aktywna WWW/PWA w edycji ucznia używa teraz `updateDoc(students/{studentId}, {displayName, updatedAt})`, a nie `setDoc` całego dokumentu. Nie istnieje automatyczna rekonstrukcja profilu usuniętego podczas edycji. Nowy profil nadal powstaje przez `setDoc` z UUID. `firestore.rules` pozostaje bez zmian: `allow update` wymaga bieżącego `resource.data.ownerUserId == request.auth.uid` oraz `validStudent(request.resource.data,studentId)`. SDK bądź emulator muszą wykazać odmowę update po usunięciu/przeniesieniu profilu i powodzenie edycji bieżącego właściciela, również w scenariuszach z dwoma kontami. Lokalny Node test helpera 8/8 PASS nie zastępuje Rules Emulator ani testu realnego zapisu. Brak deployu, zmiany uprawnień i migracji; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — reguła integralności aktualizacji legacy skillStats (2026-11-01)
 
 W `skillStats/{statId}` nowa kontrola `allow update` porównuje `resource.data.payload.studentId` z `request.resource.data.payload.studentId`; dotychczas samo `ownerUserId` pozwalało rodzicowi przypisać istniejący wpis drugiemu własnemu uczniowi. Istniejący tryb odczytu `allow read: if isOwner(resource.data)` pozostaje bez zmian i nadal może udostępniać historyczne rekordy dawnemu właścicielowi po przeniesieniu profilu. Nie jest to zmiana schematu ani migracja.
