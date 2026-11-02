@@ -1,3 +1,13 @@
+## WP-07 — czytelne pseudonimy uczniów przy zapisie WWW (2026-11-02)
+
+Nowy i edytowany profil WWW/PWA używają wspólnej walidacji `student-display-name.js`. Odrzuca przed wywołaniem SDK znaki sterujące, niewidoczne znaczniki formatowania i zmiany kierunku tekstu oraz uszkodzone pary zastępcze UTF-16, które mogły tworzyć wizualnie mylące pseudonimy. Zachowane są polskie litery, prawidłowe Unicode i sekwencje emoji z ZWJ. Zwykłe spacje na brzegach są przycinane; limit 80 jednostek UTF-16 pozostaje bez zmian. Nowa kontrola obejmuje zarówno `setDoc` przy tworzeniu, jak i `updateDoc` przy zmianie pseudonimu, bez odtwarzania skasowanych profili.
+
+Jest to **walidacja wejścia klienta WWW**, a nie serwerowa autoryzacja ani gwarancja poprawności dawnych danych. Istniejących pseudonimów nie modyfikowano, Android nie został zmieniony, a Firestore Rules **nie egzekwują** nowej listy znaków wobec innych klientów. Wymagana pozostaje ręczna ocena zgodności Android/WWW, starszych profili i ewentualnego wspólnego kontraktu w kolejnym kroku; bez zatwierdzonej migracji nie zaostrzano schematu Student v1. Nadal nierozwiązany jest bezpośredni odczyt historycznych `attempts` i `skillStats` przez byłego właściciela.
+
+Faktyczne dowody: Node.js 22.16.0 na odtworzonym podzbiorze: 13/13 natywnych testów PASS (8 istniejących + 5 nowych), 3/3 `node --check` PASS, wcześniejszy kod wykonał zapis z ukrytym znakiem kierunku. Testowane pliki kodu/testów mają zgodne Git blob SHA. Nie uruchomiono kompletnego checkoutu, Firebase SDK/Emulator, pełnej macierzy offline, `npm ci`, Androida ani przeglądarki; GitHub Actions pominięto (limit). Nie było produkcyjnych zapisów, deploymentu ani migracji; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — zmiana pseudonimu nie może odtworzyć usuniętego profilu (2026-11-02)
 
 W WWW/PWA wcześniejsze `saveStudent(name, existing)` używało `setDoc` także przy zmianie pseudonimu. Jeżeli wcześniej wyświetlony profil został usunięty, ten zapis mógł utworzyć go ponownie z tym samym ID i lokalnie zapamiętanym `createdAt`. Obecna ścieżka **nowego** ucznia nadal używa `setDoc` z nowym UUID, a **zmiana pseudonimu** korzysta tylko z `updateDoc`, które odmawia, gdy dokument już nie istnieje. Aktualizowane są wyłącznie `displayName` i `updatedAt`; właściciel, `studentId`, `createdAt`, `schemaVersion` i inne dane pozostają po stronie serwera. Przed operacją sprawdzane są własne pola tożsamości oraz bieżąca sesja; późna odpowiedź po zmianie konta nie jest akceptowana.
