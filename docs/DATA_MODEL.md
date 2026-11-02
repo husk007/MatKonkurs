@@ -1,3 +1,10 @@
+## WP-07 — kanoniczna reprezentacja pseudonimu Student v1 przy nowych zapisach WWW (2026-11-02)
+
+Wspólny klientowy walidator `web/src/student-display-name.js` zapisuje nowe i edytowane pseudonimy w Unicode **NFC**. Przed złożeniem kanonicznym nadal wymaga 1–80 jednostek UTF-16 wejścia po `trim()`; nie można użyć 81-jednostkowego wejścia, które skraca się przy NFC, by obejść dotychczasowy limit. Kontrolę znaków niewidocznych wykonuje na **oryginalnym** wejściu. Przykładowo `Zo\u0301sia` zostaje zapisana jako `Zósia`. NFC nie wykonuje NFKC i nie utożsamia różnych alfabetów czy symboli matematycznych.
+
+Student v1 (`schemaVersion: '1.0'`), identyfikator i właściciel, Firestore Rules, backend, Android/Room i stare dane nie zmieniają się. To normalizacja nowych zapisów WWW, a nie obowiązkowy, zweryfikowany serwerowo kontrakt dla wszystkich klientów. Profile już zapisane mogą pozostać w starszej postaci; przed ewentualną migracją potrzebny jest audyt i testy zgodności Android/starsze WWW.
+
+---
 ## WP-07 — wzmocniona kontrola znaków pseudonimu w WWW, Student v1 bez zmiany (2026-11-02)
 
 Struktura `students/{studentId}` i kontrakt Student v1 (`schemaVersion:'1.0'`, `displayName` do 80 jednostek UTF-16) pozostają bez zmian. Wyłącznie aktywne zapisy WWW/PWA odrzucają teraz również znaki Unicode z klas `Default_Ignorable_Code_Point` / `Cf`, z wąskimi wyjątkami dla poprawnych sekwencji emoji ZWJ i emoji variation selectors. Historyczne `displayName` nie są modyfikowane ani ukrywane automatycznie. Reguły Firestore i inne klienty nie egzekwują tej polityki; nie należy przedstawiać jej jako migracji schematu lub serwerowego wymuszenia. Room, Attempt, SkillStat i własność danych pozostają bez zmian. WP-07 PARTIAL.
