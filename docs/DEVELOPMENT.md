@@ -1,3 +1,15 @@
+## WP-07 — regresja kanonicznych pseudonimów NFC w WWW/PWA (2026-11-02)
+
+Na pełnym checkoutcie z Node >=22 uruchom:
+```bash
+node --test web/src/student-display-name.test.js web/src/student-display-name-invisible.test.js web/src/student-display-name-nfc.test.js web/src/student-profile-write.test.js web/src/student-profile-wiring.test.js
+node tools/run-offline-tests.mjs
+```
+Nowa suita sprawdza równoważność kanoniczną `Zo\u0301sia` / `Zósia`, brak niepożądanej normalizacji kompatybilnościowej, zachowanie poprzedniego limitu 80 UTF-16, emoji i dotychczasowych odmów oraz identyczną wartość zapisu przy tworzeniu i zmianie pseudonimu.
+
+**Uruchomiono faktycznie:** Node.js 22.16.0 na izolowanym lokalnym podzbiorze `student-display-name.js`, `student-profile-write.js` i czterech plików testowych: **22/22 PASS**; `node --check` nowego testu i zmienionego helpera **2/2 PASS**. Niezmienione źródła i stare testy odtworzono bajtowo zgodnie z SHA blobów `main`, a zmieniony helper (`2aaa8b56b24c4f942b142aadd4364f28c9959618`) i nowy test (`65f7e7052ec549997522d1cc60fa31c7b669b0f3`) odpowiadają SHA opublikowanym na gałęzi. **Nie uruchomiono** `student-profile-wiring.test.js`, całego checkoutu, ośmiu etapów offline, `npm ci`, emulatorów, Gradle, browser E2E ani Actions (limit). Ręczne evidence Androida/starszych WWW, istniejących pseudonimów, dwóch kont i UX offline nadal wymagane. WP-07 PARTIAL.
+
+---
 ## WP-07 — regresje niewidocznych Unicode w pseudonimach (2026-11-02)
 
 Na pełnym repo i Node.js >= 22 uruchom `node --test web/src/student-display-name.test.js web/src/student-display-name-invisible.test.js web/src/student-profile-write.test.js web/src/student-profile-wiring.test.js`, potem `node tools/run-offline-tests.mjs`. Nowy test obejmuje soft hyphen, grapheme joiner, znaczniki kierunkowe/annotacje Unicode, BOM przed `trim`, źle osadzone ZWJ/variation selectors i dozwolone emoji z tonacją skóry oraz polskimi znakami. Osobno sprawdź realną przeglądarkę, starsze profile i Androida.

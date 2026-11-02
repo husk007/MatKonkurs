@@ -1,3 +1,8 @@
+## WP-07 — NFC nazw uczniów w nowych zapisach WWW (2026-11-02)
+
+Przy `setDoc` i `updateDoc` nowy walidator WWW zapisuje pseudonim złożony kanonicznie według NFC. Surowe wejście podlega kontroli niewidocznych znaków, a limit 80 UTF-16 jest oceniany przed normalizacją. Firestore Student v1, `validStudent` i `firestore.rules` **nie zostały zmienione**: Android, starsze wersje WWW i bezpośredni SDK nie są zobowiązane przez Rules do NFC. Istniejących dokumentów nie przepisano. Trzeba ręcznie sprawdzić zgodność dawnych profili i klientów; przed aktualizacją reguł lub migracją wymagany jest Rules Emulator i audyt rzeczywistych danych. Historyczna luka odczytu `attempts`/`skillStats` przez byłego właściciela pozostaje. WP-07 PARTIAL.
+
+---
 ## WP-07 — pseudonim WWW a zakres autoryzacji Firestore (2026-11-02)
 
 Walidator `web/src/student-display-name.js` odrzuca przed klientowym `setDoc`/`updateDoc` znaki sterujące, wybrane niewidoczne znaczniki formatujące/kierunkowe i niepoprawne UTF-16, zachowując zgodne pseudonimy w Student v1. To **nie** jest zmiana `firestore.rules`: reguła `validStudent` nadal sprawdza właściciela i format pól, ale nie egzekwuje identycznej listy znaków. Android i starsze klienty muszą zostać osobno objęte wspólną polityką, jeżeli ma ona obowiązywać wszystkie zapisy. Istniejące rekordy pozostają nietknięte.
