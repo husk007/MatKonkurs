@@ -1,3 +1,11 @@
+## WP-07 — testowanie częściowych wyników w PDF (2026-11-02)
+
+W kompletnym checkoutcie z Node >=22 uruchom: node --test web/src/print.test.js web/src/answer-review.test.js, a następnie node tools/run-offline-tests.mjs. Sprawdź w realnej WWW aktywne podejście, częściowo poprawną odpowiedź opisową, wynik błędny, wynik pełny, pominięcie i PDF. W sesji opisowej partialCount nie jest częścią wrongCount, inaczej niż przy starszych wynikach bez tego pola.
+
+W bieżącym pakiecie wykonano 12/12 izolowanych kontroli V8 na przekształconym źródle print.js z atrapą renderVisual. Nie jest to natywne node --test ani prawdziwa przeglądarka. Natywne testy zostały dodane, ale nie wykonane. Brak pełnego checkoutu, ośmioetapowej macierzy, backendowego lockfile/npm ci, Firebase Emulator, Gradle, manualnego PDF/deployu i Actions (limit). WP-07 PARTIAL.
+
+---
+
 ## WP-07 — lokalna regresja własnego portu lease (2026-11-02)
 
 W backendzie `jobs.isActive` musi być własną metodą danych zwykłego, zaufanego portu Admin SDK, a nie getterem/Proxy. Testy Node >=22:

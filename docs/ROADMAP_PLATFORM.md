@@ -1,3 +1,9 @@
+## WP-07 — rozwiązania PDF przy częściowym wyniku opisowym (2026-11-02)
+
+**PARTIAL.** Po zakończeniu treningu opisowego bramka eksportu osobno weryfikuje partialCount i wrongCount, w tym spójne flagi partial przy detalach. Odmowa dla aktywnej sesji i niespójnego wyniku pozostaje, starszy format bez partialCount nie zmienia znaczenia. Błąd odtworzony na main, 12/12 izolowanych sprawdzeń JS V8 PASS po naprawie; trzy testy Node dodane, lecz jeszcze nieuruchomione na pełnym checkoutcie. Bez zmian kontraktów, danych, uprawnień, zależności i prywatnych źródeł. NEXT: pełne testy Node i ośmiu etapów offline, lockfile/npm ci, prawdziwy Emulator, testy manualne PDF/Auth/App Check. Luka byłego właściciela w legacy attempts/skillStats pozostaje. WP-07 nie DONE.
+
+---
+
 ## WP-07 — czytelne pseudonimy: pełna klasa niewidocznych znaków Unicode (2026-11-02)
 
 **PARTIAL.** Aktywne zapisy WWW/PWA odrzucają teraz nie tylko ręcznie wypisane znaczniki, lecz klasy Unicode `Default_Ignorable_Code_Point` i `Cf` (plus znaki kontrolne/separatory). Dozwolone są prawidłowe emoji ZWJ i selektory prezentacji emoji/keycap. Zewnętrzny BOM jest odrzucany przed `trim`. Student v1, Firestore Rules, Android, Room i dane pozostają bez zmian; ograniczenie nie jest regułą serwerową. Izolowane natywne Node 22: 4/4 regresje PASS i dwie kontrole składni PASS. Nie wykonano pełnych testów WWW/offline, npm lock/ci, emulatorów ani manualnego odbioru. Luka dawnego właściciela w legacy `attempts`/`skillStats` pozostaje otwarta. NEXT: pełna macierz, zweryfikowany lockfile/emulatory, kompatybilność starszych klientów, backup, IAM/App Check, monitoring/rollback i zgoda operatora. WP-07 nie DONE.

@@ -140,3 +140,73 @@ test('duplicate question identifiers and corrupt exam maxPoints fail closed', ()
   s.result.maxPoints = 20;
   assert.throws(() => printableHtml(s, true), /po zakończeniu testu/);
 });
+
+function completedDescriptiveSession() {
+  const s = session({finishedAt: 2000});
+  s.exam.questions[0] = {...s.exam.questions[0], type: 'open_reasoning', points: 2};
+  s.exam.questions.push({
+    id: 'q2', type: 'short_text', prompt: 'Ile to 2 + 3?', points: 1,
+    correct: '5', explanation: 'DRUGIE PRYWATNE ROZWIAZANIE', options: [], visual: null
+  });
+  s.exam.maxPoints = 3;
+  s.result = {startPoints: 0, earnedPoints: 1, totalPoints: 1, maxPoints: 3,
+    percentage: 100 / 3, totalQuestions: 2, correctCount: 0, partialCount: 1,
+    wrongCount: 1, skippedCount: 0,
+    details: [
+      {id: 'q1', correct: false, partial: true, skipped: false, points: 1},
+      {id: 'q2', correct: false, partial: false, skipped: false, points: 0}
+    ]};
+  return s;
+}
+
+test('completed descriptive review with partial credit can export solutions', () => {
+  const s = completedDescriptiveSession();
+  const paper = printableHtml(s, false);
+  assert.doesNotMatch(paper, /PRYWATNE ROZWIAZANIE/);
+  assert.doesNotMatch(paper, /DRUGIE PRYWATNE ROZWIAZANIE/);
+  assert.match(printableHtml(s, true), /PRYWATNE ROZWIAZANIE/);
+  assert.match(printableHtml(s, true), /DRUGIE PRYWATNE ROZWIAZANIE/);
+  s.finishedAt = null;
+  assert.throws(() => printableHtml(s, true), /po zakończeniu testu/);
+});
+
+test('partial-credit export refuses inconsistent aggregates and forged detail flags', () => {
+  const corruptions = [
+    s => {delete s.result.partialCount; s.result.wrongCount = 2;},
+    s => {s.result.partialCount = 0;},
+    s => {s.result.partialCount = -1;},
+    s => {s.result.partialCount = '1';},
+    s => {delete s.result.details[0].partial;},
+    s => {s.result.details[0].partial = 'true';},
+    s => {s.result.details[0].correct = true;},
+    s => {s.result.details[0].skipped = true;},
+    s => {
+      s.result.details[0].points = 0;
+      s.result.earnedPoints = s.result.totalPoints = s.result.percentage = 0;
+    },
+    s => {
+      s.result.details[0].points = 2;
+      s.result.earnedPoints = s.result.totalPoints = 2;
+      s.result.percentage = 200 / 3;
+    }
+  ];
+  for (const change of corruptions) {
+    const s = completedDescriptiveSession();
+    change(s);
+    assert.throws(() => printableHtml(s, true), /po zakończeniu testu/);
+  }
+});
+
+test('completed descriptive review without partial credit remains exportable', () => {
+  const s = completedDescriptiveSession();
+  s.result.details = [
+    {id: 'q1', correct: true, partial: false, skipped: false, points: 2},
+    {id: 'q2', correct: false, partial: false, skipped: true, points: 0}
+  ];
+  Object.assign(s.result, {earnedPoints: 2, totalPoints: 2, percentage: 200 / 3,
+    correctCount: 1, partialCount: 0, wrongCount: 0, skippedCount: 1});
+  assert.match(printableHtml(s, true), /PRYWATNE ROZWIAZANIE/);
+  delete s.result.partialCount;
+  // Legacy deterministic results without partialCount keep the old tally.
+  assert.match(printableHtml(s, true), /PRYWATNE ROZWIAZANIE/);
+});

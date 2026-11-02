@@ -1,3 +1,11 @@
+## WP-07 — niepełne wyniki opisowe a lokalny eksport klucza (2026-11-02)
+
+Klient WWW przechowuje jeszcze klucz w pamięci, dlatego printableHtml jest jedynie lokalnym zabezpieczeniem, nie serwerowym rozdzieleniem PublicTest/PrivateAnswerKey. Poprawna zakończona ocena opisowa z partialCount > 0 może teraz otworzyć rozwiązania; spójność partialCount, wrongCount, rozłącznych flag correct/partial/skipped i przedziału punktów częściowych jest obowiązkowa. Brak danych lub aktywne podejście nie odblokują klucza. Starsze wyniki deterministyczne bez partialCount zachowują dotychczasowy sposób rozliczania błędów. Zwykły wydruk pozostaje bez odpowiedzi.
+
+To nie jest zmiana Firebase Rules ani zabezpieczenie przed samodzielnym odczytem klucza w starszym WWW. Bez migracji, danych produkcyjnych, prywatnych PDF, Androida i schematów. Izolowane JS V8 12/12 PASS; natywny Node, Emulator i manualny odbiór pozostają niewykonane. Osobna luka dawnych właścicieli przy legacy attempts/skillStats nadal wymaga backupu, audytu danych, kompatybilności, IAM/Auth/App Check, monitoringu, rollbacku i zgody operatora. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — lease checker bez niekontrolowanych getterów (2026-11-02)
 
 Sprawdzenie autorytatywnej dzierżawy przed płatnymi etapami Gemini nie może wykonywać accessorów ani pułapek Proxy na dostarczonym porcie `jobs`. `probeActiveGenerationLease` dopuszcza tylko własną, enumerowalną metodę danych `isActive` z plain/null-prototype obiektu; przechwytuje ją jeden raz. Brak zaufanej metody lub niejednoznaczny odczyt zatrzymuje etap modelu. Nie jest to autoryzacja HTTP, zamiennik prawdziwego Firestore `isActive`, emulatora, App Check czy IAM. Rewizja nie zmienia polityk danych dzieci, publicznych odpowiedzi, źródłowych PDF, schematów, Rules ani wdrożenia.
