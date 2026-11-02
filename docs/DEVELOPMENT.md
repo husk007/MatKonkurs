@@ -1,3 +1,9 @@
+## WP-07 — regresja chronologii zastępczej historii (2026-11-02)
+
+Zwykły odczyt oraz index-error fallback używają tego samego `web/src/legacy-history-chronology.js`. Chronologia respektuje offsety i ułamki sekund RFC3339; brak `completedAt` w starych rekordach nie ukrywa wpisu. Sprawdzenia na pełnym checkoutcie: `node --test web/src/legacy-history-chronology.test.js web/src/cloud-utils.test.js web/src/cloud-utils-account-switch.test.js web/src/legacy-history-complete-query.test.js` i `node tools/run-offline-tests.mjs`. Na izolowanym podzbiorze **5/5** natywnych regresji helpera i **2/2** kontrole składni PASS (Node 22), ale integracyjne testy i pełna macierz nieuruchomione (DNS). Backend lockfile/npm ci, realny Emulator, Android/browser, Actions (limit) i manualne bramki WP-07 nadal oczekują.
+
+---
+
 ## WP-07 — kompletna historia WWW ze starszymi wynikami bez daty (2026-11-02)
 
 Firestore `orderBy('payload.completedAt')` wyklucza rekordy bez tego pola. Aktywny `loadHistory()` stosuje zapytanie z samym `where('ownerUserId','==', uid)` i limitem 501, sprawdza serwerowe metadane oraz sortuje zatwierdzone wyniki lokalnie; brak daty nie usuwa historii. Uruchom na pełnym checkoutcie Node >=22:

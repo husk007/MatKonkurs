@@ -17,9 +17,9 @@ test('index fallback paginates owner-scoped results and sorts by completion time
  const cursors=[]; let notices=0;
  const rows=await readHistoryWithFallback({indexed:async()=>{throw indexError;},onFallback:()=>notices++,page:async cursor=>{
   cursors.push(cursor);
-  return cursor===undefined?{rows:[{completedAt:'2026-01-01'}],cursor:'A',hasMore:true}:{rows:[{completedAt:'2026-10-09'}],cursor:'B',hasMore:false};
+  return cursor===undefined?{rows:[{completedAt:'2026-01-01T00:00:00Z'}],cursor:'A',hasMore:true}:{rows:[{completedAt:'2026-10-09T00:00:00Z'}],cursor:'B',hasMore:false};
  }});
- assert.deepEqual(cursors,[undefined,'A']); assert.equal(rows[0].completedAt,'2026-10-09'); assert.equal(notices,1);
+ assert.deepEqual(cursors,[undefined,'A']); assert.equal(rows[0].completedAt,'2026-10-09T00:00:00Z'); assert.equal(notices,1);
 });
 test('permission and general precondition errors never broaden the query', async () => {
  for(const code of ['permission-denied','failed-precondition','unavailable']) {
@@ -115,4 +115,22 @@ test('fallback preserves exactly 500 records without slicing and refuses the 501
 });
 test('malformed fallback page cannot silently complete the history', async () => {
  await assert.rejects(()=>readHistoryWithFallback({indexed:async()=>{throw indexError;},page:async()=>({rows:[],hasMore:'false'})}),{code:'history/too-large'});
+});
+
+test('fallback orders RFC3339 instants, not timezone text, and preserves undated history', async () => {
+ const attempts=[{attemptId:'earlier',completedAt:'2026-11-01T10:00:00+02:00'},
+   {attemptId:'undated'},{attemptId:'later',completedAt:'2026-11-01T09:00:00Z'}];
+ const result=await readHistoryWithFallback({indexed:async()=>{throw indexError;},
+   page:async()=>({rows:attempts,hasMore:false})});
+ assert.deepEqual(result.map(row=>row.attemptId),['later','earlier','undated']);
+});
+test('fallback compares fractional timestamps across pages', async () => {
+ let reads=0;
+ const pages=[
+   {rows:[{attemptId:'earlier',completedAt:'2026-11-01T08:00:00.000000001Z'}],cursor:'A',hasMore:true},
+   {rows:[{attemptId:'later',completedAt:'2026-11-01T09:00:00.000000002+01:00'}],hasMore:false}
+ ];
+ const result=await readHistoryWithFallback({indexed:async()=>{throw indexError;},page:async()=>pages[reads++]});
+ assert.equal(reads,2);
+ assert.deepEqual(result.map(row=>row.attemptId),['later','earlier']);
 });
