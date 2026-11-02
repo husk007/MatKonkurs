@@ -1,3 +1,7 @@
+## Claim envelope descriptor gate (WP-07, 2026-11-02)
+
+Trusted `jobs.claim` responses are plain objects. The three claim readers reject getters and Proxies before granting a `claimed` state or usable `leaseId`; invalid retry metadata defaults to 3600 seconds. This does not change the quota counter, idempotency lease, Firestore schema, TTL or billing policy. Native isolated Node 22: 29/29 PASS; full SDK/emulator, reviewed lockfile/`npm ci` and manual billing/TTL acceptance are still missing.
+
 # WP-07: hourly generation quota (PARTIAL)
 
 The trusted Firestore job port enforces a per-user generation quota. The default is eight newly created generation requests per UTC hour; `maxJobsPerHour` can be set to an integer from 1 through 240. Reservation and job creation use one Firestore transaction. Replaying an existing request ID, detecting a fingerprint conflict, or recovering an expired lease does not consume an additional slot. When exhausted, the generator should return the shared v1 `RATE_LIMITED` error with bounded `retryAfterSeconds` before planning or model invocation.

@@ -85,7 +85,7 @@ test('claim lease token must be an own valid field, not a prototype value', () =
   assert.equal(readGenerationClaimLeaseId({leaseId: 'valid-own_lease'}), 'valid-own_lease');
 });
 
-test('claim lease token is snapshotted once and malformed access fails closed', () => {
+test('claim lease token must be own data; accessors fail closed', () => {
   for (const bad of [undefined, null, '', 42, 'bad token', 'bad\\n', 'lease\\u200b']) {
     assert.equal(readGenerationClaimLeaseId({leaseId: bad}), null);
   }
@@ -95,8 +95,8 @@ test('claim lease token is snapshotted once and malformed access fails closed', 
     reads++;
     return reads === 1 ? 'good-lease' : 'wrong-lease';
   }});
-  assert.equal(readGenerationClaimLeaseId(changing), 'good-lease');
-  assert.equal(reads, 1);
+  assert.equal(readGenerationClaimLeaseId(changing), null);
+  assert.equal(reads, 0);
   const throws = {state: 'claimed'};
   Object.defineProperty(throws, 'leaseId', {get() {throw Error('PRIVATE_FIRESTORE_LEASE');}});
   assert.equal(readGenerationClaimLeaseId(throws), null);

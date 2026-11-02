@@ -1,3 +1,13 @@
+## WP-07 — tylko własne pola danych w odpowiedzi claim Firestore (2026-11-02)
+
+**PARTIAL.** Backend odrzuca teraz w odpowiedzi portu `jobs.claim` pola `state`, `leaseId` i `retryAfterSeconds` z getterów, Proxy, nieenumerowalnych deskryptorów i instancji klas. Odczyt własnego deskryptora ze zwykłego obiektu lub obiektu o prototypie null nie wykonuje obcego kodu. Zmienne `state` i `leaseId` nie mogą autoryzować płatnego wywołania przez getter; nieprawidłowe `retryAfterSeconds` wraca do konserwatywnego 3600 s. Realny `createFirestorePorts().jobs.claim` zwraca zwykłe obiekty — kontrakt nie zmienia się. To nie zastępuje autorytatywnego `jobs.isActive` ani Auth/App Check.
+
+Wykonano natywnie Node.js 22.16.0 na izolowanym, bajtowo potwierdzonym podzbiorze: przed zmianą 1/6 nowych testów PASS, po zmianie **29/29 PASS** (11 dotychczasowych lease, 7 claim-state, 5 lease-port, 6 nowych); `node --check` 5 plików PASS. Przed odczytem źródła potwierdzono jego blob SHA względem `main`. Nie wykonano pełnego checkoutu, ośmioetapowego `node tools/run-offline-tests.mjs`, `backend/package-lock.json`/`npm ci`, Firebase Emulator, Gradle, testów przeglądarkowych, usług live ani Actions (limit). Nie wykonywano danych produkcyjnych ani deployu.
+
+**NEXT:** kompletny checkout i backend/shared/offline testy, zaufany lockfile i `npm ci`, prawdziwe testy Firebase Admin/Rules Emulator; osobno ręczne IAM/Auth/App Check, koszty, monitoring, starsi klienci, backup, audyt ownership/orphans, rollback i zgoda operatora przed migracją. Stare reguły nadal mogą udostępniać historyczne `attempts`/`skillStats` dawnym właścicielom. **WP-07 NIE DONE.**
+
+---
+
 ## WP-07 — eksport rozwiązań po częściowej ocenie opisowej WWW (2026-11-02)
 
 **PARTIAL.** W zakończonym treningu opisowym odpowiedź częściowo poprawna ma partialCount i nie podnosi wrongCount. Dotychczas bramka printableHtml(session, true) liczyła ją jako błąd, przez co odmawiała pobrania rozwiązań pomimo ukończenia testu. Teraz kontrola rozróżnia partial / wrong, wymaga spójnych liczników i flag szczegółów oraz punktów częściowych ściśle między 0 a maksimum. Niespójna ocena i aktywne podejście nadal nie mogą odblokować rozwiązań. Wariant zwykłego PDF nie zawiera odpowiedzi; stare wyniki deterministyczne bez partialCount zachowują poprzednią semantykę. Brak zmian Androida, Room, Firestore, Rules, schematów, prywatnych Sources, zależności i danych.

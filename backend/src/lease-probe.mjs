@@ -8,46 +8,45 @@ import {types as nodeTypes} from 'node:util';
 export const hasValidGenerationLeaseId = leaseId =>
   typeof leaseId === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(leaseId);
 
-// Only an own lease token from the trusted claim adapter may authorize
-// profile lookup or paid generation. Snapshot once; inherited or throwing
-// getters and revoked proxies must not be treated as a valid claim.
-export function readGenerationClaimLeaseId(claim) {
-  try {
-    if (claim === null || typeof claim !== 'object' ||
-        !Object.hasOwn(claim, 'leaseId')) return null;
-    const leaseId = claim.leaseId;
-    return hasValidGenerationLeaseId(leaseId) ? leaseId : null;
-  } catch {
-    return null;
-  }
+// Claim results are internal adapter data, not an authority to execute
+// arbitrary accessors or Proxy traps. The real Firestore port returns plain
+// object literals. Inspect a single own enumerable data descriptor without
+// evaluating a getter; reject class instances and inherited values.
+function ownClaimField(claim, key) {
+  if (claim === null || typeof claim !== 'object' || Array.isArray(claim) ||
+      nodeTypes.isProxy(claim)) return null;
+  const prototype = Object.getPrototypeOf(claim);
+  if (prototype !== Object.prototype && prototype !== null) return null;
+  const descriptor = Object.getOwnPropertyDescriptor(claim, key);
+  return descriptor?.enumerable && Object.hasOwn(descriptor, 'value')
+    ? descriptor.value : null;
 }
 
-// Snapshot claim.state once before deciding an idempotency/lease path.
-// Faulty adapter getters and Proxies must not authorize paid model work.
+// Only an own validated lease token from the trusted claim adapter may
+// authorize profile lookup or paid generation. A getter cannot mint one.
+export function readGenerationClaimLeaseId(claim) {
+  try {
+    const leaseId = ownClaimField(claim, 'leaseId');
+    return hasValidGenerationLeaseId(leaseId) ? leaseId : null;
+  } catch { return null; }
+}
+
+// A volatile or inherited state must never choose a billable execution path.
 const CLAIM_STATES = new Set(['conflict', 'rate_limited', 'pending', 'done', 'claimed']);
 export function readGenerationClaimState(claim) {
   try {
-    if (claim === null || typeof claim !== 'object' ||
-        !Object.hasOwn(claim, 'state')) return null;
-    const state = claim.state;
+    const state = ownClaimField(claim, 'state');
     return typeof state === 'string' && CLAIM_STATES.has(state) ? state : null;
-  } catch {
-    return null;
-  }
+  } catch { return null; }
 }
 
-// Quota retry metadata is advisory, not a second trust boundary. An invalid,
-// inherited, volatile or throwing adapter property must not escape the service
-// or expose internal Firestore diagnostics. Use the existing conservative cap.
+// Advisory quota retry metadata follows the same no-getters policy, falling
+// back to the existing conservative delay without leaking adapter diagnostics.
 export function readGenerationClaimRetryDelay(claim) {
   try {
-    if (claim === null || typeof claim !== 'object' ||
-        !Object.hasOwn(claim, 'retryAfterSeconds')) return 3600;
-    const delay = claim.retryAfterSeconds;
+    const delay = ownClaimField(claim, 'retryAfterSeconds');
     return Number.isInteger(delay) && delay >= 1 && delay <= 3600 ? delay : 3600;
-  } catch {
-    return 3600;
-  }
+  } catch { return 3600; }
 }
 
 // The Admin adapter supplies a plain jobs port with an own method. Resolve

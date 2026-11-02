@@ -1,3 +1,14 @@
+## WP-07 — regresje deskryptorów odpowiedzi jobs.claim (2026-11-02)
+
+Na pełnym repo z Node >=22 uruchom:
+```sh
+node --test backend/test/lease-probe.test.mjs backend/test/claim-state.test.mjs backend/test/lease-port-descriptor.test.mjs backend/test/claim-envelope-own-data.test.mjs
+node tools/run-offline-tests.mjs
+```
+Nowe przypadki sprawdzają zwykły/null-prototype/frozen claim, odmowę bez uruchomienia getterów/pułapek Proxy, revoked Proxy, ukryte deskryptory i klasy oraz konserwatywny retry hint. Dwa stare testy, które wcześniej dopuszczały getter zwracający poprawne dane, teraz wymagają odmowy. Faktycznie uruchomiono tylko **29/29 natywnych testów** na zweryfikowanym izolowanym podzbiorze GitHub i pięć `node --check` (PASS). Brak pełnego checkoutu/DNS, npm lock/ci, emulatora, Android/WWW, manualnego evidence, Actions i deployu.
+
+---
+
 ## WP-07 — testowanie częściowych wyników w PDF (2026-11-02)
 
 W kompletnym checkoutcie z Node >=22 uruchom: node --test web/src/print.test.js web/src/answer-review.test.js, a następnie node tools/run-offline-tests.mjs. Sprawdź w realnej WWW aktywne podejście, częściowo poprawną odpowiedź opisową, wynik błędny, wynik pełny, pominięcie i PDF. W sesji opisowej partialCount nie jest częścią wrongCount, inaczej niż przy starszych wynikach bez tego pola.

@@ -1,3 +1,9 @@
+## WP-07 — plain own-data Firestore claim envelope (2026-11-02)
+
+**PARTIAL.** Claim readers use `node:util.types.isProxy` followed by plain/null-prototype and own enumerable descriptor checks for `state`, `leaseId` and `retryAfterSeconds`. Accessors, Proxies, nonenumerable or inherited fields no longer authorize billable generation or change quota retry hints. The actual Admin port returns plain object literals. Native Node 22 isolated tests: 1/6 new PASS before, 29/29 total PASS after, five syntax checks PASS. Not a full offline run or actual Firebase Emulator/npm install. Production cutover and legacy former-owner reads remain manual gates. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — rozwiązania PDF przy częściowym wyniku opisowym (2026-11-02)
 
 **PARTIAL.** Po zakończeniu treningu opisowego bramka eksportu osobno weryfikuje partialCount i wrongCount, w tym spójne flagi partial przy detalach. Odmowa dla aktywnej sesji i niespójnego wyniku pozostaje, starszy format bez partialCount nie zmienia znaczenia. Błąd odtworzony na main, 12/12 izolowanych sprawdzeń JS V8 PASS po naprawie; trzy testy Node dodane, lecz jeszcze nieuruchomione na pełnym checkoutcie. Bez zmian kontraktów, danych, uprawnień, zależności i prywatnych źródeł. NEXT: pełne testy Node i ośmiu etapów offline, lockfile/npm ci, prawdziwy Emulator, testy manualne PDF/Auth/App Check. Luka byłego właściciela w legacy attempts/skillStats pozostaje. WP-07 nie DONE.
