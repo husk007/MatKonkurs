@@ -1,3 +1,13 @@
+## WP-07 — eksport rozwiązań po częściowej ocenie opisowej WWW (2026-11-02)
+
+**PARTIAL.** W zakończonym treningu opisowym odpowiedź częściowo poprawna ma partialCount i nie podnosi wrongCount. Dotychczas bramka printableHtml(session, true) liczyła ją jako błąd, przez co odmawiała pobrania rozwiązań pomimo ukończenia testu. Teraz kontrola rozróżnia partial / wrong, wymaga spójnych liczników i flag szczegółów oraz punktów częściowych ściśle między 0 a maksimum. Niespójna ocena i aktywne podejście nadal nie mogą odblokować rozwiązań. Wariant zwykłego PDF nie zawiera odpowiedzi; stare wyniki deterministyczne bez partialCount zachowują poprzednią semantykę. Brak zmian Androida, Room, Firestore, Rules, schematów, prywatnych Sources, zależności i danych.
+
+**Wykonane kontrole:** na poprzednim main odtworzono błąd dla poprawnej oceny częściowej; po poprawce 12/12 izolowanych scenariuszy JS V8 PASS na kodzie pobranym z GitHub z atrapą renderVisual. Dodano trzy natywne regresje do web/src/print.test.js, lecz NIE uruchomiono ich natywnie bez kompletnego checkoutu (DNS). Nie wykonano ośmioetapowego node tools/run-offline-tests.mjs, backend/package-lock.json / npm ci, Firebase Admin/Rules Emulator, Gradle, przeglądarki, usług live, migracji, deployu ani Actions (limit). Brak ręcznego evidence.
+
+**NEXT:** pełny zaufany checkout, node --test web/src/print.test.js web/src/answer-review.test.js, pełna macierz offline, audyt lockfile i npm ci, realny demo Firebase Emulator, ręczny przegląd WWW/PDF i starych klientów. Przed produkcyjną zmianą zasad dostępu wymagane nadal backup, audyt owner/orphans, IAM/Auth/App Check, monitoring/rollback i zgoda operatora. Dawny właściciel wciąż może odczytać historyczne attempts/skillStats według starych reguł. **WP-07 NIE DONE.**
+
+---
+
 ## WP-07 — bezpieczny odczyt autorytatywnego portu lease przed płatnym AI (2026-11-02)
 
 **PARTIAL.** Backendowy `probeActiveGenerationLease` wcześniej odczytywał `jobs.isActive` dwukrotnie. Własny getter mógł zwrócić funkcję i wykonać dowolny kod w trakcie sprawdzania dzierżawy; Proxy mogło wykonywać pułapki podczas odczytu. Teraz port Admin SDK musi być zwykłym obiektem (lub null-prototype) z własną, enumerowalną właściwością danych `isActive` typu function. Walidacja nie uruchamia getterów ani pułapek Proxy, zachowuje odbiorcę metody i używa jednej przypiętej funkcji. Fałszywy/niedostępny port i niejednoznaczna odpowiedź nadal wstrzymują kolejne płatne etapy. Prawdziwy port `createFirestorePorts().jobs` używa własnej metody, więc jego kontrakt pozostaje zachowany.

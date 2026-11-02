@@ -25,7 +25,13 @@ function completedResultMatchesExam(session) {
       || !['correctCount', 'skippedCount', 'wrongCount'].every(key =>
         Number.isInteger(result[key]) && result[key] >= 0)) return false;
 
-  let earned = 0, correct = 0, skipped = 0, wrong = 0;
+  // Descriptive practice records partial credit separately from wrong answers.
+  // Older deterministic results have no partialCount and keep their original
+  // accounting. Never reinterpret an incomplete scoring snapshot as completed.
+  const hasPartialCount = Object.hasOwn(result, 'partialCount');
+  if (hasPartialCount &&
+      (!Number.isInteger(result.partialCount) || result.partialCount < 0)) return false;
+  let earned = 0, correct = 0, skipped = 0, wrong = 0, partial = 0;
   for (const [index, q] of questions.entries()) {
     const detail = result.details[index];
     if (!detail || detail.id !== q.id || typeof detail.correct !== 'boolean'
@@ -34,15 +40,23 @@ function completedResultMatchesExam(session) {
         || detail.points < -q.points || detail.points > q.points
         || (detail.skipped && detail.points !== 0)
         || (detail.correct && !samePoints(detail.points, q.points))) return false;
+    const isPartial = detail.partial === true;
+    if ((hasPartialCount && typeof detail.partial !== 'boolean') ||
+        (detail.partial !== undefined && typeof detail.partial !== 'boolean') ||
+        (!hasPartialCount && isPartial) ||
+        (isPartial && (detail.correct || detail.skipped ||
+          !(detail.points > 0 && detail.points < q.points)))) return false;
     earned += detail.points;
     if (detail.correct) correct++;
     else if (detail.skipped) skipped++;
+    else if (isPartial) partial++;
     else wrong++;
   }
   const total = exam.startPoints + earned;
   const percentage = Math.max(0, Math.min(100, 100 * total / exam.maxPoints));
   return correct === result.correctCount && skipped === result.skippedCount
-    && wrong === result.wrongCount && samePoints(result.earnedPoints, earned)
+    && wrong === result.wrongCount && (!hasPartialCount || partial === result.partialCount)
+    && samePoints(result.earnedPoints, earned)
     && samePoints(result.totalPoints, total) && samePoints(result.percentage, percentage);
 }
 export function printableHtml(session,solutions=false){
