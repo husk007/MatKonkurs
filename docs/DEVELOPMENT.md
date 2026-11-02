@@ -1,3 +1,11 @@
+## WP-07 — kumulacyjny budżet tekstu przy dual-read (2026-11-02)
+
+Na pełnym checkoutcie uruchom `node --test web/src/attempt-snapshot-pages.test.js web/src/attempt-snapshot-total-budget.test.js`, a następnie `node tools/run-offline-tests.mjs`. Nowy test weryfikuje przekroczenie 32 Mi jednostek UTF-16 dopiero przez sumę stron obu źródeł, przekroczenie przez wiele stron jednego źródła oraz prawidłowe działanie poniżej limitu. Limit liczy tekst wszystkich zagnieżdżonych pól podczas tworzenia kopii danych SDK; nie resetuje się między kolekcjami.
+
+Wykonane w tym pakiecie: Node.js 22.16.0, lokalny izolowany podzbiór źródła i testu z GitHub potwierdzony przez identyczne Git blob SHA; przed poprawką 2/3 nowych regresji FAIL, po poprawce **20/20 natywnych testów PASS** (17 dotychczasowych + 3 nowe), `node --check` zmienionego modułu PASS. To nie jest pełny checkout, test żywego SDK ani emulator. Cała macierz offline, `backend/package-lock.json`/`npm ci`, Firebase Admin/Rules Emulator, Gradle, E2E, deploy i Actions (limit) nie były uruchomione. Mechanizm dual-read pozostaje przygotowany, nieaktywny. Brak zmian Android, Room, Rules, kontraktów, zależności i danych; nadal wymagane manualne bramki WP-07.
+
+---
+
 ## WP-07 — spójny w pamięci obraz dwóch źródeł Attempt (2026-11-02)
 
 Pełny checkout, Node >=22: `node --test web/src/attempt-snapshot-pages.test.js web/src/attempt-current-student-scope.test.js web/src/attempt-dual-read.test.js`, następnie `node tools/run-offline-tests.mjs`. Koordynator dual-read odłącza od adaptera każdą zwróconą stronę przed następnym await. Testy weryfikują mutację danych legacy przez callback odczytu v2, mutację po zwróceniu v2, gettery, indeksy tablicy, dziury i cykle. Zmiany w tym WP nie uruchamiają jeszcze dual-read w aktywnej WWW. Rzeczywisty Node, Firebase Emulator, npm ci i manualne testy są niewykonane; tylko izolowane scenariusze V8. Nie uruchamiaj Actions do czasu przywrócenia limitu.
