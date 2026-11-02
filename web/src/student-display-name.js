@@ -27,8 +27,10 @@ function validEmojiVariation(chars, index) {
 
 export function validatedStudentDisplayName(value) {
   if (typeof value !== 'string') throw invalid();
-  const name = value.trim();
-  if (!name || name.length > 80) throw invalid();
+  const rawName = value.trim();
+  // Enforce the existing input-size limit before canonical composition.
+  if (!rawName || rawName.length > 80) throw invalid();
+  const name = rawName.normalize('NFC');
   // Reject unpaired UTF-16 surrogates, not legitimate non-BMP emoji.
   for (let i = 0; i < name.length; i++) {
     const unit = name.charCodeAt(i);
