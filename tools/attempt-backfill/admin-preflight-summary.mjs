@@ -1,3 +1,5 @@
+import {isProxy} from 'node:util/types';
+
 // Pure, dependency-free consistency gate for independently collected, read-only
 // Admin inventories. The result is NEVER authority for migration or deletion.
 const FAILURE_CODE = 'attempt/admin-preflight-incomplete';
@@ -9,14 +11,14 @@ function refused() {
 }
 function insist(condition) { if (!condition) throw refused(); }
 function readReport(value, names) {
-  insist(value && typeof value === 'object' && !Array.isArray(value));
+  insist(value && typeof value === 'object' && !Array.isArray(value) && !isProxy(value));
   insist(Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null);
   const descriptors = Object.getOwnPropertyDescriptors(value);
   insist(Reflect.ownKeys(descriptors).length === names.length);
   const result = Object.create(null);
   for (const name of names) {
     const descriptor = descriptors[name];
-    insist(descriptor && Object.hasOwn(descriptor, 'value'));
+    insist(descriptor && Object.hasOwn(descriptor, 'value') && descriptor.enumerable === true);
     result[name] = descriptor.value;
   }
   return result;
