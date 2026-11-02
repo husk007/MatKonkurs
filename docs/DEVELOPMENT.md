@@ -1,3 +1,18 @@
+## WP-07 — natywne regresje odczytu legacy Admin Attempt (2026-11-02)
+
+Odczytowy `inspectLegacyAttemptAdminInventory` weryfikuje przez deskryptory własnych, enumerowalnych pól dane `count()`, `attempts.data()`, `payload` i `students.data()`. Obiekt Proxy jest odrzucany przed introspekcją; obce gettery nie są wywoływane. Po scaleniu uruchom na pełnym checkoutcie z Node >=22:
+
+```sh
+node --check tools/attempt-backfill/admin-legacy-inventory.mjs
+node --check tools/attempt-backfill/admin-legacy-inventory-proxy.test.mjs
+node --test tools/attempt-backfill/admin-legacy-inventory.test.mjs tools/attempt-backfill/admin-legacy-inventory-proxy.test.mjs
+node tools/run-offline-tests.mjs
+```
+
+Wykonane na izolowanym podzbiorze, którego trzy istniejące pliki były bajtowo zgodne z GitHub: nowe testy przed poprawką 1/7 PASS, po zmianie 17/17 natywnych PASS razem z 10 istniejącymi, dwie kontrole składni PASS. Nie uruchomiono pełnego checkoutu (DNS GitHub), ośmiu etapów runnera, `npm ci` bez `backend/package-lock.json`, rzeczywistego Firebase Admin/Rules Emulator, Gradle, testów WWW/browser ani Actions (limit). Brak operacji na danych live, regułach i wdrożeniu. Kontrola syntetycznych obiektów **nie** zastępuje zabezpieczeń sieci ani transakcyjnego snapshotu. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — regresja Proxy środowiska offline (2026-11-02)
 
 `offlineChildEnvironment` odrzuca obiekty Proxy przed `Object.getOwnPropertyDescriptors`; pułapki refleksji nie mogą zostać uruchomione podczas filtrowania zmiennych procesu potomnego. Zwykłe `process.env` oraz plain/null-prototype environment są nadal akceptowane. Na pełnym checkoutcie (Node >=22) uruchom:

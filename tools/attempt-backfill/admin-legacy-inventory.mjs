@@ -1,3 +1,4 @@
+import {isProxy} from 'node:util/types';
 import {readAdminEntryOptions} from './admin-entry-options.mjs';
 // Read-only, operator-only audit of legacy attempts/{attemptId} documents.
 // Caller supplies a trusted, preconfigured Firebase Admin Firestore instance.
@@ -12,14 +13,19 @@ function refuse() {
 }
 function ensure(value) { if (!value) throw refuse(); }
 function ownData(record, names) {
-  ensure(record && typeof record === 'object' && !Array.isArray(record));
+  // Inspect only data descriptors; Proxy traps and accessors must not become
+  // evidence of ownership, even through a synthetic Admin SDK adapter.
+  ensure(record && typeof record === 'object' && !Array.isArray(record) && !isProxy(record));
   const proto = Object.getPrototypeOf(record);
   ensure(proto === Object.prototype || proto === null);
   const descriptors = Object.getOwnPropertyDescriptors(record);
+  const values = Object.create(null);
   for (const key of names) {
-    ensure(Object.hasOwn(descriptors, key) && Object.hasOwn(descriptors[key], 'value'));
+    const field = descriptors[key];
+    ensure(field && Object.hasOwn(field, 'value') && field.enumerable === true);
+    values[key] = field.value;
   }
-  return record;
+  return values;
 }
 function documentId(id) {
   return typeof id === 'string' && id.length > 0 && id.length <= 256 &&
@@ -45,7 +51,7 @@ export async function inspectLegacyAttemptAdminInventory(options = {}) {
       ensure(aggregate && typeof aggregate.get === 'function');
       const result = await aggregate.get();
       ensure(result && typeof result.data === 'function');
-      const n = result.data()?.count;
+      const {count: n} = ownData(result.data(), ['count']);
       ensure(Number.isSafeInteger(n) && n >= 0 && n <= MAX_DOCUMENTS);
       return n;
     };

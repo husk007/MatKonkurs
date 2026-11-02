@@ -1,3 +1,13 @@
+## WP-07 — własne pola i brak pułapek Proxy w read-only audycie legacy Attempt (2026-11-02)
+
+**PARTIAL.** `tools/attempt-backfill/admin-legacy-inventory.mjs` wcześniej wykonywał odczyt `count` z niezweryfikowanego `data()` oraz introspekcję prototypu bez wcześniejszego odrzucenia Proxy. W syntetycznym adapterze Admin SDK mogło to uruchamiać niepożądany getter lub pułapkę Proxy, a nieenumerowalne wymagane pola stanowiły pozorne dowody. Teraz count, envelope `attempts`, zagnieżdżony payload i rekord bieżącego ucznia akceptują tylko własne, enumerowalne deskryptory danych zwykłego/null-prototype obiektu. Odrzucenie Proxy następuje przed refleksją. Raport nadal zawiera tylko liczniki, bez danych dzieci i bez surowych wyjątków. Nie zmieniono schematów, Room, reguł Firestore, klientów, zależności, prywatnych Sources ani produkcyjnych danych; audyt nie jest uruchamiany automatycznie.
+
+**Faktyczne testy:** natywny Node.js 22.16.0, izolowany komplet trzech oryginalnych plików o Git blob SHA zgodnym z `main` oraz nowa suita: przed poprawką nowe testy **1/7 PASS** (sześć regresji ujawniło błąd), po poprawce **17/17 PASS** (10 dotychczasowych + 7 nowych), `node --check` zmienionego modułu i nowego testu **2/2 PASS**. Dwa nowe Git blob SHA są identyczne z lokalnie przetestowanymi plikami. To test na atrapach SDK, **nie** rzeczywisty Admin/Rules Emulator; nie wykonano pełnej ośmioetapowej macierzy offline, `backend/package-lock.json`/`npm ci`, Gradle, browser E2E ani Actions (wyczerpany limit).
+
+**NEXT:** na pełnym checkoutcie uruchomić `node --test tools/attempt-backfill/admin-legacy-inventory.test.mjs tools/attempt-backfill/admin-legacy-inventory-proxy.test.mjs`, następnie `node tools/run-offline-tests.mjs`, audyt i generację zaufanego lockfile backendu oraz `npm ci`, rzeczywisty demo Firebase Admin/Rules Emulator. Historyczne reguły `attempts` i `skillStats` nadal umożliwiają byłemu właścicielowi bezpośredni odczyt. Przed zmianą Rules/backfill potrzebne są backup, audyt własności i orphanów, IAM/Auth/App Check, kompatybilność starszych klientów, monitoring/rollback i ręczna zgoda operatora. **WP-07 NIE DONE.**
+
+---
+
 ## WP-07 — bezpieczne odrzucenie Proxy w środowisku testów offline (2026-11-02)
 
 **PARTIAL.** `tools/offline-environment.mjs` filtruje dane środowiska przekazywane procesom testowym. Wcześniejszy odczyt deskryptorów wywoływał pułapki `ownKeys` lub `getOwnPropertyDescriptor` obiektu Proxy, zanim można było odrzucić sekretne nazwy. Teraz wejściowy Proxy (także odwołany) jest odrzucany przed introspekcją; zwykłe własne pola string, null-prototype i prawdziwe `process.env` nadal działają. Nie jest to sandbox systemu plików/sieci ani kontrola środowiska nadrzędnego procesu.
