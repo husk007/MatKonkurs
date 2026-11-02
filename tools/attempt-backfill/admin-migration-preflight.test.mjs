@@ -154,7 +154,7 @@ test('revision drift in mirror confirmation fails closed despite stable counts',
     streamRows: (kind, count, rows) => kind === 'legacy' && count === 4
       ? [{...rows[0], updateTime:timestamp(101)}] : rows});
   await denied(() => inspectAttemptMigrationAdminPreflight({db:f.db}));
-  assert.deepEqual(f.scans, {legacy: 4, v2: 3});
+  assert.deepEqual(f.scans, {legacy: 4, v2: 3, skillStats: 0});
 });
 
 test('a parent changing during its inventory is never reported as verified', async () => {
