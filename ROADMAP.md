@@ -1,3 +1,13 @@
+## WP-07 — Proxy w danych operatorskiego audytu skillStats (2026-11-02)
+
+**PARTIAL.** Nowy read-only audyt `skillStats` odrzuca teraz Proxy w wynikach agregacji count(), envelope statystyk, zagnieżdżonym payload i dokumencie bieżącego ucznia **przed** sprawdzaniem prototypu oraz deskryptorów. Poprzednia kontrola `Object.getPrototypeOf` mogła uruchomić pułapkę syntetycznego/niezaufanego adaptera. Zwykłe obiekty i obiekty o prototypie null nadal przechodzą; błąd jest neutralny, raport nie ujawnia danych dzieci. Bez zmiany schematów, Firestore Rules, Room, klientów, uprawnień, zależności, danych i bez uruchamiania audytu produkcyjnego.
+
+**Wykonano:** Node.js 22.16.0 na odtworzonym, izolowanym podzbiorze kodu GitHub (oba oryginalne moduły przed zmianą potwierdzone blob SHA): nowe testy **1/5 PASS przed poprawką** (cztery pułapki wykonywane), **5/5 PASS po poprawce**; `node --check` kodu i testu **2/2 PASS**. Nie wykonano pełnej suite na checkoutcie, ośmiu etapów `node tools/run-offline-tests.mjs`, `backend/package-lock.json` / `npm ci`, Firebase Admin/Rules Emulator, Gradle, testów przeglądarkowych ani GitHub Actions (limit).
+
+**NEXT:** na pełnym zaufanym checkoutcie uruchomić `node --test tools/attempt-backfill/admin-skillstats-inventory.test.mjs tools/attempt-backfill/admin-skillstats-proxy.test.mjs`, potem całą macierz offline, audyt/generację lockfile backendu i `npm ci`, rzeczywiste testy demo Admin/Rules Emulator. Stare reguły nadal pozwalają byłemu właścicielowi na bezpośredni odczyt legacy `attempts` i `skillStats`. Przed zmianą praw odczytu lub migracją: prywatny backup, aktualny audyt własności i orphanów, zgodność starych klientów, IAM/Auth/App Check, monitoring/rollback i ręczna zgoda operatora. **WP-07 NIE DONE.**
+
+---
+
 ## WP-07 — odrzucanie Proxy i ukrytych pól w złożonym audycie Admin (2026-11-02)
 
 **PARTIAL.** Czyste podsumowanie `summarizeAttemptAdminPreflight` przed odczytem deskryptorów odrzuca teraz Proxy zarówno całego zestawu, jak i każdego z czterech raportów: Attempt v1, Attempt v2, mirror, skillStats. Wymagane pola muszą być własnymi, **enumerowalnymi** polami danych. Złośliwe pułapki refleksji nie są wykonywane, a niewiarygodny raport kończy się neutralnym `attempt/admin-preflight-incomplete`. Prawidłowe raporty zwykłe i z prototypem null oraz wymuszony ręczny przegląd osieroconych skillStats pozostają obsługiwane. Bez zmian schematów, Rules, Room, klientów, poświadczeń, danych czy produkcyjnego audytu.
