@@ -2,11 +2,12 @@ import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, signOut } from 'firebase/auth';
 import { getFirestore, collection, doc, getDoc, getDocs, getDocsFromServer, setDoc, runTransaction, query, where, orderBy, limit, startAfter } from 'firebase/firestore';
 import { initializeAppCheck, ReCaptchaV3Provider, ReCaptchaEnterpriseProvider, getToken } from 'firebase/app-check';
-import { readHistoryWithFallback, assertHistorySnapshotSize, HISTORY_SYNC_MAX_ROWS, errorMessage, collectAccountDiagnostics } from './cloud-utils.js';
+import { readHistoryWithFallback, errorMessage, collectAccountDiagnostics } from './cloud-utils.js';
 import { runInAccountSession } from './account-session-guard.js';
 import { validAttemptIdentity, assertAttemptDocumentIdentity } from './attempt-identity.js';
 import { readCurrentOwnerLegacyHistory } from './legacy-history-owner-guard.js';
 import { confirmedLegacyAttemptPage } from './legacy-history-server-snapshot.js';
+import { readCompleteLegacyOwnerPage } from './legacy-history-complete-query.js';
 const env = import.meta.env;
 const config = { apiKey: env.VITE_FIREBASE_API_KEY, authDomain: env.VITE_FIREBASE_AUTH_DOMAIN, projectId: env.VITE_FIREBASE_PROJECT_ID, appId: env.VITE_FIREBASE_APP_ID };
 export const configured = Object.values(config).every(Boolean);
@@ -14,7 +15,7 @@ export const databaseId = env.VITE_FIRESTORE_DATABASE_ID || '(default)';
 export const appCheckConfigured = !!env.VITE_APPCHECK_RECAPTCHA_SITE_KEY;
 export let firebaseApp;
 let auth, db, appCheck;
-export let historyReadMode = 'indexed';
+export let historyReadMode = 'owner-only';
 if (configured) {
   firebaseApp = getApps().find(app => app.name === '[DEFAULT]') || initializeApp(config);
   if (appCheckConfigured) appCheck = initializeAppCheck(firebaseApp, {
@@ -56,7 +57,7 @@ export async function saveStudent(displayName, existing = null) {
 export async function loadHistory() {
   const user = requireUser(), uid = user.uid, col = collection(db, 'attempts');
   const owner = where('ownerUserId', '==', uid);
-  historyReadMode = 'indexed';
+  historyReadMode = 'owner-only';
   const payloads = snap => confirmedLegacyAttemptPage(snap, uid);
   // Legacy Firestore rules still allow historical owner reads. Do not publish
   // a history payload unless the student is CURRENTLY owned by this account.
@@ -69,13 +70,9 @@ export async function loadHistory() {
     fetchLegacyAttempts: () => readHistoryWithFallback({
       stillCurrent: () => auth?.currentUser === user,
       onFallback: () => { historyReadMode = 'owner-only'; },
-      indexed: async () => {
-        // One extra document is a sentinel: never silently truncate a larger
-        // collection before reconciliation with the local/pending history.
-        const snap = await getDocsFromServer(query(col, owner, orderBy('payload.completedAt', 'desc'), limit(HISTORY_SYNC_MAX_ROWS + 1)));
-        assertHistorySnapshotSize(snap.size); // Check before filtering malformed documents.
-        return payloads(snap);
-      },
+      indexed: () => readCompleteLegacyOwnerPage({
+        ownerUid: uid, attemptsCollection: col, query, where, limit, getDocsFromServer
+      }),
       page: async cursor => {
         // Default document-ID ordering supports cursor pagination with a single
         // owner filter. No composite index and no unscoped collection read.

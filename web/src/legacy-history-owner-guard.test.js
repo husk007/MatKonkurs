@@ -118,7 +118,11 @@ test('the actual web Firestore integration is protected by this coordinator', ()
   assert.match(source,/where\('ownerUserId', '==', uid\)/);
   assert.match(source,/fetchLegacyAttempts:\s*\(\)\s*=>\s*readHistoryWithFallback/);
   assert.match(source,/const payloads = snap => confirmedLegacyAttemptPage\(snap, uid\)/);
-  assert.equal((source.match(/await getDocsFromServer\(query\(col,/g) || []).length, 2);
+  // The primary read now lives behind an owner-only helper; it MUST NOT use
+  // Firestore orderBy on optional pre-versioned completedAt (silent omission).
+  assert.match(source, /readCompleteLegacyOwnerPage/);
+  assert.doesNotMatch(source, /orderBy\('payload\.completedAt'/);
+  assert.equal((source.match(/await getDocsFromServer\(query\(col,/g) || []).length, 1);
   assert.doesNotMatch(source,/await getDocs\(query\(col,/);
 });
 

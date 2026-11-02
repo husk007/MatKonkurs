@@ -1,3 +1,18 @@
+## WP-07 — kompletna historia WWW ze starszymi wynikami bez daty (2026-11-02)
+
+Firestore `orderBy('payload.completedAt')` wyklucza rekordy bez tego pola. Aktywny `loadHistory()` stosuje zapytanie z samym `where('ownerUserId','==', uid)` i limitem 501, sprawdza serwerowe metadane oraz sortuje zatwierdzone wyniki lokalnie; brak daty nie usuwa historii. Uruchom na pełnym checkoutcie Node >=22:
+
+```sh
+node --check web/src/legacy-history-complete-query.js
+node --check web/src/legacy-history-complete-query.test.js
+node --test web/src/legacy-history-complete-query.test.js web/src/legacy-history-owner-guard.test.js
+node tools/run-offline-tests.mjs
+```
+
+W tym przebiegu wykonano tylko 5/5 natywnych testów Node na izolowanym podzbiorze i 2/2 kontrole składni; zależne walidatory snapshotu i daty były zastępnikami, więc nie jest to pełny zestaw repo. Nie uruchomiono Firebase SDK/Emulator, `npm ci`, Gradle, przeglądarki ani Actions (limit). Stary klient i historyczne Rules wymagają osobnego odbioru; nie zmieniać reguł ani nie wykonywać produkcyjnej migracji bez zgody operatora. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — test filtrowania getterów środowiska offline (2026-11-02)
 
 `tools/offline-environment.mjs` nie wywołuje już `Object.entries` na niezaufanym obiekcie środowiska; korzysta z deskryptorów pól. Własne, enumerowalne stringi z zatwierdzonych nazw są kopiowane, nieznane klucze i niewłasne/nieenumerowalne pola pomijane bez wykonania getterów, a dozwolone accessory powodują odmowę. Wykonaj na pełnym checkoutcie `node --test tools/offline-environment.test.mjs` i `node tools/run-offline-tests.mjs`. W tym cyklu: natywny Node 22.16.0, 10/10 testów oraz 2/2 kontroli składni na izolowanym podzbiorze z plików GitHub o zweryfikowanym SHA bazowym. Pełna macierz, npm ci i emulator nie zostały wykonane. Testy nie są dowodem wdrożenia ani kompatybilności produkcyjnej; Actions pominięto (limit).

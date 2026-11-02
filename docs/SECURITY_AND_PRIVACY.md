@@ -1,3 +1,9 @@
+## WP-07 — pełność aktywnego odczytu legacy i granica autoryzacji (2026-11-02)
+
+Zapytanie Firestore `orderBy` po nieobowiązkowym `payload.completedAt` wyklucza stare dokumenty bez daty, nie zgłaszając problemu pełności. Bieżący WWW/PWA pobiera do 501 dokumentów tylko bieżącego `ownerUserId`, odrzuca nadmiar, sprawdza serwerowe metadane oraz całą listę aktualnych profili uczniów przed i po odczycie. Dopiero zweryfikowany zbiór jest sortowany bez utraty starszych, niepełnych wpisów. Nie jest to spójna transakcja wielozapytaniowa i **nie stanowi autoryzacji serwerowej**: historyczne Rules nadal dopuszczają dawnych właścicieli do bezpośredniego odczytu. Nie zmieniono ani nie wdrożono Rules, nie wykonywano migracji, nie udostępniono prywatnych źródeł czy odpowiedzi. Rzeczywisty Emulator oraz manualny audyt własności, backup, zgodność klientów, App Check i rollback pozostają wymagane. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — deskryptory zmiennych zamiast odczytu getterów w Node offline (2026-11-02)
 
 Poprzednie `Object.entries(inherited)` w narzędziu testowym wykonywało gettery *także odrzucanych* kluczy środowiska (np. `NPM_TOKEN`). Nowy filtr sprawdza deskryptory własnych, enumerowalnych pól przed jakimkolwiek odczytem: odrzucane klucze nie wykonują getterów, a accessor dla dozwolonej zmiennej kończy się błędem. Nie jest to zabezpieczenie przed pułapkami Proxy ani sandbox systemowy: obowiązuje izolowane uruchamianie testów oraz brak dostępu do sekretów. Regresje Node 22 na odtworzonym podzbiorze 10/10 PASS; pełny checkout/Emulator i manualne bramki WP-07 nadal oczekują. Reguły legacy Firestore i bezpośredni dostęp byłego właściciela pozostają niezmienione.
