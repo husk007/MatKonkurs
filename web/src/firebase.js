@@ -6,6 +6,7 @@ import { readHistoryWithFallback, errorMessage, collectAccountDiagnostics } from
 import { runInAccountSession } from './account-session-guard.js';
 import { validAttemptIdentity, assertAttemptDocumentIdentity } from './attempt-identity.js';
 import { readCurrentOwnerLegacyHistory } from './legacy-history-owner-guard.js';
+import {projectConfirmedStudentList} from './owned-student-list.js';
 import { confirmedLegacyAttemptPage } from './legacy-history-server-snapshot.js';
 import { readCompleteLegacyOwnerPage } from './legacy-history-complete-query.js';
 const env = import.meta.env;
@@ -38,9 +39,11 @@ export function logout() { return signOut(requireAuth()); }
 export async function listStudents() {
   const user = requireUser();
   return runInAccountSession(user, () => auth?.currentUser, async () => {
-    const snap = await getDocs(query(collection(db, 'students'), where('ownerUserId', '==', user.uid)));
-    return snap.docs.map(d => d.data()).filter(s => s.ownerUserId === user.uid && typeof s.studentId === 'string')
-      .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+    // Display only server-committed profiles owned by the current account.
+    // Offline Firestore cache may still contain transferred/deleted children.
+    const snap = await getDocsFromServer(query(collection(db, 'students'),
+      where('ownerUserId', '==', user.uid), limit(201)));
+    return projectConfirmedStudentList(snap, user.uid);
   });
 }
 export async function saveStudent(displayName, existing = null) {
