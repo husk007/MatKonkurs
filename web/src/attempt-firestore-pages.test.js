@@ -335,3 +335,32 @@ test('a fresh docs array per SDK getter read remains valid if server evidence is
   assert.deepEqual(output.versionedDocuments.map(row => row.path),
     ['students/a/attemptsV2/one']);
 });
+
+test('prepared SDK roster rejects custom-prototype student payloads', async () => {
+  const f = fixture(); f.student('a');
+  const sdkRead = f.sdk.getDocsFromServer;
+  f.sdk.getDocsFromServer = async query => {
+    const snapshot = await sdkRead(query);
+    if (query.ref.path === 'students') {
+      snapshot.docs[0].data = () => Object.assign(Object.create({untrusted:true}),
+        {studentId:'a',ownerUserId:'parent'});
+    }
+    return snapshot;
+  };
+  await rejects(() => f.make());
+});
+
+test('prepared SDK roster preserves null-prototype student documents', async () => {
+  const f = fixture(); f.student('a');
+  const sdkRead = f.sdk.getDocsFromServer;
+  f.sdk.getDocsFromServer = async query => {
+    const snapshot = await sdkRead(query);
+    if (query.ref.path === 'students') {
+      snapshot.docs[0].data = () => Object.assign(Object.create(null),
+        {studentId:'a',ownerUserId:'parent',displayName:'Anon'});
+    }
+    return snapshot;
+  };
+  const {confirmStudentRoster} = await f.make();
+  assert.equal(await confirmStudentRoster(['a']), true);
+});
