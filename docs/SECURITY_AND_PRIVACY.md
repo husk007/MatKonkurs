@@ -1,3 +1,11 @@
+## WP-07 — tożsamość i liczniki w legacy Admin inventory bez getterów (2026-11-02)
+
+Read-only operatorski skan `attempts/{attemptId}` używa wyłącznie własnych, enumerowalnych deskryptorów danych dla agregatu count, envelope, identyfikatorów Attempt oraz aktualnego właściciela Student. Zanim sprawdzi prototyp lub pola, odrzuca Proxy; nie odczytuje getterów, również dla `count`. Przy błędzie odmawia neutralnie i nie ujawnia danych dzieci ani wyjątków SDK. Zwykłe dokumenty/null-prototype są obsługiwane. Regresje natywne Node 22: 17/17 PASS na izolowanym podzbiorze, bez rzeczywistego Firebase SDK/Emulator. To ograniczenie granicy syntetycznego adaptera, nie sandbox ani spójny obraz transakcyjny. Nie zmieniono Firebase Rules, uprawnień ani produkcyjnych danych.
+
+Nadal istnieje luka bezpośredniego odczytu legacy `attempts` i `skillStats` przez poprzedniego właściciela ucznia. Przed produkcyjnym przełączeniem wymagane są aktualny backup, kompletny audyt własności i orphanów, testy Firebase Rules/Admin Emulator, IAM/Auth/App Check, zgodność starszych klientów, monitoring, możliwość rollbacku i ręczna zgoda operatora. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — odmowa Proxy w danych historycznych skillStats (2026-11-02)
 
 Read-only, wewnętrzny audyt Admin dla `skillStats` weryfikuje, że agregat, envelope, payload i rekord aktualnego ucznia są zwykłymi danymi, a nie Proxy z pułapkami refleksji. Odmowa następuje przed `Object.getPrototypeOf` i odczytem deskryptorów; błąd nie zwraca identyfikatorów ani surowych wyjątków SDK. To obrona przed syntetycznym/zastępczym adapterem, **nie sandbox** i nie dowód spójnego snapshotu Firestore. Nie zmienia uprawnień: dotychczasowe Rules nadal dopuszczają historyczny bezpośredni odczyt legacy przez dawnego właściciela. Nie uruchomiono skanu produkcyjnego, migracji ani wdrożenia. Wymagana pozostaje ręczna zgoda operatora, backup, testy emulatorowe, IAM/Auth/App Check, zgodność starych klientów oraz plan monitoringu i wycofania zmian. WP-07 PARTIAL.
