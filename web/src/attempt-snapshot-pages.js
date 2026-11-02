@@ -4,6 +4,9 @@
 const MAX_PAGES_PER_SOURCE = 100;
 const MAX_ROWS_PER_PAGE = 500;
 const MAX_DOCUMENTS_PER_SOURCE = 10000;
+// Aggregate bound across every page of BOTH sources, not just each row.
+// UTF-16 code units are counted conservatively before allocating snapshots.
+const MAX_TOTAL_SNAPSHOT_CHARACTERS = 32 * 1024 * 1024;
 const MAX_ADAPTER_PAGES = MAX_DOCUMENTS_PER_SOURCE + 201; // Up to 200 pupils and a final page.
 const sessionErrors = new WeakSet();
 
@@ -63,7 +66,9 @@ function detachSnapshotValue(value, budget, depth = 0) {
   }
   if (typeof value === 'string') {
     budget.characters += value.length;
-    if (value.length > 100000 || budget.characters > 100000) throw incomplete();
+    budget.total.characters += value.length;
+    if (value.length > 100000 || budget.characters > 100000 ||
+        budget.total.characters > MAX_TOTAL_SNAPSHOT_CHARACTERS) throw incomplete();
     return value;
   }
   if (typeof value !== 'object' || budget.seen.has(value)) throw incomplete();
@@ -99,7 +104,7 @@ function detachSnapshotValue(value, budget, depth = 0) {
   return copy;
 }
 
-function detachPageRows(rows) {
+function detachPageRows(rows, totalBudget) {
   // Array#map and spreading silently skip holes or evaluate indexed getters.
   // Validate the entire index set before reading any row values.
   const fields = Object.getOwnPropertyDescriptors(rows);
@@ -110,13 +115,13 @@ function detachPageRows(rows) {
     if (!field || field.enumerable !== true || !Object.hasOwn(field, 'value'))
       throw incomplete();
     copy.push(detachSnapshotValue(field.value, {
-      nodes: 0, characters: 0, seen: new WeakSet()
+      nodes: 0, characters: 0, seen: new WeakSet(), total: totalBudget
     }));
   }
   return copy;
 }
 
-async function readCompleteSource(fetchPage, ownerUid, sessionIsCurrent, maxPagesPerSource) {
+async function readCompleteSource(fetchPage, ownerUid, sessionIsCurrent, maxPagesPerSource, totalBudget) {
   const documents = [];
   const seenCursors = new Set();
   let cursor;
@@ -126,7 +131,7 @@ async function readCompleteSource(fetchPage, ownerUid, sessionIsCurrent, maxPage
     assertCurrent(sessionIsCurrent);
     const page = pageEnvelope(response);
     if (documents.length + page.rows.length > MAX_DOCUMENTS_PER_SOURCE) throw incomplete();
-    const detached = detachPageRows(page.rows);
+    const detached = detachPageRows(page.rows, totalBudget);
     assertCurrent(sessionIsCurrent);
     documents.push(...detached);
     if (!page.hasMore) return documents;
@@ -152,9 +157,10 @@ export async function collectCompleteOwnerAttemptSnapshots({
         !Number.isSafeInteger(maxPagesPerSource) || maxPagesPerSource < 1 ||
         maxPagesPerSource > MAX_ADAPTER_PAGES) throw incomplete();
     assertCurrent(sessionIsCurrent);
-    const legacyDocuments = await readCompleteSource(fetchLegacyPage, ownerUid, sessionIsCurrent, maxPagesPerSource);
+    const totalBudget = {characters: 0};
+    const legacyDocuments = await readCompleteSource(fetchLegacyPage, ownerUid, sessionIsCurrent, maxPagesPerSource, totalBudget);
     assertCurrent(sessionIsCurrent);
-    const versionedDocuments = await readCompleteSource(fetchVersionedPage, ownerUid, sessionIsCurrent, maxPagesPerSource);
+    const versionedDocuments = await readCompleteSource(fetchVersionedPage, ownerUid, sessionIsCurrent, maxPagesPerSource, totalBudget);
     assertCurrent(sessionIsCurrent);
     return {legacyDocuments, versionedDocuments};
   } catch (error) {
