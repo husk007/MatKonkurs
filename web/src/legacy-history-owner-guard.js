@@ -1,4 +1,5 @@
 import { detachedPublicLegacyAttempt } from './legacy-history-server-snapshot.js';
+import { assertOwnedStudentRosterRow } from './student-roster-identity.js';
 // Active legacy history still uses attempts/{attemptId}. A historical owner
 // field alone must not authorize a result for a removed/transferred pupil.
 // This client-side gate does not replace Firestore Rules or a consistent read.
@@ -47,7 +48,7 @@ function studentIds(snapshot, ownerUid) {
         doc.data !== data || doc.metadata?.fromCache !== false ||
         doc.metadata?.hasPendingWrites !== false) throw refused();
     const row = data.call(doc);
-    if (!row || row.studentId !== id || row.ownerUserId !== ownerUid) throw refused();
+    assertOwnedStudentRosterRow(row, id, ownerUid);
   }
 
   // A later data() callback must not invalidate earlier server evidence,
