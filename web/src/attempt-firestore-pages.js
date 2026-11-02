@@ -1,4 +1,5 @@
 import { versionedAttemptDocumentSegments } from './attempt-storage-v2.js';
+import { assertOwnedStudentRosterRow } from './student-roster-identity.js';
 
 // Prepared read-only Firestore SDK adapter; NOT imported by firebase.js.
 // Never expose these raw snapshots to UI: feed both complete sources through
@@ -92,7 +93,7 @@ function checkStudent(snapshot, ownerUid) {
   versionedAttemptDocumentSegments({studentId: id, attemptId: 'probe'});
   if (snapshot?.ref?.path !== 'students/' + id || typeof snapshot.data !== 'function') throw refused();
   const data = snapshot.data();
-  if (ownValue(data, 'studentId') !== id || ownValue(data, 'ownerUserId') !== ownerUid) throw refused();
+  assertOwnedStudentRosterRow(data, id, ownerUid);
   return id;
 }
 
