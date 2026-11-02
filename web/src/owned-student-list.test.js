@@ -79,8 +79,12 @@ test('extra fields and null-prototype records do not prevent older profile displ
 
 test('active listStudents uses a server-only page with bounded limit and projection', () => {
   const source=readFileSync(new URL('./firebase.js',import.meta.url),'utf8');
-  assert.match(source,/projectConfirmedStudentList/);
-  assert.match(source,/getDocsFromServer\(query\(collection\(db, 'students'\),/);
-  assert.match(source,/where\('ownerUserId', '==', user\.uid\), limit\(201\)/);
-  assert.doesNotMatch(source,/snap\.docs\.map\(d => d\.data\(\)\)/);
+  const start=source.indexOf('export async function listStudents() {');
+  const end=source.indexOf('export async function saveStudent(',start);
+  assert.ok(start >= 0 && end > start);
+  const block=source.slice(start,end);
+  assert.match(block,/projectConfirmedStudentList/);
+  assert.match(block,/getDocsFromServer\(query\(collection\(db, 'students'\),/);
+  assert.match(block,/where\('ownerUserId', '==', user\.uid\), limit\(201\)/);
+  assert.doesNotMatch(block,/snap\.docs\.map\(d => d\.data\(\)\)/);
 });
