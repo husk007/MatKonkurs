@@ -1,3 +1,9 @@
+## WP-07 — pułapki Proxy i pola niejawne w raporcie Admin (2026-11-02)
+
+Operatorowy `summarizeAttemptAdminPreflight` sprawdza teraz przez `node:util/types.isProxy` cztery raporty wejściowe i ich zbiorczy kontener **zanim** odczyta prototyp i deskryptory. Próba przedstawienia licznika jako nieenumerowalnego pola także kończy się neutralną odmową. Zmiana uniemożliwia uznanie syntetycznego, niejawnego raportu za normalne zbiorcze evidence i nie uruchamia pułapek Proxy. Wykonanie na izolowanej kopii Node 22: 5/5 nowych regresji i 2 kontrole składni PASS, pliki potwierdzone przez Git SHA. To ochrona wejścia wewnętrznego narzędzia operatora, **nie** zabezpieczenie Firestore przed dostępem byłego właściciela i **nie** test emulatora ani danych produkcyjnych. Istniejące legacy Rules pozostają bez zmian. Wymagane nadal: zaufany backup, audyt tożsamości/orphanów, zgodność starych klientów, IAM/Auth/App Check, monitorowanie, rollback, demo emulator i ręczna zgoda. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — pełny operatorowy audyt Attempt i skillStats (2026-11-02)
 
 Przed zmianą uprawnień historycznych danych nie wystarcza poprawny raport samych `attempts`: wcześniejszy zbiorczy preflight pomijał osobne `skillStats/{statId}` i mógł zwracać `reviewRequired:false`, mimo statystyk przypisanych byłym właścicielom lub usuniętym uczniom. Obecny operatorowy preflight wymaga odczytowego skanu `skillStats`, sprawdza jego kompletność i liczniki oraz włącza niezgodności do jednej flagi przeglądu. Odmawia przy awarii/skróconym skanie; raport zawiera wyłącznie liczniki, bez identyfikatorów ucznia, rodziców, statystyk lub treści klucza. Nie loguje prywatnych wyjątków SDK. Odrębne skany nie gwarantują spójnego snapshotu; nawet zero rozbieżności nie jest zgodą na migrację lub usunięcie danych.

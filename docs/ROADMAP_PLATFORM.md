@@ -1,3 +1,9 @@
+## WP-07 — fail-closed report descriptors in Admin migration preflight (2026-11-02)
+
+**PARTIAL.** The operator-only aggregate summary now rejects Proxy-backed top-level or nested inventory reports before descriptor/prototype reflection, and refuses hidden (non-enumerable) required fields. Normal plain/null-prototype counters, orphan detection, and unconditional `manualApprovalRequired:true` remain unchanged. This does not change Firestore, Room, clients, rules, schemas, private sources, credentials or live data. An isolated Node 22 reproduction found 1/4 baseline passing cases; after the change 5/5 native regression tests plus 2 syntax checks passed, with SHA-matched GitHub blobs. Full offline matrix, reviewed backend lock/npm ci, real Rules/Admin Emulator and operator evidence are still absent. Former-owner reads of legacy `attempts` and `skillStats` remain possible under old rules. NEXT: full-checkout suites, emulator, backup/owner-orphan audit, older-client compatibility, IAM/Auth/App Check, rollback and explicit manual approval. WP-07 not DONE.
+
+---
+
 ## WP-07 — combined Admin preflight includes legacy skillStats (2026-11-02)
 
 **PARTIAL.** The operator-only `inspectAttemptMigrationAdminPreflight({db})` now runs all four existing read-only inventories in sequence: legacy Attempt v1, Attempt v2, mirror coverage and legacy `skillStats` ownership. The pure summary requires the fourth report and rejects mismatched counts, false review flags, missing reports and accessors. Its aggregate-only output adds `scannedSkillStats`, `linkedSkillStats`, `missingStudentsSkillStats`, `ownerMismatchSkillStats`. A clean attempt mirror cannot hide missing/transferred pupils in skill statistics. There is no database/Room schema change or Firestore Rules, client, source material, SDK, dependency or deploy change.
