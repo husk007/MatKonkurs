@@ -1,3 +1,9 @@
+## WP-07 — Proxy w zmiennych środowiska offline (2026-11-02)
+
+`tools/offline-environment.mjs` odrzuca teraz Proxy przed pobraniem deskryptorów, aby nie wykonywać pułapek `ownKeys` / `getOwnPropertyDescriptor` w wejściowym obiekcie. Natywny Node 22 na izolowanej kopii: 4/4 nowych regresji i 14/14 obu suit oraz 2/2 syntax PASS; testy istniejącej suite na pełnym repo oraz osiem etapów offline nie zostały uruchomione. Wymagany pełny `node tools/run-offline-tests.mjs`, audyt `backend/package-lock.json` i `npm ci`, rzeczywiste emulatory i manualna akceptacja WP-07. To nie jest dowód na bezpieczny deploy ani sandbox; stare Firestore Rules nadal pozwalają na bezpośredni odczyt dawnemu właścicielowi.
+
+---
+
 ## WP-07 — kompletna lokalna kontrola składni narzędzi historii (2026-10-31)
 
 Lokalny test `tools/check-offline-syntax.test.mjs` potwierdza od 2026-10-31, że nawet nieimportowany moduł w `tools/attempt-backfill` jest poddawany natywnemu `node --check`. Przed poprawką etap składni go nie obejmował. Wykonano na odtworzonym podzbiorze Node 22.16.0: 8/8 testów PASS, 1/1 osobna reprodukcja PASS, 3/3 kontrole składni PASS. Pełnej ośmioetapowej macierzy na checkoutcie nie uruchomiono (DNS GitHub). Nie jest to przegląd `backend/package-lock.json`, npm ci, Firebase Emulator, wdrożenie ani manualny odbiór; WP-07 PARTIAL.

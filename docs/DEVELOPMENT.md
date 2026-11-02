@@ -1,3 +1,18 @@
+## WP-07 — regresja Proxy środowiska offline (2026-11-02)
+
+`offlineChildEnvironment` odrzuca obiekty Proxy przed `Object.getOwnPropertyDescriptors`; pułapki refleksji nie mogą zostać uruchomione podczas filtrowania zmiennych procesu potomnego. Zwykłe `process.env` oraz plain/null-prototype environment są nadal akceptowane. Na pełnym checkoutcie (Node >=22) uruchom:
+
+```sh
+node --check tools/offline-environment.mjs
+node --check tools/offline-environment-proxy.test.mjs
+node --test tools/offline-environment.test.mjs tools/offline-environment-proxy.test.mjs tools/run-offline-tests.test.mjs
+node tools/run-offline-tests.mjs
+```
+
+Zrealizowano wyłącznie izolowany native Node 22.16.0: nowe 4/4 PASS, łącznie z oryginalną suitą 14/14 PASS i 2/2 check PASS, przed zmianą nowe testy 1/4 PASS. Bazowy helper ma SHA identyczny z `main`. Pełna macierz, `npm ci`, zatwierdzony backend lockfile, rzeczywiste SDK/Emulatory, Android i przeglądarka nie zostały uruchomione; GitHub Actions pominięto (limit). Ta kontrola nie zastępuje ochrony danych ani ręcznych bramek WP-07.
+
+---
+
 ## WP-07 — testy Proxy w operatorskim skanie skillStats (2026-11-02)
 
 Na pełnym checkoutcie Node >=22 (bez poświadczeń produkcyjnych):
