@@ -1,3 +1,9 @@
+## WP-07 — wejście koordynatora odczytu Attempt bez getterów (2026-11-02)
+
+Na kompletnym checkoutcie (Node >= 22) uruchom `node --test web/src/attempt-snapshot-pages.test.js web/src/attempt-snapshot-total-budget.test.js web/src/attempt-snapshot-input.test.js` oraz `node tools/run-offline-tests.mjs`. Nowe regresje sprawdzają wstrzyknięcie getterów do argumentów `ownerUid`, `sessionIsCurrent`, callbacków SDK i limitu stron: nie wolno ich wykonać ani ujawnić ich wyjątków. Sprawdzają też własne deskryptory, zamrożone/null-prototype opcje, `undefined` przy opcjonalnym limicie i revoked Proxy. W tym cyklu wykonano 26/26 scenariuszy adaptowanych do V8 na pobranych źródłach; pełnego `node --test`, emulatora ani `npm ci` nie uruchomiono (DNS/lockfile). Browser Proxy nie daje ochrony przed samą refleksją. `attemptsV2` pozostaje nieaktywny.
+
+---
+
 ## WP-07 — kumulacyjny budżet tekstu przy dual-read (2026-11-02)
 
 Na pełnym checkoutcie uruchom `node --test web/src/attempt-snapshot-pages.test.js web/src/attempt-snapshot-total-budget.test.js`, a następnie `node tools/run-offline-tests.mjs`. Nowy test weryfikuje przekroczenie 32 Mi jednostek UTF-16 dopiero przez sumę stron obu źródeł, przekroczenie przez wiele stron jednego źródła oraz prawidłowe działanie poniżej limitu. Limit liczy tekst wszystkich zagnieżdżonych pól podczas tworzenia kopii danych SDK; nie resetuje się między kolekcjami.
