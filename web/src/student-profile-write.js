@@ -1,3 +1,5 @@
+import {validatedStudentDisplayName} from './student-display-name.js';
+
 // A rename must update an existing server document, never recreate a deleted
 // or transferred pupil from a stale browser roster. This is not authorization:
 // Firestore Rules enforce current ownership at commit time.
@@ -25,8 +27,7 @@ export async function persistStudentProfile({ownerUid, displayName, existing = n
       typeof displayName !== 'string' || typeof now !== 'string' || !now ||
       typeof generateId !== 'function' || typeof create !== 'function' ||
       typeof update !== 'function' || typeof checkSession !== 'function') throw refused();
-  const name = displayName.trim();
-  if (!name || name.length > 80) throw new TypeError('Pseudonim musi mieć od 1 do 80 znaków.');
+  const name = validatedStudentDisplayName(displayName);
 
   const isRename = existing !== null;
   if (isRename) {

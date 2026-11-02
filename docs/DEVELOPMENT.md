@@ -1,3 +1,21 @@
+## WP-07 — regresje czytelnego pseudonimu Student WWW (2026-11-02)
+
+Przy tworzeniu i edycji `students/{studentId}` w WWW używaj wspólnego `validatedStudentDisplayName` (`web/src/student-display-name.js`) przez `persistStudentProfile`. Nowe pseudonimy nie mogą zawierać niewidocznych kierunkowych znaczników, kontrolnych znaków ani samotnych jednostek zastępczych UTF-16. Zwykłe polskie znaki, akcenty i poprawne sekwencje emoji pozostają dozwolone. Nie modyfikuj przy odczycie starych dokumentów ani nie zmieniaj Student v1 lub Firestore Rules bez osobnego planu kompatybilności Android/WWW.
+
+Na kompletnym checkoutcie z Node >=22 uruchom:
+
+```sh
+node --check web/src/student-display-name.js
+node --check web/src/student-display-name.test.js
+node --check web/src/student-profile-write.js
+node --test web/src/student-display-name.test.js web/src/student-profile-write.test.js web/src/student-profile-wiring.test.js
+node tools/run-offline-tests.mjs
+```
+
+Faktycznie lokalnie uruchomiono trzy pierwsze kontrole składni (3/3 PASS) i dwa pierwsze z testowanych modułów (łącznie **13/13 PASS**, 5 nowych + 8 istniejących). Pliki testowane lokalnie odpowiadają blob SHA na gałęzi; również istniejąca suite `student-profile-write.test.js` miała identyczną zawartość. Testu okablowania `student-profile-wiring.test.js`, ośmiu etapów pełnego runnera, rzeczywistego Firebase SDK/Rules Emulator, przeglądarki, Android/Gradle oraz `npm ci` nie wykonywano. Manualnie sprawdzić starsze pseudonimy, kopiowanie/wklejanie ukrytych znaków, dwa konta i offline. GitHub Actions pominięto ze względu na limit; brak deployu. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — bezpieczna edycja profilu ucznia WWW/PWA (2026-11-02)
 
 `web/src/student-profile-write.js` wydziela rozróżnienie operacji: nowy profil → `setDoc`, istniejący profil → `updateDoc` z **tylko** `displayName` i `updatedAt`. Nie wywołuj `setDoc` dla edycji z historycznego obiektu UI; może odtworzyć dokument po usunięciu. SDK odmawia edycji usuniętego profilu, a Firestore Rules autoryzują właściciela przy zapisie. `runInAccountSession` nadal ogrodza obie operacje, bez przypisywania zmienionej sesji do wyniku. `studentId`, `ownerUserId` i opcjonalna metadana starszego profilu nie są nadpisywane podczas zmiany pseudonimu.

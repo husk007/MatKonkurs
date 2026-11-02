@@ -1,3 +1,11 @@
+## WP-07 — granica czytelnego pseudonimu Student v1 w WWW (2026-11-02)
+
+Model `students/{studentId}` (Student v1, `schemaVersion:'1.0'`) i wymagane pola pozostają **bez zmian**. Przy utworzeniu nowego profilu lub edycji pseudonimu w aktywnej WWW/PWA wspólna walidacja `validatedStudentDisplayName` odmawia zapisu napisów zawierających znaki sterujące, wybrane niewidoczne znaczniki formatowania/kierunku tekstu albo uszkodzone pary UTF-16. Zachowuje polskie znaki, poprawne sekwencje Unicode i emoji oraz limit 80 jednostek UTF-16. W zapisie nowego profilu nadal używany jest `setDoc` z losowym ID, a w edycji `updateDoc`, który nie odtworzy usuniętego dokumentu. Nie przeprowadzono migracji ani nie oczyszczano istniejących rekordów.
+
+To jest walidacja wejścia **jednego klienta**, nie nowe ograniczenie kontraktu Student v1: Android, stare WWW i bezpośrednie SDK nadal mogą zapisać pseudonimy, których obecna WWW już nie przyjmuje przy edycji. Firestore Rules egzekwują własność i dotychczasową strukturę, ale nie nowy zakres znaków. Ostateczna polityka wieloklientowa i migracja historycznych aliasów wymagają jawnego, osobnego pakietu i testów kompatybilności; obecna zmiana nie wymaga wersjonowania schematu. Historyczne `attempts` i `skillStats` nadal umożliwiają dawnemu właścicielowi bezpośredni odczyt przez stare Rules. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — zapis pseudonimu bez przywracania usuniętego Student v1 (2026-11-02)
 
 Schemat `students/{studentId}` (**Student v1**, `schemaVersion:'1.0'`) nie zmienia się. Zapis **nowego** profilu w WWW/PWA nadal używa `setDoc` z losowym `studentId`, natomiast zmiana pseudonimu istniejącego profilu używa tylko `updateDoc` z polami `displayName` i `updatedAt`. Nie nadpisuje `ownerUserId`, `studentId`, `createdAt`, `schemaVersion` ani nie usuwa innych pól. Dla nieistniejącego po usunięciu dokumentu update kończy się błędem, zamiast odtworzyć profil na podstawie starego stanu przeglądarki. Firestore Rules nadal sprawdzają bieżącą własność w chwili zapisu; nie zmieniano reguł, kolekcji, indeksów ani Room i nie przeprowadzano migracji. Manualny odbiór Firebase i kompatybilność starszych klientów pozostają otwarte; WP-07 PARTIAL.

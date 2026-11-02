@@ -1,3 +1,11 @@
+## WP-07 — pseudonim WWW a zakres autoryzacji Firestore (2026-11-02)
+
+Walidator `web/src/student-display-name.js` odrzuca przed klientowym `setDoc`/`updateDoc` znaki sterujące, wybrane niewidoczne znaczniki formatujące/kierunkowe i niepoprawne UTF-16, zachowując zgodne pseudonimy w Student v1. To **nie** jest zmiana `firestore.rules`: reguła `validStudent` nadal sprawdza właściciela i format pól, ale nie egzekwuje identycznej listy znaków. Android i starsze klienty muszą zostać osobno objęte wspólną polityką, jeżeli ma ona obowiązywać wszystkie zapisy. Istniejące rekordy pozostają nietknięte.
+
+Na pełnym checkoutcie uruchom `node --test web/src/student-display-name.test.js web/src/student-profile-write.test.js web/src/student-profile-wiring.test.js` oraz rzeczywisty Firestore Rules Emulator dla obu ścieżek zapisu. W tym cyklu testy helpera i zapisów na atrapach SDK dały 13/13 PASS; emulatora, klientów ani produkcyjnego wdrożenia nie uruchomiono. W szczególności nowy walidator nie usuwa problemu historycznego odczytu legacy `attempts` i `skillStats` przez byłych właścicieli. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — kontrola aktualizacji pseudonimu Student v1 (2026-11-02)
 
 Aktywna WWW/PWA w edycji ucznia używa teraz `updateDoc(students/{studentId}, {displayName, updatedAt})`, a nie `setDoc` całego dokumentu. Nie istnieje automatyczna rekonstrukcja profilu usuniętego podczas edycji. Nowy profil nadal powstaje przez `setDoc` z UUID. `firestore.rules` pozostaje bez zmian: `allow update` wymaga bieżącego `resource.data.ownerUserId == request.auth.uid` oraz `validStudent(request.resource.data,studentId)`. SDK bądź emulator muszą wykazać odmowę update po usunięciu/przeniesieniu profilu i powodzenie edycji bieżącego właściciela, również w scenariuszach z dwoma kontami. Lokalny Node test helpera 8/8 PASS nie zastępuje Rules Emulator ani testu realnego zapisu. Brak deployu, zmiany uprawnień i migracji; WP-07 PARTIAL.
