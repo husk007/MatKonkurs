@@ -1,3 +1,9 @@
+## WP-07 — deskryptory zmiennych zamiast odczytu getterów w Node offline (2026-11-02)
+
+Poprzednie `Object.entries(inherited)` w narzędziu testowym wykonywało gettery *także odrzucanych* kluczy środowiska (np. `NPM_TOKEN`). Nowy filtr sprawdza deskryptory własnych, enumerowalnych pól przed jakimkolwiek odczytem: odrzucane klucze nie wykonują getterów, a accessor dla dozwolonej zmiennej kończy się błędem. Nie jest to zabezpieczenie przed pułapkami Proxy ani sandbox systemowy: obowiązuje izolowane uruchamianie testów oraz brak dostępu do sekretów. Regresje Node 22 na odtworzonym podzbiorze 10/10 PASS; pełny checkout/Emulator i manualne bramki WP-07 nadal oczekują. Reguły legacy Firestore i bezpośredni dostęp byłego właściciela pozostają niezmienione.
+
+---
+
 ## WP-07 — zakres odczytu historii nie jest autoryzacją (2026-11-01)
 
 Przygotowana kompozycja `collectValidatedOwnerAttemptHistory` akceptuje teraz jawny tryb `legacyReadScope:'current-students'`, w którym serwerowe zapytania po aktualnych profilach nie pobierają dawnych rekordów przeniesionych lub usuniętych dzieci. Bez tej opcji zachowuje stary `all-owner`; nie zmienia to reguł bezpieczeństwa. Walidacja wyniku i końcowe serwerowe potwierdzenie listy obecnych uczniów pozostają wymagane. Ten filtr chroni wyłącznie wywołanie biblioteki i **nie zamyka** bezpośredniego odczytu Firestore według historycznego `ownerUserId`. Nie włączono aktywnego klienta ani nie wdrożono reguł. Do zamknięcia dostępu konieczne są zgodność zapytań starych klientów, realne testy Rules Emulator, audyt własności/orphanów, backup, IAM/Auth/App Check, monitoring/rollback i zatwierdzenie operatora. WP-07 PARTIAL.

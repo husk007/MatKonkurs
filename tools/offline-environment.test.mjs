@@ -75,3 +75,34 @@ test('unknown LC_* values cannot reach a real Node test subprocess', () => {
   assert.equal(child.status, 0, child.stderr);
   assert.deepEqual(JSON.parse(child.stdout.trim()), {time: 'C'});
 });
+
+test('ignored secret accessor is never evaluated', () => {
+  let called = 0;
+  const input = Object.defineProperty({PATH: '/bin'}, 'NPM_TOKEN', {
+    enumerable:true, get() {called++; throw new Error('private secret accessor');}
+  });
+  assert.deepEqual(offlineChildEnvironment(input), {PATH:'/bin'});
+  assert.equal(called, 0);
+});
+
+test('allowed host accessor is never evaluated or forwarded', () => {
+  let called = 0;
+  const input = Object.defineProperty({LANG:'C'}, 'PATH', {
+    enumerable:true, get() {called++; return '/private/bin';}
+  });
+  assert.throws(() => offlineChildEnvironment(input), /Accessor in offline host environment/);
+  assert.equal(called, 0);
+});
+
+test('only own string values from allowed names are copied', () => {
+  const proto = {PATH: '/wrong'};
+  const input = Object.assign(Object.create(proto), {LANG:'C', LC_ALL:'pl_PL.UTF-8', CUSTOM:'secret', PATH:42});
+  assert.deepEqual(offlineChildEnvironment(input), {LANG:'C',LC_ALL:'pl_PL.UTF-8'});
+});
+
+test('non-enumerable allowlisted values stay private', () => {
+  const input = Object.defineProperty({LANG:'C'}, 'PATH', {
+    value:'/hidden', enumerable:false
+  });
+  assert.deepEqual(offlineChildEnvironment(input), {LANG:'C'});
+});
