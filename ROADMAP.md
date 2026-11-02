@@ -1,3 +1,13 @@
+## WP-07 — bezpieczne odrzucenie Proxy w środowisku testów offline (2026-11-02)
+
+**PARTIAL.** `tools/offline-environment.mjs` filtruje dane środowiska przekazywane procesom testowym. Wcześniejszy odczyt deskryptorów wywoływał pułapki `ownKeys` lub `getOwnPropertyDescriptor` obiektu Proxy, zanim można było odrzucić sekretne nazwy. Teraz wejściowy Proxy (także odwołany) jest odrzucany przed introspekcją; zwykłe własne pola string, null-prototype i prawdziwe `process.env` nadal działają. Nie jest to sandbox systemu plików/sieci ani kontrola środowiska nadrzędnego procesu.
+
+**Faktyczna weryfikacja:** Node.js 22.16.0 na izolowanym, odtworzonym podzbiorze: bazowy helper potwierdzony Git blob SHA `b15cb558708f5adfb7f5a36dafcb496be29b39ae`; nowe cztery regresje **1/4 PASS przed poprawką** (w tym wykonanie pułapki), **4/4 PASS po poprawce**, `node --check` kodu i testu **2/2 PASS**. Nie wykonano pełnej macierzy ośmiu etapów ani istniejących suit w kompletnym checkoutcie, `backend/package-lock.json`/`npm ci`, Firebase Rules/Admin Emulator, Gradle, browser E2E lub Actions (limit). Nie używano danych live, sekretów ani Sources/PDF.
+
+**NEXT:** na pełnym checkoutcie uruchomić `node --test tools/offline-environment.test.mjs tools/offline-environment-proxy.test.mjs tools/run-offline-tests.test.mjs` oraz `node tools/run-offline-tests.mjs`; następnie audyt/generacja zaufanego backend lockfile, `npm ci`, rzeczywiste emulatory i ręczne bramki. Legacy Rules nadal pozwalają byłemu właścicielowi na bezpośredni odczyt `attempts` i `skillStats`; przed zmianą odczytu/backfill wymagane prywatny backup, aktualny audyt ownership/orphans, testy starych klientów, IAM/Auth/App Check, monitoring/rollback i zgoda operatora. **WP-07 NIE DONE.**
+
+---
+
 ## WP-07 — Proxy w danych operatorskiego audytu skillStats (2026-11-02)
 
 **PARTIAL.** Nowy read-only audyt `skillStats` odrzuca teraz Proxy w wynikach agregacji count(), envelope statystyk, zagnieżdżonym payload i dokumencie bieżącego ucznia **przed** sprawdzaniem prototypu oraz deskryptorów. Poprzednia kontrola `Object.getPrototypeOf` mogła uruchomić pułapkę syntetycznego/niezaufanego adaptera. Zwykłe obiekty i obiekty o prototypie null nadal przechodzą; błąd jest neutralny, raport nie ujawnia danych dzieci. Bez zmiany schematów, Firestore Rules, Room, klientów, uprawnień, zależności, danych i bez uruchamiania audytu produkcyjnego.

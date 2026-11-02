@@ -1,3 +1,4 @@
+import {isProxy} from 'node:util/types';
 // Offline regressions do not need access to credentials, cloud project settings,
 // npm overrides or arbitrary environment variables from the operator's shell.
 // Preserve basic host settings only. This is not an OS/filesystem/network sandbox.
@@ -16,11 +17,13 @@ const LOCALE_KEYS = new Set([
 ]);
 
 export function offlineChildEnvironment(inherited = process.env) {
-  if (!inherited || typeof inherited !== 'object' || Array.isArray(inherited)) {
+  if (isProxy(inherited) || !inherited || typeof inherited !== 'object' || Array.isArray(inherited)) {
     throw new TypeError('Invalid offline parent environment');
   }
   const result = {};
   const seen = new Set();
+  // Proxy reflection traps may run even when reading descriptors. Reject proxies
+  // above before any introspection or case-normalization.
   // Object.entries(inherited) eagerly invokes ALL enumerable getters,
   // including secret keys that are subsequently filtered out. Inspect own
   // property descriptors first, without evaluating any accessor values.
