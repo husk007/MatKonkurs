@@ -1,3 +1,5 @@
+import {types as nodeTypes} from 'node:util';
+
 // An expiring server-side generation lease must be checked against the
 // authoritative jobs port before each billable AI stage. A missing port,
 // ambiguous result or failed read is NEVER evidence of an active lease.
@@ -48,11 +50,27 @@ export function readGenerationClaimRetryDelay(claim) {
   }
 }
 
+// The Admin adapter supplies a plain jobs port with an own method. Resolve
+// the checker once, without invoking any accessor/Proxy trap: a changing
+// getter must not substitute a permissive callback for a real lease read.
+function ownLeaseChecker(jobs) {
+  if (jobs === null || typeof jobs !== 'object' || nodeTypes.isProxy(jobs)) return null;
+  const prototype = Object.getPrototypeOf(jobs);
+  if (prototype !== Object.prototype && prototype !== null) return null;
+  const descriptor = Object.getOwnPropertyDescriptor(jobs, 'isActive');
+  if (!descriptor || !descriptor.enumerable || !Object.hasOwn(descriptor, 'value') ||
+      typeof descriptor.value !== 'function') return null;
+  return descriptor.value;
+}
+
 export async function probeActiveGenerationLease(jobs, job, leaseId, withinBudget) {
   try {
-    if (!hasValidGenerationLeaseId(leaseId) || typeof withinBudget !== 'function' || !withinBudget() ||
-        typeof jobs?.isActive !== 'function') return false;
-    const active = await jobs.isActive({...job, leaseId});
+    if (!hasValidGenerationLeaseId(leaseId) || typeof withinBudget !== 'function' || !withinBudget())
+      return false;
+    const check = ownLeaseChecker(jobs);
+    if (!check) return false;
+    // Preserve the original method receiver for trusted Admin SDK ports.
+    const active = await check.call(jobs, {...job, leaseId});
     return active === true && withinBudget();
   } catch {
     // Never propagate Firestore/SDK diagnostics into a client response.

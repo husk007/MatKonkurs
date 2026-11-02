@@ -1,3 +1,16 @@
+## WP-07 — lokalna regresja własnego portu lease (2026-11-02)
+
+W backendzie `jobs.isActive` musi być własną metodą danych zwykłego, zaufanego portu Admin SDK, a nie getterem/Proxy. Testy Node >=22:
+
+```sh
+node --test backend/test/lease-probe.test.mjs backend/test/claim-state.test.mjs backend/test/lease-port-descriptor.test.mjs
+node tools/run-offline-tests.mjs
+```
+
+Faktycznie uruchomiono jedynie pierwszą komendę w **izolowanym zestawie bajtowo zgodnym z GitHub**: 23/23 PASS; `node --check` modułu i nowego testu 2/2 PASS. Stary kod oblał 3/5 nowych testów. Nie uruchomiono całej macierzy, `npm ci`, Firebase Emulator, Gradle, przeglądarki, live Firebase/Gemini ani Actions (limit). Przed wdrożeniem obowiązują nadal przegląd `backend/package-lock.json`, ręczne bramki i osobny audyt historycznych dostępów Firestore; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — regresja kanonicznych pseudonimów NFC w WWW/PWA (2026-11-02)
 
 Na pełnym checkoutcie z Node >=22 uruchom:

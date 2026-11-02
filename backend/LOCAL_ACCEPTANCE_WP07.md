@@ -1,3 +1,9 @@
+## WP-07 — natywny odbiór deskryptora portu lease (2026-11-02)
+
+Na pełnym checkoutcie Node >=22 uruchomić `node --test backend/test/lease-probe.test.mjs backend/test/claim-state.test.mjs backend/test/lease-port-descriptor.test.mjs` i `node tools/run-offline-tests.mjs`. Nowa suite wymaga braku uruchamiania getterów i pułapek Proxy podczas wyboru autorytatywnego `jobs.isActive`, ale zachowuje dotychczasowe zwykłe funkcje Admin portu. Na izolowanej, SHA-zgodnej kopii faktycznie wykonano 23/23 testy PASS i 2/2 syntax PASS. Pełny checkout, audyt zależności, lockfile, `npm ci`, dwa emulatory, usługi live i ręczne evidence — **niewykonane**. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — Proxy w zmiennych środowiska offline (2026-11-02)
 
 `tools/offline-environment.mjs` odrzuca teraz Proxy przed pobraniem deskryptorów, aby nie wykonywać pułapek `ownKeys` / `getOwnPropertyDescriptor` w wejściowym obiekcie. Natywny Node 22 na izolowanej kopii: 4/4 nowych regresji i 14/14 obu suit oraz 2/2 syntax PASS; testy istniejącej suite na pełnym repo oraz osiem etapów offline nie zostały uruchomione. Wymagany pełny `node tools/run-offline-tests.mjs`, audyt `backend/package-lock.json` i `npm ci`, rzeczywiste emulatory i manualna akceptacja WP-07. To nie jest dowód na bezpieczny deploy ani sandbox; stare Firestore Rules nadal pozwalają na bezpośredni odczyt dawnemu właścicielowi.

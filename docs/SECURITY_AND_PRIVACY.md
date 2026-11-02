@@ -1,3 +1,11 @@
+## WP-07 — lease checker bez niekontrolowanych getterów (2026-11-02)
+
+Sprawdzenie autorytatywnej dzierżawy przed płatnymi etapami Gemini nie może wykonywać accessorów ani pułapek Proxy na dostarczonym porcie `jobs`. `probeActiveGenerationLease` dopuszcza tylko własną, enumerowalną metodę danych `isActive` z plain/null-prototype obiektu; przechwytuje ją jeden raz. Brak zaufanej metody lub niejednoznaczny odczyt zatrzymuje etap modelu. Nie jest to autoryzacja HTTP, zamiennik prawdziwego Firestore `isActive`, emulatora, App Check czy IAM. Rewizja nie zmienia polityk danych dzieci, publicznych odpowiedzi, źródłowych PDF, schematów, Rules ani wdrożenia.
+
+Wykonano izolowane natywne Node 22: 23/23 testy PASS, 2/2 składnia PASS; bez potwierdzenia Firebase SDK/Emulator i bez ręcznej zgody na produkcję. Stare reguły legacy `attempts`/`skillStats` nadal pozwalają dawnemu właścicielowi na bezpośredni odczyt. Przed ich zmianą: backup, rzeczywisty ownership/orphan audit, kompatybilność, Auth/IAM/App Check, monitoring, rollback i zatwierdzenie operatora. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — NFC na granicy nowych pseudonimów WWW (2026-11-02)
 
 Poprzedni zapis akceptował obie kanonicznie równoważne postacie widocznie tego samego pseudonimu, np. `Zo\u0301sia` i `Zósia`. `validatedStudentDisplayName` normalizuje teraz wynik do NFC zarówno dla tworzenia, jak i zmiany nazwy; limit 80 jednostek UTF-16 jest weryfikowany **przed** normalizacją, a niewidoczne znaki nadal sprawdzane są na surowym wejściu. Nie używa NFKC, nie zmienia symboli matematycznych, emoji ani właściciela/ID ucznia. NFC nie jest ochroną przed znakami łudząco podobnymi z innych alfabetów ani wymogiem unikalności pseudonimu.
