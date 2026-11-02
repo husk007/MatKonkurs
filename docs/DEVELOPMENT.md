@@ -1,3 +1,18 @@
+## WP-07 — natywne regresje granicy zbiorczego preflight (2026-11-02)
+
+Na pełnym checkoutcie Node >=22 uruchom:
+
+```sh
+node --check tools/attempt-backfill/admin-preflight-summary.mjs
+node --check tools/attempt-backfill/admin-preflight-proxy.test.mjs
+node --test tools/attempt-backfill/admin-preflight-proxy.test.mjs tools/attempt-backfill/admin-preflight-summary.test.mjs tools/attempt-backfill/admin-migration-preflight.test.mjs
+node tools/run-offline-tests.mjs
+```
+
+Nowa regresja odrzuca Proxy raportu głównego i czterech inwentarzy bez uruchamiania ich pułapek, a także nieenumerowalne liczniki; zachowuje prawidłowy raport i wymuszony przegląd skillStats. W tym podpakiecie uruchomiono **wyłącznie** izolowany natywny Node 22: 5/5 testów nowej regresji i 2/2 kontrole składni, z SHA obu plików zgodnym z GitHub (poprzedni kod: 1/4 testów PASS). Nie uruchamiano trzech suit naraz, pełnej macierzy, `npm ci`, prawdziwego emulatora, klientów ani usług live. `backend/package-lock.json` nadal nie istnieje; nie wygenerowano go bez zaufanego rozstrzygnięcia zależności. GitHub Actions pominięto (limit). Zmiana nie aktywuje migracji ani nie zamyka manualnych bramek WP-07.
+
+---
+
 ## WP-07 — pełny test łącznego audytu historii i skillStats (2026-11-02)
 
 W zaufanym środowisku z Node >=22, na **pełnym** checkoutcie bez produkcyjnych poświadczeń uruchom:
