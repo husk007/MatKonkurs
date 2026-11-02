@@ -3,7 +3,7 @@ import {assertOwnedStudentRosterRow} from './student-roster-identity.js';
 const MAX_STUDENTS = 200;
 
 function refused() {
-  return new TypeError('Cannot verify the current student roster');
+  return new TypeError('Nie udało się bezpiecznie potwierdzić listy uczniów.');
 }
 
 function ownString(row, field, required = false) {
