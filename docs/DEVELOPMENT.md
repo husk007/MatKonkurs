@@ -1,3 +1,11 @@
+## WP-07 — regresje niewidocznych Unicode w pseudonimach (2026-11-02)
+
+Na pełnym repo i Node.js >= 22 uruchom `node --test web/src/student-display-name.test.js web/src/student-display-name-invisible.test.js web/src/student-profile-write.test.js web/src/student-profile-wiring.test.js`, potem `node tools/run-offline-tests.mjs`. Nowy test obejmuje soft hyphen, grapheme joiner, znaczniki kierunkowe/annotacje Unicode, BOM przed `trim`, źle osadzone ZWJ/variation selectors i dozwolone emoji z tonacją skóry oraz polskimi znakami. Osobno sprawdź realną przeglądarkę, starsze profile i Androida.
+
+Do tej zmiany wykonano wyłącznie izolowane natywne testy nowego helpera (4/4 PASS) i dwie kontrole składni (PASS) w Node 22.16.0; pełna macierz, `backend/package-lock.json`, `npm ci`, Firebase Emulator, Android/Gradle, browser i Actions nie zostały uruchomione. Żaden test nie stanowi zgody na produkcyjną migrację lub zmianę Rules.
+
+---
+
 ## WP-07 — regresje czytelnego pseudonimu Student WWW (2026-11-02)
 
 Przy tworzeniu i edycji `students/{studentId}` w WWW używaj wspólnego `validatedStudentDisplayName` (`web/src/student-display-name.js`) przez `persistStudentProfile`. Nowe pseudonimy nie mogą zawierać niewidocznych kierunkowych znaczników, kontrolnych znaków ani samotnych jednostek zastępczych UTF-16. Zwykłe polskie znaki, akcenty i poprawne sekwencje emoji pozostają dozwolone. Nie modyfikuj przy odczycie starych dokumentów ani nie zmieniaj Student v1 lub Firestore Rules bez osobnego planu kompatybilności Android/WWW.
