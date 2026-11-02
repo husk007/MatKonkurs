@@ -34,12 +34,14 @@ function sum(...values) {
 export function summarizeAttemptAdminPreflight(options = {}) {
   try {
     // Read own data properties inside the neutral-error boundary.
-    const {legacy, versioned, mirror} = readReport(options, ['legacy', 'versioned', 'mirror']);
+    const {legacy, versioned, mirror, skillStats} = readReport(options,
+      ['legacy', 'versioned', 'mirror', 'skillStats']);
     const l = readReport(legacy, ['scanned', 'linked', 'missingStudent', 'ownerMismatch', 'reviewRequired']);
     const v = readReport(versioned, ['scanned', 'linked', 'missingStudent', 'ownerMismatch', 'reviewRequired']);
+    const s = readReport(skillStats, ['scanned', 'linked', 'missingStudent', 'ownerMismatch', 'reviewRequired']);
     const m = readReport(mirror, ['scannedLegacy', 'scannedV2', 'mirrored', 'conflicting',
       'legacyOnly', 'versionedOnly', 'reviewRequired']);
-    for (const report of [l, v, m]) {
+    for (const report of [l, v, m, s]) {
       for (const [key, value] of Object.entries(report)) {
         if (key === 'reviewRequired') insist(typeof value === 'boolean');
         else count(value);
@@ -47,11 +49,13 @@ export function summarizeAttemptAdminPreflight(options = {}) {
     }
     insist(sum(l.linked, l.missingStudent, l.ownerMismatch) === l.scanned);
     insist(sum(v.linked, v.missingStudent, v.ownerMismatch) === v.scanned);
+    insist(sum(s.linked, s.missingStudent, s.ownerMismatch) === s.scanned);
     insist(sum(m.mirrored, m.conflicting, m.legacyOnly) === m.scannedLegacy);
     insist(sum(m.mirrored, m.conflicting, m.versionedOnly) === m.scannedV2);
     insist(l.scanned === m.scannedLegacy && v.scanned === m.scannedV2);
     insist(l.reviewRequired === (l.missingStudent + l.ownerMismatch > 0));
     insist(v.reviewRequired === (v.missingStudent + v.ownerMismatch > 0));
+    insist(s.reviewRequired === (s.missingStudent + s.ownerMismatch > 0));
     insist(m.reviewRequired === (m.conflicting + m.legacyOnly + m.versionedOnly > 0));
     return {
       scannedLegacy: l.scanned, scannedV2: v.scanned,
@@ -59,7 +63,9 @@ export function summarizeAttemptAdminPreflight(options = {}) {
       legacyOnly: m.legacyOnly, versionedOnly: m.versionedOnly,
       missingStudentsLegacy: l.missingStudent, ownerMismatchLegacy: l.ownerMismatch,
       missingStudentsV2: v.missingStudent, ownerMismatchV2: v.ownerMismatch,
-      reviewRequired: l.reviewRequired || v.reviewRequired || m.reviewRequired,
+      scannedSkillStats: s.scanned, linkedSkillStats: s.linked,
+      missingStudentsSkillStats: s.missingStudent, ownerMismatchSkillStats: s.ownerMismatch,
+      reviewRequired: l.reviewRequired || v.reviewRequired || m.reviewRequired || s.reviewRequired,
       manualApprovalRequired: true
     };
   } catch {
