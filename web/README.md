@@ -1,23 +1,3 @@
-## WP-07 — bezstratna granica historii WWW (2026-10-29)
-
-Odczyt indeksowany i fallback nie zwracają już częściowej historii jako pełnej: powyżej 500 rekordów zwracają neutralny błąd, zachowując lokalne wyniki i pending. Indeks ma dodatkowy 501. dokument jako sentinel. To nie jest jeszcze pełna synchronizacja v1/v2 ani migracja. Regresje dodane do `cloud-utils.test.js`; skoncentrowane próby V8 12/12 PASS, pełne testy Node/SDK/Emulator nadal do wykonania. WP-07 PARTIAL.
-
-## WP-07 — diagnostyka Firebase bez surowych kodów SDK (2026-10-29)
-
-Ustawienia WWW pokazują tylko publiczne, rozpoznane kody błędów (lub neutralne `unknown`/`app-check`/`ai`), nie surowy tekst `error.code` mogący zawierać ścieżki lub dane konta. Gdy użytkownik wyloguje się lub zmieni konto podczas sprawdzania App Check, profili lub historii, spóźniony raport jest odrzucany, a nie przypisywany nowej sesji. Weryfikacja: 8/8 zapisanych regresji w dostosowanym V8, nie pełne natywne testy Node i nie rzeczywiste Firebase. Na pełnym checkoutcie uruchom `node --test web/src/cloud-utils-diagnostics.test.js` i pełną macierz offline. Bez zmian schematów, uprawnień, klucza odpowiedzi i zależności; WP-07 nadal PARTIAL.
-
-## WP-07 — prawidłowe liczby w diagramach (2026-10-29)
-
-Diagramy zegara, osi i wykresów nie przyjmują już `null`, booleanów ani pustych tekstów jako zera. Jawnie nieprawidłowa skala wykresu jest błędem, a nie cichą korektą. Prawidłowe wartości liczbowe i tekstowe liczby dziesiętne nadal działają. Testy `node --test src/visual.test.js` dodano, lecz nie uruchomiono jeszcze na pełnym checkoutcie. To kontrola jakości lokalnego WWW, nie zastępstwo serwerowej walidacji generatora.
-
-## WP-07 — spójność lokalnej sesji i wydruku (2026-10-29)
-
-Wersja WWW zachowuje aktywne odpowiedzi, gdy zegar urządzenia
-nie pozwala poprawnie zakończyć testu, oraz wymaga kompletnego wyniku
-przed udostępnieniem wydruku rozwiązań. Arkusz bez odpowiedzi nadal
-można drukować. To nie jest serwerowa izolacja klucza odpowiedzi.
-Pełna weryfikacja przeglądarkowa i integracja z backendem są nadal otwarte.
-
 # MatKonkurs WWW - Firebase/AI recovery 2026-10-09
 
 This is a training client, not Android feature parity and not a trusted contest/ranking backend. A full-length paper or two model calls do not guarantee contest-level difficulty or mathematical correctness.
@@ -47,26 +27,3 @@ Shared server generator/scorer and private answer-key separation; trusted rankin
 This recovery ran 23 new Node tests of cloud coordination/AI validation, 6 Python configuration-restore tests, and Bash/JavaScript syntax checks. The production Vite build, Android Gradle build, Firebase Emulator, real OAuth/Firestore/App Check and actual Gemini requests were NOT run in this environment. The phone publisher runs the full npm test/build before publishing.
 
 19 local Chromium checks passed at 390x844 and 1366x900: empty profiles, final-answer save, indexed fallback, retry after failure, retained history, token-free diagnostics, two-call AI flow, invalid-AI rejection, PDF confirmation, account isolation after logout and layout overflow. Browser plugin not available. Localhost navigation was blocked by browser policy, so code was loaded into an offline in-memory harness, with mocked SDKs and synthetic questions. These checks are not production integration evidence. The earlier 17-test/print evidence is recorded in WEB_PARITY_RECOVERY.md; it was not rerun against the entire original generator in this recovery. No Actions run was started.
-
-
-## WP-07 — blokada wydruku rozwiązań dla nieukończonej sesji (2026-10-29)
-
-`printableHtml(session, true)` odmawia eksportu klucza, gdy brak poprawnych
-znaczników `startedAt`, `finishedAt` lub obiektu wyniku, a także gdy
-data zakończenia poprzedza rozpoczęcie. Wydruk bez odpowiedzi nie zmienia
-działania; po prawidłowym zakończeniu rozwiązania nadal można drukować.
-`openPrint` wywołuje walidację przed otwarciem okna.
-
-Lokalne regresje: `node --test web/src/print.test.js`; testują aktywną
-sesję, uszkodzone dane oraz zakończoną próbę. Dotychczasowy klient WWW
-nadal przechowuje odpowiedzi w pamięci urządzenia: ta kontrola UI/eksportu
-nie zastępuje serwerowego podziału PublicTest/PrivateAnswerKey z WP-07
-ani ochrony przed modyfikacją kodu JS przez użytkownika. Bez wdrożenia.
-
-
-## WP-07 — bezpieczne metadane w wydruku/PDF (2026-10-29)
-
-W `web/src/print.js` zarówno `profile.grade`, jak i `question.points` są teraz kodowane przez `escapeHtml` przed wstawieniem do dokumentu drukowania. Wcześniej te dwa pola były jedynymi tekstowymi wartościami profilu/pytania interpolowanymi bez kodowania; spreparowane wartości mogły utworzyć aktywne elementy HTML w nowym oknie `document.write`. Pozostałe widoczne teksty nadal podlegają dotychczasowemu kodowaniu, a grafika ma własną walidację.
-
-Wykonano `node --test web/src/print.test.js` (**4/4 PASS**) i `node --check` (**2/2 PASS**) w Node.js 22.16.0 na dokładnych blobach GitHub, z atrapą `visual.js` (wszystkie testy używają `visual: null`). W izolowanym V8 nowa regresja nie przechodziła na poprzednim kodzie (pozostałe trzy przechodziły). Pełny checkout, `npm ci`, Vite/Chromium E2E i Firebase nie były wykonywane. Bramka ukończenia sesji pozostaje, ale lokalny klient nadal posiada legacy answer key; nie jest to serwerowa izolacja odpowiedzi.
-

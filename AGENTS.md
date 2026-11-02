@@ -8,7 +8,7 @@ Projekt rozwijamy jako jedną platformę: istniejący Android + WWW/PWA + wspól
 
 ## Kontekst obowiązkowy
 
-Przed zmianą przeczytaj: `AGENTS.md`, `ROADMAP.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, `docs/SECURITY_AND_PRIVACY.md` i `docs/DEVELOPMENT.md`. Dla Firebase przeczytaj też `docs/FIREBASE_REFERENCE_LIBRARY.md`.
+Przed zmianą przeczytaj: `AGENTS.md`, `ROADMAP.md` (krótka kolejka i tabela statusów), definicję wybranego WP w `docs/ROADMAP_PLATFORM.md`, `README.md`, `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, `docs/SECURITY_AND_PRIVACY.md` i `docs/DEVELOPMENT.md`. Dla Firebase przeczytaj też `docs/FIREBASE_REFERENCE_LIBRARY.md`. **Nie czytaj `docs/ROADMAP_LOG.md`** (archiwum dziennika, ponad 10 tys. linii) ani plików `*_WP07.md`, chyba że dotykasz dokładnie tego guardu.
 
 Dokumentacja implementacyjna opisuje stan faktyczny. Przyszły stan zapisuj w ROADMAP albo wyraźnie oznaczonej sekcji docelowej.
 
@@ -21,6 +21,14 @@ W jednym cyklu wykonuj dokładnie jeden kolejny wykonalny pakiet z ROADMAP.
 Dozwolone statusy: `TODO`, `PARTIAL`, `MANUAL`, `BLOCKED`, `ONGOING`, `DEFERRED`, `DONE`.
 
 Nie wybieraj jako następnego pakietu pozycji MANUAL, BLOCKED, ONGOING ani DEFERRED, chyba że ROADMAP jawnie wydziela w nich zakres agentowy. Nie omijaj zależności. DONE oznacza, że wszystkie kryteria są spełnione i zmiana jest w `main`.
+
+## Zamykanie pakietów i dziennik (obowiązkowe)
+
+- Jeden cykl = jeden PR = jeden przyrost zakresu **jednego** WP wskazanego w tabeli `ROADMAP.md`.
+- Gdy w WP nie zostaje już zakres wykonalny przez agenta, ustaw `MANUAL` (albo `BLOCKED`) z dokładnym warunkiem odblokowania i **przejdź do następnego WP w kolejnym cyklu**. Nie zostawiaj `PARTIAL` bez pracy dla agenta.
+- **Zakaz pętli utwardzania:** po zamknięciu zakresu agentowego nie dodawaj kolejnych podpakietów tego samego WP, chyba że to P0 (utrata danych, wyciek answer key, błędna ocena, luka bezpieczeństwa) z odtwarzalnym testem albo zgłoszenie właściciela. Szczegóły: `ROADMAP.md`.
+- Dziennik cyklu (testy, SHA, komentarze, ograniczenia dowodu) zapisuj w `docs/ROADMAP_LOG.md`, najwyżej 12 linii. **Nie dopisuj wpisów cyklu** do `ROADMAP.md`, `README.md`, `backend/README.md`, `web/README.md`, `docs/DEVELOPMENT.md` ani `docs/ROADMAP_PLATFORM.md`. Dokumentację zachowania aktualizuj tylko tam, gdzie zachowanie się zmieniło.
+- Jeśli PR nie może zostać scalony z powodu realnej blokady (konflikt, branch protection, manualna bramka), zapisz to w wierszu WP i nie zaczynaj kolejnego PR dla tego WP. Nie zostawiaj więcej niż jednego otwartego PR runnera.
 
 Standard cyklu: odczytaj main/branche/PR -> wybierz jeden WP -> branch -> implementacja -> dostępne lokalne/statyczne testy -> review diff -> dokumentacja/ROADMAP -> PR -> odśwież PR -> merge, jeśli GitHub technicznie pozwala i nie ma rzeczywistego konfliktu, branch protection ani manualnego gate'u.
 
