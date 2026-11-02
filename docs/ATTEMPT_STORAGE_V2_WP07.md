@@ -1,3 +1,9 @@
+## WP-07 — bezpieczna reprezentacja liczników zbiorczego preflight (2026-11-02)
+
+Operatorowy `summarizeAttemptAdminPreflight` odrzuca teraz Proxy i nieenumerowalne wymagane pola kontenera oraz raportów legacy/v2/mirror/skillStats, zanim wykona refleksję własności. Prawidłowe dane nadal przechodzą, a ręczna akceptacja pozostaje konieczna nawet przy zerowym `reviewRequired`. Bez zmian schematów, zapisów, Rules, klientów i backfill. Natywne 5/5 nowych testów izolowanego podzbioru Node 22 oraz 2/2 składni PASS; pełny checkout, npm ci, emulator i produkcyjny audyt niewykonane. Bezpośredni dostęp byłego właściciela do legacy pozostaje otwarty. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — wymagany audyt historycznych skillStats w combined preflight (2026-11-02)
 
 Przed ewentualnym backfill Attempt v1 → v2 należy odrębnie zweryfikować bieżącą własność `skillStats/{statId}`: nawet kompletne kopie `attemptsV2` nie dowodzą prawidłowego przypisania historycznych statystyk. `inspectAttemptMigrationAdminPreflight({db})` uruchamia teraz cztery skany read-only i włącza zagregowane liczniki skillStats do końcowego `reviewRequired`. `summarizeAttemptAdminPreflight` odrzuca wejście bez raportu skillStats; zgodny stary raport trzech audytów nie jest już wystarczający. Brak `reviewRequired` nie zastępuje `manualApprovalRequired:true`, prywatnego backupu ani audytu danych live.
