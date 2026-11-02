@@ -21,14 +21,21 @@ export function offlineChildEnvironment(inherited = process.env) {
   }
   const result = {};
   const seen = new Set();
-  for (const [name, value] of Object.entries(inherited)) {
+  // Object.entries(inherited) eagerly invokes ALL enumerable getters,
+  // including secret keys that are subsequently filtered out. Inspect own
+  // property descriptors first, without evaluating any accessor values.
+  for (const [name, field] of Object.entries(Object.getOwnPropertyDescriptors(inherited))) {
+    if (!field.enumerable) continue;
     const normalized = name.toUpperCase();
     if (!HOST_KEYS.has(normalized) && !LOCALE_KEYS.has(normalized)) continue;
     if (seen.has(normalized)) {
       throw new TypeError('Ambiguous offline host environment key');
     }
     seen.add(normalized);
-    if (typeof value === 'string') result[name] = value;
+    if (!Object.hasOwn(field, 'value')) {
+      throw new TypeError('Accessor in offline host environment');
+    }
+    if (typeof field.value === 'string') result[name] = field.value;
   }
   return result;
 }

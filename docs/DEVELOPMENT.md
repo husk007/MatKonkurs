@@ -1,3 +1,9 @@
+## WP-07 — test filtrowania getterów środowiska offline (2026-11-02)
+
+`tools/offline-environment.mjs` nie wywołuje już `Object.entries` na niezaufanym obiekcie środowiska; korzysta z deskryptorów pól. Własne, enumerowalne stringi z zatwierdzonych nazw są kopiowane, nieznane klucze i niewłasne/nieenumerowalne pola pomijane bez wykonania getterów, a dozwolone accessory powodują odmowę. Wykonaj na pełnym checkoutcie `node --test tools/offline-environment.test.mjs` i `node tools/run-offline-tests.mjs`. W tym cyklu: natywny Node 22.16.0, 10/10 testów oraz 2/2 kontroli składni na izolowanym podzbiorze z plików GitHub o zweryfikowanym SHA bazowym. Pełna macierz, npm ci i emulator nie zostały wykonane. Testy nie są dowodem wdrożenia ani kompatybilności produkcyjnej; Actions pominięto (limit).
+
+---
+
 ## WP-07 — testy budżetu stron przygotowanej historii (2026-11-02)
 
 Dla nieaktywnego skomponowanego czytnika v1/v2 sprawdź na pełnym checkoutcie z Node >=22:

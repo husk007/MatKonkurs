@@ -1,3 +1,9 @@
+## WP-07 — no secret getter evaluation in offline test environment (2026-11-02)
+
+**PARTIAL.** The Node offline child environment previously enumerated values before filtering keys; a rejected `NPM_TOKEN` accessor could still execute, and an allowlisted PATH getter could supply untrusted data. It now inspects own enumerable property descriptors, ignores rejected keys without reading their values, and rejects accessors on allowed host/locale keys. Native Node 22 isolated subset: 10/10 tests and two syntax checks pass (old 6 + four new cases; pre-fix two new regressions failed). This is not a sandbox or a full-checkout/emulator/CI claim. No dependencies, Firestore Rules, database schema, Android/Web runtime or private source content changed. NEXT: complete offline matrix, reviewed backend lock/npm ci, demo Admin/Rules Emulator and manual production gates; former-owner legacy read remains unresolved. **WP-07 remains PARTIAL.**
+
+---
+
 ## WP-07 — complete multi-pupil page budgets for staged history reads (2026-11-02)
 
 **PARTIAL.** The inactive composed v1/v2 history reader capped each source at 100 pages even though a verified owner may have up to 200 current pupils. A realistic case with 101 pupils holding one mirrored result each failed after 100 legacy pages despite only 101 records. The prepared SDK adapter now derives a bounded per-source page budget from its server-confirmed roster and page size: `ceil(10000 / pageSize) + pupilCount + 1`. The coordinator validates this budget (at most 10201) and retains the old 100-page default for generic independent callers. Independent 10k-document limits, single-use cursors, no partial return on failure and owner/session checks remain intact.

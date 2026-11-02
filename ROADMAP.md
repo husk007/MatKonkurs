@@ -1,3 +1,13 @@
+## WP-07 — brak odczytu getterów sekretów w środowisku testów offline (2026-11-02)
+
+**PARTIAL.** `offlineChildEnvironment` wcześniej używał `Object.entries(inherited)`, co odczytywało gettery *wszystkich* enumerowalnych zmiennych jeszcze przed sprawdzeniem białej listy. Nawet pominięty `NPM_TOKEN` mógł wykonać getter, a dozwolony `PATH` mógł zostać pobrany z accessora. Teraz przeglądane są wyłącznie deskryptory własnych pól: klucze spoza białej listy i pola nieenumerowalne są ignorowane bez odczytu wartości, a accessor pod nazwą dozwolonego pola powoduje odmowę (bez wykonania getterów). Pozostały reguły filtrowania LC_*, odrzucania kolizji wielkości liter i nie-tekstowych wartości. To tylko izolacja testów Node, nie sandbox i nie zmiana produkcyjnego backendu.
+
+**Faktyczne kontrole:** odtworzono problem na bajtowo zgodnym pliku GitHub (blob SHA `bd2962fd220330f0264e59a0346ade57b6cd1fe6`): 1/3 nowe regresje PASS przed poprawką. Po poprawce natywny Node.js 22.16.0 na odtworzonym podzbiorze: **10/10 testów PASS** (6 istniejących + 4 nowe), **2/2 kontrole `node --check` PASS**. Wcześniejszy plik testowy zgodny z GitHub blob SHA `dcd0e52ff90239b4b861c606254a3704248d945b`. Nie uruchomiono pełnego checkoutu, ośmiu etapów offline, `npm ci`, SDK/Emulator, Gradle, przeglądarki ani Actions (limit): DNS blokuje `github.com`. Nie zmieniono reguł Firestore, schematów, zależności, danych dzieci, Room, prywatnych Sources ani produkcji.
+
+**NEXT:** pełne `node tools/run-offline-tests.mjs` na zaufanym checkoutcie, audyt/utworzenie `backend/package-lock.json` i `npm ci`, lokalny Firebase Admin/Rules Emulator z fikcyjnymi kontami. Stare Rules nadal umożliwiają bezpośredni odczyt historii przez byłego właściciela. Przed migracją lub przełączeniem: backup, audyt aktualnej własności/osieroconych danych, zgodność starych klientów, IAM/Auth/App Check, monitoring/rollback i jawna zgoda operatora. **WP-07 nie DONE.**
+
+---
+
 ## WP-07 — kompletne stronicowanie historii wielu uczniów (2026-11-02)
 
 **PARTIAL.** Przygotowana, nieaktywna kompozycja historii v1/v2 miała stały limit 100 stron na źródło. Dla 101 bieżących uczniów z jednym wynikiem na osobę kończyła się odmową `attempt/snapshot-incomplete`, mimo zaledwie 101 wyników i dozwolonych 200 uczniów. Adapter wylicza teraz granicę stron na podstawie serwerowo potwierdzonej listy uczniów i wybranego rozmiaru strony: `ceil(10000 / pageSize) + liczbaUczniów + 1`. Koordynator waliduje budżet (maksymalnie 10201), zachowując dotychczasowy limit 100 dla ogólnych wywołań bez zatwierdzonego budżetu. Niezależny limit **10 000 dokumentów na źródło**, wymaganie postępu paginacji, ochrona przed powtórzonym kursorem i odmowa na częściowym błędzie pozostają bez zmian.
