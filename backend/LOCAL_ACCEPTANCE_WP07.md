@@ -1,6 +1,6 @@
 ## WP-07 — Proxy w zmiennych środowiska offline (2026-11-02)
 
-`tools/offline-environment.mjs` odrzuca teraz Proxy przed pobraniem deskryptorów, aby nie wykonywać pułapek `ownKeys` / `getOwnPropertyDescriptor` w wejściowym obiekcie. Natywny Node 22 na izolowanej kopii: 4/4 nowych regresji i 2/2 syntax PASS; testy istniejącej suite na pełnym repo oraz osiem etapów offline nie zostały uruchomione. Wymagany pełny `node tools/run-offline-tests.mjs`, audyt `backend/package-lock.json` i `npm ci`, rzeczywiste emulatory i manualna akceptacja WP-07. To nie jest dowód na bezpieczny deploy ani sandbox; stare Firestore Rules nadal pozwalają na bezpośredni odczyt dawnemu właścicielowi.
+`tools/offline-environment.mjs` odrzuca teraz Proxy przed pobraniem deskryptorów, aby nie wykonywać pułapek `ownKeys` / `getOwnPropertyDescriptor` w wejściowym obiekcie. Natywny Node 22 na izolowanej kopii: 4/4 nowych regresji i 14/14 obu suit oraz 2/2 syntax PASS; testy istniejącej suite na pełnym repo oraz osiem etapów offline nie zostały uruchomione. Wymagany pełny `node tools/run-offline-tests.mjs`, audyt `backend/package-lock.json` i `npm ci`, rzeczywiste emulatory i manualna akceptacja WP-07. To nie jest dowód na bezpieczny deploy ani sandbox; stare Firestore Rules nadal pozwalają na bezpośredni odczyt dawnemu właścicielowi.
 
 ---
 

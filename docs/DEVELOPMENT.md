@@ -9,7 +9,7 @@ node --test tools/offline-environment.test.mjs tools/offline-environment-proxy.t
 node tools/run-offline-tests.mjs
 ```
 
-Zrealizowano wyłącznie izolowany native Node 22.16.0: nowe 4/4 PASS i 2/2 check PASS, przed zmianą 1/4 PASS. Bazowy helper ma SHA identyczny z `main`. Pełna macierz, `npm ci`, zatwierdzony backend lockfile, rzeczywiste SDK/Emulatory, Android i przeglądarka nie zostały uruchomione; GitHub Actions pominięto (limit). Ta kontrola nie zastępuje ochrony danych ani ręcznych bramek WP-07.
+Zrealizowano wyłącznie izolowany native Node 22.16.0: nowe 4/4 PASS, łącznie z oryginalną suitą 14/14 PASS i 2/2 check PASS, przed zmianą nowe testy 1/4 PASS. Bazowy helper ma SHA identyczny z `main`. Pełna macierz, `npm ci`, zatwierdzony backend lockfile, rzeczywiste SDK/Emulatory, Android i przeglądarka nie zostały uruchomione; GitHub Actions pominięto (limit). Ta kontrola nie zastępuje ochrony danych ani ręcznych bramek WP-07.
 
 ---
 
