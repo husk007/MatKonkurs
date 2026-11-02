@@ -1,3 +1,11 @@
+## WP-07 — łączny limit tekstu odczytu historii (2026-11-02)
+
+Przygotowany koordynator stron `attempts` / `attemptsV2` sumuje teraz długości łańcuchów UTF-16 we wszystkich głębokich kopiach w ramach **jednego** odczytu dwóch źródeł. Wcześniejszy limit 100 000 jednostek na wiersz nie ograniczał sumy wielu stron; nowy limit 32 Mi jednostek przerwie pobieranie i odrzuci cały wynik zamiast wystawiać niekompletną historię. To ograniczenie rozmiaru tekstu, **nie** pełny limit pamięci, sandbox dla JS Proxy, spójność snapshotów serwera lub autoryzacja. Kopiowanie pozostałych typów nadal podlega wcześniejszym limitom strukturalnym. Aktywny czytnik WWW ani Firestore Rules nie zostały zmienione.
+
+Nowe i dotychczasowe natywne testy Node 22 na izolowanych plikach zgodnych z blob SHA: **20/20 PASS**. Nie przeprowadzono realnych zapytań Firebase, testów dwóch kont, Rules Emulator ani migracji danych. Szczególnie ważne: obecne legacy Rules nadal umożliwiają byłemu właścicielowi bezpośredni odczyt historycznych `attempts` i `skillStats`. Przed ich zmianą wymagane prywatny backup, audyt własności/orphanów, zgodność starszych klientów, IAM/Auth/App Check, testy emulatora, monitoring/rollback i ręczna akceptacja. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — mutowalne strony z dwóch kolekcji podczas przygotowanego dual-read (2026-11-02)
 
 Dane z pierwszej kolekcji były wcześniej przechowywane jako referencje do obiektów adaptera SDK; późniejszy callback mógł zmienić wartości przed uzgodnieniem historii. `attempt-snapshot-pages.js` robi teraz ograniczoną, deskryptorową kopię zwykłych rekordów/array każdej strony jeszcze przed odczytem następnej. Własne gettery i sparse arrays powodują neutralną odmowę, bez zwracania części historii. Kopia nie dowodzi aktualnej własności ucznia, nie wykrywa wyścigów po stronie serwera i nie zastępuje Firestore Rules ani emulatora. Browser JS Proxy nie może zostać niezawodnie rozpoznany bez wywołania pułapek; adapter jest zaufaną zależnością.
