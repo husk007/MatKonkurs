@@ -1,3 +1,20 @@
+## WP-07 — pełny test łącznego audytu historii i skillStats (2026-11-02)
+
+W zaufanym środowisku z Node >=22, na **pełnym** checkoutcie bez produkcyjnych poświadczeń uruchom:
+
+```sh
+node --check tools/attempt-backfill/admin-preflight-summary.mjs
+node --check tools/attempt-backfill/admin-migration-preflight.mjs
+node --test tools/attempt-backfill/admin-preflight-summary.test.mjs tools/attempt-backfill/admin-migration-preflight.test.mjs tools/attempt-backfill/admin-skillstats-inventory.test.mjs
+node tools/run-offline-tests.mjs
+```
+
+Zbiorczy raport operatora wymaga czterech źródeł: v1, v2, mirror, skillStats. Cztery nowe liczniki `*SkillStats` są agregatami, nie ujawniają identyfikatorów. Każda niezgodność lub niepełny skan odmawia uznania wyniku za kompletny. Nie wywołuj preflight automatycznie na produkcyjnym Firebase: koszt pełnych skanów, brak izolacji transakcyjnej i osobna zgoda operatora. Nie używaj `reviewRequired:false` zamiast dowodów backupu i ręcznej akceptacji.
+
+Faktycznie w tym podpakiecie: odtworzony podzbiór o SHA zgodnym z GitHub, Node.js 22.16.0 `admin-preflight-summary.test.mjs` **14/14 PASS** i 2 kontrole składni PASS; 14/14 integracyjnych scenariuszy w adaptacji V8 z realnymi modułami i zastępczym `node:util`/walidatorem ścieżek. To nie jest natywne wykonanie zintegrowanej suite, pełna macierz, Firestore Emulator ani test usług live. Checkout GitHub nadal blokuje DNS, a brak `backend/package-lock.json` nie pozwala zadeklarować `npm ci`. Bez Gradle/WWW i Actions (limit). WP-07 PARTIAL.
+
+---
+
 ## WP-07 — lokalna weryfikacja prywatnego audytu skillStats (2026-11-02)
 
 Nowy moduł operatorowy `tools/attempt-backfill/admin-skillstats-inventory.mjs` nie uruchamia połączenia samodzielnie: `inspectLegacySkillStatsAdminInventory({db})` wymaga wcześniej zaufanego Firebase Admin Firestore. Odczyt jest pełny, bez filtrowania po historycznym właścicielu. Nie uruchamiaj go automatycznie przeciwko produkcji; wymaga osobnej zgody operatora, odseparowanego kontekstu i oceny kosztów skanowania. Wynik zawiera jedynie zbiorcze liczniki aktualnych, przeniesionych i osieroconych statystyk, nie jest kopią zapasową ani spójnym snapshotem.
