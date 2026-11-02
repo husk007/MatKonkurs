@@ -256,3 +256,82 @@ test('v2 raw page rejects inherited owner even if a permissive SDK matched it', 
   const {fetchVersionedPage}=await f.make();
   await rejects(()=>fetchVersionedPage({ownerUid:'parent'}));
 });
+
+function mutatePageAfterPreflight(f, targetPath, mutator) {
+  const original = f.sdk.getDocsFromServer;
+  f.sdk.getDocsFromServer = async query => {
+    const snapshot = await original(query);
+    if (query.ref.path === targetPath && snapshot.docs.length) {
+      const first = snapshot.docs[0], read = first.data;
+      first.data = () => { mutator(snapshot); return read(); };
+    }
+    return snapshot;
+  };
+}
+
+test('post-read student roster refuses a later pending document', async () => {
+  const f = fixture(); f.student('a'); f.student('b');
+  mutatePageAfterPreflight(f, 'students', snapshot => {
+    snapshot.docs[1].metadata.hasPendingWrites = true;
+  });
+  await rejects(() => f.make());
+});
+
+test('post-read legacy page refuses pending metadata changed by an earlier data callback', async () => {
+  const f = fixture(); f.student('a'); f.legacy('one'); f.legacy('two');
+  mutatePageAfterPreflight(f, 'attempts', snapshot => {
+    snapshot.docs[1].metadata.hasPendingWrites = true;
+  });
+  const readers = await f.make();
+  await rejects(() => readers.fetchLegacyPage({ownerUid:'parent'}));
+});
+
+test('post-read v2 page refuses query metadata changed during data callbacks', async () => {
+  const f = fixture(); f.student('a'); f.v2('a','one'); f.v2('a','two');
+  mutatePageAfterPreflight(f, 'students/a/attemptsV2', snapshot => {
+    snapshot.metadata.fromCache = true;
+  });
+  const readers = await f.make();
+  await rejects(() => readers.fetchVersionedPage({ownerUid:'parent'}));
+});
+
+test('post-read v2 page refuses a swapped document with unchanged fields', async () => {
+  const f = fixture(); f.student('a'); f.v2('a','one'); f.v2('a','two');
+  mutatePageAfterPreflight(f, 'students/a/attemptsV2', snapshot => {
+    snapshot.docs[1] = {...snapshot.docs[1]};
+  });
+  const readers = await f.make();
+  await rejects(() => readers.fetchVersionedPage({ownerUid:'parent'}));
+});
+
+test('the second roster verification also rejects newly pending data', async () => {
+  const f = fixture(); f.student('a'); f.student('b');
+  const original = f.sdk.getDocsFromServer;
+  let rosterReads = 0;
+  f.sdk.getDocsFromServer = async query => {
+    const snapshot = await original(query);
+    if (query.ref.path === 'students' && ++rosterReads === 2) {
+      const first = snapshot.docs[0], read = first.data;
+      first.data = () => {
+        snapshot.docs[1].metadata.hasPendingWrites = true;
+        return read();
+      };
+    }
+    return snapshot;
+  };
+  const readers = await f.make();
+  await rejects(() => readers.confirmStudentRoster(['a','b']));
+});
+
+test('a fresh docs array per SDK getter read remains valid if server evidence is unchanged', async () => {
+  const f = fixture(); f.student('a'); f.v2('a','one');
+  const original = f.sdk.getDocsFromServer;
+  f.sdk.getDocsFromServer = async query => {
+    const snapshot = await original(query);
+    const docs = snapshot.docs;
+    return {...snapshot, get docs() { return [...docs]; }};
+  };
+  const output = await f.collect();
+  assert.deepEqual(output.versionedDocuments.map(row => row.path),
+    ['students/a/attemptsV2/one']);
+});

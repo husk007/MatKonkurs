@@ -38,13 +38,28 @@ async function serverDocs(sdk, queryRef, sessionIsCurrent) {
   assertSession(sessionIsCurrent);
   const snapshot = await sdk.getDocsFromServer(queryRef);
   assertSession(sessionIsCurrent);
-  if (!snapshot || !Array.isArray(snapshot.docs) ||
-      snapshot.metadata?.fromCache !== false ||
-      snapshot.metadata?.hasPendingWrites !== false ||
-      snapshot.size !== snapshot.docs.length ||
-      snapshot.docs.some(doc => doc?.metadata?.fromCache !== false ||
-        doc?.metadata?.hasPendingWrites !== false)) throw refused();
-  return snapshot.docs;
+  const docs = snapshot?.docs;
+  if (!Array.isArray(docs) || snapshot.size !== docs.length) throw refused();
+  // Pin page and document identities across data() callbacks. The Firestore
+  // SDK may materialize a NEW array for each QuerySnapshot.docs access, so
+  // verify the captured array instead of assuming getter reference equality.
+  const pinned = docs.map(doc => ({
+    doc, id: doc?.id, path: doc?.ref?.path, data: doc?.data
+  }));
+  const assertStillCommitted = () => {
+    if (snapshot.size !== pinned.length || docs.length !== pinned.length ||
+        snapshot.metadata?.fromCache !== false ||
+        snapshot.metadata?.hasPendingWrites !== false) throw refused();
+    for (let i = 0; i < pinned.length; i++) {
+      const {doc, id, path, data} = pinned[i];
+      if (docs[i] !== doc || doc?.id !== id || doc?.ref?.path !== path ||
+          doc?.data !== data || typeof data !== 'function' ||
+          doc.metadata?.fromCache !== false ||
+          doc.metadata?.hasPendingWrites !== false) throw refused();
+    }
+  };
+  assertStillCommitted();
+  return {docs, assertStillCommitted};
 }
 
 // Tokens are opaque, single-use and bound to this reader instance; they cannot
@@ -133,9 +148,11 @@ export async function prepareOwnerAttemptSdkPageReaders({
     const studentsQuery = () => sdk.query(
       sdk.collection(db, 'students'), ownerFilter(), sdk.limit(MAX_STUDENTS + 1)
     );
-    const students = await serverDocs(sdk, studentsQuery(), sessionIsCurrent);
+    const studentPage = await serverDocs(sdk, studentsQuery(), sessionIsCurrent);
+    const students = studentPage.docs;
     if (students.length > MAX_STUDENTS) throw refused();
     const ids = students.map(row => checkStudent(row, ownerUid));
+    studentPage.assertStillCommitted();
     if (new Set(ids).size !== ids.length) throw refused();
     ids.sort();
 
@@ -151,9 +168,9 @@ export async function prepareOwnerAttemptSdkPageReaders({
       if (studentId !== null) constraints.push(sdk.where('payload.studentId', '==', studentId));
       constraints.push(orderById(), sdk.limit(pageSize + 1));
       if (after !== null) constraints.push(sdk.startAfter(after));
-      const docs = await serverDocs(sdk, sdk.query(collectionPath, ...constraints), sessionIsCurrent);
-      if (docs.length > pageSize + 1) throw refused();
-      return docs;
+      const page = await serverDocs(sdk, sdk.query(collectionPath, ...constraints), sessionIsCurrent);
+      if (page.docs.length > pageSize + 1) throw refused();
+      return page;
     };
     const fetchLegacyPage = args => safe(async () => {
       scope(args ?? {});
@@ -161,9 +178,11 @@ export async function prepareOwnerAttemptSdkPageReaders({
       if (legacyReadScope === 'all-owner') {
         // Backwards-compatible owner-only query shape: it still matches former pupils.
         // Never use it as proof of CURRENT ownership or future Rules access.
-        const docs = await queryPage(sdk.collection(db, 'attempts'), state);
+        const serverPage = await queryPage(sdk.collection(db, 'attempts'), state);
+        const docs = serverPage.docs;
         const page = docs.slice(0, pageSize);
         const rows = readAttemptRows(page, null, ownerUid, seenLegacy);
+        serverPage.assertStillCommitted();
         const hasMore = docs.length > pageSize;
         return hasMore ? {rows, hasMore, cursor: legacyCursors.issue(page.at(-1))} : {rows, hasMore};
       }
@@ -174,12 +193,14 @@ export async function prepareOwnerAttemptSdkPageReaders({
       for (let index = position.index; index < ids.length; index++) {
         const studentId = ids[index];
         const after = index === position.index ? position.after : null;
-        const docs = await queryPage(sdk.collection(db, 'attempts'), after, studentId);
+        const serverPage = await queryPage(sdk.collection(db, 'attempts'), after, studentId);
+        const docs = serverPage.docs;
         if (!docs.length) continue;
         const page = docs.slice(0, pageSize);
         // Independently check both the pupil and document identity, even if a
         // stubbed SDK ignores one of the server query's equality filters.
         const rows = readAttemptRows(page, null, ownerUid, seenLegacy, studentId);
+        serverPage.assertStillCommitted();
         const moreInStudent = docs.length > pageSize;
         const hasMore = moreInStudent || index + 1 < ids.length;
         const next = moreInStudent ? {index, after: page.at(-1)} : {index: index + 1, after: null};
@@ -193,10 +214,12 @@ export async function prepareOwnerAttemptSdkPageReaders({
       for (let index = state.index; index < ids.length; index++) {
         const studentId = ids[index];
         const after = index === state.index ? state.after : null;
-        const docs = await queryPage(sdk.collection(db, 'students', studentId, 'attemptsV2'), after);
+        const serverPage = await queryPage(sdk.collection(db, 'students', studentId, 'attemptsV2'), after);
+        const docs = serverPage.docs;
         if (docs.length === 0) continue; // Empty student does not make the union incomplete.
         const page = docs.slice(0, pageSize);
         const rows = readAttemptRows(page, studentId, ownerUid, seenVersioned);
+        serverPage.assertStillCommitted();
         const moreInStudent = docs.length > pageSize;
         const hasMore = moreInStudent || index + 1 < ids.length;
         const next = moreInStudent ? {index, after: page.at(-1)} : {index: index + 1, after: null};
@@ -214,7 +237,8 @@ export async function prepareOwnerAttemptSdkPageReaders({
       if (!Array.isArray(attemptStudentIds) ||
           !attemptStudentIds.every(studentId => typeof studentId === 'string' &&
             expected.has(studentId))) throw refused();
-      const fresh = await serverDocs(sdk, studentsQuery(), sessionIsCurrent);
+      const freshPage = await serverDocs(sdk, studentsQuery(), sessionIsCurrent);
+      const fresh = freshPage.docs;
       if (fresh.length !== ids.length) throw refused();
       const confirmed = new Set();
       for (const row of fresh) {
@@ -222,6 +246,7 @@ export async function prepareOwnerAttemptSdkPageReaders({
         if (!expected.has(id) || confirmed.has(id)) throw refused();
         confirmed.add(id);
       }
+      freshPage.assertStillCommitted();
       if (confirmed.size !== expected.size) throw refused();
       return true;
     });
