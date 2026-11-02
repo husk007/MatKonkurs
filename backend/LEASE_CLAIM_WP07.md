@@ -1,3 +1,11 @@
+## WP-07 — własny deskryptor autorytatywnego portu lease (2026-11-02; PARTIAL)
+
+`probeActiveGenerationLease` pobiera `jobs.isActive` teraz **dokładnie raz** z własnego, enumerowalnego deskryptora danych zwykłego obiektu lub obiektu bez prototypu. Odrzuca funkcję dziedziczoną, ukrytą, accessor/getter, Proxy oraz revoked Proxy **zanim wywoła getter albo pułapkę**. Wywołanie przez `check.call(jobs, ...)` zachowuje wymagane `this` realnego portu Admin. Nadal wymaga ważnego tokenu, budżetu i dosłownie `true` z `jobs.isActive` przed kontynuacją płatnego AI. Nie zmienia zasad claim, quota, heartbeat, write ani Firestore Rules.
+
+Faktyczne kontrole: Node.js 22.16.0 na izolowanej kopii bazowego modułu (oryginalny blob SHA `be988f9aef66e478bffe1fcb5624fb2ae95290b8`) i oryginalnych dwóch suit `lease-probe`/`claim-state` (SHA `7641f2e35ead67e46fcf43967b13c5a0c2d247c5`, `f1368dd6139d816dbcaa7a8760001d03231f4059`): **23/23 PASS** po zmianie, w tym 5 nowych regresji; przed zmianą 2/5 nowych PASS. Dwie natywne kontrole składni PASS. To nie jest weryfikacja prawdziwego Admin SDK, pełnego checkoutu ani Firebase Emulator. `backend/package-lock.json` pozostaje nieutworzony. GitHub Actions pominięto (limit). Odbiór produkcyjny i manualne bramki WP-07 pozostają otwarte.
+
+---
+
 ## WP-07 — own lease token snapshot (2026-10-27, PARTIAL)
 
 The trusted generator now accepts a Firestore claim lease token only from
