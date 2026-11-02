@@ -257,3 +257,39 @@ test('roster cannot substitute a different student after the first payload callb
     first, last: snapshot(['a', 'c']), rows: [{studentId: 'a'}]
   }).run());
 });
+
+test('active roster rejects accessor-based identity without executing getters', async () => {
+  for (const key of ['studentId', 'ownerUserId']) {
+    let calls = 0;
+    const row = {studentId:'a',ownerUserId:'parent'};
+    Object.defineProperty(row, key, {enumerable:true, get() {
+      calls++; return key === 'studentId' ? 'a' : 'parent';
+    }});
+    const first = snapshot(['a']);
+    first.docs[0].data = () => row;
+    const f = fixture({first});
+    await refused(() => f.run());
+    assert.equal(calls, 0);
+    assert.deepEqual(f.calls, ['roster']);
+  }
+});
+
+test('active roster rejects inherited and hidden ownership fields', async () => {
+  const inherited = Object.assign(Object.create({ownerUserId:'parent'}), {studentId:'a'});
+  const hidden = {studentId:'a',ownerUserId:'parent'};
+  Object.defineProperty(hidden,'studentId',{enumerable:false,value:'a'});
+  for (const row of [inherited, hidden]) {
+    const first = snapshot(['a']);
+    first.docs[0].data = () => row;
+    const f = fixture({first});
+    await refused(() => f.run());
+  }
+});
+
+test('active roster still accepts a null-prototype student data object', async () => {
+  const first = snapshot(['a']);
+  first.docs[0].data = () => Object.assign(Object.create(null),
+    {studentId:'a',ownerUserId:'parent',displayName:'Anon'});
+  const f = fixture({first,rows:[{studentId:'a',attemptId:'test-attempt'}]});
+  assert.deepEqual(await f.run(), [{studentId:'a',attemptId:'test-attempt'}]);
+});
