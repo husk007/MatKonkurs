@@ -9,7 +9,7 @@ node --test tools/attempt-backfill/admin-skillstats-inventory.test.mjs tools/att
 node tools/run-offline-tests.mjs
 ```
 
-Dodatkowa regresja sprawdza brak wykonania pułapek Proxy w `count().get().data()`, `skillStats.data()`, `payload` i `students.data()`, przy zachowaniu prawidłowego zwykłego i null-prototype rekordu. Po stronie agenta wykonano tylko 5/5 nowych natywnych testów Node 22 na izolowanym podzbiorze (przed poprawką 1/5) oraz 2 kontrole składni. Nie są to testy Admin SDK ani emulatora. Brak pełnego checkoutu, zatwierdzonego `backend/package-lock.json`, `npm ci` i ręcznych bramek WP-07; Actions nie uruchamiać (limit). Żadnego audytu rzeczywistych danych ani migracji.
+Dodatkowa regresja sprawdza brak wykonania pułapek Proxy w `count().get().data()`, `skillStats.data()`, `payload` i `students.data()`, przy zachowaniu prawidłowego zwykłego i null-prototype rekordu. Po stronie agenta wykonano natywnie **14/14 PASS** (9 wcześniejszych + 5 nowych testów) na izolowanym podzbiorze Node 22 (przed poprawką nowe testy 1/5 PASS) oraz **3/3** kontrole składni. Zgodność plików z GitHub potwierdzono blob SHA. Nie są to testy Admin SDK ani emulatora. Brak pełnego checkoutu, zatwierdzonego `backend/package-lock.json`, `npm ci` i ręcznych bramek WP-07; Actions nie uruchamiać (limit). Żadnego audytu rzeczywistych danych ani migracji.
 
 ---
 
