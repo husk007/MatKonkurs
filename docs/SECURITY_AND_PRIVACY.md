@@ -1,3 +1,11 @@
+## WP-07 — mutowalne strony z dwóch kolekcji podczas przygotowanego dual-read (2026-11-02)
+
+Dane z pierwszej kolekcji były wcześniej przechowywane jako referencje do obiektów adaptera SDK; późniejszy callback mógł zmienić wartości przed uzgodnieniem historii. `attempt-snapshot-pages.js` robi teraz ograniczoną, deskryptorową kopię zwykłych rekordów/array każdej strony jeszcze przed odczytem następnej. Własne gettery i sparse arrays powodują neutralną odmowę, bez zwracania części historii. Kopia nie dowodzi aktualnej własności ucznia, nie wykrywa wyścigów po stronie serwera i nie zastępuje Firestore Rules ani emulatora. Browser JS Proxy nie może zostać niezawodnie rozpoznany bez wywołania pułapek; adapter jest zaufaną zależnością.
+
+Brak zmian aktywnego czytnika, reguł, danych uczniów, sekretów, źródeł i migracji. Luka legacy read dawnych właścicieli `attempts`/`skillStats` jest nadal otwarta. Przed wdrożeniem wymagane backup, rzeczywisty audyt danych, kompatybilność starszych klientów, IAM/Auth/App Check, monitoring, rollback i zgoda operatora. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — wynik claim bez wykonania getterów i Proxy (2026-11-02)
 
 Adapter backendu odczytuje `jobs.claim` tylko przez własne, enumerowalne deskryptory danych zwykłego obiektu lub obiektu bez prototypu. Getter `state`/`leaseId` nie potwierdza dzierżawy ani nie uprawnia do płatnego Gemini; getter `retryAfterSeconds` nie zmienia czasu ponowienia. Proxy jest odrzucone przed refleksją, bez uruchamiania pułapek. To zabezpieczenie wewnętrznej odpowiedzi adaptera, nie serwerowe uwierzytelnianie, App Check ani autoryzacja do prywatnych PDF/kluczy.

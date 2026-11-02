@@ -142,3 +142,63 @@ test('invalid owner or missing dependencies perform no reads', async () => {
   await errorCode(() => load({sessionIsCurrent:null,fetchLegacyPage:async()=>{called=true;}}));
   assert.equal(called,false);
 });
+
+
+test('an SDK callback cannot rewrite the first source while a second source loads', async () => {
+  const legacy = {id:'legacy', data:{ownerUserId:'parent',payload:{
+    studentId:'pupil-1',attemptId:'legacy',rankingKey:{contestId:'alfik'},totalPoints:7
+  }}};
+  const rows = [legacy];
+  const result = await load({
+    fetchLegacyPage: async () => ({rows,hasMore:false}),
+    fetchVersionedPage: async () => {
+      legacy.id = 'replaced';
+      legacy.data.payload.studentId = 'former-pupil';
+      legacy.data.payload.rankingKey.contestId = 'other';
+      legacy.data.payload.totalPoints = 999;
+      rows[0] = {id:'injected'};
+      return {rows:[],hasMore:false};
+    }
+  });
+  assert.deepEqual(result.legacyDocuments,[{id:'legacy',data:{
+    ownerUserId:'parent',payload:{studentId:'pupil-1',attemptId:'legacy',
+      rankingKey:{contestId:'alfik'},totalPoints:7}
+  }}]);
+  assert.notStrictEqual(result.legacyDocuments[0], legacy);
+  assert.notStrictEqual(result.legacyDocuments[0].data, legacy.data);
+});
+
+test('nested getters and sparse/accessor page arrays fail without executing their getters', async () => {
+  let executed = 0;
+  const nested = {id:'row',data:{payload:{studentId:'pupil'}}};
+  Object.defineProperty(nested.data.payload,'private',{enumerable:true,get(){
+    executed++;throw Error('secret from getter');
+  }});
+  const indexed = [1];
+  Object.defineProperty(indexed,'0',{enumerable:true,configurable:true,get(){
+    executed++;throw Error('private array getter');
+  }});
+  for(const rows of [[nested], indexed, Array(1)]) {
+    await errorCode(()=>load({fetchLegacyPage:async()=>({rows,hasMore:false})}));
+  }
+  assert.equal(executed,0);
+});
+
+test('unsupported cyclic and custom-prototype rows fail before returning partial history', async () => {
+  const cyclic = {id:'a'};cyclic.self = cyclic;
+  const exotic = Object.assign(Object.create({inherited:'private'}),{id:'b'});
+  for(const row of [cyclic, exotic]) {
+    await errorCode(()=>load({fetchLegacyPage:async()=>({rows:[row],hasMore:false})}));
+  }
+});
+
+test('versioned source is also detached from its mutable adapter data', async () => {
+  const v2={path:'students/p/attemptsV2/id',data:{ownerUserId:'parent',
+    payload:{studentId:'p',attemptId:'id'}}};
+  const result=await load({
+    fetchVersionedPage:async()=>({rows:[v2],hasMore:false})
+  });
+  v2.data.payload.studentId='former';
+  assert.equal(result.versionedDocuments[0].data.payload.studentId,'p');
+  assert.notStrictEqual(result.versionedDocuments[0],v2);
+});
