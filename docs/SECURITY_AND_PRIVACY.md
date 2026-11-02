@@ -1,3 +1,9 @@
+## WP-07 — odmowa Proxy w danych historycznych skillStats (2026-11-02)
+
+Read-only, wewnętrzny audyt Admin dla `skillStats` weryfikuje, że agregat, envelope, payload i rekord aktualnego ucznia są zwykłymi danymi, a nie Proxy z pułapkami refleksji. Odmowa następuje przed `Object.getPrototypeOf` i odczytem deskryptorów; błąd nie zwraca identyfikatorów ani surowych wyjątków SDK. To obrona przed syntetycznym/zastępczym adapterem, **nie sandbox** i nie dowód spójnego snapshotu Firestore. Nie zmienia uprawnień: dotychczasowe Rules nadal dopuszczają historyczny bezpośredni odczyt legacy przez dawnego właściciela. Nie uruchomiono skanu produkcyjnego, migracji ani wdrożenia. Wymagana pozostaje ręczna zgoda operatora, backup, testy emulatorowe, IAM/Auth/App Check, zgodność starych klientów oraz plan monitoringu i wycofania zmian. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — pułapki Proxy i pola niejawne w raporcie Admin (2026-11-02)
 
 Operatorowy `summarizeAttemptAdminPreflight` sprawdza teraz przez `node:util/types.isProxy` cztery raporty wejściowe i ich zbiorczy kontener **zanim** odczyta prototyp i deskryptory. Próba przedstawienia licznika jako nieenumerowalnego pola także kończy się neutralną odmową. Zmiana uniemożliwia uznanie syntetycznego, niejawnego raportu za normalne zbiorcze evidence i nie uruchamia pułapek Proxy. Wykonanie na izolowanej kopii Node 22: 5/5 nowych regresji i 2 kontrole składni PASS, pliki potwierdzone przez Git SHA. To ochrona wejścia wewnętrznego narzędzia operatora, **nie** zabezpieczenie Firestore przed dostępem byłego właściciela i **nie** test emulatora ani danych produkcyjnych. Istniejące legacy Rules pozostają bez zmian. Wymagane nadal: zaufany backup, audyt tożsamości/orphanów, zgodność starych klientów, IAM/Auth/App Check, monitorowanie, rollback, demo emulator i ręczna zgoda. WP-07 PARTIAL.

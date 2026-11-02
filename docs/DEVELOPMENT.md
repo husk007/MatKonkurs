@@ -1,3 +1,18 @@
+## WP-07 — testy Proxy w operatorskim skanie skillStats (2026-11-02)
+
+Na pełnym checkoutcie Node >=22 (bez poświadczeń produkcyjnych):
+
+```sh
+node --check tools/attempt-backfill/admin-skillstats-inventory.mjs
+node --check tools/attempt-backfill/admin-skillstats-proxy.test.mjs
+node --test tools/attempt-backfill/admin-skillstats-inventory.test.mjs tools/attempt-backfill/admin-skillstats-proxy.test.mjs
+node tools/run-offline-tests.mjs
+```
+
+Dodatkowa regresja sprawdza brak wykonania pułapek Proxy w `count().get().data()`, `skillStats.data()`, `payload` i `students.data()`, przy zachowaniu prawidłowego zwykłego i null-prototype rekordu. Po stronie agenta wykonano natywnie **14/14 PASS** (9 wcześniejszych + 5 nowych testów) na izolowanym podzbiorze Node 22 (przed poprawką nowe testy 1/5 PASS) oraz **3/3** kontrole składni. Zgodność plików z GitHub potwierdzono blob SHA. Nie są to testy Admin SDK ani emulatora. Brak pełnego checkoutu, zatwierdzonego `backend/package-lock.json`, `npm ci` i ręcznych bramek WP-07; Actions nie uruchamiać (limit). Żadnego audytu rzeczywistych danych ani migracji.
+
+---
+
 ## WP-07 — natywne regresje granicy zbiorczego preflight (2026-11-02)
 
 Na pełnym checkoutcie Node >=22 uruchom:

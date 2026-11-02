@@ -1,3 +1,4 @@
+import {isProxy} from 'node:util/types';
 import {readAdminEntryOptions} from './admin-entry-options.mjs';
 
 // Operator-only, read-only inventory for legacy skillStats/{statId}. A trusted
@@ -16,7 +17,7 @@ function documentId(id) {
     id !== '.' && id !== '..' && !id.includes('/') && !/[\u0000-\u001f\u007f]/u.test(id);
 }
 function ownValues(record, names) {
-  insist(record && typeof record === 'object' && !Array.isArray(record) &&
+  insist(record && typeof record === 'object' && !Array.isArray(record) && !isProxy(record) &&
     [Object.prototype, null].includes(Object.getPrototypeOf(record)));
   const fields = Object.getOwnPropertyDescriptors(record);
   const values = Object.create(null);
