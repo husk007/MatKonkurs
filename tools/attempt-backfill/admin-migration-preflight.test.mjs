@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {inspectAttemptMigrationAdminPreflight} from './admin-migration-preflight.mjs';
 
 // A deliberately small, read-only Admin SDK test double. Unlike isolated
-// summary tests it executes the three real inventory adapters in sequence.
+// summary tests it executes the four real inventories in sequence.
 // All records and identities are synthetic; no Firebase credentials or I/O.
 const timestamp = (seconds = 100) => ({seconds, nanoseconds: 1});
 const attempt = (studentId, attemptId, owner = 'owner', points = 5) => ({
@@ -104,7 +104,7 @@ function noPrivateFields(report) {
     JSON.stringify(report)));
 }
 
-test('real three-adapter preflight accepts empty stores but never grants approval', async () => {
+test('real four-inventory preflight accepts empty stores but never grants approval', async () => {
   const f = fixture();
   const result = await inspectAttemptMigrationAdminPreflight({db: f.db});
   noPrivateFields(result);
@@ -167,7 +167,7 @@ test('a parent changing during its inventory is never reported as verified', asy
   assert.equal(f.scans.v2, 0);
 });
 
-test('all three adapter failures are neutral and no downstream step runs', async () => {
+test('legacy, v2 and mirror adapter failures are neutral and stop downstream scans', async () => {
   for (const [stage, errorAt] of [
     ['legacy', 'legacy:count'], ['v2', 'v2:count'], ['mirror', 'v2:stream:3']
   ]) {
