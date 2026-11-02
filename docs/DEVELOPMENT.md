@@ -1,3 +1,11 @@
+## WP-07 — ponowne potwierdzenie strony SDK po data() (2026-11-02)
+
+Przygotowany, nieaktywny czytnik `attempt-firestore-pages.js` ponownie sprawdza `QuerySnapshot` i całą przypiętą stronę dokumentów po wywołaniach `data()`, także przy drugim odczycie listy uczniów. Odrzuca nowe `hasPendingWrites`, `fromCache`, zamianę obiektu dokumentu i zmianę tożsamości. Nie porównuje referencji `QuerySnapshot.docs` pomiędzy wywołaniami getterów. Regresje: `web/src/attempt-firestore-pages.test.js` — pięć odmów po zmianie metadanych/tożsamości i pozytywna kontrola świeżej tablicy `docs`.
+
+Do wykonania na pełnym checkoutcie: `node --test web/src/attempt-firestore-pages.test.js web/src/attempt-current-student-scope.test.js` i `node tools/run-offline-tests.mjs`. W tym przebiegu **27/27 PASS wyłącznie w izolowanej adaptacji V8**, z podstawionym walidatorem ścieżki; nie uruchomiono natywnego Node ani Firestore SDK/Emulator, `npm ci`, Android/WWW E2E lub GitHub Actions (wyczerpany limit). Bez migracji, zmian reguł i wdrożenia; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — regresja chronologii zastępczej historii (2026-11-02)
 
 Zwykły odczyt oraz index-error fallback używają tego samego `web/src/legacy-history-chronology.js`. Chronologia respektuje offsety i ułamki sekund RFC3339; brak `completedAt` w starych rekordach nie ukrywa wpisu. Sprawdzenia na pełnym checkoutcie: `node --test web/src/legacy-history-chronology.test.js web/src/cloud-utils.test.js web/src/cloud-utils-account-switch.test.js web/src/legacy-history-complete-query.test.js` i `node tools/run-offline-tests.mjs`. Na izolowanym podzbiorze **5/5** natywnych regresji helpera i **2/2** kontrole składni PASS (Node 22), ale integracyjne testy i pełna macierz nieuruchomione (DNS). Backend lockfile/npm ci, realny Emulator, Android/browser, Actions (limit) i manualne bramki WP-07 nadal oczekują.

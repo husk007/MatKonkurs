@@ -1,3 +1,13 @@
+## WP-07 — ponowne potwierdzenie stron SDK po odczycie payloadów (2026-11-02)
+
+**PARTIAL.** Nieuaktywniony adapter WWW/PWA `web/src/attempt-firestore-pages.js` sprawdzał metadane serwerowej strony tylko **przed** `DocumentSnapshot.data()`. Callback w testowym SDK mógł później podmienić dokument, oznaczyć inny wiersz jako pending lub unieważnić metadane `QuerySnapshot`, a adapter nadal zwracał wynik. Adapter zapamiętuje tożsamość dokumentów, ich ścieżki i funkcje odczytu oraz po zakończeniu odczytu każdego rosteru, strony legacy/v2 i końcowego rosteru ponownie sprawdza metadane. Nie wymaga identyczności tablic zwracanych przez wielokrotny odczyt `QuerySnapshot.docs`, co zachowuje zgodność z SDK.
+
+**Weryfikacja faktyczna:** 21 istniejących + 6 nowych scenariuszy z rzeczywistego `attempt-firestore-pages.test.js` — **27/27 PASS** w izolowanym JavaScript V8, z adaptacją `node:test`/`assert` i zastępczym walidatorem segmentów ścieżki; przed poprawką 5 nowych negatywnych scenariuszy FAIL (22/27 PASS). Przeprowadzono kontrolę parsowania zmodyfikowanego modułu i testów w V8. **Nie** był to natywny `node --test`, prawdziwy Firestore SDK ani Emulator, pełny checkout czy ośmioetapowa macierz offline (DNS). Bez `backend/package-lock.json`/`npm ci`, Gradle, browser E2E i Actions (limit). Nie zmieniono aktywnego `firebase.js`, Firestore Rules, schematów, Room, danych ani prywatnych Sources.
+
+**NEXT:** na zaufanym checkoutcie natywne `node --test web/src/attempt-firestore-pages.test.js web/src/attempt-current-student-scope.test.js`, pełne `node tools/run-offline-tests.mjs`, audyt/utworzenie `backend/package-lock.json` i `npm ci`, rzeczywisty Rules/Admin Emulator z fikcyjnymi kontami. Bezpośredni odczyt legacy attempts/skillStats przez byłego opiekuna pozostaje otwartą luką starych Rules; przed przełączeniem wymagane backup, audyt własności/orphanów, IAM/Auth/App Check, kompatybilność starych klientów, monitoring, rollback i jawna zgoda operatora. **WP-07 nie DONE.**
+
+---
+
 ## WP-07 — jednolita chronologia historii także w trybie awaryjnym (2026-11-02)
 
 **PARTIAL.** WWW/PWA w podstawowym odczycie Firestore sortował wyniki według chwili UTC, ale zastępcze stronicowanie po błędzie indeksu sortowało po tekstowej reprezentacji `completedAt`. Prawidłowe daty z różnymi offsetami i precyzją ułamków sekund mogły mieć odwrotną kolejność. Obie ścieżki korzystają teraz z `sortLegacyHistoryNewestFirst` i walidowanego porównania RFC3339. Dawne wpisy bez daty nie giną i pozostają na końcu, a równe chwile zachowują kolejność. Dodatkowo dodano 5 regresji nowego helpera i 2 integracyjne testy fallback, urealniono daty dwóch istniejących fikstur.

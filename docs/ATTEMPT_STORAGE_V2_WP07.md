@@ -1,3 +1,11 @@
+## WP-07 — ponowne sprawdzenie serwerowych stron po callbackach (2026-11-02)
+
+W przygotowanym, nieaktywnym adapterze odczytu `prepareOwnerAttemptSdkPageReaders` snapshot rosteru, legacy i v2 nie może utracić potwierdzenia serwerowego w trakcie synchronicznej materializacji `data()`. Po każdym odczycie adapter potwierdza ponownie `fromCache === false`, `hasPendingWrites === false`, rozmiar, kolejność i tożsamość przechwyconych dokumentów oraz ich metody `data`. Końcowy roster ma tę samą kontrolę. Getter `QuerySnapshot.docs` może tworzyć kolejne tablice, więc wiązanie dotyczy pierwszej pobranej tablicy, nie ponownego odczytu property. Nie włączono nowego SDK readera w `firebase.js`, nie zmieniono schematów/Rules ani nie przeniesiono historii.
+
+Pięć regresji przed zmianą ujawniało akceptację podmienionej/niezatwierdzonej strony, po zmianie zestaw 27/27 PASS tylko w adaptacji V8. Natywne testy Node i lokalny Emulator, audyt `backend/package-lock.json`/`npm ci` oraz manualne bramki producenta przed wdrożeniem pozostają niewykonane. Bezpośrednia możliwość odczytu historii przez dawnego właściciela w legacy Firestore Rules pozostaje nierozwiązana — WP-07 PARTIAL.
+
+---
+
 ## WP-07 — pełny zweryfikowany odczyt z opcjonalnym filtrem obecnego ucznia (2026-11-01)
 
 `collectValidatedOwnerAttemptHistory({ ..., legacyReadScope:'current-students' })` przekazuje teraz wybrany, wcześniej przygotowany zakres do `prepareOwnerAttemptSdkPageReaders`. Bez tego argumentu pozostaje `all-owner` (stary odczyt legacy po właścicielu). Kompozycja nie zwraca częściowych danych: najpierw czyta obie kolekcje stronami, następnie waliduje i scala Attempt v1/v2, a przed zwróceniem wyniku ponownie sprawdza po stronie serwera kompletną listę aktualnych uczniów. Opcja `current-students` pomija wyniki dzieci przeniesionych lub usuniętych zamiast uznawać je za dostępne dawnej rodzinie. Ponieważ nie wykonuje uprzywilejowanej inwentaryzacji, **nie dowodzi** kompletności migracji i nie upoważnia do usuwania legacy.
