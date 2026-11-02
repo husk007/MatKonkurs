@@ -65,6 +65,13 @@ test('refuses foreign, mismatched or hidden identity and name without invoking n
   refused(s); assert.equal(getters,0);
 });
 
+test('fresh docs arrays from the SDK getter do not cause false rejection', () => {
+  const s=snapshot(['a','b']);
+  const captured=s.docs;
+  Object.defineProperty(s,'docs',{get() {return [...captured];}});
+  assert.deepEqual(projectConfirmedStudentList(s,'parent').map(x=>x.studentId), ['b','a']);
+});
+
 test('late SDK callback cannot silently replace a verified roster document', () => {
   const s=snapshot(['a','b']);
   s.docs[1].data=()=> {s.docs[0].metadata.fromCache=true;return {studentId:'b',ownerUserId:'parent',displayName:'B'};};
