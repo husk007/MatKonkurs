@@ -1,3 +1,9 @@
+## WP-07 — wzmocniona kontrola znaków pseudonimu w WWW, Student v1 bez zmiany (2026-11-02)
+
+Struktura `students/{studentId}` i kontrakt Student v1 (`schemaVersion:'1.0'`, `displayName` do 80 jednostek UTF-16) pozostają bez zmian. Wyłącznie aktywne zapisy WWW/PWA odrzucają teraz również znaki Unicode z klas `Default_Ignorable_Code_Point` / `Cf`, z wąskimi wyjątkami dla poprawnych sekwencji emoji ZWJ i emoji variation selectors. Historyczne `displayName` nie są modyfikowane ani ukrywane automatycznie. Reguły Firestore i inne klienty nie egzekwują tej polityki; nie należy przedstawiać jej jako migracji schematu lub serwerowego wymuszenia. Room, Attempt, SkillStat i własność danych pozostają bez zmian. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — granica czytelnego pseudonimu Student v1 w WWW (2026-11-02)
 
 Model `students/{studentId}` (Student v1, `schemaVersion:'1.0'`) i wymagane pola pozostają **bez zmian**. Przy utworzeniu nowego profilu lub edycji pseudonimu w aktywnej WWW/PWA wspólna walidacja `validatedStudentDisplayName` odmawia zapisu napisów zawierających znaki sterujące, wybrane niewidoczne znaczniki formatowania/kierunku tekstu albo uszkodzone pary UTF-16. Zachowuje polskie znaki, poprawne sekwencje Unicode i emoji oraz limit 80 jednostek UTF-16. W zapisie nowego profilu nadal używany jest `setDoc` z losowym ID, a w edycji `updateDoc`, który nie odtworzy usuniętego dokumentu. Nie przeprowadzono migracji ani nie oczyszczano istniejących rekordów.

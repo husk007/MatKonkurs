@@ -1,3 +1,9 @@
+## WP-07 — czytelne pseudonimy: pełna klasa niewidocznych znaków Unicode (2026-11-02)
+
+**PARTIAL.** Aktywne zapisy WWW/PWA odrzucają teraz nie tylko ręcznie wypisane znaczniki, lecz klasy Unicode `Default_Ignorable_Code_Point` i `Cf` (plus znaki kontrolne/separatory). Dozwolone są prawidłowe emoji ZWJ i selektory prezentacji emoji/keycap. Zewnętrzny BOM jest odrzucany przed `trim`. Student v1, Firestore Rules, Android, Room i dane pozostają bez zmian; ograniczenie nie jest regułą serwerową. Izolowane natywne Node 22: 4/4 regresje PASS i dwie kontrole składni PASS. Nie wykonano pełnych testów WWW/offline, npm lock/ci, emulatorów ani manualnego odbioru. Luka dawnego właściciela w legacy `attempts`/`skillStats` pozostaje otwarta. NEXT: pełna macierz, zweryfikowany lockfile/emulatory, kompatybilność starszych klientów, backup, IAM/App Check, monitoring/rollback i zgoda operatora. WP-07 nie DONE.
+
+---
+
 ## WP-07 — Proxy boundary in offline runner environment (2026-11-02)
 
 **PARTIAL.** The Node offline child-environment filter now refuses Proxy and revoked Proxy input before descriptor/ownKeys reflection. Proxy traps cannot execute while filtering credentials; ordinary process.env and plain/null-prototype inputs are unchanged. New isolated Node 22 regression: 1/4 new tests PASS before, 4/4 new tests and 14/14 combined existing/new tests PASS after; 2 syntax checks PASS. This is not a full checkout offline matrix, security sandbox, reviewed backend lock/npm ci, Emulator Suite or manual evidence. No schema, rules, client, private source, or production data change. Direct former-owner reads of legacy attempts and skillStats remain unresolved; backup, ownership audit, older-client compatibility, IAM/Auth/App Check, monitoring/rollback and explicit operator approval remain mandatory. **WP-07 NOT DONE.**

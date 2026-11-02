@@ -1,3 +1,11 @@
+## WP-07 — Unicode Default Ignorable w nowych pseudonimach WWW (2026-11-02)
+
+Tworzenie i zmiana pseudonimu w aktywnej WWW/PWA używają wspólnego `validatedStudentDisplayName`, które odrzuca pełne klasy niewidocznych znaczników Unicode (`Default_Ignorable_Code_Point`, `Cf`, `Cc`, `Zl`, `Zp`) i samotne jednostki UTF-16. Dopuszcza ZWJ wyłącznie w kontekście emoji oraz selektor prezentacji przy emoji lub keycap. Weryfikacja działa na surowym ciągu przed usuwaniem zewnętrznych spacji, aby nie ukryć BOM/znaczników na końcach. To ochrona przed mylącymi aliasami, **nie** tożsamość ani autoryzacja.
+
+Zmiana nie modyfikuje starszych pseudonimów, Androida, Student v1, Firestore Rules, backendu ani prywatnej biblioteki Sources. Starsi klienci i bezpośrednie SDK mogą nadal tworzyć inne wartości; polityka wieloklientowa wymaga osobnej migracji i testów. Nie wpływa na nadal otwarty bezpośredni odczyt legacy `attempts`/`skillStats` przez poprzedniego właściciela — przed Rules/backfill wymagane są backup, audyt aktualnej własności, IAM/Auth/App Check, zgodność starszych klientów, monitoring/rollback i ręczna zgoda operatora. Nie wykonano testów emulatorowych ani produkcyjnych.
+
+---
+
 ## WP-07 — czytelne pseudonimy uczniów przy zapisie WWW (2026-11-02)
 
 Nowy i edytowany profil WWW/PWA używają wspólnej walidacji `student-display-name.js`. Odrzuca przed wywołaniem SDK znaki sterujące, niewidoczne znaczniki formatowania i zmiany kierunku tekstu oraz uszkodzone pary zastępcze UTF-16, które mogły tworzyć wizualnie mylące pseudonimy. Zachowane są polskie litery, prawidłowe Unicode i sekwencje emoji z ZWJ. Zwykłe spacje na brzegach są przycinane; limit 80 jednostek UTF-16 pozostaje bez zmian. Nowa kontrola obejmuje zarówno `setDoc` przy tworzeniu, jak i `updateDoc` przy zmianie pseudonimu, bez odtwarzania skasowanych profili.
