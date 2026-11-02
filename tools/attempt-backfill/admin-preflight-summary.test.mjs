@@ -101,7 +101,6 @@ test('inherited summary accessor cannot run before the neutral error boundary', 
   assert.equal(evaluated, 0);
 });
 
-
 test('skill-stat orphans and transferred pupils force review even with clean attempts', () => {
   const report = audit(inventory(), inventory(), mirror(), inventory(3, 1, 1));
   assert.deepEqual([report.scannedSkillStats, report.linkedSkillStats,
@@ -124,5 +123,7 @@ test('skillStats totals, flag, hidden fields and accessors fail closed', () => {
 });
 
 test('omitting the fourth required audit is not accepted as a clean preflight', () => {
+  assert.throws(() => summarize({legacy:inventory(), versioned:inventory(), mirror:mirror()}),
+    error => error?.code === 'attempt/admin-preflight-incomplete');
   refuse({legacy:inventory(), versioned:inventory(), mirror:mirror(), skillStats:null});
 });
