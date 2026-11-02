@@ -1,3 +1,11 @@
+## WP-07 — pełny operatorowy audyt Attempt i skillStats (2026-11-02)
+
+Przed zmianą uprawnień historycznych danych nie wystarcza poprawny raport samych `attempts`: wcześniejszy zbiorczy preflight pomijał osobne `skillStats/{statId}` i mógł zwracać `reviewRequired:false`, mimo statystyk przypisanych byłym właścicielom lub usuniętym uczniom. Obecny operatorowy preflight wymaga odczytowego skanu `skillStats`, sprawdza jego kompletność i liczniki oraz włącza niezgodności do jednej flagi przeglądu. Odmawia przy awarii/skróconym skanie; raport zawiera wyłącznie liczniki, bez identyfikatorów ucznia, rodziców, statystyk lub treści klucza. Nie loguje prywatnych wyjątków SDK. Odrębne skany nie gwarantują spójnego snapshotu; nawet zero rozbieżności nie jest zgodą na migrację lub usunięcie danych.
+
+Testy: 14/14 natywnych testów samego podsumowania Node 22 na kopiach zgodnych SHA, 2 kontrole składni, 14/14 scenariuszy złożonego audytu w adaptacji V8 (bez natywnego SDK). Nie wykonano pełnego repo, lokalnych emulatorów, `npm ci` ani audytu danych rzeczywistych. Zmiana nie dotyka Rules/klienta/Room i **nie naprawia** bezpośredniego dostępu dawnego właściciela do legacy. Przed przełączeniem obowiązują backup, aktualna inwentaryzacja orphanów, IAM/Auth/App Check, analiza starych klientów, monitoring, rollback, rzeczywiste testy demo emulatorów i ręczna akceptacja. WP-07 PARTIAL.
+
+---
+
 ## WP-07 — audyt dostępu do historycznych skillStats bez ujawniania profili (2026-11-02)
 
 `tools/attempt-backfill/admin-skillstats-inventory.mjs` uzupełnia operatorowy audyt historii Attempt o **odrębne** statystyki `skillStats`. Używa wyłącznie podanego, zaufanego Admin Firestore; nie pobiera poświadczeń, nie zapisuje danych i nie wyprowadza identyfikatorów ani zawartości do raportu. Porównuje historyczny właścicielski envelope z aktualnym profilem ucznia, wykrywa brakującego ucznia i zmianę właściciela, odmawia przy błędach/truncation lub zmienionych rewizjach. Podwójny skan i recheck nie dają transakcyjnej spójności; liczników nie wolno wykorzystywać jako automatycznej zgody na kasowanie/migrację. Użytkowników i dane z fikstur testowych należy odróżnić od rzeczywistego evidence operatora.
