@@ -1,3 +1,10 @@
+## WP-07 — NFC na granicy nowych pseudonimów WWW (2026-11-02)
+
+Poprzedni zapis akceptował obie kanonicznie równoważne postacie widocznie tego samego pseudonimu, np. `Zo\u0301sia` i `Zósia`. `validatedStudentDisplayName` normalizuje teraz wynik do NFC zarówno dla tworzenia, jak i zmiany nazwy; limit 80 jednostek UTF-16 jest weryfikowany **przed** normalizacją, a niewidoczne znaki nadal sprawdzane są na surowym wejściu. Nie używa NFKC, nie zmienia symboli matematycznych, emoji ani właściciela/ID ucznia. NFC nie jest ochroną przed znakami łudząco podobnymi z innych alfabetów ani wymogiem unikalności pseudonimu.
+
+Działanie dotyczy wyłącznie nowych zapisów WWW/PWA i nie jest regułą Firestore, migracją ani autoryzacją. Starsze WWW/Android mogą zapisać inne formy Unicode; obecne rekordy pozostają nietknięte. W lokalnym podzbiorze Node 22.16.0 **14/14 testów PASS**, w tym 5 nowych przypadków i 9 dotychczasowych; **2/2 `node --check` PASS**. Nie wykonano pełnego repo ani Firebase Rules Emulator. Nadal nierozwiązany bezpośredni odczyt historycznych `attempts`/`skillStats` przez dawnego właściciela; przed zmianą Rules wymagane backup, audyt i zgoda operatora. WP-07 PARTIAL.
+
+---
 ## WP-07 — Unicode Default Ignorable w nowych pseudonimach WWW (2026-11-02)
 
 Tworzenie i zmiana pseudonimu w aktywnej WWW/PWA używają wspólnego `validatedStudentDisplayName`, które odrzuca pełne klasy niewidocznych znaczników Unicode (`Default_Ignorable_Code_Point`, `Cf`, `Cc`, `Zl`, `Zp`) i samotne jednostki UTF-16. Dopuszcza ZWJ wyłącznie w kontekście emoji oraz selektor prezentacji przy emoji lub keycap. Weryfikacja działa na surowym ciągu przed usuwaniem zewnętrznych spacji, aby nie ukryć BOM/znaczników na końcach. To ochrona przed mylącymi aliasami, **nie** tożsamość ani autoryzacja.
