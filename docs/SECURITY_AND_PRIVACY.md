@@ -1,3 +1,9 @@
+## WP-07 — poświadczenie listy uczniów bez getterów (2026-11-02)
+
+Sprawdzenie aktualnej własności profilu ucznia w aktywnym czytniku historii nie może polegać na zwykłym odczycie `row.ownerUserId` lub `row.studentId` z niezweryfikowanego `DocumentSnapshot.data()`: własny getter może zwrócić pozornie prawidłową wartość i wykonać kod, a odziedziczone pola nie stanowią wiarygodnej tożsamości. Aktywny i przyszły adapter odrzucają takie rekordy za pomocą jednego helpera z kontrolą deskryptorów, bez odczytywania innych danych profilu. To **nie sandbox** przed pułapkami Proxy i **nie autoryzacja Firestore**. Historyczne `allow read: if isOwner(resource.data)` nadal umożliwia bezpośredni odczyt rekordów `attempts`/`skillStats` przez byłego właściciela. Przed aktywacją nowych reguł i migracją wymagane są rzeczywiste testy demo Rules/Admin Emulator, backup, aktualny audyt własności, IAM/Auth/App Check, zgodność starszych klientów, monitoring/rollback i zgoda operatora. Nie wykonywano wdrożenia ani testów live; WP-07 PARTIAL.
+
+---
+
 ## WP-07 — zgodny porządek historii w podstawowym i zastępczym odczycie (2026-11-02)
 
 W trybie awaryjnego stronicowania klient dotąd sortował `completedAt` jako napis, co nie odzwierciedlało chwili UTC przy różnych offsetach. Wspólny comparator dla walidowanych publicznych rekordów zachowuje kolejność chronologiczną, ułamki sekund i pozycje wpisów bez daty. To wyłącznie poprawa prezentacji klienta, nie autoryzacja i nie naprawa istniejących legacy Rules pozwalających byłemu właścicielowi na bezpośredni odczyt historii. Wykonano 5/5 natywnych testów helpera i 2 kontrole składni na izolowanym podzbiorze; bez rzeczywistego Firebase Emulator, migracji, deployu ani manualnego evidence. WP-07 PARTIAL.
