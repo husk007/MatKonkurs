@@ -1,3 +1,12 @@
+## WP-07 — lokalna weryfikacja prywatnego audytu skillStats (2026-11-02)
+
+Nowy moduł operatorowy `tools/attempt-backfill/admin-skillstats-inventory.mjs` nie uruchamia połączenia samodzielnie: `inspectLegacySkillStatsAdminInventory({db})` wymaga wcześniej zaufanego Firebase Admin Firestore. Odczyt jest pełny, bez filtrowania po historycznym właścicielu. Nie uruchamiaj go automatycznie przeciwko produkcji; wymaga osobnej zgody operatora, odseparowanego kontekstu i oceny kosztów skanowania. Wynik zawiera jedynie zbiorcze liczniki aktualnych, przeniesionych i osieroconych statystyk, nie jest kopią zapasową ani spójnym snapshotem.
+
+Na pełnym checkoutcie Node >=22 sprawdź `node --check tools/attempt-backfill/admin-skillstats-inventory.mjs`, `node --check tools/attempt-backfill/admin-skillstats-inventory.test.mjs`, `node --test tools/attempt-backfill/admin-skillstats-inventory.test.mjs` oraz `node tools/run-offline-tests.mjs`. Testy atrap nie łączą się z Firestore i są wykrywane przez `tools/offline-tool-tests.mjs`. W tym podpakiecie uruchomiono tylko 9/9 nowych testów i 2/2 kontroli składni w izolowanym podzbiorze (oba nowe pliki zweryfikowane przez SHA); **nie** uruchomiono pełnej macierzy, Firebase Admin/Rules Emulator, `npm ci`, ani produkcyjnego audytu. Przy braku backend lockfile nie udawać instalacji zależności.
+
+Uruchomienie realnego audytu w środowisku zatwierdzonym przez operatora wymaga uprawnionego Admin SDK, aktualnego backupu i kontroli zmian w czasie skanowania. `reviewRequired:false` nie potwierdza pełnej migracji lub skuteczności Firestore Rules. Stare reguły nadal dopuszczają bezpośredni legacy odczyt przez dawnego właściciela. Przed produkcyjnym przełączeniem obowiązują też testy starszych klientów, App Check/IAM, monitoring, rollback i ręczna zgoda.
+
+---
 ## WP-07 — test granicy tożsamości listy uczniów (2026-11-02)
 
 Aktywny czytnik historii WWW oraz przygotowany adapter SDK korzystają z `web/src/student-roster-identity.js` do sprawdzenia **własnych, enumerowalnych** pól `studentId` i `ownerUserId` otrzymanych z `DocumentSnapshot.data()`. Odrzucają accessors, pola odziedziczone, ukryte i obcy prototyp. Zwykłe dokumenty Student v1 z dodatkowymi polami, w tym z prototypem null, pozostają obsługiwane. Dla kompletnego repozytorium (Node >=22) uruchom:
