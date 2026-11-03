@@ -185,3 +185,7 @@ Dodając nowy konkurs należy co najmniej:
 5. zaktualizować allowlistę Firestore, jeśli konkurs ma być współdzielony,
 6. dodać testy punktacji, struktury pełnego arkusza i trybów treningowych,
 7. zaktualizować README oraz dokumentację modelu danych, jeśli zmienia się schemat.
+
+## WP-10 — przygotowanie synchronizacji historii Androida
+
+Room v5 przechowuje lokalny outbox identyfikatorów nowych prób należących do jawnie wybranego ucznia i bieżącego opiekuna. Zapisy wyniku i intencji są atomowe, a żadne prywatne rozwiązania nie trafiają do kolejki. To etap przygotowawczy — **nie wykonuje jeszcze transferu do Firestore**. Kontrakt przyszłego transferu, walidacja właściciela i odbiór dwukontowy: `docs/WP10_ANDROID_SYNC.md`. Legacy historia pozostaje lokalna do WP-20.

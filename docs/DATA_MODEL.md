@@ -1,3 +1,11 @@
+## WP-10 — lokalny outbox prób na Androidzie, Room v5 (2026-11-03)
+
+Room 4→5: nowa tabela `attempt_sync_outbox` (`attemptId` PK i FK→`attempts.id` ON DELETE CASCADE, `ownerUserId`, `studentId`, `queuedAt`; indeks `ownerUserId,queuedAt`). Przy pierwszym uruchomieniu po migracji kolejka jest pusta: **brak niejawnego importu i przypisywania dawnych wyników według pseudonimu**. Dla nowej próby z jawnie wybranym, należącym do bieżącego Firebase Auth uczniem powstaje w tej samej transakcji co wynik i statystyki **lokalna intencja** powiązana na stałe z UID i studentId. Zapis ponownego `attemptId` nie podmienia właściciela ani nie nalicza statystyk ponownie. Kolejka nie zawiera surowych odpowiedzi, JSON testu ani materiałów Sources.
+
+**To nie jest synchronizacja sieciowa:** brak uploadu, ACK, odczytu historii z Firestore, obsługi konfliktów i propagacji na drugie urządzenie. Dotychczasowa historia `attempts`, `skill_stats` i `reference_sheets` pozostaje bez zmian. Docelowy format przy przyszłej wysyłce: `Attempt v1` w `students/{studentId}/attemptsV2/{attemptId}`, z `rankingEligible:false`; granice prywatnych rozwiązań nadal obowiązują. Osobny WP-20 obejmuje migrację starych rekordów i dual-read. Szczegóły: `docs/WP10_ANDROID_SYNC.md`.
+
+---
+
 ## WP-09 — nieaktywny checkpoint przeglądu wykonania (2026-11-03)
 
 Dodatkowe, opcjonalne pole backend-only `accountDeletionJobs/{uid}.executionPreview` ma `version:'1.0'`, `phase:'firestore-review'|'manual-gates-required'`, `cursor` (identyfikator ostatniej strony), `scopeIndex`, `page`, `lastPath`, `scannedPages` i `scannedPaths`. Nie zmienia `checkpoint` rzeczywistej inwentaryzacji ani stanu `fenced`. Jeden transakcyjny krok czyta jedną stronę `inventoryPages` i aktualizuje jedynie marker; nie przepisuje ani nie usuwa inwentaryzowanych dokumentów. Checkpoint to techniczna symulacja, nie zgoda na wykonanie. Wszystkie fazy mają `deletionEnabled:false`. Przy błędzie spójności danych operacja odmawia zapisu.

@@ -81,6 +81,19 @@ interface AttemptDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAttempt(attempt: AttemptEntity)
 
+    // Intents are persisted in the same Room transaction as new results.
+    // Only a future, owner-checked uploader may ACK after a confirmed server write.
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun enqueueAttemptUpload(entry: AttemptSyncOutboxEntity): Long
+
+    @Query("""
+        SELECT * FROM attempt_sync_outbox
+        WHERE ownerUserId = :ownerUid
+        ORDER BY queuedAt ASC, attemptId ASC
+        LIMIT :limit
+    """)
+    suspend fun getPendingAttemptUploads(ownerUid: String, limit: Int = 20): List<AttemptSyncOutboxEntity>
+
     @Query("DELETE FROM attempts WHERE id = :id")
     suspend fun deleteAttempt(id: String)
 

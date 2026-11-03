@@ -10,9 +10,21 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 /** Nullable addition preserves pre-account local results without guessing child identity. */
 internal const val ADD_STUDENT_ID_COLUMN_SQL = "ALTER TABLE attempts ADD COLUMN studentId TEXT"
 
+internal const val CREATE_ATTEMPT_SYNC_OUTBOX_TABLE_SQL = """
+    CREATE TABLE IF NOT EXISTS attempt_sync_outbox (
+        attemptId TEXT NOT NULL PRIMARY KEY,
+        ownerUserId TEXT NOT NULL,
+        studentId TEXT NOT NULL,
+        queuedAt INTEGER NOT NULL,
+        FOREIGN KEY(attemptId) REFERENCES attempts(id) ON UPDATE NO ACTION ON DELETE CASCADE
+    )
+"""
+internal const val CREATE_ATTEMPT_SYNC_OUTBOX_INDEX_SQL =
+    "CREATE INDEX IF NOT EXISTS index_attempt_sync_outbox_ownerUserId_queuedAt ON attempt_sync_outbox(ownerUserId, queuedAt)"
+
 @Database(
-    entities = [AttemptEntity::class, SkillStatEntity::class, ReferenceSheetEntity::class],
-    version = 4,
+    entities = [AttemptEntity::class, SkillStatEntity::class, ReferenceSheetEntity::class, AttemptSyncOutboxEntity::class],
+    version = 5,
     exportSchema = false
 )
 abstract class MatKonkursDatabase : RoomDatabase() {
@@ -68,6 +80,13 @@ abstract class MatKonkursDatabase : RoomDatabase() {
         private val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(ADD_STUDENT_ID_COLUMN_SQL)
+            }
+        }
+
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(CREATE_ATTEMPT_SYNC_OUTBOX_TABLE_SQL)
+                db.execSQL(CREATE_ATTEMPT_SYNC_OUTBOX_INDEX_SQL)
             }
         }
 
@@ -187,7 +206,7 @@ abstract class MatKonkursDatabase : RoomDatabase() {
                     MatKonkursDatabase::class.java,
                     "matkonkurs_database"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                     .build()
                 INSTANCE = instance
                 instance
