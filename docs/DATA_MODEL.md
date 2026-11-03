@@ -753,3 +753,7 @@ Nie zastępuje to niezależnego sprawdzenia rozwiązania matematycznego.
 Kontrola obowiązuje przy zapisie nowego klucza. Nie zmieniono JSON
 v1 ani istniejących dokumentów Firestore, Room i uprawnień; dane
 historyczne wymagają osobnej oceny, nie destrukcyjnego przepisania.
+
+## WP-09 — wewnętrzny AccountDeletionJob v1.0 (2026-11-03)
+
+Nowa, backend-only kolekcja `accountDeletionJobs/{ownerUid}` nie jest udostępniona SDK klienta. Dokument kontrolny ma `schemaVersion:'1.0'`, `ownerUid`, `operationId`, `manualApprovalId`, `state:'fenced'`, `checkpoint:{phase:'inventory',cursor:null}`, `createdAt` i `updatedAt` (ISO UTC). Istnienie markera w dowolnej wersji blokuje właścicielskie zapisy klientowe w przygotowanych Rules i zapisy generatora sprawdzające transakcyjny guard. Nie zawiera danych ani pseudonimów dzieci. **Marker jest jedynie trwałym punktem startowym, nie dowodem wykonanego skasowania**; żaden executor ani procedura autodelete nie jest aktywna. Zmiany nie wymagają migracji Room ani istniejących dokumentów Firestore. Rzeczywiste użycie wymaga odrębnego manualnego odbioru reguł, writerów backendu, retencji, Storage i Auth.

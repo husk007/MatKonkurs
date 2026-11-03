@@ -485,3 +485,19 @@ test('maximum valid lease still expires and can be reclaimed without new quota',
   assert.notEqual(first.leaseId, second.leaseId);
   assert.equal(docs.get(`generationQuotaHours/${generationQuotaId(job.ownerUid, 0)}`).count, 1);
 });
+
+test('WP-09 account erasure marker fences generator claim, lease and private-key writes', async()=>{
+  const {db,docs}=memoryFirestore();
+  const {jobs}=createFirestorePorts({db,clock:()=>10});
+  const first=await jobs.claim(job);
+  docs.set('accountDeletionJobs/parent-1',{schemaVersion:'1.0',ownerUid:'parent-1',state:'fenced'});
+  assert.equal(await jobs.isActive({...job,leaseId:first.leaseId}),false);
+  await assert.rejects(jobs.renew({...job,leaseId:first.leaseId}),/fence/);
+  await assert.rejects(jobs.claim({...job,requestId:'after-fence'}),/fence/);
+  await assert.rejects(jobs.finish({...job,leaseId:first.leaseId,
+    request,response,privateAnswerKey:key}),/fence/);
+  assert.equal(docs.has('tests/'+publicTest.testId),false);
+  assert.equal(docs.has('privateAnswerKeys/'+publicTest.testId),false);
+  assert.equal(docs.get('generationJobs/'+generatorJobId(job.ownerUid,job.requestId)).status,'working');
+  assert.equal((await jobs.claim({...job,ownerUid:'another-parent'})).state,'claimed');
+});
