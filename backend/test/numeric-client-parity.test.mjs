@@ -6,18 +6,19 @@ const numeric = {formatId:'numeric'};
 test('numeric equivalence matches Android scalar handling for decimal aliases and units', () => {
   for (const [left, right] of [
     ['5 cm', '5cm'], ['5 zł', '5 PLN'], ['1,50 m', '1.5m'],
-    ['5.', '5'], ['5', '5 km'], ['5 litrów', '5 L'],
-    ['2 minuty', '2 min'], ['3 godziny', '3 h'], ['12%', '12 %']
+    ['5.', '5'], ['5 litrów', '5 L'],
+    ['2 minuty', '2 min'], ['3 godziny', '3 h']
   ]) {
     assert.equal(agree(numeric, left, right, 'kangur'), true, `${left} vs ${right}`);
     assert.equal(agree(numeric, right, left, 'kangur'), true, `${right} vs ${left}`);
   }
 });
 
-test('numeric equivalence rejects Unicode compatibility collisions and incompatible units', () => {
+test('numeric equivalence rejects Unicode collisions, unsafe units and percentages', () => {
   for (const [left, right] of [
-    ['５', '5'], ['Ⅳ', 'IV'], ['5 cm', '5 m'],
-    ['5 cm²', '5 cm³'], ['1e3', '1000'], ['2+3', '5']
+    ['５', '5'], ['Ⅳ', 'IV'], ['5 cm', '5 m'], ['5', '5 km'],
+    ['5 cm²', '5 cm³'], ['1e3', '1000'], ['2+3', '5'],
+    ['12%', '12 %'], ['12%', '12'], ['12%', '12%']
   ]) assert.equal(agree(numeric, left, right, 'kangur'), false, `${left} vs ${right}`);
 });
 
