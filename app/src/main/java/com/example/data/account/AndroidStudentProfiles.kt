@@ -69,11 +69,9 @@ class AndroidStudentProfiles(
             "schemaVersion" to "1.0", "studentId" to id, "ownerUserId" to uid,
             "displayName" to name, "createdAt" to now, "updatedAt" to now
         )
-        firestore.runTransaction { transaction ->
-            check(!transaction.get(ref).exists()) { "Kolizja identyfikatora profilu." }
-            transaction.set(ref, payload)
-            Unit
-        }.addOnCompleteListener { task ->
+        // Firestore Rules do not allow reading an absent student document on client.
+        // A UUIDv4 collision is negligible; server Rules remain the authority for writes.
+        ref.set(payload).addOnCompleteListener { task ->
             if (auth.currentUser?.uid != uid) {
                 onDone(Result.failure(IllegalStateException("Konto zmieniło się podczas zapisu.")))
             } else if (task.isSuccessful) onDone(Result.success(Unit))
