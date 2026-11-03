@@ -29,7 +29,7 @@ test('all answer formats validate without coercing indices',()=>{
  assert.throws(()=>validateGenerated({questions:[{...raw,options:['A','B','C','D'],correct:['0']}]},[{...slot,type:'multi',options:[1,2,3,4]}]));
 });
 test('verifier must agree, validate Polish and report suitable grade',()=>{
- const qs=validateGenerated(good,[slot]);assert.equal(validateVerification(verification,qs),qs);
+ const qs=validateGenerated(good,[slot]);assert.deepEqual(validateVerification(verification,qs),qs);
  for(const change of [{answer:28},{unambiguous:false},{correctPolish:false},{gradeAppropriate:false},{id:'wrong'}])assert.throws(()=>validateVerification({answers:[{...verification.answers[0],...change}]},qs));
 });
 test('independent verification prompt excludes answer key and explanation',()=>{

@@ -31,10 +31,11 @@ test('published session scores correct, incorrect and skipped with source point 
  const result=evaluateExam(s.exam,{[q.id]:wrong});assert.equal(result.earnedPoints,-q.points/4);assert.equal(result.skippedCount,26);
  const restored=restoreSession(JSON.parse(JSON.stringify(s)),'guest');assert(restored);assert.equal(restored.result.totalPoints,135);
 });
-test('unreviewed contests use original generation and score behavior',()=>{
- for(const id of ['kangur','leon','puchacz','omj','olimpus']){
-  const grade=id==='omj'?6:3, cfg={contestId:id,grade,mode:'full',seed:99};
-  const a=createExam(cfg),b=original.createExam(cfg);delete a.id;delete b.id;assert.deepEqual(a,b);
+test('unreviewed Puchacz variants continue to delegate to legacy generation',()=>{
+ for(const grade of [1,2,3])for(const stage of ['1','2','3']){
+  const cfg={contestId:'puchacz',grade,stage,mode:'full',seed:99};
+  const a=createExam(cfg),b=original.createExam(cfg);delete a.id;delete b.id;
+  assert.deepEqual(a,b);
  }
 });
 test('same-grade source context covers all available primary papers and has no answer templates',()=>{

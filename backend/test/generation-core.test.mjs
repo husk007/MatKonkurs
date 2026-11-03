@@ -380,7 +380,7 @@ test('transactional hourly quota rejection stops before model calls',async()=>{
   assert.equal(h.seen.length,0);
 });
 
-test('rate-limit retry metadata getters cannot escape or start paid generation', async () => {
+test('rate-limit retry accessors never execute or start paid generation', async () => {
   for (const kind of ['throwing', 'changing', 'invalid']) {
     let reads = 0, billableCalls = 0;
     const claim = {state: 'rate_limited'};
@@ -394,8 +394,8 @@ test('rate-limit retry metadata getters cannot escape or start paid generation',
       planner: {plan: async () => {billableCalls++; throw Error('unexpected planner');}}});
     const result = await h.invoke();
     assert.equal(result.error.code, 'RATE_LIMITED', kind);
-    assert.equal(result.error.retryAfterSeconds, kind === 'changing' ? 39 : 3600, kind);
-    assert.equal(reads, 1, kind);
+    assert.equal(result.error.retryAfterSeconds, 3600, kind);
+    assert.equal(reads, 0, kind);
     assert.equal(billableCalls, 0, kind);
     assert.equal(h.writes.length, 0, kind);
     assert.equal(JSON.stringify(result).includes('PRIVATE_FIRESTORE_QUOTA_DETAIL'), false, kind);
@@ -1334,35 +1334,33 @@ test('claim without a bounded lease token cannot look up profiles or invoke paid
   assert.equal(h.writes.length, 0);
 });
 
-test('claim token is read once then pinned for every probe and final save', async () => {
+test('claim lease accessor cannot authorize paid generation', async () => {
   const claimed = {state: 'claimed'};
-  let reads = 0, probes = 0, saved;
+  let reads = 0, probes = 0, lookups = 0, modelCalls = 0, saves = 0;
   Object.defineProperty(claimed, 'leaseId', {get() {
     reads++;
     return reads === 1 ? 'stable-lease-123' : 'different-lease';
   }});
   const h = setup({
-    jobs: {
-      claim: async () => claimed,
-      isActive: async context => {
-        probes++;
-        assert.equal(context.leaseId, 'stable-lease-123');
-        return true;
-      },
-      finish: async context => {saved = context;}
-    }
+    jobs: {claim: async () => claimed,
+      isActive: async () => {probes++; return true;},
+      finish: async () => {saves++;}},
+    profiles: {resolve: async () => {lookups++; return profile();}},
+    planner: {plan: async () => {modelCalls++; return planned();}}
   });
   const response = await h.invoke();
-  assert.equal(response.status, 'ok');
-  assert.equal(reads, 1);
-  assert.ok(probes >= 3);
-  assert.equal(saved.leaseId, 'stable-lease-123');
-  assert.equal(saved.privateAnswerKey.answers[0].correctAnswer, '5');
+  assert.equal(response.error.code, 'TEMPORARILY_UNAVAILABLE');
+  assert.equal(reads, 0, 'claim getter must never execute');
+  assert.equal(probes, 0);
+  assert.equal(lookups, 0);
+  assert.equal(modelCalls, 0);
+  assert.equal(saves, 0);
+  assert.equal(JSON.stringify(response).includes('stable-lease-123'), false);
 });
 
 
-test('claim state is read once and stays pinned for the entire decision', async () => {
-  let reads = 0, plannerCalls = 0;
+test('claim state accessor cannot authorize any paid model stage', async () => {
+  let reads = 0, plannerCalls = 0, lookups = 0;
   const unstable = {leaseId: 'stable-lease-id'};
   Object.defineProperty(unstable, 'state', {get() {
     reads++;
@@ -1370,13 +1368,15 @@ test('claim state is read once and stays pinned for the entire decision', async 
   }});
   const h = setup({
     jobs: {claim: async () => unstable},
+    profiles: {resolve: async () => {lookups++; return profile();}},
     planner: {plan: async () => {plannerCalls++; return planned();}}
   });
   const result = await h.invoke();
-  assert.equal(result.status, 'ok');
-  assert.equal(reads, 1);
-  assert.equal(plannerCalls, 1);
-  assert.equal(h.writes.length, 1);
+  assert.equal(result.error.code, 'TEMPORARILY_UNAVAILABLE');
+  assert.equal(reads, 0);
+  assert.equal(lookups, 0);
+  assert.equal(plannerCalls, 0);
+  assert.equal(h.writes.length, 0);
 });
 
 test('unknown state cannot turn into a claimed paid job after several getter reads', async () => {
@@ -1393,7 +1393,7 @@ test('unknown state cannot turn into a claimed paid job after several getter rea
   const result = await h.invoke();
   assert.equal(result.status, 'error');
   assert.equal(result.error.code, 'TEMPORARILY_UNAVAILABLE');
-  assert.equal(reads, 1);
+  assert.equal(reads, 0);
   assert.equal(lookups, 0);
   assert.equal(modelCalls, 0);
   assert.equal(h.writes.length, 0);
