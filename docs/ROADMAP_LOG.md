@@ -10907,3 +10907,12 @@ W `web/src/print.js` zarówno `profile.grade`, jak i `question.points` są teraz
 
 Wykonano `node --test web/src/print.test.js` (**4/4 PASS**) i `node --check` (**2/2 PASS**) w Node.js 22.16.0 na dokładnych blobach GitHub, z atrapą `visual.js` (wszystkie testy używają `visual: null`). W izolowanym V8 nowa regresja nie przechodziła na poprzednim kodzie (pozostałe trzy przechodziły). Pełny checkout, `npm ci`, Vite/Chromium E2E i Firebase nie były wykonywane. Bramka ukończenia sesji pozostaje, ale lokalny klient nadal posiada legacy answer key; nie jest to serwerowa izolacja odpowiedzi.
 
+## 2026-11-03 — FIX-0: spójność regresji i klucza LEON
+- Stan bazowy `main`: `0e637a045a4e2cdfbd3a494dbbd10101fa879587`; FIX-0 TODO; WP-07 MANUAL.
+- Backend: oczekiwania czterech testów claim/retry dostosowano do istniejącej ochrony przed getterami (bez osłabiania odmowy).
+- Numeric: zachowano zgodność skalarów Android, ale nowy verifier nie akceptuje brakującej jednostki ani procentów jako liczby.
+- WWW: porównanie wyniku weryfikacji AI po wartości; Puchacz jest jedynym nieaudytowanym przypadkiem delegacji do generic.
+- LEON: `commitLeon` przelicza indeks odpowiedzi po rezerwacji i zachowuje jednoelementowy klucz typu `multi`; nowy test sesji.
+- Kontrole: składnia edytowanych plików JS V8 PASS; izolowana funkcja LEON przed zmianą oddawała skalar 20, po zmianie `[1]`.
+- Nie przeprowadzono pełnego `node tools/run-offline-tests.mjs` (brak checkoutu: DNS github.com); nie wykonano Node repo, npm, Emulator, Gradle, E2E ani Actions.
+- Brak dowodów LIVE/MANUAL. FIX-0 pozostaje PARTIAL do 8/8 suit PASS; następnie WP-08.
