@@ -11005,3 +11005,12 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Nie uruchomiono: pełne 8/8 OFFLINE, npm ci, Firebase Emulator, Gradle, Actions, urządzenie.
 - Manual: pełny audyt danych i osieroconych rekordów, zaufany backup, retencja, wszystkie writery, dwa konta, Firebase deploy.
 - NEXT: nieaktywny etapowy executor Firestore → Storage → Auth z odpornym na restart postępem; nie uruchamiać kasowania.
+
+### 2026-11-03 — WP-09: locked executor handoff (agent range -> MANUAL)
+- Zakres: backend/src/account-deletion-executor-gate.mjs — transakcyjny, idempotentny plan bez uruchamiania kasowania.
+- Kolejność etapów: Firestore -> Storage -> Firebase Auth; 9 jawnych, nadal niespełnionych manualnych bramek, status zawsze deletionEnabled:false.
+- Testy lokalne Node.js 22.16.0: 9/9 PASS; node --check 2/2 PASS; pliki zgodne z blob SHA c96726b7 i 44ed7ca8.
+- Bez pełnego checkoutu (DNS github.com niedostępny): nie uruchomiono pełnej suity 8/8, npm ci, Gradle ani Firebase Emulator.
+- GitHub Actions pominięte celowo (limit wyczerpany). Brak deployu, migracji danych i operacji kasowania.
+- Odblokowanie: audyt wszystkich właścicieli/Storage/Auth, spójny inwentarz, kontrola writerów, backup i retencja, Rules/Admin Emulator (2 konta), App Check i niezależna zgoda.
+- WP-09 MANUAL po merge; następny zakres agentowy według zależności: WP-10.
