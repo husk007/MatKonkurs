@@ -211,6 +211,10 @@ test('user and student records are private to their owner', async () => {
   await assertFails(other.doc('students/student-1').set(student(OTHER)));
   await assertFails(owner.doc('students/student-1').update({ ownerUserId: OTHER }));
   await assertFails(owner.doc('students/student-2').set(student(OWNER, 'student-2', { email: 'child@example.com' })));
+  // Deletion must be server-driven so nested attempts and historical stats do not orphan.
+  await assertFails(owner.doc(`users/${OWNER}`).delete());
+  await assertFails(owner.doc('students/student-1').delete());
+  await assertFails(other.doc('students/student-1').delete());
 });
 
 test('generated public tests are owner-readable but client writes are forbidden', async () => {

@@ -10949,3 +10949,12 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Kontener niedostępny (redis.exceptions.ConnectionError); GitHub Actions celowo pominięte; Emulator/Firebase live nieuruchomione.
 - Bez deployu, bez usuwania danych, bez zmian Rules; FIX-0 8/8 OFFLINE nadal bez dowodu.
 - PR/merge SHA do uzupełnienia na podstawie GitHub po scaleniu; WP-09 PARTIAL, NEXT bezpieczny backendowy proces usuwania.
+
+### 2026-11-03 — WP-09: bezpieczny podgląd serwerowego kasowania
+- Zakres: tylko-odczytowy adapter onCall preflight z reautoryzacją <= 5 min, sprawdzonym App Check, limitem 200 rekordów na kolekcję i bezpiecznym liczeniem historii.
+- Bezpiecznik: każde inne action niż preview odrzucone; brak delete/commit/export runtime; wynik nigdy nie zawiera danych ucznia ani kluczy.
+- Rules: zabronione klientowe delete users/students, żeby nie osieracać historii; test odmowy dla właściciela i obcego konta.
+- Testy: dopisano backend Node i przypadki Rules Emulator; szczegółowy wynik rzeczywistego wykonania w PR.
+- Niewykonane: zaufane npm ci/pełna suita, Emulator, Gradle/Room, LIVE Auth/App Check, odbiór retencji i urządzenie; Actions celowo pominięte.
+- Zero deployu, zero rzeczywistych usunięć, bez migracji Room i bez przeniesienia danych.
+- WP-09 PARTIAL; NEXT agent: wznowialny backendowy executor z blokadą zapisów i kompletnym cleanupem po manualnej akceptacji.

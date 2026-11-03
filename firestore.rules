@@ -262,13 +262,17 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow read, delete: if isCurrentUser(userId);
+      allow read: if isCurrentUser(userId);
+      // A client-only delete would orphan child records; Admin cleanup is gated.
+      allow delete: if false;
       allow create, update: if isCurrentUser(userId) &&
         validUser(request.resource.data);
     }
 
     match /students/{studentId} {
-      allow read, delete: if isOwner(resource.data);
+      allow read: if isOwner(resource.data);
+      // Profile deletion must follow audited server cleanup, not a single SDK call.
+      allow delete: if false;
       allow create: if signedIn() &&
         validStudent(request.resource.data, studentId);
       allow update: if signedIn() &&
