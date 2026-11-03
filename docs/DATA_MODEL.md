@@ -1,3 +1,9 @@
+## WP-10 — transakcyjny upload Attempt v1 (2026-11-04)
+
+Bez zmian schematu Room v5 i Firestore Attempt v1. Istniejące `attempt_sync_outbox` przechowuje trwały zamiar do chwili ACK. Android serializuje wyłącznie minimalny `{ownerUserId,payload:Attempt v1}` z `rankingEligible:false` do `students/{studentId}/attemptsV2/{attemptId}`; payload nie zawiera nazwiska/pseudonimu, ocen pojedynczych zadań, testJson ani rozwiązań. `editionId:null` nie dowodzi porównywalności wyników. Firestore SDK transaction wymaga serwera i sprawdza bieżącego właściciela, blokadę zapisu egzekwują Security Rules. Sukces identycznego dokumentu jest idempotentny; różny rekord pod tym samym ID pozostaje konfliktem, bez nadpisania. Po potwierdzonym commit tylko właściwy owner+student+attempt jest ACK-owany lokalnie; timeout lub wylogowanie nie kasuje outboxa. Wyniki legacy nadal wyłącznie lokalnie do WP-20. Testy rzeczywiste SDK/Rules Emulator/App Check, Room i dwóch kont wymagają odbioru manualnego.
+
+---
+
 ## WP-10 — lokalny outbox prób na Androidzie, Room v5 (2026-11-03)
 
 Room 4→5: nowa tabela `attempt_sync_outbox` (`attemptId` PK i FK→`attempts.id` ON DELETE CASCADE, `ownerUserId`, `studentId`, `queuedAt`; indeks `ownerUserId,queuedAt`). Przy pierwszym uruchomieniu po migracji kolejka jest pusta: **brak niejawnego importu i przypisywania dawnych wyników według pseudonimu**. Dla nowej próby z jawnie wybranym, należącym do bieżącego Firebase Auth uczniem powstaje w tej samej transakcji co wynik i statystyki **lokalna intencja** powiązana na stałe z UID i studentId. Zapis ponownego `attemptId` nie podmienia właściciela ani nie nalicza statystyk ponownie. Kolejka nie zawiera surowych odpowiedzi, JSON testu ani materiałów Sources.

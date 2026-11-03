@@ -188,4 +188,4 @@ Dodając nowy konkurs należy co najmniej:
 
 ## WP-10 — przygotowanie synchronizacji historii Androida
 
-Room v5 przechowuje lokalny outbox identyfikatorów nowych prób należących do jawnie wybranego ucznia i bieżącego opiekuna. Zapisy wyniku i intencji są atomowe, a żadne prywatne rozwiązania nie trafiają do kolejki. To etap przygotowawczy — **nie wykonuje jeszcze transferu do Firestore**. Kontrakt przyszłego transferu, walidacja właściciela i odbiór dwukontowy: `docs/WP10_ANDROID_SYNC.md`. Legacy historia pozostaje lokalna do WP-20.
+Room v5 przechowuje lokalny outbox identyfikatorów nowych prób należących do jawnie wybranego ucznia i bieżącego opiekuna. Zapisy wyniku i intencji są atomowe, a żadne prywatne rozwiązania nie trafiają do kolejki. Kolejny etap uruchamia transakcyjny uploader nowych, jawnie powiązanych prób do `students/{studentId}/attemptsV2` z kontrolą właściciela i idempotentnym ACK. Firestore transakcje nie są kolejkowane offline; Room zachowuje niewysłane intencje. Klient nie pobiera jeszcze historii z drugiego urządzenia. Szczegóły i testy manualne: `docs/WP10_ANDROID_SYNC.md`. Legacy historia pozostaje lokalna do WP-20.

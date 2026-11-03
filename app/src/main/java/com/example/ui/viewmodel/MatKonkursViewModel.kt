@@ -3,12 +3,15 @@ package com.example.ui.viewmodel
 import android.app.Application
 import android.content.Context
 import android.net.Uri
+import android.net.ConnectivityManager
+import android.net.Network
 import android.provider.OpenableColumns
 import android.util.Log
 import android.widget.Toast
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
+import com.example.data.account.AndroidAttemptUploader
 import com.example.data.account.CloudStudent
 import com.example.data.account.SelectedStudentIdentity
 import com.example.data.account.cloudStudentIdForAttempt
@@ -28,6 +31,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -130,6 +134,16 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
     val referenceImportState: StateFlow<ReferenceImportUiState> = _referenceImportState.asStateFlow()
     private val _referenceLibrarySyncState = MutableStateFlow(ReferenceLibrarySyncUiState())
     val referenceLibrarySyncState: StateFlow<ReferenceLibrarySyncUiState> = _referenceLibrarySyncState.asStateFlow()
+    // Conflated signals serialize uploads across login changes and network callbacks.
+    private val attemptUploadSignals = Channel<Unit>(Channel.CONFLATED)
+    private val connectivityManager = application.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+    private val attemptNetworkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) { requestAttemptUpload() }
+    }
+    private val attemptAuthListener = FirebaseAuth.AuthStateListener { requestAttemptUpload() }
+    private var listeningForAttemptNetwork = false
+    private var listeningForAttemptAuth = false
+    private fun requestAttemptUpload() { attemptUploadSignals.trySend(Unit) }
     private val generationTasks = GenerationTaskRunner(viewModelScope)
     private var timerJob: Job? = null
     private var generatingTimerJob: Job? = null
@@ -159,6 +173,26 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 referenceText = savedReferenceText, filterContestId = contest.id, filterGrade = validGrade, filterMode = "all")
         }
         startSharedReferenceSync(showStatus = false)
+        viewModelScope.launch(Dispatchers.IO) {
+            for (signal in attemptUploadSignals) {
+                if (FirebaseApp.getApps(getApplication()).isEmpty()) continue
+                val uid = FirebaseAuth.getInstance().currentUser?.uid ?: continue
+                try {
+                    AndroidAttemptUploader(FirebaseAuth.getInstance(), com.google.firebase.firestore.FirebaseFirestore.getInstance(), dao)
+                        .uploadPending(uid)
+                } catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { /* Keep intents for next connectivity/login signal. */ }
+            }
+        }
+        if (FirebaseApp.getApps(application).isNotEmpty()) {
+            FirebaseAuth.getInstance().addAuthStateListener(attemptAuthListener)
+            listeningForAttemptAuth = true
+            try {
+                connectivityManager?.registerDefaultNetworkCallback(attemptNetworkCallback)
+                listeningForAttemptNetwork = connectivityManager != null
+            } catch (_: RuntimeException) { /* No network callback: login/new test still trigger retry. */ }
+            requestAttemptUpload()
+        }
     }
 
     fun navigateTo(screen: Screen) {
@@ -169,6 +203,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             _uiState.update { it.copy(isGenerating = false) }
         }
         _currentScreen.value = screen
+        if (screen is Screen.Home || screen is Screen.Settings) requestAttemptUpload()
     }
     fun setStudentName(name: String) {
         // A manually edited nickname is an offline name, not the selected cloud identity.
@@ -184,6 +219,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             it.copy(studentName = student.displayName,
                 selectedStudent = SelectedStudentIdentity(student.studentId, uid, student.displayName))
         }
+        requestAttemptUpload()
     }
 
     fun clearCloudStudentSelection() {
@@ -674,8 +710,20 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         }
         prefs.edit().putString("last_result_contest", result.contestId).putInt("last_result_grade", result.grade)
             .putString("last_result_mode", result.mode).putString("last_result_student", result.studentName).apply()
+        requestAttemptUpload()
         return committedResult
     }
+    override fun onCleared() {
+        if (listeningForAttemptNetwork) {
+            runCatching { connectivityManager?.unregisterNetworkCallback(attemptNetworkCallback) }
+        }
+        if (listeningForAttemptAuth) {
+            FirebaseAuth.getInstance().removeAuthStateListener(attemptAuthListener)
+        }
+        attemptUploadSignals.close()
+        super.onCleared()
+    }
+
     fun openPastAttempt(attempt: AttemptEntity) {
         val evals = try { evalAdapter.fromJson(attempt.evaluationsJson) ?: emptyList() } catch (e: Exception) { emptyList() }
         val testResult = TestResult(testId = attempt.id, studentName = attempt.studentName, contestId = attempt.contestId,

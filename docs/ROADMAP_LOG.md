@@ -11024,3 +11024,12 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Brak DNS do github.com w kontenerze: pełny checkout i `node tools/run-offline-tests.mjs` (FIX-0 8/8) nadal niedostępne; nie wykonano Gradle, Firebase Emulator, npm ci ani testu urządzenia.
 - GitHub Actions celowo nie uruchamiano i nie oczekiwano na CI (limit wyczerpany).
 - NEXT: idempotentny, owner-checked uploader Attempt v1 do attemptsV2, bezpieczny ACK, kolejka retry; potem dual-read/skillStats, migracja legacy osobno WP-20. Manual: migracje Room v1–v4, dwukontowe Rules Emulator, App Check, utrata sieci i urządzenie.
+
+## 2026-11-04 — WP-10, przyrost 2 (uploader Android)
+- Zakres: Attempt v1 bez danych prywatnych, właścicielski Firebase transaction -> students/{studentId}/attemptsV2/{attemptId}, idempotentny konflikt/ACK outbox.
+- Wyzwalacze: auth, sieć, wybór profilu, zakończenie testu, Home/Settings; bez kolejkowania offline w Firebase SDK.
+- LOCAL: `kotlinc` faktyczny AttemptUploadContract.kt (Git blob SHA zgodne) + stubs Room: 8/8 smoke PASS; faktyczne 4 metody testowe Kotlin PASS z zastępczym JUnit. AndroidAttemptUploader.kt skompilował się z atrapami Firebase/DAO i prawdziwą biblioteką coroutines. Nie są to testy Gradle, SDK ani Emulator.
+- LOCAL: `git ls-remote` odmówił: Could not resolve host: github.com; brak pełnej macierzy `node tools/run-offline-tests.mjs`.
+- MANUAL: Gradle/JUnit/Robolectric, Firebase Rules Emulator (2 konta), App Check, zaufany `npm ci`, rzeczywisty test bez sieci/retry, urządzenie.
+- CI/Actions celowo pominięte z powodu limitu; nie było deploymentu ani operacji produkcyjnych.
+- WP-10 PARTIAL; NEXT dual-read/odczyt historii z drugiego urządzenia.

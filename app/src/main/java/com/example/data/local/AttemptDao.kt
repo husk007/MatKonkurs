@@ -94,6 +94,14 @@ interface AttemptDao {
     """)
     suspend fun getPendingAttemptUploads(ownerUid: String, limit: Int = 20): List<AttemptSyncOutboxEntity>
 
+    // ACK only the originally queued owner/student, never a different account's intent.
+    @Query("""
+        DELETE FROM attempt_sync_outbox
+        WHERE attemptId = :attemptId AND ownerUserId = :ownerUid AND studentId = :studentId
+          AND EXISTS(SELECT 1 FROM attempts WHERE id = :attemptId AND studentId = :studentId)
+    """)
+    suspend fun ackSyncedAttempt(attemptId: String, ownerUid: String, studentId: String): Int
+
     @Query("DELETE FROM attempts WHERE id = :id")
     suspend fun deleteAttempt(id: String)
 
