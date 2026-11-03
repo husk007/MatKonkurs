@@ -17,6 +17,7 @@ import com.example.data.local.AttemptEntity
 import com.example.data.local.MatKonkursDatabase
 import com.example.data.local.ReferenceSheetEntity
 import com.example.data.local.SkillStatEntity
+import com.example.data.local.newAttemptOutboxEntry
 import com.example.data.model.*
 import com.example.diagnostics.DiagnosticContext
 import com.example.diagnostics.DiagnosticEvent
@@ -652,6 +653,12 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                     completedAt = existing.completedAt, evaluations = checkNotNull(evalAdapter.fromJson(existing.evaluationsJson)))
             } else {
                 dao.insertAttempt(entity)
+                // Queue is local-only for now: no Firestore writes or answer payload.
+                // The identity is bound to the signed-in owner, never inferred from a nickname.
+                val pendingUpload = newAttemptOutboxEntry(
+                    entity.id, linkedStudentId, activeUid, System.currentTimeMillis()
+                )
+                if (pendingUpload != null) dao.enqueueAttemptUpload(pendingUpload)
                 val studentNorm = result.studentName.trim().lowercase()
                 for (ev in result.evaluations) {
                     val current = dao.getSkillStat(studentNorm, result.contestId, result.grade, ev.skill)
