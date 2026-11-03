@@ -21,6 +21,7 @@ function fixture(t) {
   put('tools/source-importer/test/one.test.mjs');
   put('tests/security-model.static.test.cjs', 'const {test}=require("node:test");test("ok",()=>{});\n');
   put('tests/certificate-parser.test.cjs', 'const {test}=require("node:test");test("signing",()=>{});\n');
+  put('tests/firestore-rules-environment.test.cjs', 'const {test}=require("node:test");test("environment",()=>{});\n');
   put('tools/run-offline-tests.test.mjs');
   put('tools/attempt-backfill/create-only.test.mjs');
   put('tools/attempt-backfill/audit-v2-parents.test.mjs');
@@ -59,7 +60,9 @@ test('collects eight explicit dependency-free suites, including Node-only browse
   assert.equal(plan[1].args.length, 1);
   assert.equal(plan[2].args.length, 3);
   assert.equal(plan[3].args.length, 2);
-  assert.equal(plan[6].args.length, 17);
+  assert.ok(plan[6].args.includes(join(root, 'tools/offline-tool-tests.test.mjs')));
+  assert.equal(new Set(plan[6].args).size, plan[6].args.length, 'each discovered test runs once');
+  assert.ok(plan[5].args.includes(join(root, 'tests/firestore-rules-environment.test.cjs')));
   assert.equal(plan[7].args.length, 3);
   assert.ok(plan[7].args.every(arg => !arg.endsWith('.mjs')));
   assert.ok(plan.every(s => !s.args.some(arg => arg.includes('emulator-tests') || arg.includes('firestore.rules.test.cjs'))));
@@ -67,13 +70,14 @@ test('collects eight explicit dependency-free suites, including Node-only browse
 
 test('new tool and operator regressions are discovered and a failing one stops green evidence', t => {
   const {root, put} = fixture(t);
+  const baselineCount = collectOfflineSuites(root)[6].args.length;
   const newTool = put('tools/future-regression.test.mjs');
   const newAudit = put('tools/attempt-backfill/future-audit.test.mjs',
     'import test from "node:test"; test("new audit failure", () => { throw Error("broken"); });\n');
   const plan = collectOfflineSuites(root);
   assert.ok(plan[6].args.includes(newTool));
   assert.ok(plan[6].args.includes(newAudit));
-  assert.equal(plan[6].args.length, 19);
+  assert.equal(plan[6].args.length, baselineCount + 2);
   const logs = [];
   const result = executeOfflineSuites(plan, {root, log: line => logs.push(line)});
   assert.deepEqual(result, {passed: 7, failed: 1, total: 8});
@@ -217,6 +221,7 @@ test('actual Node test process cannot run injected NODE_OPTIONS startup hook', t
 
 test('new CommonJS tool regressions are executed and a failing CJS test makes the suite red', t => {
   const {root, put} = fixture(t);
+  const baselineCount = collectOfflineSuites(root)[6].args.length;
   const cjs = put('tools/attempt-backfill/future-audit.test.cjs',
     'const test = require("node:test"); test("CJS failure",()=>{throw Error("broken")});\n');
   const js = put('tools/future-regression.test.js',
@@ -224,7 +229,7 @@ test('new CommonJS tool regressions are executed and a failing CJS test makes th
   const plan = collectOfflineSuites(root);
   assert.ok(plan[6].args.includes(cjs));
   assert.ok(plan[6].args.includes(js));
-  assert.equal(plan[6].args.length, 19);
+  assert.equal(plan[6].args.length, baselineCount + 2);
   const logs = [];
   const result = executeOfflineSuites(plan, {root, log: line => logs.push(line)});
   assert.deepEqual(result, {passed: 7, failed: 1, total: 8});
@@ -235,7 +240,7 @@ test('APK signing certificate test is mandatory within the offline security suit
   const {root} = fixture(t);
   const certificateTest = join(root, 'tests/certificate-parser.test.cjs');
   const plan = collectOfflineSuites(root);
-  assert.equal(plan[5].args.length, 3);
+  assert.equal(plan[5].args.length, 4);
   assert.ok(plan[5].args.includes(certificateTest));
   rmSync(certificateTest);
   assert.throws(() => collectOfflineSuites(root),
