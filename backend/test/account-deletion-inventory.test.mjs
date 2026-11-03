@@ -135,7 +135,7 @@ test('corrupt fence, checkpoint or unknown schema refuses to advance',async()=>{
   for(const changes of [{state:'done'}, {schemaVersion:'2.0'},
     {checkpoint:{phase:'inventory',version:'1.0',scopeIndex:0,page:1,cursor:null}},
     {checkpoint:{phase:'inventory',version:'1.0',scopeIndex:0,page:0,cursor:'students/s1'}},
-    {checkpoint:{phase:'inventory',version:'1.0',scopeIndex:0,page:40,cursor:'students/s1'}}]) {
+    {checkpoint:{phase:'inventory',version:'1.0',scopeIndex:0,page:41,cursor:'students/s1'}}]) {
     const s=fakeStore({[path]:fenced(changes)});
     await assert.rejects(worker(s)(REQUEST),/refused/);
     assert.equal(s.writes.length,0);
@@ -153,4 +153,21 @@ test('missing marker and invalid SDK fail closed',async()=>{
   const s=fakeStore();await assert.rejects(worker(s)(REQUEST),/refused/);
   assert.throws(()=>createAccountDeletionInventoryWorker(),/Admin Firestore/);
   assert.equal(s.writes.length,0);
+});
+
+
+test('limit accepts 2000 paths and rejects 2001st without overclaiming completeness',async()=>{
+  const documents={[path]:fenced()};
+  for(let i=0;i<2001;i++) documents['students/s'+String(i).padStart(4,'0')]={ownerUserId:OWNER};
+  const s=fakeStore(documents),run=worker(s);
+  for(let i=0;i<40;i++) assert.equal((await run(REQUEST)).count,50);
+  assert.equal(s.documents.get(path).checkpoint.page,40);
+  await assert.rejects(run(REQUEST),/refused/);
+  assert.equal(s.documents.get(path).checkpoint.page,40);
+  assert.equal([...s.documents.keys()].filter(x=>x.startsWith(path+'/inventoryPages/')).length,40);
+  // With exactly 2000 rows, the final empty probe completes this scope.
+  s.documents.delete('students/s2000');
+  const last=await run(REQUEST);
+  assert.equal(last.count,0);
+  assert.equal(s.documents.get(path).checkpoint.scopeIndex,1);
 });
