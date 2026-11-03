@@ -10923,3 +10923,10 @@ Wykonano `node --test web/src/print.test.js` (**4/4 PASS**) i `node --check` (**
 - STATIC: wykonano prawdziwą funkcję `collectOfflineSuites` z aktualnego kodu GitHub w V8 na fixture w pamięci; 4/4 asercje PASS, 8 suit odkrytych; nie jest to uruchomienie testów Node w repo.
 - OFFLINE 8/8 nadal nieweryfikowane: pełny checkout blokuje DNS GitHub; bez `npm ci`, emulatorów Firebase, Gradle, browser/E2E i Actions. FIX-0 pozostaje PARTIAL.
 - NEXT: pełny checkout, `node tools/run-offline-tests.mjs`, poprawa ewentualnych pozostałych błędów; dopiero potem WP-08.
+### 2026-11-03 — FIX-0: przejściowa blokada pełnego testu offline
+- `main` c337b69c6bef5e7522d338a0d707f46fac9ce5a2; WP-04 PR #17 jest w historii; FIX-0 PR #305 i #306 są scalone; otwarte PR: 0.
+- Odczytano aktualne AGENTS/ROADMAP i dokumenty wymagane; 2 pozostawione gałęzie FIX-0 to już scalone PR, nie powtórzono zmian.
+- Test środowiska: Node.js v22.16.0; DNS `github.com` nie działa, a bezpośrednie HTTPS po IP jest odrzucone. Nie ma pełnego checkoutu.
+- Nie uruchomiono `node tools/run-offline-tests.mjs` (8/8 NIEPOTWIERDZONE), `npm ci`, emulatorów Firebase, Gradle ani Actions.
+- ROADMAP: FIX-0 przejściowo BLOCKED (nie DONE); automatyczny preflight połączenia w kolejnych cyklach, potem pełne 8/8 i naprawy.
+- Do tego czasu kolejny niezależny agentowy zakres: WP-09; WP-08 czeka na FIX-0. WP-07 wymaga manualnego lockfile, Rules Emulator, IAM/Auth/App Check i live evidence.
