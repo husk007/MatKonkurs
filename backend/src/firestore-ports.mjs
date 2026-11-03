@@ -1,6 +1,7 @@
 import {createHash, randomUUID} from 'node:crypto';
 import {assertGeneratorResponse, assertPrivateAnswerKey} from '../../shared/generator-protocol.mjs';
 import {quotaExpiresAt} from './quota-retention.mjs';
+import {assertAccountNotFenced, isAccountFenced} from './account-deletion-fence.mjs';
 import {assertValidFirestoreNow, boundedLeaseUntil, MAX_FIRESTORE_LEASE_MS,
   isRepresentableFirestoreLease, isActiveFirestoreLease} from './firestore-clock.mjs';
 
@@ -37,6 +38,7 @@ export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000, 
       async isActive({ownerUid, requestId, fingerprint, leaseId}) {
         if (![ownerUid, requestId, fingerprint, leaseId].every(isString))
           throw TypeError('Invalid job identity');
+        if (await isAccountFenced({db,ownerUid})) return false;
         const snapshot = await ref('generationJobs', generatorJobId(ownerUid, requestId)).get();
         const now = assertValidFirestoreNow(clock());
         if (!snapshot.exists) return false;
@@ -52,6 +54,7 @@ export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000, 
           throw TypeError('Invalid job identity');
         const jobRef = ref('generationJobs', generatorJobId(ownerUid, requestId));
         return db.runTransaction(async tx => {
+          await assertAccountNotFenced({db,tx,ownerUid});
           const snapshot = await tx.get(jobRef);
           const state = snapshot.exists ? snapshot.data() : null;
           const now = assertValidFirestoreNow(clock());
@@ -68,6 +71,7 @@ export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000, 
         if (![ownerUid, requestId, fingerprint].every(isString)) throw TypeError('Invalid job identity');
         const jobRef = ref('generationJobs', generatorJobId(ownerUid, requestId));
         return db.runTransaction(async tx => {
+          await assertAccountNotFenced({db,tx,ownerUid});
           const snapshot = await tx.get(jobRef);
           const now = assertValidFirestoreNow(clock());
           if (snapshot.exists) {
@@ -144,6 +148,7 @@ export function createFirestorePorts({db, clock=()=>Date.now(), leaseMs=90_000, 
         else if (privateAnswerKey !== null) throw TypeError('Private key without test');
         const jobRef = ref('generationJobs', generatorJobId(ownerUid,requestId));
         return db.runTransaction(async tx=>{
+          await assertAccountNotFenced({db,tx,ownerUid});
           const snapshot = await tx.get(jobRef);
           const record = snapshot.exists ? snapshot.data() : null;
           const now=assertValidFirestoreNow(clock());

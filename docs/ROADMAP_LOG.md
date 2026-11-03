@@ -10967,3 +10967,14 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Nie wykonano: pełny checkout, npm ci, Rules Emulator, Gradle, Storage/Auth LIVE; Actions pominięte (limit).
 - Zero kasowania, migracji, wdrożeń czy zmian Rules. WP-09 PARTIAL.
 - NEXT: write-fence, wznowialny executor, pełny inventory collectionGroup/Storage/Auth, retencja i ręczny odbiór.
+
+### 2026-11-03 — WP-09: operator-only write fence (cykl)
+- Baza: main cfd8cad2520bf42b1677faba4464c50d01adee47; branch feature/wp-09-write-fence-checkpoint-20261103.
+- Zakres: backend-only accountDeletionJobs v1.0 (idempotentna transakcyjna inicjalizacja), bez endpointu i bez kasowania danych.
+- Generator: read fence w claim/renew/finish (transakcja) i isActive (read-only).
+- Firestore Rules: deny owner-scoped writes po markerze, odczyty pozostają; testy Rules Emulator przygotowane.
+- Rzeczywiste testy: Node 22.16.0, izolowany nowy moduł 5/5 PASS; node --check 2/2 PASS.
+- STATYCZNIE: zrewidowano 8 zmian i aktualny diff przed PR; pełnych testów checkoutu brak (DNS github.com).
+- NIEWYKONANE: npm ci, pełna macierz offline, Firebase Rules/Admin Emulator, Gradle/Room, Actions i live.
+- MANUAL: audyt aktualnych writerów, wyścigów, backupu, retencji, reguł i operatorowej autoryzacji przed uruchomieniem.
+- NEXT: pełny wznawialny wykonawca kasowania, z kontrolą orphanów, kursora, Storage i Auth na końcu.

@@ -492,3 +492,35 @@ test('unrelated collections remain closed by default', async () => {
   await assertFails(dbFor(OWNER).collection('unknown').doc('private').get());
   await assertFails(dbFor(OWNER).collection('unknown').doc('private').set({ secret: true }));
 });
+
+test('WP-09 erasure fence blocks owner writes but preserves owner reads and unrelated accounts', async () => {
+  const owner = dbFor(OWNER), other = dbFor(OTHER);
+  await seed('students/student-1', student());
+  await seed('attempts/attempt-1', {ownerUserId:OWNER,payload:attemptPayload()});
+  await seed('skillStats/stat-1', {ownerUserId:OWNER,payload:skillStatPayload()});
+  await seed('students/student-1/attemptsV2/attempt-2', {
+    ownerUserId:OWNER,payload:attemptPayload({attemptId:'attempt-2'})
+  });
+  await seed('accountDeletionJobs/'+OWNER, {
+    schemaVersion:'1.0',ownerUid:OWNER,operationId:'operator-001',state:'fenced'
+  });
+  await assertFails(owner.doc('accountDeletionJobs/'+OWNER).get());
+  await assertFails(owner.doc('accountDeletionJobs/'+OWNER).delete());
+  await assertFails(owner.doc('users/'+OWNER).set({
+    schemaVersion:'1.0',displayName:'Rodzic',createdAt:'2026-11-03',updatedAt:'2026-11-03'
+  }));
+  await assertFails(owner.doc('students/student-3').set(student(OWNER,'student-3')));
+  await assertFails(owner.doc('students/student-1').update({displayName:'Zmiana'}));
+  await assertFails(owner.doc('attempts/attempt-1').delete());
+  await assertFails(owner.doc('attempts/attempt-3').set({
+    ownerUserId:OWNER,payload:attemptPayload({attemptId:'attempt-3'})
+  }));
+  await assertFails(owner.doc('skillStats/stat-1').delete());
+  await assertFails(owner.doc('students/student-1/attemptsV2/attempt-2').delete());
+  await assertFails(owner.doc('students/student-1/attemptsV2/attempt-3').set({
+    ownerUserId:OWNER,payload:attemptPayload({attemptId:'attempt-3'})
+  }));
+  await assertSucceeds(owner.doc('students/student-1').get());
+  await assertSucceeds(owner.doc('attempts/attempt-1').get());
+  await assertSucceeds(other.doc('students/student-4').set(student(OTHER,'student-4')));
+});

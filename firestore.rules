@@ -10,6 +10,13 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == userId;
     }
 
+    // Marker is written only by an approved Admin operator. Once present,
+    // all client writes to owner-scoped data are denied (including old clients).
+    function ownerCanWrite(userId) {
+      return isCurrentUser(userId) &&
+        !exists(/databases/$(database)/documents/accountDeletionJobs/$(userId));
+    }
+
     function isOwner(data) {
       return signedIn() &&
         data.ownerUserId is string &&
@@ -261,11 +268,15 @@ service cloud.firestore {
             data.questionCount <= 100));
     }
 
+    match /accountDeletionJobs/{userId} {
+      allow read, write: if false;
+    }
+
     match /users/{userId} {
       allow read: if isCurrentUser(userId);
       // A client-only delete would orphan child records; Admin cleanup is gated.
       allow delete: if false;
-      allow create, update: if isCurrentUser(userId) &&
+      allow create, update: if ownerCanWrite(userId) &&
         validUser(request.resource.data);
     }
 
@@ -273,9 +284,9 @@ service cloud.firestore {
       allow read: if isOwner(resource.data);
       // Profile deletion must follow audited server cleanup, not a single SDK call.
       allow delete: if false;
-      allow create: if signedIn() &&
+      allow create: if ownerCanWrite(request.auth.uid) &&
         validStudent(request.resource.data, studentId);
-      allow update: if signedIn() &&
+      allow update: if ownerCanWrite(request.auth.uid) &&
         resource.data.ownerUserId == request.auth.uid &&
         validStudent(request.resource.data, studentId);
     }
@@ -298,12 +309,13 @@ service cloud.firestore {
       // A historical owner may still query legacy history until the v2
       // read migration. They may NOT erase a result for a former/deleted
       // pupil; only a current pupil owner may delete this legacy document.
-      allow delete: if isOwner(resource.data) &&
+      allow delete: if ownerCanWrite(request.auth.uid) &&
+        isOwner(resource.data) &&
         resource.data.payload is map &&
         ownsStudent(resource.data.payload.studentId);
-      allow create: if signedIn() &&
+      allow create: if ownerCanWrite(request.auth.uid) &&
         validAttemptEnvelope(request.resource.data, attemptId);
-      allow update: if signedIn() &&
+      allow update: if ownerCanWrite(request.auth.uid) &&
         resource.data.ownerUserId == request.auth.uid &&
         // Existing eligible attempts are read-only to clients, regardless of origin.
         resource.data.payload.rankingEligible == false &&
@@ -317,15 +329,23 @@ service cloud.firestore {
     // Scoped to a student parent so identical attempt IDs cannot collide
     // across two profiles of the same owner. Preserve legacy /attempts.
     match /students/{studentId}/attemptsV2/{attemptId} {
-      allow read, delete: if ownsStudent(studentId) &&
+      allow read: if ownsStudent(studentId) &&
         isOwner(resource.data) &&
         resource.data.payload is map &&
         resource.data.payload.studentId == studentId &&
         resource.data.payload.attemptId == attemptId;
-      allow create: if ownsStudent(studentId) &&
+      allow delete: if ownerCanWrite(request.auth.uid) &&
+        ownsStudent(studentId) &&
+        isOwner(resource.data) &&
+        resource.data.payload is map &&
+        resource.data.payload.studentId == studentId &&
+        resource.data.payload.attemptId == attemptId;
+      allow create: if ownerCanWrite(request.auth.uid) &&
+        ownsStudent(studentId) &&
         validAttemptEnvelope(request.resource.data, attemptId) &&
         request.resource.data.payload.studentId == studentId;
-      allow update: if ownsStudent(studentId) &&
+      allow update: if ownerCanWrite(request.auth.uid) &&
+        ownsStudent(studentId) &&
         isOwner(resource.data) &&
         resource.data.payload is map &&
         resource.data.payload.studentId == studentId &&
@@ -340,12 +360,13 @@ service cloud.firestore {
       allow read: if isOwner(resource.data);
       // Do not let a former owner remove skill history after the parent
       // student profile is transferred or deleted.
-      allow delete: if isOwner(resource.data) &&
+      allow delete: if ownerCanWrite(request.auth.uid) &&
+        isOwner(resource.data) &&
         resource.data.payload is map &&
         ownsStudent(resource.data.payload.studentId);
-      allow create: if signedIn() &&
+      allow create: if ownerCanWrite(request.auth.uid) &&
         validSkillStatEnvelope(request.resource.data);
-      allow update: if signedIn() &&
+      allow update: if ownerCanWrite(request.auth.uid) &&
         resource.data.ownerUserId == request.auth.uid &&
         // Prevent silent relabelling of historical skill stats to another
         // pupil owned by the same parent, as for legacy attempts.
