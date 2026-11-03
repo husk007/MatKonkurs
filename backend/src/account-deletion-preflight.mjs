@@ -2,7 +2,9 @@
 // account erasure. This module cannot delete data or Firebase Auth users.
 // It is not exported from the deployable Functions runtime.
 const SCHEMA = '1.0';
-const MAX_ROWS = 200;
+// One owner-scoped preview can span multiple Firestore query pages.
+const PAGE_SIZE = 100;
+const MAX_ROWS = 2_000;
 const MAX_AUTH_AGE_SECONDS = 5 * 60;
 const COLLECTIONS = Object.freeze([
   ['students', 'ownerUserId'],
@@ -41,16 +43,28 @@ function verifiedOwner(event, nowMs) {
 }
 
 async function ownedRows(db, collection, ownerField, uid) {
-  // Explicit cap: never claim a complete inventory from a truncated page.
-  const query = db.collection(collection).where(ownerField, '==', uid).limit(MAX_ROWS + 1);
-  const snap = await query.get();
-  if (!Array.isArray(snap?.docs) || snap.docs.length > MAX_ROWS) refuse('resource-exhausted');
-  return snap.docs.map(doc => {
-    if (!validId(doc?.id) || typeof doc.data !== 'function') refuse('internal');
-    const row = doc.data();
-    if (!row || row[ownerField] !== uid) refuse('internal');
-    return { id: doc.id, studentId: row.payload?.studentId, ownerUserId: row.ownerUserId };
-  });
+  // Admin-only, owner-filtered, deterministic cursor; never expose cursors or
+  // document IDs to a callable client. This is not a consistent snapshot.
+  const rows = [];
+  const seen = new Set();
+  let last = null;
+  for (;;) {
+    let query = db.collection(collection).where(ownerField, '==', uid)
+      .orderBy('__name__').limit(PAGE_SIZE);
+    if (last !== null) query = query.startAfter(last);
+    const snap = await query.get();
+    if (!Array.isArray(snap?.docs) || snap.docs.length > PAGE_SIZE) refuse('internal');
+    for (const doc of snap.docs) {
+      if (!validId(doc?.id) || seen.has(doc.id) || typeof doc.data !== 'function') refuse('internal');
+      const row = doc.data();
+      if (!row || row[ownerField] !== uid) refuse('internal');
+      if (rows.length >= MAX_ROWS) refuse('resource-exhausted');
+      seen.add(doc.id);
+      rows.push({id:doc.id, studentId:row.payload?.studentId, ownerUserId:row.ownerUserId});
+    }
+    if (snap.docs.length < PAGE_SIZE) return rows;
+    last = snap.docs[snap.docs.length - 1];
+  }
 }
 
 export const ACCOUNT_DELETION_PREVIEW_OPTIONS = Object.freeze({
@@ -59,6 +73,8 @@ export const ACCOUNT_DELETION_PREVIEW_OPTIONS = Object.freeze({
 
 // Only called behind Functions v2 onCall (verified auth & App Check).
 // Does not write tombstones, delete documents, erase Auth or enumerate Storage.
+// Pages are not transactionally consistent and do not reveal orphaned
+// collection-group documents outside the discovered student parents.
 // Until write-fencing, retention approval and a resumable audited executor exist,
 // this endpoint is advisory and is NOT a complete deletion guarantee.
 export function createAccountDeletionPreflight({db, clock = Date.now} = {}) {

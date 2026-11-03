@@ -32,3 +32,10 @@ Preflight czyta kolekcje \`students\`, legacy \`attempts\`, \`skillStats\`, \`te
 \`firestore.rules\` blokują bezpośredni klientowy \`delete\` \`users/{uid}\` i \`students/{studentId}\` (Admin SDK może usuwać dopiero w autoryzowanej procedurze). Testy reguł rozszerzono o odmowy dla właściciela i obcego konta; **reguł nie wdrożono**. Przed produkcją obowiązkowe Rules Emulator dla dwóch kont, sprawdzenie kompatybilności aktualnych klientów i starszych wersji, backup, ręczny audyt historii oraz retencji. Skrypt nie uruchamia usuwania z klienta Androida/WWW, nie usuwa Room lokalnego ani cache Firebase.
 
 Moduł ma testy bez zewnętrznych zależności w \`backend/test/account-deletion-preflight.test.mjs\` (wymagany Node 22). Nie uznawać samego podglądu za potwierdzenie realizacji prawa do usunięcia danych. Bez \`npm ci\`, Firebase Emulator i manualnego odbioru nie wolno włączać żadnej destrukcyjnej operacji.
+
+
+## Przyrost czwarty — stronicowany, nadal niepełny preflight usuwania (2026-11-03)
+
+Niewdrożony preflight Admin skanuje własne `students`, `attempts`, `skillStats`, `tests`, `privateAnswerKeys`, `generationJobs`, `generationQuotaHours` i `students/{studentId}/attemptsV2` stronami po 100, przez `orderBy('__name__')` i `startAfter(lastSnapshot)`. Weryfikuje właściciela każdego odczytanego dokumentu; odmawia przy powtórzonym ID lub >2000 rekordów w jednej kolekcji/podkolekcji. Wynik zawiera tylko liczniki, `inventoryComplete:false` oraz `deletionEnabled:false`; klient nie dostaje ID ani kursora. To nie jest dowód kompletności inwentarza ani gotowy executor.
+
+Strony Firestore nie są spójnym snapshotem. Preflight nie znajduje osieroconych `collectionGroup(attemptsV2)` poza wykrytymi rodzicami, obiektów Storage, kont Auth, rankingów i rekordów z historycznie innym właścicielem. Nie ma write-fence, trwałego checkpointu, retencji ani wykonawcy kasowania. Do usuwania wymagane są pełne pokrycie danych i testy Firebase Emulator/dwóch kont, manualna akceptacja retencji, backup i kolejność Storage/Auth na końcu. Zapytania i indeksy należy potwierdzić w Emulatorze. Nie aktywowano funkcji, nie wykonywano deployu ani operacji na danych.
