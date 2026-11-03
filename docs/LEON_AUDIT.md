@@ -28,6 +28,8 @@ There are 60 authored parametric constructions. Grade1 admits 52; grades2-4 admi
 
 Source PDFs establish counts and A-D structure but do not provide a complete scoring regulation or duration. Local source-audited offline LEON therefore uses a transparent training rule: one point per task, one correct answer in the self-contained subset, 45 minutes labelled as training-only. Central ranking must not treat this as official LEON scoring. AI/source matrix can still create tasks with multiple correct choices where the question itself clearly specifies that format and the existing verified AI schema/scorer supports it.
 
+In WWW, the existing session format represents LEON as `multi` to allow explicit selection, although each source-audited offline construction has exactly one correct A-D choice. On reservation of a new sheet, the matching index must be recalculated from its newly selected options and stored as a one-element array. A scalar answer key would incorrectly grade a correct multi-selection. This fix has an isolated regression; official scoring equivalence and live/Android acceptance are not implied.
+
 ## Remaining acceptance
 
 Scoped core/parity/math/wrapper/UI tests were run locally. A full Android Gradle/Moshi resource build, physical device/emulator, full repository npm/Vite build, real Gemini/App Check request, Firebase/Firestore/ranking synchronization and Hosting deploy were not run here. The source sample is one paper per grade and cannot certify official difficulty calibration or current regulations. No release/deploy in this sequential audit step.
