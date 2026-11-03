@@ -108,9 +108,9 @@ dependencies {
   implementation(libs.firebase.firestore)
   implementation(libs.firebase.config)
 
-  // Uncomment ALL FOUR of the following dependencies together to use Firebase Auth and Google
-  // Sign-In via Credential Manager:
+  // WP-09: Firebase Auth e-mail/password for guardian accounts.
   implementation(libs.firebase.auth)
+  // Google Sign-In is not enabled; it requires all three Credential Manager libraries.
   // implementation(libs.androidx.credentials)
   // implementation(libs.androidx.credentials.play.services)
   // implementation(libs.googleid)
