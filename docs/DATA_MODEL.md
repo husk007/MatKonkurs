@@ -1,3 +1,11 @@
+## WP-09 — wewnętrzny ledger inwentarza kasowania (2026-11-03)
+
+Backend-only `accountDeletionJobs/{ownerUid}/inventoryPages/{scopeIndex-page}` przechowuje `schemaVersion:'1.0'`, `ownerUid`, `operationId`, `scope`, `page`, `paths` (wyłącznie pełne ścieżki dokumentów, bez danych rekordu) i `createdAt`. Marker `accountDeletionJobs/{uid}` zachowuje `schemaVersion:'1.0'`, `state:'fenced'` i rozszerzony zgodnie wstecznie `checkpoint` (faza, wersja, indeks zakresu, strona, kursor). Zapis strony i checkpointu jest transakcyjny; po przejściu wszystkich zadanych zakresów faza to `inventory-review` i `inventoryComplete:false`. Nie jest to publiczny kontrakt Student/Attempt, nie zmienia Room, danych ani schematu generatora.
+
+Ścieżki stanowią dane techniczne poufne: klienci nie mają dostępu do `accountDeletionJobs` ani podkolekcji (deny-by-default w Firestore Rules). Ledger nie jest dowodem kompletności: nie obejmuje Storage/Auth, orphanów z brakującym albo obcym polem właściciela, wszystkich nieznanych kolekcji i zmian w czasie skanowania. Nie upoważnia do usuwania; wymagany audyt i zatwierdzony backup/retencja.
+
+---
+
 ## WP-09 — identyfikator wybranego ucznia w lokalnej historii Androida (2026-11-03)
 
 Room schema v4 dodaje do `attempts` nullable `studentId TEXT`; migracja 3→4 wykonuje wyłącznie `ALTER TABLE` bez kasowania, kopiowania ani odgadywania tożsamości starszych prób. Wszystkie dawne wyniki mają `studentId = NULL`, ale zachowują dotychczasowy `studentName` i dostępność offline. Nowe podejście zapisuje ID tylko po jawnym wyborze serwerowo pobranego Student v1, przy zgodności UID bieżącej sesji Firebase Auth z właścicielem i zgodności pseudonimu z przypisaniem zamrożonym na starcie arkusza. Ręczna zmiana pola pseudonimu usuwa powiązanie; wylogowanie lub przełączenie konta przed zapisem pozostawia wynik bez ID. Pole `studentId` nie jest dowodem autoryzacji Firestore, nie wykonuje automatycznej migracji legacy prób, nie uruchamia synchronizacji i nie rozdziela jeszcze lokalnych `skill_stats` (nadal kluczowanych nazwą). Przed wydaniem obowiązkowe Gradle/Room migration i dwukontowe Rules Emulator, w tym aktualizacja istniejącej bazy v1/v2/v3.

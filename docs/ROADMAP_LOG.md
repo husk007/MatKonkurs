@@ -10978,3 +10978,11 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - NIEWYKONANE: npm ci, pełna macierz offline, Firebase Rules/Admin Emulator, Gradle/Room, Actions i live.
 - MANUAL: audyt aktualnych writerów, wyścigów, backupu, retencji, reguł i operatorowej autoryzacji przed uruchomieniem.
 - NEXT: pełny wznawialny wykonawca kasowania, z kontrolą orphanów, kursora, Storage i Auth na końcu.
+
+
+## 2026-11-03 — WP-09: trwały ledger inwentarza (zakres agentowy)
+- Wersjonowane wewnętrzne inventoryPages: wyłącznie ścieżki owner-scoped, transakcyjny checkpoint i wznowienie.
+- Testy na lokalnym module Node 22: 10/10 PASS; składnia nowego modułu i testu: 2/2 PASS.
+- Testy z atrapą Firestore, bez Admin SDK/Rules Emulator; nie wykonano npm ci, Gradle ani 8/8 macierzy offline.
+- Brak deployu, Storage/Auth cleanup, zatwierdzenia retencji i wywołania usuwania; inventoryComplete:false.
+- GitHub Actions celowo nie uruchamiano; FIX-0 BLOCKED nadal nie ma 8/8 PASS.
