@@ -10986,3 +10986,12 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Testy z atrapą Firestore, bez Admin SDK/Rules Emulator; nie wykonano npm ci, Gradle ani 8/8 macierzy offline.
 - Brak deployu, Storage/Auth cleanup, zatwierdzenia retencji i wywołania usuwania; inventoryComplete:false.
 - GitHub Actions celowo nie uruchamiano; FIX-0 BLOCKED nadal nie ma 8/8 PASS.
+
+### 2026-11-03 — WP-09: audit owner-coverage (przyrost 7)
+- Base main: 435b0a5c0ba52c8a9b71e30a45a6ad04434e015e; branch: feature/wp-09-owner-coverage-audit-20261103; jeden spójny przyrost.
+- Backend-only read-only root collection audit + 100-row sampling of owner fields and student links; no deletion.
+- V8 adaptation of new Node tests: 9/9 PASS; static no-writes and no-Callable PASS. Not native Node.
+- Container returned redis.exceptions.ResponseError; no Node, full offline 8/8, Gradle, npm ci, Firebase Emulator, live, or GitHub Actions.
+- Always ownershipAuditComplete:false/inventoryComplete:false/deletionEnabled:false; no production deploy.
+- Manual: unowned data outside sample, unknown nested collections, rankings/Storage/Auth, backup, retention, two-account emulator and approval.
+- NEXT: design inactive resumable executor behind manual release gate.
