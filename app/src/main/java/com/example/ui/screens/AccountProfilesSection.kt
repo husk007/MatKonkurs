@@ -9,14 +9,16 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.data.account.AndroidStudentProfiles
 import com.example.data.account.CloudStudent
+import com.example.ui.viewmodel.MatKonkursViewModel
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 
 /** Opt-in cloud accounts; legacy Room results and the local nickname are not migrated here. */
 @Composable
-fun AccountProfilesSection() {
+fun AccountProfilesSection(viewModel: MatKonkursViewModel) {
     val context = LocalContext.current
+    val examState by viewModel.uiState.collectAsState()
     val configured = remember(context) { FirebaseApp.getApps(context).isNotEmpty() }
     if (!configured) {
         Text("Konta rodzinne: skonfiguruj Firebase, aby włączyć logowanie. Trening lokalny nadal działa.")
@@ -39,6 +41,7 @@ fun AccountProfilesSection() {
         studentsApi.list { result ->
             if (auth.currentUser?.uid == expectedUid) {
                 students = result.getOrElse { emptyList() }
+                if (result.isSuccess) viewModel.reconcileCloudStudentSelection(students)
                 error = result.exceptionOrNull()?.message
                 loading = false
             }
@@ -49,6 +52,7 @@ fun AccountProfilesSection() {
         val listener = FirebaseAuth.AuthStateListener { firebaseAuth ->
             val nextUid = firebaseAuth.currentUser?.uid
             if (nextUid != uid) {
+                viewModel.clearCloudStudentSelection()
                 students = emptyList()
                 error = null
                 editingId = null
@@ -92,7 +96,7 @@ fun AccountProfilesSection() {
                     }) { Text("Utwórz konto") }
                 }
             } else {
-                Text("Zalogowano: \${auth.currentUser?.email ?: "konto Firebase"}")
+                Text("Zalogowano: ${auth.currentUser?.email ?: "konto Firebase"}")
                 OutlinedButton(onClick = { auth.signOut() }) { Text("Wyloguj") }
                 OutlinedTextField(alias, { alias = it }, label = { Text("Pseudonim nowego ucznia") },
                     singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -111,6 +115,15 @@ fun AccountProfilesSection() {
                 students.forEach { student ->
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(student.displayName)
+                        if (examState.selectedStudent?.studentId == student.studentId &&
+                            examState.selectedStudent?.ownerUserId == uid) {
+                            Text("Wybrany do kolejnego testu", style = MaterialTheme.typography.bodySmall)
+                        } else {
+                            TextButton(enabled = !loading && auth.currentUser?.uid == uid,
+                                onClick = { viewModel.useCloudStudent(student) }) {
+                                Text("Użyj do nowego testu")
+                            }
+                        }
                         if (editingId == student.studentId) {
                             OutlinedTextField(editedAlias, { editedAlias = it }, singleLine = true, label = { Text("Nowy pseudonim") })
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -120,7 +133,12 @@ fun AccountProfilesSection() {
                                     studentsApi.rename(student, editedAlias) { result ->
                                         if (auth.currentUser?.uid == expected) {
                                             loading = false
-                                            if (result.isSuccess) { editingId = null; reload(expected) }
+                                            if (result.isSuccess) {
+                                                if (examState.selectedStudent?.studentId == student.studentId) {
+                                                    viewModel.clearCloudStudentSelection()
+                                                }
+                                                editingId = null; reload(expected)
+                                            }
                                             else error = result.exceptionOrNull()?.message
                                         }
                                     }
@@ -133,6 +151,7 @@ fun AccountProfilesSection() {
                     }
                 }
                 if (!loading) TextButton(onClick = { reload(uid ?: return@TextButton) }) { Text("Odśwież listę") }
+                Text("Wybierz profil i wróć do nowego testu. Nowe wyniki zachowają studentId lokalnie, ale nie są jeszcze synchronizowane.", style = MaterialTheme.typography.bodySmall)
                 Text("Usuwanie konta i profili wraz z powiązaną historią wymaga osobnego, bezpiecznego procesu serwerowego.", style = MaterialTheme.typography.bodySmall)
             }
             if (loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())

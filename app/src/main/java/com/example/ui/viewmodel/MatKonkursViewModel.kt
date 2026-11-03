@@ -9,6 +9,9 @@ import android.widget.Toast
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
+import com.example.data.account.CloudStudent
+import com.example.data.account.SelectedStudentIdentity
+import com.example.data.account.cloudStudentIdForAttempt
 import com.example.data.generator.*
 import com.example.data.local.AttemptEntity
 import com.example.data.local.MatKonkursDatabase
@@ -18,6 +21,8 @@ import com.example.data.model.*
 import com.example.diagnostics.DiagnosticContext
 import com.example.diagnostics.DiagnosticEvent
 import com.example.diagnostics.LocalDiagnostics
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
@@ -65,6 +70,7 @@ internal fun securePrintMode(requested: PrintMode, allowSolutions: Boolean): Pri
 
 data class ExamUiState(
     val studentName: String = "",
+    val selectedStudent: SelectedStudentIdentity? = null,
     val selectedContest: ContestType = ContestType.KANGUR,
     val selectedGrade: Int = 3,
     val selectedCategory: String = "Maluch (kl. 3)",
@@ -130,6 +136,8 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
     private var assessmentJob: Job? = null
     private var assessmentEpoch = 0L
     private var submittedTestId: String? = null
+    private var activeExamStudent: SelectedStudentIdentity? = null
+    private var activeExamStudentName: String = ""
     private var pendingPrintOnly: Boolean = false
     private val moshi = Moshi.Builder().build()
     private val evalListType = Types.newParameterizedType(List::class.java, QuestionEvaluation::class.java)
@@ -162,8 +170,38 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         _currentScreen.value = screen
     }
     fun setStudentName(name: String) {
-        _uiState.update { it.copy(studentName = name) }
+        // A manually edited nickname is an offline name, not the selected cloud identity.
+        _uiState.update { it.copy(studentName = name, selectedStudent = null) }
         prefs.edit().putString("saved_name", name).apply()
+    }
+
+    fun useCloudStudent(student: CloudStudent) {
+        if (FirebaseApp.getApps(getApplication()).isEmpty()) return
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        if (uid != student.ownerUserId || student.studentId.isBlank() || student.displayName.isBlank()) return
+        _uiState.update {
+            it.copy(studentName = student.displayName,
+                selectedStudent = SelectedStudentIdentity(student.studentId, uid, student.displayName))
+        }
+    }
+
+    fun clearCloudStudentSelection() {
+        val restoreName = _currentScreen.value is Screen.Home || _currentScreen.value is Screen.Settings
+        _uiState.update {
+            if (it.selectedStudent == null) it else it.copy(
+                selectedStudent = null,
+                studentName = if (restoreName) prefs.getString("saved_name", "") ?: "" else it.studentName
+            )
+        }
+    }
+
+    fun reconcileCloudStudentSelection(serverStudents: List<CloudStudent>) {
+        val selected = _uiState.value.selectedStudent ?: return
+        if (serverStudents.none {
+                it.studentId == selected.studentId &&
+                    it.ownerUserId == selected.ownerUserId &&
+                    it.displayName == selected.displayName
+            }) clearCloudStudentSelection()
     }
     fun selectContest(contest: ContestType) {
         val grade = if (contest.grades.contains(_uiState.value.selectedGrade)) _uiState.value.selectedGrade else contest.grades.first()
@@ -487,6 +525,9 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
     private fun startExam(test: GeneratedTest) {
         cancelAssessment()
         submittedTestId = null
+        // Freeze identity before questions are shown, not when scoring finishes.
+        activeExamStudent = _uiState.value.selectedStudent
+        activeExamStudentName = _uiState.value.studentName
         val totalSecs = (test.durationMinutes ?: 60).toLong() * 60L
         _uiState.update { it.copy(activeTest = test, currentQuestionIndex = 0, studentAnswers = emptyMap(),
             flaggedQuestionIds = emptySet(), remainingSeconds = totalSecs, elapsedSeconds = 0,
@@ -555,7 +596,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 val reviews = DescriptiveAnswerReviewer.review(test, state.studentAnswers)
                 if (epoch != assessmentEpoch || _uiState.value.activeTest?.testId != test.testId) return@launch
                 val initialResult = DeterministicScorer.scoreTest(
-                    testId = test.testId, studentName = state.studentName, contestId = test.contestId,
+                    testId = test.testId, studentName = activeExamStudentName, contestId = test.contestId,
                     contestName = test.contestName, grade = test.grade, category = test.category, stage = test.stage,
                     profileVersion = test.profileVersion, mode = test.mode, scoringModel = test.scoringModel,
                     startPoints = test.startPoints, maxPoints = test.maxPoints, questions = test.questions,
@@ -587,7 +628,11 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         // Serialization failure must not turn a result into an empty history record.
         val jsonEval = evalAdapter.toJson(result.evaluations)
         val jsonTest = testAdapter.toJson(test)
-        val entity = AttemptEntity(id = result.testId, studentName = result.studentName,
+        val activeUid = if (FirebaseApp.getApps(getApplication()).isNotEmpty()) {
+            FirebaseAuth.getInstance().currentUser?.uid
+        } else null
+        val linkedStudentId = cloudStudentIdForAttempt(activeExamStudent, activeUid, result.studentName)
+        val entity = AttemptEntity(id = result.testId, studentName = result.studentName, studentId = linkedStudentId,
             contestId = result.contestId, contestName = result.contestName, grade = result.grade,
             category = result.category, stage = result.stage, profileVersion = result.profileVersion,
             mode = result.mode, scoringModel = result.scoringModel, startPoints = result.startPoints,

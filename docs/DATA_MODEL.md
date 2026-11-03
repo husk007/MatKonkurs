@@ -1,3 +1,9 @@
+## WP-09 — identyfikator wybranego ucznia w lokalnej historii Androida (2026-11-03)
+
+Room schema v4 dodaje do `attempts` nullable `studentId TEXT`; migracja 3→4 wykonuje wyłącznie `ALTER TABLE` bez kasowania, kopiowania ani odgadywania tożsamości starszych prób. Wszystkie dawne wyniki mają `studentId = NULL`, ale zachowują dotychczasowy `studentName` i dostępność offline. Nowe podejście zapisuje ID tylko po jawnym wyborze serwerowo pobranego Student v1, przy zgodności UID bieżącej sesji Firebase Auth z właścicielem i zgodności pseudonimu z przypisaniem zamrożonym na starcie arkusza. Ręczna zmiana pola pseudonimu usuwa powiązanie; wylogowanie lub przełączenie konta przed zapisem pozostawia wynik bez ID. Pole `studentId` nie jest dowodem autoryzacji Firestore, nie wykonuje automatycznej migracji legacy prób, nie uruchamia synchronizacji i nie rozdziela jeszcze lokalnych `skill_stats` (nadal kluczowanych nazwą). Przed wydaniem obowiązkowe Gradle/Room migration i dwukontowe Rules Emulator, w tym aktualizacja istniejącej bazy v1/v2/v3.
+
+---
+
 ## WP-07 — kanoniczna reprezentacja pseudonimu Student v1 przy nowych zapisach WWW (2026-11-02)
 
 Wspólny klientowy walidator `web/src/student-display-name.js` zapisuje nowe i edytowane pseudonimy w Unicode **NFC**. Przed złożeniem kanonicznym nadal wymaga 1–80 jednostek UTF-16 wejścia po `trim()`; nie można użyć 81-jednostkowego wejścia, które skraca się przy NFC, by obejść dotychczasowy limit. Kontrolę znaków niewidocznych wykonuje na **oryginalnym** wejściu. Przykładowo `Zo\u0301sia` zostaje zapisana jako `Zósia`. NFC nie wykonuje NFKC i nie utożsamia różnych alfabetów czy symboli matematycznych.

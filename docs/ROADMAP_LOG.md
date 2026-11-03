@@ -10939,3 +10939,13 @@ Testy: kotlinc/JVM smoke alias 10/10 PASS; statyczny preflight 12/12 PASS; test 
 Brak dowodów: Firebase Rules Emulator, Auth live, App Check, Android build/urządzenie, npm ci, pełne 8/8 offline.
 Niedostępność checkoutu: git ls-remote -> Could not resolve host: github.com; GitHub Actions celowo pominięte.
 ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili z danymi potomnymi + trwałe studentId.
+
+### 2026-11-03 — WP-09: tożsamość ucznia w nowych lokalnych wynikach
+- Przyrost: ręczny wybór profilu Student v1 w Android Settings i powiązanie nowych prób z studentId w Room v4.
+- Migracja 3→4: ALTER TABLE attempts ADD COLUMN studentId TEXT; starsze próby pozostają NULL (bez przypisania po pseudonimie).
+- Powiązanie tylko dla zgodnego bieżącego Auth UID i pseudonimu zamrożonego na starcie arkusza; zmiana konta zeruje link.
+- Testy dopisane: StudentAttemptIdentityTest (zbieżne pseudonimy/zmiana właściciela), StudentIdentityMigrationTest (SQLite/Robolectric).
+- Faktycznie: przegląd diff i statyczne kontrole transformacji 10/10 PASS; brak uruchomionego Kotlin/JUnit/Gradle.
+- Kontener niedostępny (redis.exceptions.ConnectionError); GitHub Actions celowo pominięte; Emulator/Firebase live nieuruchomione.
+- Bez deployu, bez usuwania danych, bez zmian Rules; FIX-0 8/8 OFFLINE nadal bez dowodu.
+- PR/merge SHA do uzupełnienia na podstawie GitHub po scaleniu; WP-09 PARTIAL, NEXT bezpieczny backendowy proces usuwania.

@@ -7,6 +7,7 @@ import androidx.room.PrimaryKey
 data class AttemptEntity(
     @PrimaryKey val id: String,
     val studentName: String,
+    val studentId: String? = null, // Linked only after explicit cloud selection; legacy rows are null.
     val contestId: String,
     val contestName: String,
     val grade: Int,
