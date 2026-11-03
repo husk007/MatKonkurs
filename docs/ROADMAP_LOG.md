@@ -10995,3 +10995,13 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Always ownershipAuditComplete:false/inventoryComplete:false/deletionEnabled:false; no production deploy.
 - Manual: unowned data outside sample, unknown nested collections, rankings/Storage/Auth, backup, retention, two-account emulator and approval.
 - NEXT: design inactive resumable executor behind manual release gate.
+
+## 2026-11-03 — WP-09: nieaktywny przegląd ledgeru wykonania
+- Baza: main 9d55e5ff31ef35d91a7e68459f3f476e26595d71; WP-09 nadal PARTIAL.
+- Backend: execution-preview, jeden transakcyjny przegląd inventoryPages na wywołanie, prywatny checkpoint.
+- Walidacja: owner/operation/approval, ciągłość stron, ścieżki, limit 50; po końcu wyłącznie manual-gates-required.
+- Bez destrukcji: brak delete, Storage, Auth, Callable, deployu, backupu ani aktywacji retencji.
+- Node v22.16.0 (izolowane 2 pliki, zgodność blob SHA): 10/10 testów PASS, składnia PASS.
+- Nie uruchomiono: pełne 8/8 OFFLINE, npm ci, Firebase Emulator, Gradle, Actions, urządzenie.
+- Manual: pełny audyt danych i osieroconych rekordów, zaufany backup, retencja, wszystkie writery, dwa konta, Firebase deploy.
+- NEXT: nieaktywny etapowy executor Firestore → Storage → Auth z odpornym na restart postępem; nie uruchamiać kasowania.

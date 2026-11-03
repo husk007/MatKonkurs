@@ -1,3 +1,11 @@
+## WP-09 — nieaktywny checkpoint przeglądu wykonania (2026-11-03)
+
+Dodatkowe, opcjonalne pole backend-only `accountDeletionJobs/{uid}.executionPreview` ma `version:'1.0'`, `phase:'firestore-review'|'manual-gates-required'`, `cursor` (identyfikator ostatniej strony), `scopeIndex`, `page`, `lastPath`, `scannedPages` i `scannedPaths`. Nie zmienia `checkpoint` rzeczywistej inwentaryzacji ani stanu `fenced`. Jeden transakcyjny krok czyta jedną stronę `inventoryPages` i aktualizuje jedynie marker; nie przepisuje ani nie usuwa inwentaryzowanych dokumentów. Checkpoint to techniczna symulacja, nie zgoda na wykonanie. Wszystkie fazy mają `deletionEnabled:false`. Przy błędzie spójności danych operacja odmawia zapisu.
+
+Nie ma migracji Firestore, Room lub kontraktu Student/Attempt. Produkcyjne usunięcie wymaga osobnej implementacji, audytu pełnej własności i kompletności, Storage/Auth, backupu, zasad retencji oraz niezależnego odbioru manualnego. **Żadne dane nie zostały usunięte.**
+
+---
+
 ## WP-09 — wewnętrzny ledger inwentarza kasowania (2026-11-03)
 
 Backend-only `accountDeletionJobs/{ownerUid}/inventoryPages/{scopeIndex-page}` przechowuje `schemaVersion:'1.0'`, `ownerUid`, `operationId`, `scope`, `page`, `paths` (wyłącznie pełne ścieżki dokumentów, bez danych rekordu) i `createdAt`. Marker `accountDeletionJobs/{uid}` zachowuje `schemaVersion:'1.0'`, `state:'fenced'` i rozszerzony zgodnie wstecznie `checkpoint` (faza, wersja, indeks zakresu, strona, kursor). Zapis strony i checkpointu jest transakcyjny; po przejściu wszystkich zadanych zakresów faza to `inventory-review` i `inventoryComplete:false`. Nie jest to publiczny kontrakt Student/Attempt, nie zmienia Room, danych ani schematu generatora.
