@@ -10916,3 +10916,10 @@ Wykonano `node --test web/src/print.test.js` (**4/4 PASS**) i `node --check` (**
 - Kontrole: składnia edytowanych plików JS V8 PASS; izolowana funkcja LEON przed zmianą oddawała skalar 20, po zmianie `[1]`.
 - Nie przeprowadzono pełnego `node tools/run-offline-tests.mjs` (brak checkoutu: DNS github.com); nie wykonano Node repo, npm, Emulator, Gradle, E2E ani Actions.
 - Brak dowodów LIVE/MANUAL. FIX-0 pozostaje PARTIAL do 8/8 suit PASS; następnie WP-08.
+
+### 2026-11-03 — FIX-0: naprawa regresji fixture offline runnera
+- Po PR #305: kontrola `tools/run-offline-tests.test.mjs` wykazała brak fixture `tests/firestore-rules-environment.test.cjs` oraz przestarzałe liczniki odkrywanych testów (17/19 zamiast 18/20, security 3 zamiast 4).
+- Zmiana testów: poprawny syntetyczny CommonJS fixture dla wymaganej suity Rules; sprawdzenie obecności i deduplikacji testów, liczniki przyrostowe dla nowych plików.
+- STATIC: wykonano prawdziwą funkcję `collectOfflineSuites` z aktualnego kodu GitHub w V8 na fixture w pamięci; 4/4 asercje PASS, 8 suit odkrytych; nie jest to uruchomienie testów Node w repo.
+- OFFLINE 8/8 nadal nieweryfikowane: pełny checkout blokuje DNS GitHub; bez `npm ci`, emulatorów Firebase, Gradle, browser/E2E i Actions. FIX-0 pozostaje PARTIAL.
+- NEXT: pełny checkout, `node tools/run-offline-tests.mjs`, poprawa ewentualnych pozostałych błędów; dopiero potem WP-08.
