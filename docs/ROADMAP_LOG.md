@@ -10930,3 +10930,12 @@ Wykonano `node --test web/src/print.test.js` (**4/4 PASS**) i `node --check` (**
 - Nie uruchomiono `node tools/run-offline-tests.mjs` (8/8 NIEPOTWIERDZONE), `npm ci`, emulatorów Firebase, Gradle ani Actions.
 - ROADMAP: FIX-0 przejściowo BLOCKED (nie DONE); automatyczny preflight połączenia w kolejnych cyklach, potem pełne 8/8 i naprawy.
 - Do tego czasu kolejny niezależny agentowy zakres: WP-09; WP-08 czeka na FIX-0. WP-07 wymaga manualnego lockfile, Rules Emulator, IAM/Auth/App Check i live evidence.
+
+2026-11-03 — WP-09 (Android konta/profile, PR runnera).
+Zakres: Firebase Auth e-mail/hasło, ekran Ustawienia, własne profile Student v1: lista server-only, UUIDv4 set z istniejącymi Rules, rename update-only.
+Zależności: WP-02 DONE; FIX-0 przejściowo BLOCKED, WP-08 wstrzymany; WP-09 niezależny.
+Kontrakt: uid wyłącznie z Auth, losowy studentId, owner fence i ochrona zmiany sesji, bez sekretów i danych dzieci poza pseudonimem.
+Testy: kotlinc/JVM smoke alias 10/10 PASS; statyczny preflight 12/12 PASS; test JUnit dodany, lecz Gradle nieuruchomiony.
+Brak dowodów: Firebase Rules Emulator, Auth live, App Check, Android build/urządzenie, npm ci, pełne 8/8 offline.
+Niedostępność checkoutu: git ls-remote -> Could not resolve host: github.com; GitHub Actions celowo pominięte.
+ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili z danymi potomnymi + trwałe studentId.

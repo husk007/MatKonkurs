@@ -92,6 +92,8 @@ fun SettingsScreen(
                 }
             }
 
+            item { AccountProfilesSection() }
+
             item {
                 Card {
                     Column(modifier = Modifier.padding(16.dp)) {
