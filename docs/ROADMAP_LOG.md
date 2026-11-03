@@ -11014,3 +11014,13 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - GitHub Actions pominięte celowo (limit wyczerpany). Brak deployu, migracji danych i operacji kasowania.
 - Odblokowanie: audyt wszystkich właścicieli/Storage/Auth, spójny inwentarz, kontrola writerów, backup i retencja, Rules/Admin Emulator (2 konta), App Check i niezależna zgoda.
 - WP-09 MANUAL po merge; następny zakres agentowy według zależności: WP-10.
+
+### 2026-11-03 — WP-10, przyrost 1 (Android Room outbox)
+- Zmiana: Room v5, pusta tabela `attempt_sync_outbox` z FK/indeksem i migracją 4→5; nowe próby z jawnym studentId otrzymują owner-bound intencję w transakcji wyniku.
+- Bez uploadu Firestore, przepisania legacy, odpowiedzi/solution/rubric w outbox ani zmian Firestore Rules; WP-10 nadal PARTIAL.
+- Test Kotlin/JVM na rzeczywistym blobie `AttemptSyncOutbox.kt` SHA `e284f52a3296c6afa3a18a8ef1684b284063fcd9`: 8/8 PASS (stubowane wyłącznie adnotacje Room i klasa AttemptEntity).
+- SQLite/Python: 9/9 PASS dla równoważnego SQL migracji, zachowania danych, indeksu, izolacji UID, deduplikacji i kaskadowego usuwania; to nie był test Room.
+- Przegląd diff przed PR: 10 plików, 1 commit względem main 62a671e5, behind 0; testy JUnit/Robolectric dodano, ale nie uruchomiono.
+- Brak DNS do github.com w kontenerze: pełny checkout i `node tools/run-offline-tests.mjs` (FIX-0 8/8) nadal niedostępne; nie wykonano Gradle, Firebase Emulator, npm ci ani testu urządzenia.
+- GitHub Actions celowo nie uruchamiano i nie oczekiwano na CI (limit wyczerpany).
+- NEXT: idempotentny, owner-checked uploader Attempt v1 do attemptsV2, bezpieczny ACK, kolejka retry; potem dual-read/skillStats, migracja legacy osobno WP-20. Manual: migracje Room v1–v4, dwukontowe Rules Emulator, App Check, utrata sieci i urządzenie.
