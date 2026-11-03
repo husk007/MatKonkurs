@@ -79,7 +79,7 @@ export function createAccountDeletionInventoryWorker({db, clock = Date.now} = {}
       const checkpoint = readCheckpoint(job.checkpoint);
       const scope = SCOPES[checkpoint.scopeIndex];
       if (checkpoint.cursor !== null) documentPath(scope, checkpoint.cursor, ownerUid);
-      if (checkpoint.page >= MAX_PAGES_PER_SCOPE) stop();
+      if (checkpoint.page > MAX_PAGES_PER_SCOPE) stop();
       let docs;
       if (scope.singleton) {
         const snapshot = await tx.get(db.collection('users').doc(ownerUid));
@@ -100,6 +100,7 @@ export function createAccountDeletionInventoryWorker({db, clock = Date.now} = {}
         if (paths.includes(path)) stop();
         paths.push(path);
       }
+      if (checkpoint.page === MAX_PAGES_PER_SCOPE && paths.length > 0) stop();
       const more = !scope.singleton && paths.length === PAGE_SIZE;
       const nextIndex = more ? checkpoint.scopeIndex : checkpoint.scopeIndex + 1;
       const next = nextIndex >= SCOPES.length ?
