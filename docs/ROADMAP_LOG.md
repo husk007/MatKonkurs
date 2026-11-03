@@ -10958,3 +10958,12 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Niewykonane: zaufane npm ci/pełna suita, Emulator, Gradle/Room, LIVE Auth/App Check, odbiór retencji i urządzenie; Actions celowo pominięte.
 - Zero deployu, zero rzeczywistych usunięć, bez migracji Room i bez przeniesienia danych.
 - WP-09 PARTIAL; NEXT agent: wznowialny backendowy executor z blokadą zapisów i kompletnym cleanupem po manualnej akceptacji.
+
+
+### 2026-11-03 — WP-09, stronicowanie inwentarza (runner)
+- Read-only Admin preflight: owner-scoped query po 100 rekordów przez __name__/startAfter, do 2000 na kolekcję/podkolekcję.
+- Odmowa przy >2000 i niezgodności ownership/duplikacie; callable wyłącznie liczniki, inventoryComplete:false, deletionEnabled:false.
+- Testy: aktualne scenariusze preflight i nowe przypadki wielostronicowe w izolowanym V8; nie natywny Node, Emulator ani 8/8 offline.
+- Nie wykonano: pełny checkout, npm ci, Rules Emulator, Gradle, Storage/Auth LIVE; Actions pominięte (limit).
+- Zero kasowania, migracji, wdrożeń czy zmian Rules. WP-09 PARTIAL.
+- NEXT: write-fence, wznowialny executor, pełny inventory collectionGroup/Storage/Auth, retencja i ręczny odbiór.

@@ -18,20 +18,24 @@ function fakeDb(records = {}) {
       return {
         where(field, operator, uid) {
           assert.equal(operator, '==');
-          return {
-            limit(cap) {
-              assert.equal(cap, 201);
-              return {
-                async get() {
-                  reads.push({path, field, uid});
-                  const rows = (records[path] || []).filter(r => r[field] === uid);
-                  return {docs: rows.slice(0, cap).map(row => ({
-                    id: row.id, data: () => row
-                  }))};
-                }
-              };
+          let cap = null;
+          let after = null;
+          const query = {
+            orderBy(key) {assert.equal(key, '__name__');return query;},
+            limit(value) {assert.equal(value, 100);cap=value;return query;},
+            startAfter(lastDocument) {
+              assert.equal(typeof lastDocument?.id, 'string');
+              after=lastDocument.id;return query;
+            },
+            async get() {
+              reads.push({path, field, uid, after});
+              const rows = (records[path] || []).filter(r => r[field] === uid)
+                .sort((a,b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+                .filter(r => after === null || r.id > after);
+              return {docs:rows.slice(0,cap).map(row => ({id:row.id,data:()=>row}))};
             }
           };
+          return query;
         },
         doc(id) {
           assert.equal(path, 'users');
@@ -119,8 +123,26 @@ test('client cannot request deletion or inject target owner', async () => {
   }
   assert.equal(s.reads.length,0);
 });
-test('no partial inventory when a collection exceeds the bounded scan', async () => {
-  const s=subject({students:Array.from({length:201},(_,i)=>student('s'+i))});
+test('pagination counts multiple pages without leaking IDs or keys', async () => {
+  const s = subject({
+    students:Array.from({length:205},(_,i)=>student('s'+String(i).padStart(4,'0'))),
+    attempts:Array.from({length:231},(_,i)=>record('a'+String(i).padStart(4,'0'),'s0000')),
+    generationJobs:Array.from({length:210},(_,i)=>({id:'j'+String(i).padStart(4,'0'),ownerUid:UID})),
+    'students/s0000/attemptsV2':Array.from({length:205},(_,i)=>
+      record('v'+String(i).padStart(4,'0'),'s0000'))
+  });
+  const result=await s.preview(event());
+  assert.equal(result.counts.students,205);
+  assert.equal(result.counts.attempts,231);
+  assert.equal(result.counts.generationJobs,210);
+  assert.equal(result.counts.attemptsV2,205);
+  assert.equal(result.inventoryComplete,false);
+  assert.equal(s.writes,0);
+  assert.ok(s.reads.some(read=>read.path==='students' && read.after!==null));
+  assert.ok(!JSON.stringify(result).includes(UID));
+});
+test('over 2000 owner-scoped documents fails closed instead of counting a truncated inventory', async () => {
+  const s=subject({students:Array.from({length:2001},(_,i)=>student('s'+String(i).padStart(5,'0')))});
   await assert.rejects(s.preview(event()),err=>err.code==='resource-exhausted');
 });
 test('callable enforces App Check and sanitizes all internal errors', async () => {
