@@ -92,7 +92,7 @@ fun SettingsScreen(
                 }
             }
 
-            item { AccountProfilesSection() }
+            item { AccountProfilesSection(viewModel) }
 
             item {
                 Card {

@@ -7,9 +7,12 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
+/** Nullable addition preserves pre-account local results without guessing child identity. */
+internal const val ADD_STUDENT_ID_COLUMN_SQL = "ALTER TABLE attempts ADD COLUMN studentId TEXT"
+
 @Database(
     entities = [AttemptEntity::class, SkillStatEntity::class, ReferenceSheetEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class MatKonkursDatabase : RoomDatabase() {
@@ -59,6 +62,12 @@ abstract class MatKonkursDatabase : RoomDatabase() {
                 db.execSQL(
                     "CREATE UNIQUE INDEX IF NOT EXISTS index_reference_sheets_contentHash ON reference_sheets(contentHash)"
                 )
+            }
+        }
+
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(ADD_STUDENT_ID_COLUMN_SQL)
             }
         }
 
@@ -178,7 +187,7 @@ abstract class MatKonkursDatabase : RoomDatabase() {
                     MatKonkursDatabase::class.java,
                     "matkonkurs_database"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                 INSTANCE = instance
                 instance
