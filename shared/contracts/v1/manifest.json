@@ -12,7 +12,8 @@
     "rankingCompatibility": "ranking-compatibility.schema.json",
     "generatorRequest": "generator-request.schema.json",
     "generatorResponse": "generator-response.schema.json",
-    "sourceImportReview": "source-import-review.schema.json"
+    "sourceImportReview": "source-import-review.schema.json",
+    "privateSourceDraft": "private-source-draft.schema.json"
   },
   "forbiddenInActiveClientPayload": [
     "correctAnswer",

@@ -430,6 +430,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // WP-18A: review drafts are Admin-only. Even owners must use a future
+    // authenticated/App-Check-enforced backend review API, never direct SDK.
+    match /privateSourceImportDrafts/{draftId} {
+      allow read, write: if false;
+    }
+
     // Private corpus metadata (paths, filenames, Storage object references)
     // must never be visible to Android or WWW clients.
     match /sourceMetadata/{sourceId} {

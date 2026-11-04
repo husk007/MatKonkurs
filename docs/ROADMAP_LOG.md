@@ -11192,3 +11192,10 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Nie wykonano pełnego checkoutu (DNS GitHub), `node tools/run-offline-tests.mjs`, `npm ci`, Firebase Emulator, prawdziwych połączeń HTTPS, AI ani testów Android/WWW; Actions świadomie pominięto.
 - Brak zmian Firestore/Room/Storage Rules, kontraktów publicznych, sekretów, zależności i produkcyjnego deployu.
 - WP-18A PARTIAL; NEXT: backendowa Auth/App Check + AI, prywatny szkic, potwierdzenie opiekuna; przed produkcją testy dwóch kont i manualne bramki.
+
+### 2026-11-04 — WP-18A private draft / metadata confirmation (runner)
+- Scope: Admin-only privateSourceImportDrafts v1; SHA+owner id, transaction create/idempotent, conflict rejection and explicit corrected metadata confirmation (publishReady=false).
+- Rules: client read/write denied explicitly; no deployed Callable, AI, source bytes, URL or answers persisted; Auth/App Check/quota remain future gates.
+- Tested: isolated Node 22.16.0 with blob-identical source-import-review.mjs; new 7/7 Node tests PASS; source+test node --check PASS; schema JSON parsed.
+- NOT tested: full checkout/offline 8/8 (github.com DNS unavailable), npm ci, Firebase Rules/Admin Emulator, real PDF/HTTPS, Android/WWW, live AI or deploy.
+- Branch: feature/wp-18a-private-draft-confirmation-20261104; PR/merge SHA recorded in GitHub; WP-18A remains PARTIAL.

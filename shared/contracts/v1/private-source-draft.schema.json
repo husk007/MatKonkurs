@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://matkonkurs.local/schemas/v1/private-source-draft.schema.json",
+  "title": "Private Firestore source-import draft v1 (Admin SDK only)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "ownerUid",
+    "sourceSha256",
+    "sizeBytes",
+    "originKind",
+    "review",
+    "status",
+    "confirmedMetadata",
+    "publishReady",
+    "createdAt",
+    "updatedAt"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0"
+    },
+    "ownerUid": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,128}$"
+    },
+    "sourceSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "sizeBytes": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 20971520
+    },
+    "originKind": {
+      "enum": [
+        "file",
+        "https"
+      ]
+    },
+    "review": {
+      "$ref": "./source-import-review.schema.json"
+    },
+    "status": {
+      "enum": [
+        "needs_confirmation",
+        "confirmed"
+      ]
+    },
+    "confirmedMetadata": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "./source-import-review.schema.json#/properties/candidate"
+        }
+      ]
+    },
+    "publishReady": {
+      "const": false
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "updatedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "confirmed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "confirmedMetadata": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "needs_confirmation"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "confirmedMetadata": {
+            "type": "null"
+          }
+        }
+      }
+    }
+  ]
+}
