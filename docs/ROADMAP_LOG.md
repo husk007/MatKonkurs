@@ -11104,3 +11104,12 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - `git ls-remote` nie działa: DNS `github.com`; pełny checkout, FIX-0 8/8, `npm ci`, Firebase Emulator/Rules/App Check i urządzenie bez dowodu.
 - GitHub Actions celowo pominięto; port backendowy jest niewdrożony, nazwa Callable wymaga ręcznego eksportu i zgody na deploy.
 - ROADMAP: WP-10 -> MANUAL (nie DONE), do odbioru: Gradle, dwie sesje, integracja SDK, indeksy, migracje i offline. NEXT: WP-12.
+
+## 2026-11-04 — WP-12 / typowany shell WWW
+- Baza: `main` 43cb09d98e312020cec0509410fb7a2f7f9fdbcb; branch `feature/wp-12-typed-pwa-shell-20261104`.
+- Typowane trasy/nawigacja TS; narzędzia importu i diagnostyki wyłącznie w Ustawieniach; zachowany trening i Vite.
+- Manifest + SVG (bez service workera, bez offline cache); brak zmian danych dzieci, reguł i kluczy.
+- OFFLINE ograniczony: Node 22.16.0 `node --experimental-strip-types --test` 5/5 PASS na odtworzonym module/testach; syntax TS/JS oraz JSON PASS.
+- Nie uruchomiono npm ci, pełnego web npm test/build/lint, Android, Emulator ani GitHub Actions (limit).
+- Checkout GitHub niedostępny przez DNS; FIX-0 wciąż BLOCKED, brak dowodu 8/8 suit.
+- WP-12 PARTIAL; NEXT aktywne `shared/` contracts i typowany bootstrap Firebase; testy realnego UI i PWA manualne.

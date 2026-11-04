@@ -204,3 +204,7 @@ To wyłącznie ekran podglądu bez ocen, kluczy odpowiedzi, rozwiązań, eksport
 i lokalnego zapisu. Podgląd jest unieważniany przy zmianie właściciela/profilu/
 ekranu, nie zastępuje Room. Wymagany ręczny deploy backendowego eksportu
 `recoverPublicTestV1`, pełne testy Firebase i urządzeń (nie zrealizowano).
+
+## WP-12 — powłoka WWW (2026-11-04)
+
+Istniejący Vite/Web MVP pozostaje aktywny bez migracji do Next.js. Typowany `web/src/platform-shell.ts` udostępnia zamknięty zbiór tras i nawigację; analiza PDF, diagnostyka i pomocnicze matryce są dostępne przez `Ustawienia → Narzędzia opiekuna`, a nie jako linki pod ekranem ucznia. Manifest i ikona są tylko metadanymi PWA, bez service workera czy cache. Klient nadal ma własny, nietrwały generator treningu; pełne przełączenie na kontrakty `shared/`, backend i Firebase bootstrap pozostaje następne w WP-12/WP-14. Nie zmieniono separacji prywatnego answer key ani modelu uprawnień.

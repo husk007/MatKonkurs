@@ -1,4 +1,5 @@
 import './style.css';
+import { isShellRoute, renderPrimaryNavigation, renderUtilityLinks } from './platform-shell.ts';
 import { contests, profileFor, createExam, rankingKey } from './questions.js';
 import { storageKey, readStored, writeStored, newSession, selectAnswer, finishSession, toAttempt, restoreSession, mergeHistory, summary } from './session.js';
 import * as cloud from './firebase.js';
@@ -101,11 +102,16 @@ function account() {
 }
 function settings() {
   return `<h1>Ustawienia</h1><section class="panel"><label class="check"><input type="checkbox" id="large-text" ${state.settings.largeText ? 'checked' : ''}>Wi\u0119kszy tekst</label><label class="check"><input type="checkbox" id="timer-setting" ${state.settings.timer ? 'checked' : ''}>Limit czasu dla nowych arkuszy</label></section>
+  <section class="panel"><h2>Narzędzia opiekuna</h2><p>Diagnostyka Firebase i AI, import plików PDF oraz dodatkowe matryce konkursów są poza głównym treningiem ucznia.</p><button type="button" class="button" data-nav="tools" ${state.busy ? 'disabled' : ''}>Otwórz narzędzia</button></section>`;
+}
+function tools() {
+  return `<div class="flow-top"><button type="button" class="button" data-nav="settings">← Ustawienia</button></div><h1>Narzędzia opiekuna</h1><p class="notice">Dodatkowe funkcje techniczne. Pliki źródłowe pozostają prywatne; publikacja do wspólnej biblioteki nie jest tutaj dostępna.</p>
   <section class="panel"><h2>Firebase i AI</h2><p>Projekt: ${e(cloud.firebaseApp?.options?.projectId || 'brak konfiguracji')} \u00b7 baza: ${e(cloud.databaseId)}</p><p>${e(ai.unavailableReason() || 'AI skonfigurowane w aplikacji. Test poni\u017cej sprawdza rzeczywiste po\u0142\u0105czenie.')}</p><p class="muted">Test AI wykonuje jedno kr\u00f3tkie wywo\u0142anie modelu, bez danych ucznia.</p><div class="actions">${button('diagnostics', 'Sprawd\u017a baz\u0119 i App Check')}${button('probe-ai', 'Sprawd\u017a po\u0142\u0105czenie AI')}</div>${state.diagnostic ? `<pre style="white-space:pre-wrap;overflow-wrap:anywhere">${e(JSON.stringify(state.diagnostic, null, 2))}</pre>` : ''}</section>
   <section class="panel"><h2>Analiza arkusza PDF przez AI</h2><p>Dodaj pusty arkusz bez danych dzieci (do 10 MB). Po potwierdzeniu plik zostanie przes\u0142any do us\u0142ugi Google AI. Nie jest publikowany ani zapisywany w bazie aplikacji. Zapisujemy wy\u0142\u0105cznie potwierdzone metadane, lokalnie na tym urz\u0105dzeniu.</p>
   <form id="pdf-form"><label>Plik PDF<input type="file" name="pdf" accept="application/pdf,.pdf" required></label><button class="button primary" ${state.busy ? 'disabled' : ''}>Przeanalizuj PDF</button></form>
   ${state.analysis ? `<p>Propozycja AI wymaga sprawdzenia. Pewno\u015b\u0107 modelu nie jest gwarancj\u0105.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${e(JSON.stringify(state.analysis, null, 2))}</pre><div class="actions">${button('confirm-reference', 'Potwierd\u017a metadane')}${button('discard-reference', 'Odrzu\u0107')}</div>` : ''}</section>
-  <section class="panel"><h2>Wsp\u00f3lna biblioteka</h2><p>Stan: ${e(state.libraryState)}; potwierdzone profile: ${state.profiles.length}.</p><p class="muted">Import z adresu internetowego, publiczne udost\u0119pnianie profili z WWW i pe\u0142na historia Android \u2194 WWW pozostaj\u0105 do wdro\u017cenia.</p></section>`;
+  <section class="panel"><h2>Wsp\u00f3lna biblioteka</h2><p>Stan: ${e(state.libraryState)}; potwierdzone profile: ${state.profiles.length}.</p><p class="muted">Import z adresu internetowego, publiczne udost\u0119pnianie profili z WWW i pe\u0142na historia Android \u2194 WWW pozostaj\u0105 do wdro\u017cenia.</p></section>
+  ${renderUtilityLinks()}`;
 }
 function rankings() {
   const keys = [...new Map(state.history.map(r => [JSON.stringify(r.rankingKey), r.rankingKey])).values()];
@@ -116,11 +122,11 @@ function rankings() {
 function navigate(view) { persist(); state.view = view; state.message = ''; render(); window.scrollTo(0, 0); }
 function render() {
   document.documentElement.classList.toggle('large-text', !!state.settings.largeText);
-  const views = { home, quiz, result, history, account, settings, rankings };
-  app.innerHTML = `<div class="shell"><header><a class="brand" href="#" data-nav="home">Mat<span>Konkurs</span></a><nav aria-label="G\u0142\u00f3wna nawigacja">${[['home', 'Konkursy'], ['history', 'Post\u0119py'], ['rankings', 'Ranking'], ['settings', 'Ustawienia'], ['account', 'Konto']].map(([id, label]) => `<button class="plain ${state.view === id ? 'current' : ''}" data-nav="${id}" ${state.busy ? 'disabled' : ''}>${label}</button>`).join('')}</nav></header><main aria-busy="${state.busy}"><div class="message" role="status" aria-live="polite">${e(state.message)}</div>${views[state.view]()}</main><footer><strong>MatKonkurs</strong><p>Autorskie materia\u0142y treningowe. To nie s\u0105 oficjalne arkusze konkurs\u00f3w.</p></footer></div>`;
+  const views = { home, quiz, result, history, account, settings, tools, rankings };
+  app.innerHTML = `<div class="shell"><header><a class="brand" href="#" data-nav="home">Mat<span>Konkurs</span></a>${renderPrimaryNavigation(state.view, state.busy)}</header><main aria-busy="${state.busy}"><div class="message" role="status" aria-live="polite">${e(state.message)}</div>${views[state.view]()}</main><footer><strong>MatKonkurs</strong><p>Autorskie materia\u0142y treningowe. To nie s\u0105 oficjalne arkusze konkurs\u00f3w.</p></footer></div>`;
   if (state.busy) app.querySelectorAll('input, select, button').forEach(el => { el.disabled = true; });
   if (!state.authReady) app.querySelector('[data-action="start"]')?.setAttribute('disabled', '');
-  app.querySelectorAll('[data-nav]').forEach(el => el.onclick = ev => { ev.preventDefault(); if (!state.busy) navigate(el.dataset.nav); });
+  app.querySelectorAll('[data-nav]').forEach(el => el.onclick = ev => { ev.preventDefault(); if (!state.busy && isShellRoute(el.dataset.nav)) navigate(el.dataset.nav); });
   app.querySelectorAll('[data-action]').forEach(el => el.onclick = () => runAction(el.dataset.action));
   app.querySelector('#student-select')?.addEventListener('change', ev => { persist(); state.studentId = ev.target.value; writeStored(store, dataFor('selected'), state.studentId); restore(); render(); });
   for (const id of ['contest', 'grade', 'stage', 'mode', 'source']) app.querySelector('#' + id)?.addEventListener('change', ev => {
@@ -246,7 +252,7 @@ cloud.watchUser(async user => {
   catch (error) { if (!validContext(user.uid, epoch)) return; state.message = cloud.friendlyError(error); }
   if (validContext(user.uid, epoch)) render();
 });
-cloud.loadProfiles().then(data => { state.profiles = data.items; state.libraryState = data.state; if (state.view === 'settings') render(); });
+cloud.loadProfiles().then(data => { state.profiles = data.items; state.libraryState = data.state; if (state.view === 'tools') render(); });
 window.addEventListener('online', () => { if (state.user) sync().catch(error => { state.message = cloud.friendlyError(error); }).finally(render); });
 window.addEventListener('beforeunload', persist);
 setInterval(() => {

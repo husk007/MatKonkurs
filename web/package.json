@@ -7,8 +7,12 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test src/*.test.js"
+    "test": "node --experimental-strip-types --test src/*.test.js"
   },
-  "dependencies": {"firebase": "^12.3.0"},
-  "devDependencies": {"vite": "^7.1.0"}
+  "dependencies": {
+    "firebase": "^12.3.0"
+  },
+  "devDependencies": {
+    "vite": "^7.1.0"
+  }
 }
