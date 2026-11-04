@@ -2,6 +2,7 @@
 // The caller must verify Auth/App Check and produce trusted PDF bytes + AI extraction.
 import {createHash} from 'node:crypto';
 import {prepareSourceImportReview} from './source-import-review.mjs';
+import {assertAccountNotFenced} from './account-deletion-fence.mjs';
 
 export const PRIVATE_SOURCE_DRAFT_SCHEMA = '1.0';
 const fields = ['contestId', 'editionId', 'grade', 'category', 'stage', 'documentType'];
@@ -90,6 +91,9 @@ export function createPrivateSourceDraftStore({db, now = () => new Date()} = {})
       const ref = doc(ownerUid, review.sourceSha256);
       const timestamp = timeString(now);
       return db.runTransaction(async tx => {
+        // A deletion fence placed during AI work must also block the final
+        // draft commit; checking only at Callable quota-claim is not enough.
+        await assertAccountNotFenced({db, tx, ownerUid});
         const snap = await tx.get(ref);
         if (snap.exists) {
           const previous = snap.data();
@@ -114,6 +118,9 @@ export function createPrivateSourceDraftStore({db, now = () => new Date()} = {})
       if (!validUid(ownerUid) || !validSha(sourceSha256)) throw failure();
       const ref = doc(ownerUid, sourceSha256);
       return db.runTransaction(async tx => {
+        // A deletion fence placed during AI work must also block the final
+        // draft commit; checking only at Callable quota-claim is not enough.
+        await assertAccountNotFenced({db, tx, ownerUid});
         const snap = await tx.get(ref);
         if (!snap.exists) throw failure();
         const record = snap.data();
