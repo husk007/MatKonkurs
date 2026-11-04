@@ -84,3 +84,12 @@ test('existing AI practice stages the v1 request but does not invoke backend', (
   assert.match(src, /prepareWebGeneratorRequest\(exam, globalThis\.crypto\.randomUUID\(\)\)/);
   assert.doesNotMatch(src, /invokeWebGenerator\(|httpsCallable\(/);
 });
+
+
+test('explicit WP-14 difficulty is preserved in the v1 request and rejected when invalid', () => {
+  const exam = exampleExam();
+  assert.equal(prepareWebGeneratorRequest({...exam, difficulty: 5}, request().requestId).difficulty, 5);
+  assert.equal(prepareWebGeneratorRequest({...exam, difficulty: 'mixed'}, request().requestId).difficulty, 'mixed');
+  assert.throws(() => prepareWebGeneratorRequest({...exam, difficulty: 'hard'}, request().requestId), TypeError);
+  assert.throws(() => prepareWebGeneratorRequest({...exam, difficulty: 0}, request().requestId), TypeError);
+});
