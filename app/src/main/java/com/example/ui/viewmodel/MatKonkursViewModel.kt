@@ -140,6 +140,18 @@ data class CloudSkillStatsUiState(
     val error: String? = null
 )
 
+data class CloudSkillDeltaUiState(
+    val ownerUid: String? = null,
+    val studentId: String? = null,
+    val totals: List<com.example.data.account.CloudSkillDeltaTotal> = emptyList(),
+    val examinedAttempts: Int = 0,
+    val attemptsWithoutDeltas: Int = 0,
+    val hasOlderAttempts: Boolean = false,
+    val loaded: Boolean = false,
+    val loading: Boolean = false,
+    val error: String? = null
+)
+
 class MatKonkursViewModel(application: Application) : AndroidViewModel(application) {
     private val db = MatKonkursDatabase.getDatabase(application)
     private val dao = db.attemptDao()
@@ -165,6 +177,48 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
     private val _cloudSkillStatsState = MutableStateFlow(CloudSkillStatsUiState())
     val cloudSkillStatsState: StateFlow<CloudSkillStatsUiState> = _cloudSkillStatsState.asStateFlow()
     private var cloudSkillStatsEpoch = 0L
+    private val _cloudSkillDeltaState = MutableStateFlow(CloudSkillDeltaUiState())
+    val cloudSkillDeltaState: StateFlow<CloudSkillDeltaUiState> = _cloudSkillDeltaState.asStateFlow()
+    private var cloudSkillDeltaEpoch = 0L
+
+    /** Called on account, profile or screen change; stale callbacks must never become visible. */
+    private fun invalidateCloudSkillDeltas() {
+        cloudSkillDeltaEpoch++
+        _cloudSkillDeltaState.value = CloudSkillDeltaUiState()
+    }
+
+    /** Explicit opt-in: at most 20 recent attempts, no hidden full-history scan or Room merge. */
+    fun refreshCloudSkillDeltas() {
+        val epoch = ++cloudSkillDeltaEpoch
+        _cloudSkillDeltaState.value = CloudSkillDeltaUiState()
+        if (_currentScreen.value !is Screen.Stats ||
+            FirebaseApp.getApps(getApplication()).isEmpty()) return
+        val identity = _uiState.value.selectedStudent ?: return
+        val auth = FirebaseAuth.getInstance()
+        if (auth.currentUser?.uid != identity.ownerUserId) return
+        _cloudSkillDeltaState.value = CloudSkillDeltaUiState(
+            ownerUid = identity.ownerUserId, studentId = identity.studentId, loading = true)
+        com.example.data.account.AndroidCloudSkillDeltas(
+            auth, com.google.firebase.firestore.FirebaseFirestore.getInstance()
+        ).read(identity.ownerUserId, identity.studentId) { result ->
+            if (epoch != cloudSkillDeltaEpoch || _currentScreen.value !is Screen.Stats ||
+                auth.currentUser?.uid != identity.ownerUserId ||
+                _uiState.value.selectedStudent != identity) return@read
+            _cloudSkillDeltaState.value = result.fold(
+                onSuccess = {
+                    CloudSkillDeltaUiState(identity.ownerUserId, identity.studentId,
+                        totals = it.totals, examinedAttempts = it.examinedAttempts,
+                        attemptsWithoutDeltas = it.attemptsWithoutDeltas,
+                        hasOlderAttempts = it.hasOlderAttempts, loaded = true)
+                },
+                onFailure = {
+                    CloudSkillDeltaUiState(identity.ownerUserId, identity.studentId,
+                        error = "Nie udało się potwierdzić kompletnych statystyk nowych prób z serwera.")
+                }
+            )
+        }
+    }
+
 
     /** Reload first page; invalidate any in-flight callbacks and previous owner-bound cursor. */
     fun refreshCloudHistory() {
@@ -193,6 +247,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
 
     /** Cloud counters are displayed separately; local name-keyed Room stats are never merged. */
     fun refreshCloudSkillStats() {
+        invalidateCloudSkillDeltas()
         val epoch = ++cloudSkillStatsEpoch
         _cloudSkillStatsState.value = CloudSkillStatsUiState()
         if (_currentScreen.value !is Screen.Stats ||
@@ -852,6 +907,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         _cloudHistoryState.value = CloudHistoryUiState()
         cloudSkillStatsEpoch++
         _cloudSkillStatsState.value = CloudSkillStatsUiState()
+        invalidateCloudSkillDeltas()
         super.onCleared()
     }
 

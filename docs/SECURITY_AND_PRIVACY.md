@@ -1,3 +1,9 @@
+## WP-10 — ograniczony odczyt delt umiejętności ucznia (2026-11-04)
+
+Nowy czytnik Androida nie wykonuje zapisu. Dopuszcza tylko aktualnego właściciela Student v1, `Source.SERVER` przed/po sekwencji i dla każdej strony, bez pending writes, bez danych aktywnego testu. Odrzuca nieznane pola (w tym `correctAnswer`, `solution`, `rubric`), niepoprawne identyfikatory oraz niedomknięte liczniki per próba. Podsumowuje jedynie najnowsze 20 podejść i wyraźnie sygnalizuje starsze oraz niepokryte zdarzeniami. Trzymane wyłącznie w sesji, nie jest wysyłane do rankingów ani Room. Nie należy traktować kontroli w kliencie jako ochrony przed bezpośrednimi zapytaniami do legacy `skillStats`; luka po transferze ucznia pozostaje do WP-20. Brak pełnego snapshotu Firestore, wdrożonego indeksu i manualnego testu dwóch kont / App Check; przed produkcją wymagają osobnego odbioru.
+
+---
+
 ## WP-07 — wejścia SDK dual-read bez akcesorów opcji (2026-11-02)
 
 Przygotowany `collectCompleteOwnerAttemptSnapshots` nie destrukturyzuje już niezaufanych opcji przed obsługą błędu; wymagane argumenty muszą być własnymi polami danych zwykłego obiektu. Getter `maxPagesPerSource` nie może ujawnić wyjątku ze ścieżką prywatnych Sources ani uruchomić callbacku SDK. Odrzucenie jest neutralne i nie zwraca części historii. Browser Proxy może nadal wykonywać pułapki refleksji; to nie izolacja JS, serwerowa autoryzacja ani ochrona przed historycznym bezpośrednim odczytem legacy przez byłego właściciela. Testy natywne, Rules/Admin Emulator, backup, audyt danych i manualna akceptacja przed migracją pozostają obowiązkowe. WP-07 PARTIAL.

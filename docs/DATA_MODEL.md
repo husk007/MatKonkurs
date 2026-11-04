@@ -1,3 +1,9 @@
+## WP-10 — tylko do odczytu, agregacja AttemptSkillDelta v1 (2026-11-04)
+
+Android pobiera maksymalnie 20 najnowszych `students/{studentId}/attemptsV2` na wskazanie użytkownika, a dla każdej próby maksymalnie 100 `skillDeltas`. Nie wprowadza nowych schematów ani migracji Room. W pamięci łączy wyłącznie kompletnie zweryfikowane `AttemptSkillDelta v1` według `(contestId,grade,skillId)`, potwierdzając sumę liczników z `totalQuestions` rodzica, bieżącego właściciela na serwerze, identyfikator SHA-256 etykiety i brak nieznanych pól. Starsze próby bez delt są liczone osobno; wynik jest jawnie częściowy, nie do rankingów ani przeliczeń `skill_stats`. Nie synchronizuje publicznych testów. Brak cross-query snapshot isolation, wdrożenia indeksu i testów Rules/Android pozostaje manualny.
+
+---
+
 ## WP-10 — AttemptSkillDelta v1 (2026-11-04)
 
 Nowe, niemodyfikowalne zdarzenia per próba/umiejetnosc: `students/{studentId}/attemptsV2/{attemptId}/skillDeltas/{skillId}`. Envelope `{ownerUserId,payload}` ma wersjonowany kontrakt `shared/contracts/v1/attempt-skill-delta.schema.json`: tylko `schemaVersion`, `studentId`, `attemptId`, `contestId`, `grade`, `skillId` (SHA-256 etykiety), `skillLabel`, `attempts`, `correct`, `wrong`, `skipped`, `completedAt`. Zero tresci zadania, rozwiazan, odpowiedzi i danych identyfikujacych dziecko. Wysylka transakcyjna w tym samym commicie co Attempt v1, z idempotentnym retry, sprawdzaniem bieżącego ownera oraz bez ACK w przypadku bledu. Statystyki od klienta sa niezaufane i nie naleza do rankingow. Nie ma nowej migracji Room v5: prywatne oceny sa przeliczane w pamieci dopiero po zakonczeniu proby. Dotychczasowy widok legacy `skillStats` pozostaje niezalezny, a agregacja delt i migracja starszych wynikow są otwarte. Admin cleanup WP-09 musi enumerowac i usunac podkolekcje przed rodzicem.

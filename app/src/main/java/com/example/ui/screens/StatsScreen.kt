@@ -29,6 +29,10 @@ fun StatsScreen(
     val stats by viewModel.skillStats.collectAsState()
     val selected by viewModel.uiState.collectAsState()
     val cloud by viewModel.cloudSkillStatsState.collectAsState()
+    val deltas by viewModel.cloudSkillDeltaState.collectAsState()
+    val showDeltas = selected.selectedStudent?.let {
+        it.ownerUserId == deltas.ownerUid && it.studentId == deltas.studentId
+    } == true
     val showCloud = selected.selectedStudent?.let {
         it.ownerUserId == cloud.ownerUid && it.studentId == cloud.studentId
     } == true
@@ -139,6 +143,49 @@ fun StatsScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Bold)
                         Text("Próby: ${stat.attempts} • Poprawne: ${stat.correct} • Pomyłki: ${stat.wrong} • Pominięte: ${stat.skipped}",
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+        }
+
+        item {
+            Text("Nowe wyniki umiejętności z innych urządzeń",
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Tylko ostatnie maksymalnie 20 prób przypisanych do wybranego ucznia. " +
+                "To statystyki poglądowe, bez starych prób i bez łączenia z licznikami Room ani rankingiem.",
+                style = MaterialTheme.typography.bodySmall)
+            if (selected.selectedStudent == null) {
+                Text("Aby odczytać wyniki, wybierz ucznia w Ustawieniach.",
+                    style = MaterialTheme.typography.bodySmall)
+            } else {
+                OutlinedButton(onClick = { viewModel.refreshCloudSkillDeltas() },
+                    enabled = !deltas.loading) {
+                    Text("Pobierz statystyki nowych prób")
+                }
+            }
+            if (showDeltas && deltas.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (showDeltas && deltas.error != null) Text(deltas.error.orEmpty(),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            if (showDeltas && deltas.loaded) {
+                Text("Sprawdzono prób: ${deltas.examinedAttempts}. " +
+                    "Bez zapisanych delt (starsze próby): ${deltas.attemptsWithoutDeltas}. " +
+                    if (deltas.hasOlderAttempts) "Są także starsze próby poza tym zestawieniem."
+                    else "Nie ma dalszych prób w chmurze.",
+                    style = MaterialTheme.typography.bodySmall)
+                if (deltas.totals.isEmpty()) Text("Brak nowych, potwierdzonych statystyk.",
+                    style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        if (showDeltas && deltas.loaded) {
+            items(deltas.totals) { stat ->
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text("${stat.skillLabel} • ${stat.contestId}, kl. ${stat.grade}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold)
+                        Text("Zadania: ${stat.attempts} • Poprawne: ${stat.correct} • " +
+                            "Pomyłki: ${stat.wrong} • Pominięte: ${stat.skipped}",
                             style = MaterialTheme.typography.bodySmall)
                     }
                 }
