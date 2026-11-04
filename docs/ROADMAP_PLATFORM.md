@@ -320,13 +320,13 @@ Zależności: WP-08, WP-10.
 
 ## WP-12 — Scaffold web/ jako docelowa PWA
 
-Status: **PARTIAL**
+Status: **MANUAL (zakres agentowy zamknięty; czeka na odbiór środowiskowy)**
 
 Cel: rozwinąć istniejące MVP Vite do klienta o wspólnych kontraktach i docelowym shellu PWA; migracja do Next.js jest preferowana, jeśli nie wprowadza niepotrzebnego ryzyka.
 
 Już istnieje: `web/` Vite, responsywny trening lokalny, historia lokalna i odczyt Firestore.
 
-Do wykonania: TypeScript, shared contracts, PWA shell, Firebase bootstrap zgodny z WP-02, podstawowa nawigacja/layout oraz osobna sekcja ustawień/narzędzi administracyjnych poza głównym flow ucznia; decyzja Vite PWA vs Next.js ma być udokumentowana.
+Zaimplementowano zakres agentowy: Vite z powłoką TypeScript, manifest, typowane i walidowane kontrakty shared Attempt/Generator, bootstrap Firebase, nawigację z narzędziami opiekuna w Ustawieniach, ścisły typecheck, statyczny lint AST JS/TS i polecenie `npm run check:local`. Vite pozostaje zamiast ryzykownego przenoszenia do Next.js. Rzeczywisty `npm ci`, testy, build Vite, pełna przeglądarka oraz Firebase Auth/App Check/Rules i deploy to odbiór MANUAL opisany w `ROADMAP.md`. Service worker należy do WP-18.
 
 Kryteria akceptacji:
 - lokalny build/test/lint działa,
