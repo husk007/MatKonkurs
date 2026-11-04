@@ -18,10 +18,10 @@ class AndroidCloudHistory(
             return
         }
         val student = firestore.collection("students").document(studentId)
-        student.get(Source.SERVER).addOnCompleteListener { studentTask ->
+        student.get(Source.SERVER).addOnCompleteListener studentListener@{ studentTask ->
             if (auth.currentUser?.uid != ownerUid) {
                 onDone(Result.failure(IllegalStateException("Konto zmieniło się podczas odczytu.")))
-                return@addOnCompleteListener
+                return@studentListener
             }
             val profile = if (studentTask.isSuccessful) studentTask.result else null
             if (profile == null || !profile.exists() || profile.metadata.isFromCache ||
@@ -30,7 +30,7 @@ class AndroidCloudHistory(
                 profile.getString("studentId") != studentId ||
                 profile.getString("schemaVersion") != "1.0") {
                 onDone(Result.failure(IllegalStateException("Nie udało się potwierdzić właściciela profilu.")))
-                return@addOnCompleteListener
+                return@studentListener
             }
             student.collection("attemptsV2")
                 .whereEqualTo("ownerUserId", ownerUid)
@@ -38,15 +38,15 @@ class AndroidCloudHistory(
                 .orderBy("payload.completedAt", Query.Direction.DESCENDING)
                 .limit(51)
                 .get(Source.SERVER)
-                .addOnCompleteListener { attemptsTask ->
+                .addOnCompleteListener historyListener@{ attemptsTask ->
                     if (auth.currentUser?.uid != ownerUid) {
                         onDone(Result.failure(IllegalStateException("Konto zmieniło się podczas odczytu.")))
-                        return@addOnCompleteListener
+                        return@historyListener
                     }
                     val snapshot = if (attemptsTask.isSuccessful) attemptsTask.result else null
                     if (snapshot == null || snapshot.metadata.isFromCache || snapshot.metadata.hasPendingWrites()) {
                         onDone(Result.failure(IllegalStateException("Nie udało się pobrać historii z serwera.")))
-                        return@addOnCompleteListener
+                        return@historyListener
                     }
                     val rows = snapshot.documents.take(50).map { doc ->
                         if (doc.metadata.isFromCache || doc.metadata.hasPendingWrites()) null
