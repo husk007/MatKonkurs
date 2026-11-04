@@ -33,7 +33,7 @@ test('server cannot inject answer keys via policy and cannot claim incompatible 
 test('server-only read never accepts stale cache; denied/missing/offline all share fallback',async()=>{
   let called='';const approved=await loadApprovedPracticeCalibration(config,async id=>{called=id;return server()});
   assert.equal(called,await approvedPracticeProfileId(config));assert.equal(approved.status,'approved');
-  for(const read of [async()=>null,async()=>{throw Error('permission denied')}, async()=>{throw Error('offline')} ]){
+  for(const read of [async()=>null,async()=>{throw Error('permission denied')}, async()=>{throw Error('offline')}]){
     const result=await loadApprovedPracticeCalibration(config,read);
     assert.equal(result.status,'fallback');assert.match(approvedCalibrationNotice(result),/lokalny profil/);
   }
