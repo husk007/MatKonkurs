@@ -22,7 +22,7 @@ let store;
 try { store = window.localStorage; }
 catch { const memory = new Map(); store = { getItem: k => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v) }; }
 const state = { view: 'home', user: null, students: [], studentsStatus: 'loading', studentId: 'guest', scope: 'guest', authReady: false,
-  contest: 'leon', grade: 3, stage: '1', mode: 'full', difficulty: 'mixed', source: 'local', session: null, serverSession: null, gameMasterChat: [], history: [], busy: false, message: '',
+  contest: 'leon', grade: 3, stage: '1', mode: 'full', difficulty: 'mixed', source: 'local', session: null, serverSession: null, gameMasterChat: [], online: navigator.onLine !== false, history: [], busy: false, message: '',
   cloudStatus: 'local', profiles: [], libraryState: 'loading', rankings: [], rankKey: null, diagnostic: null, analysis: null,
   settings: readStored(store, 'matkonkurs-settings-v2', { largeText: false, timer: false }) };
 let authEpoch = 0, syncing = null;
@@ -67,6 +67,7 @@ function home() {
   <p class="muted">Kategoria: ${e(p.category)} · Etap: ${e(p.stage)} · Wersja profilu treningowego: ${e(p.profileVersion)}. Poziom trudności jest celem treningu, nie gwarancją poziomu konkursowego.</p>
   <p class="muted">${e(p.notice)}</p>
   ${state.source === 'ai' ? `<p class="notice">Nowe zadania tworzy Firebase AI Logic, a osobne wywo\u0142anie sprawdza odpowiedzi i j\u0119zyk. AI mo\u017ce si\u0119 myli\u0107. To trening, nie ranking centralny. Wysy\u0142amy klas\u0119 i parametry arkusza, bez imienia ucznia. Wywo\u0142ania zu\u017cywaj\u0105 limit AI.</p><p>${e(ai.unavailableReason())}</p>` : ''}
+  ${state.online ? '' : '<p class="notice">Jesteś offline. Działa lokalny bank treningowy i zapisane arkusze; nowe zadania AI, arkusze serwerowe, ranking i synchronizacja wymagają internetu. Wyniki zsynchronizują się po powrocie sieci.</p>'}
   <div class="actions">${button('start', state.source === 'ai' ? 'Wygeneruj arkusz AI' : 'Rozpocznij trening', true)}${state.serverSession ? button('server-resume', state.serverSession.status === 'finished' ? 'Wynik arkusza serwerowego' : 'Wzn\u00f3w arkusz serwerowy') : ''}${state.session ? button('resume', state.session.finishedAt === null ? 'Wzn\u00f3w arkusz' : 'Ostatni wynik') : ''}</div></section>`;
 }
 function quiz() {
@@ -303,6 +304,10 @@ function runAction(action) {
   if (action === 'confirm-reference' && state.analysis) { writeStored(store, dataFor('reference'), state.analysis); state.analysis = null; state.message = 'Metadane zapisane lokalnie. Umiej\u0119tno\u015bci b\u0119d\u0105 u\u017cyte przy generowaniu AI dla zgodnego konkursu i klasy.'; return render(); }
   const selectedRanking = app.querySelector('#ranking-key')?.value;
   runAsync(async () => {
+    // WP-18: explicit offline limits — only the local generator works without a network.
+    if (!state.online && (['server-finish', 'server-rank-publish', 'server-rank-withdraw', 'sync', 'load-ranking'].includes(action) ||
+        (action === 'start' && state.source !== 'local')))
+      throw Error('Ta funkcja wymaga internetu. Offline możesz korzystać z lokalnego banku treningowego.');
     if (action === 'server-rank-publish' || action === 'server-rank-withdraw') {
       const s = state.serverSession, uid = state.user?.uid, epoch = authEpoch;
       if (action === 'server-rank-publish' && !confirm('Opublikowa\u0107 wynik w rankingu centralnym pod pseudonimem ucznia?')) return;
@@ -394,7 +399,10 @@ cloud.watchUser(async user => {
   if (validContext(user.uid, epoch)) render();
 });
 cloud.loadProfiles().then(data => { state.profiles = data.items; state.libraryState = data.state; if (state.view === 'tools') render(); });
-window.addEventListener('online', () => { if (state.user) sync().catch(error => { state.message = cloud.friendlyError(error); }).finally(render); });
+window.addEventListener('offline', () => { state.online = false; render(); });
+// App-shell cache only (public/sw.js); never registered in dev to avoid stale modules.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+window.addEventListener('online', () => { state.online = true; render(); if (state.user) sync().catch(error => { state.message = cloud.friendlyError(error); }).finally(render); });
 window.addEventListener('beforeunload', persist);
 let serverAutoFinish = null;
 setInterval(() => {

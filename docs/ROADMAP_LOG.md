@@ -11311,3 +11311,8 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Baza `main` `cf46c3a` (#353). `buildServerSkillDeltas` (reguła Androida) zapisywane w transakcji `finish`; `ranking-publication-client.js` + test (2) i przycisk z potwierdzeniem zgody w WWW.
 - Testy: backend 21/21 dotkniętych suit, `web npm run check:local` **601/601** + build, OFFLINE **8/8 PASS**.
 - WP-17 → `MANUAL`; odczyt delt/attemptsV2 w WWW przypisany do WP-20. NEXT: WP-18.
+
+## 2026-11-04 — WP-18 / service worker i polityka offline (zamknięcie zakresu agentowego)
+- Baza `main` `6f6697b` (#354). Dodano `web/public/sw.js`, `web/src/service-worker.test.js` (2), rejestrację i stan online/offline w `main.js`, `docs/WP18_OFFLINE_PWA.md`.
+- `web npm run check:local`: **603/603** + build PASS; Playwright/Chromium: SW zarejestrowany, cache tylko `matkonkurs-shell-v1`, przeładowanie offline + lokalny trening działają, 0 błędów JS.
+- OFFLINE **8/8 PASS**. Niewykonane: telefon/instalacja PWA, Hosting, GitHub Actions. WP-18 → `MANUAL`; NEXT: WP-18A.
