@@ -37,7 +37,8 @@ export function createPublicTestRecoveryPort({db} = {}) {
       // must be rejected, never stripped into a plausible-looking paper.
       const paper = structuredClone(stored.payload);
       const safe = makeGeneratorSuccess({
-        requestId:'public_test_recovery_v1',
+        schemaVersion:'1.0', requestId:'public_test_recovery_v1',
+        difficulty:'mixed', executionMode:'online',
         contestId:paper.contestId, editionId:paper.editionId, grade:paper.grade,
         category:paper.category, stage:paper.stage, mode:paper.mode,
         profileVersion:paper.profileVersion
