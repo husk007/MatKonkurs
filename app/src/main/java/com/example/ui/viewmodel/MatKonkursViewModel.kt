@@ -125,7 +125,9 @@ data class CloudHistoryUiState(
     val loadingMore: Boolean = false,
     val hasMore: Boolean = false,
     val nextCursor: AndroidCloudHistory.Cursor? = null,
-    val error: String? = null
+    val error: String? = null,
+    // Session-only conflict IDs; never persisted or logged.
+    val conflictingKeys: Set<Pair<String, String>> = emptySet()
 )
 
 class MatKonkursViewModel(application: Application) : AndroidViewModel(application) {
@@ -196,10 +198,14 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                     _uiState.value.selectedStudent != identity) return@read
                 val prior = _cloudHistoryState.value
                 _cloudHistoryState.value = result.fold(
-                    onSuccess = { page -> prior.copy(
-                        attempts = com.example.data.account.mergeCloudAttemptPages(prior.attempts, page.attempts),
-                        loadingMore = false, hasMore = page.hasMore, nextCursor = page.nextCursor, error = null
-                    ) },
+                    onSuccess = { page ->
+                        val resolved = com.example.data.account.reconcileCloudAttemptPages(
+                            prior.attempts, page.attempts, prior.conflictingKeys)
+                        prior.copy(attempts = resolved.attempts,
+                            conflictingKeys = resolved.conflictingKeys,
+                            loadingMore = false, hasMore = page.hasMore,
+                            nextCursor = page.nextCursor, error = null)
+                    },
                     onFailure = { prior.copy(loadingMore = false,
                         error = "Nie udało się pobrać starszych wyników. Spróbuj ponownie po połączeniu z siecią.") }
                 )
