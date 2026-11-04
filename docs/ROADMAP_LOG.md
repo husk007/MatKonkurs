@@ -11227,3 +11227,11 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - `web/src/leon-integration.test.js`: regex brzmienia instrukcji LEON; teraz wymaga „exactly one spring-2025 paper for this grade” i zastrzeżenia o reprezentatywności.
 - Wynik: OFFLINE **8/8 PASS**. Niewykonane: `npm ci`, Firebase Emulator, LIVE, Gradle/Android, GitHub Actions (nie bramka).
 - FIX-0 `DONE`; NEXT: WP-08.
+
+## 2026-11-04 — WP-08 / submit/finish/evaluate core
+- Baza `main` `fac184e` (po FIX-0 #340). Dodano `backend/src/attempt-evaluation.mjs` + `backend/test/attempt-evaluation.test.mjs` (9 testów).
+- Automat start/submit/finish: answer key ładowany wyłącznie przy finish; audyt `assertNoAnswerKeyExposure` na każdej odpowiedzi aktywnej; expired po czasie + 60 s; not_found dla obcego właściciela.
+- Punktacja zgodna z Android `DeterministicScorer` (kangur/alfik −¼, olimpus ±1/literę, omj_test 1/0,5/0, floor 0); niepoprawny multi-select odrzucany zamiast zgadywany.
+- Otwarte odpowiedzi: brak string-match; wymagana recenzja z `rubricVersion` klucza i `modelId`/`modelVersion`, inaczej `awaiting_review` bez rozwiązań.
+- OFFLINE: `node tools/run-offline-tests.mjs` **8/8 PASS**. Niewykonane: Emulator, `npm ci`, LIVE, Android/WWW, GitHub Actions.
+- WP-08 `PARTIAL`; NEXT: adapter Firestore Admin + niezarejestrowany Callable v2.

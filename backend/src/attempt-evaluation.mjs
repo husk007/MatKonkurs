@@ -1,0 +1,247 @@
+// WP-08: backend submit/finish/evaluate core and active-payload audit.
+// Not a deployed Cloud Function. The private answer key is loaded only by
+// the trusted backend and is never part of an active-attempt response.
+import {assertPrivateAnswerKey, isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
+import {independentAnswersAgree} from './answer-equivalence.mjs';
+import {canonicalOmjStatementAnswer} from './omj-statement-answer.mjs';
+
+export const ATTEMPT_EVALUATION_VERSION = 'attempt-evaluation-v1';
+// Same set as Android AnswerReviewPolicy.descriptiveTypes: never string-matched.
+export const DESCRIPTIVE_FORMATS = Object.freeze(new Set(['short_text', 'open_reasoning']));
+const NEGATIVE_QUARTER = new Set(['kangur', 'alfik']);
+const MAX_RESPONSE = 2048;
+const ID = /^[A-Za-z0-9_-]{1,128}$/;
+const SUBMIT_GRACE_MS = 60_000;
+const rec = v => v !== null && typeof v === 'object' && !Array.isArray(v) &&
+  Object.getPrototypeOf(v) === Object.prototype;
+const label = (v, max = 128) => typeof v === 'string' && v.trim().length > 0 &&
+  v.length <= max && !/[\x00-\x1f\x7f]/.test(v);
+const fail = message => { throw new TypeError(message); };
+const isSkipped = raw => raw === undefined || raw.trim() === '' || raw.trim().toUpperCase() === 'BRAK';
+
+/** Recursive audit: throws if any private answer field reaches the payload. */
+export function assertNoAnswerKeyExposure(payload) {
+  const seen = new Set();
+  (function visit(value, depth) {
+    if (depth > 32) fail('Payload too deep');
+    if (value === null || typeof value !== 'object') return;
+    if (seen.has(value)) fail('Cyclic payload');
+    seen.add(value); // ancestor path only: shared sub-objects are allowed
+    if (Array.isArray(value)) value.forEach(child => visit(child, depth + 1));
+    else if (!rec(value)) fail('Unsupported payload object');
+    else for (const [key, child] of Object.entries(value)) {
+      if (isForbiddenGeneratorField(key)) fail('Answer key exposure in active payload');
+      visit(child, depth + 1);
+    }
+    seen.delete(value);
+  })(payload, 0);
+  return payload;
+}
+
+/** Validate a client answer map: own string values for known question IDs only. */
+export function normalizeResponses(publicTest, responses) {
+  if (!rec(responses)) fail('Invalid responses');
+  const byId = new Map(publicTest.questions.map(q => [q.id, q]));
+  const out = {};
+  for (const [id, value] of Object.entries(responses)) {
+    if (!byId.has(id) || typeof value !== 'string' || value.length > MAX_RESPONSE ||
+        /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value)) fail('Invalid responses');
+    // Letter-scored answers must be a strict letter list (or NONE/skip); the
+    // backend never invents a score for an unparseable multi-select answer.
+    if (byId.get(id).formatId === 'multiple_choice' && !isSkipped(value) &&
+        olimpusLetters(value, /^[A-E](?:\s*,\s*[A-E])*$/) === null) fail('Invalid responses');
+    out[id] = value;
+  }
+  return out;
+}
+
+// Olimpus multiple choice: strict A-D letter list or NONE; malformed => null.
+function olimpusLetters(value, pattern = /^[A-D](?:\s*,\s*[A-D])*$/) {
+  const v = value.trim().toUpperCase();
+  if (v === 'NONE') return new Set();
+  if (!pattern.test(v)) return null;
+  const letters = v.split(',').map(x => x.trim());
+  return new Set(letters).size === letters.length ? new Set(letters) : null;
+}
+
+function validReview(review, question, answerKey) {
+  return rec(review) && review.schemaVersion === '1.0' &&
+    review.questionId === question.id &&
+    typeof review.needsHumanReview === 'boolean' &&
+    label(review.modelId) && label(review.modelVersion) &&
+    answerKey.rubricVersion !== null && review.rubricVersion === answerKey.rubricVersion &&
+    review.maxPoints === question.points &&
+    typeof review.awardedPoints === 'number' && Number.isFinite(review.awardedPoints) &&
+    review.awardedPoints >= 0 && review.awardedPoints <= review.maxPoints;
+}
+
+function scoreClosed(question, key, raw, scoringModel) {
+  const points = question.points;
+  if (scoringModel === 'olimpus' && question.formatId === 'multiple_choice') {
+    const expected = olimpusLetters(key.correctAnswer), actual = olimpusLetters(raw);
+    if (expected === null || actual === null) fail('Invalid olimpus answer');
+    // Android parity: +1/-1 per letter A-D.
+    const earned = ['A', 'B', 'C', 'D'].reduce((s, l) => s + (expected.has(l) === actual.has(l) ? 1 : -1), 0);
+    return {earned, correct: earned === 4};
+  }
+  if (question.formatId === 'true_false_statements') {
+    const expected = canonicalOmjStatementAnswer(question.statements, key.correctAnswer);
+    if (expected === null) fail('Invalid private answer');
+    const actual = canonicalOmjStatementAnswer(question.statements, raw);
+    const matches = actual === null ? 0 :
+      expected.split(',').filter((v, i) => v === actual.split(',')[i]).length;
+    if (scoringModel === 'omj_test') {
+      return {earned: matches === 3 ? 1 : matches === 2 ? 0.5 : 0, correct: matches === 3};
+    }
+    const correct = matches === 3;
+    return {earned: correct ? points : NEGATIVE_QUARTER.has(scoringModel) ? -0.25 * points : 0, correct};
+  }
+  const correct = independentAnswersAgree(question, key.correctAnswer, raw, scoringModel);
+  return {earned: correct ? points : NEGATIVE_QUARTER.has(scoringModel) ? -0.25 * points : 0, correct};
+}
+
+/**
+ * Deterministic, repeatable score of one submission. Descriptive answers
+ * require a versioned review (rubricVersion + model id/version); without it
+ * the attempt stays `pending_review` and no partial score is produced.
+ */
+export function scoreAttempt({publicTest, answerKey, responses, openReviews = {}}) {
+  assertPrivateAnswerKey(publicTest, answerKey);
+  const answers = normalizeResponses(publicTest, responses);
+  if (!rec(openReviews)) fail('Invalid reviews');
+  const keyById = new Map(answerKey.answers.map(a => [a.questionId, a]));
+  const pending = [];
+  const questions = [];
+  let reviewed = false;
+  for (const question of publicTest.questions) {
+    const raw = answers[question.id];
+    const key = keyById.get(question.id);
+    if (isSkipped(raw)) {
+      questions.push({questionId: question.id, status: 'skipped', pointsAwarded: 0, review: null});
+      continue;
+    }
+    if (DESCRIPTIVE_FORMATS.has(question.formatId)) {
+      const review = Object.hasOwn(openReviews, question.id) ? openReviews[question.id] : undefined;
+      if (review === undefined || review.needsHumanReview === true) {
+        pending.push(question.id);
+        continue;
+      }
+      if (!validReview(review, question, answerKey)) fail('Invalid open answer review');
+      reviewed = true;
+      const full = review.awardedPoints === review.maxPoints;
+      questions.push({questionId: question.id,
+        status: full ? 'correct' : review.awardedPoints > 0 ? 'partial' : 'wrong',
+        pointsAwarded: review.awardedPoints,
+        review: {rubricVersion: review.rubricVersion, modelId: review.modelId,
+          modelVersion: review.modelVersion}});
+      continue;
+    }
+    const {earned, correct} = scoreClosed(question, key, raw, answerKey.scoringModel);
+    questions.push({questionId: question.id,
+      status: correct ? 'correct' : earned > 0 ? 'partial' : 'wrong',
+      pointsAwarded: earned, review: null});
+  }
+  if (pending.length) {
+    return {schemaVersion: '1.0', status: 'pending_review',
+      evaluationVersion: ATTEMPT_EVALUATION_VERSION, pendingQuestionIds: pending};
+  }
+  const earnedPoints = questions.reduce((s, q) => s + q.pointsAwarded, 0);
+  const totalPoints = Math.max(0, publicTest.startPoints + earnedPoints);
+  const maxPoints = publicTest.maxPoints;
+  return {
+    schemaVersion: '1.0', status: 'scored', evaluationVersion: ATTEMPT_EVALUATION_VERSION,
+    testId: publicTest.testId, scoringModel: answerKey.scoringModel,
+    profileVersion: answerKey.profileVersion,
+    rubricVersion: reviewed ? answerKey.rubricVersion : null,
+    startPoints: publicTest.startPoints, earnedPoints, totalPoints, maxPoints,
+    percentage: maxPoints > 0 ? Math.min(100, Math.max(0, 100 * totalPoints / maxPoints)) : 0,
+    correctCount: questions.filter(q => q.status === 'correct').length,
+    wrongCount: questions.filter(q => q.status === 'wrong').length,
+    skippedCount: questions.filter(q => q.status === 'skipped').length,
+    totalQuestions: questions.length, questions
+  };
+}
+
+/** Post-finish reveal. Rubrics remain backend-only even after the attempt. */
+function revealSolutions(answerKey, responses) {
+  return answerKey.answers.map(a => {
+    const chosen = responses[a.questionId]?.trim().toUpperCase();
+    return {questionId: a.questionId, correctAnswer: a.correctAnswer, solution: a.solution,
+      distractorReason: chosen && Object.hasOwn(a.distractorReasons, chosen)
+        ? a.distractorReasons[chosen] : null};
+  });
+}
+
+/**
+ * submit/finish/evaluate state machine over a transactional store port:
+ *   store.transact(attemptId, fn(record) => {record?, result}) — atomic RMW.
+ *   loadPublicTest(testId), loadAnswerKey(testId) — trusted backend reads.
+ * Record: {schemaVersion, ownerUid, attemptId, testId, status, startedAtMs,
+ *   responses, openReviews, result}.
+ */
+export function createAttemptEvaluationService({store, loadPublicTest, loadAnswerKey, now} = {}) {
+  if (typeof store?.transact !== 'function' || typeof loadPublicTest !== 'function' ||
+      typeof loadAnswerKey !== 'function' || typeof now !== 'function')
+    throw new TypeError('Trusted attempt evaluation ports required');
+  const identity = ({ownerUid, attemptId}) => {
+    if (!label(ownerUid) || !ID.test(attemptId ?? '')) fail('Invalid attempt identity');
+  };
+  const owned = (record, ownerUid, attemptId) => record?.schemaVersion === '1.0' &&
+    record.ownerUid === ownerUid && record.attemptId === attemptId;
+  const notFound = () => ({schemaVersion: '1.0', status: 'not_found'});
+
+  async function start({ownerUid, attemptId, testId}) {
+    identity({ownerUid, attemptId});
+    if (!ID.test(testId ?? '')) fail('Invalid test id');
+    const publicTest = await loadPublicTest(testId);
+    return store.transact(attemptId, record => {
+      if (record) return {result: owned(record, ownerUid, attemptId) && record.testId === testId
+        ? assertNoAnswerKeyExposure({schemaVersion: '1.0', status: record.status, attemptId, publicTest})
+        : notFound()};
+      const created = {schemaVersion: '1.0', ownerUid, attemptId, testId, status: 'active',
+        startedAtMs: now(), responses: {}, openReviews: {}, result: null};
+      return {record: created, result: assertNoAnswerKeyExposure(
+        {schemaVersion: '1.0', status: 'active', attemptId, publicTest})};
+    });
+  }
+
+  async function submit({ownerUid, attemptId, responses}) {
+    identity({ownerUid, attemptId});
+    return store.transact(attemptId, async record => {
+      if (!owned(record, ownerUid, attemptId)) return {result: notFound()};
+      if (record.status !== 'active') return {result: {schemaVersion: '1.0', status: record.status, attemptId}};
+      const publicTest = await loadPublicTest(record.testId);
+      const deadline = publicTest.durationMinutes === null ? Infinity :
+        record.startedAtMs + publicTest.durationMinutes * 60_000 + SUBMIT_GRACE_MS;
+      if (now() > deadline) return {result: {schemaVersion: '1.0', status: 'expired', attemptId}};
+      const merged = {...record.responses, ...normalizeResponses(publicTest, responses)};
+      return {record: {...record, responses: merged}, result: assertNoAnswerKeyExposure(
+        {schemaVersion: '1.0', status: 'active', attemptId, savedCount: Object.keys(merged).length})};
+    });
+  }
+
+  async function finish({ownerUid, attemptId, openReviews = {}}) {
+    identity({ownerUid, attemptId});
+    return store.transact(attemptId, async record => {
+      if (!owned(record, ownerUid, attemptId)) return {result: notFound()};
+      const publicTest = await loadPublicTest(record.testId);
+      const answerKey = await loadAnswerKey(record.testId);
+      // Idempotent: a finished attempt returns the same frozen result.
+      if (record.status === 'finished') return {result: {schemaVersion: '1.0', status: 'finished',
+        attemptId, result: record.result, solutions: revealSolutions(answerKey, record.responses)}};
+      const reviews = {...record.openReviews, ...openReviews};
+      const result = scoreAttempt({publicTest, answerKey, responses: record.responses, openReviews: reviews});
+      if (result.status === 'pending_review') {
+        // Responses are locked; no solutions until every open answer is reviewed.
+        return {record: {...record, status: 'awaiting_review', openReviews: reviews},
+          result: assertNoAnswerKeyExposure({schemaVersion: '1.0', status: 'awaiting_review',
+            attemptId, pendingQuestionIds: result.pendingQuestionIds})};
+      }
+      return {record: {...record, status: 'finished', openReviews: reviews, result},
+        result: {schemaVersion: '1.0', status: 'finished', attemptId, result,
+          solutions: revealSolutions(answerKey, record.responses)}};
+    });
+  }
+
+  return Object.freeze({start, submit, finish});
+}
