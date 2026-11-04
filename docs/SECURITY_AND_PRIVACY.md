@@ -1551,3 +1551,7 @@ zmodyfikowany lokalny kod może ominąć warunek. W docelowym WP-07
 PublicTest bez answer key podczas aktywnej próby i zaufany backend
 pozostają obowiązkowe. Nie zmieniono Firestore Rules, schematów,
 Room, danych dzieci ani biblioteki prywatnych Sources.
+
+## WP-10 — immutable SkillDelta v1
+
+Nowy klient zapisuje wyłącznie zagregowane liczniki po ukonczeniu proby, bez materialow referencyjnych, answer key, rubric i rozwiazan. Rules wymuszaja biezacego wlasciciela Student v1 oraz zgodnosc danych z parent Attempt v1 i zabraniaja zmian/usuwania `skillDeltas` i `attemptsV2` przez klienta. Admin cleanup musi uwzglednic te podkolekcje (WP-09 MANUAL), a stare `skillStats` i historyczna luka odczytu przy transferze studenta wymagaja osobnej migracji WP-20. Nie traktuj delty z klienta jako certyfikowanego scoringu.
