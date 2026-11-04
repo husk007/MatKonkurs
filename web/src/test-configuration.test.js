@@ -30,7 +30,7 @@ test('rejects unsupported or contradictory selections before generator call',()=
   for (const changed of [
     {grade:'3'}, {grade:4.1}, {grade:9}, {contestId:'unknown'},
     {stage:'3'}, {mode:'another'}, {difficulty:0}, {difficulty:6},
-    {difficulty:'3'}, {difficulty:null}, {editionId:'forged'},
+    {difficulty:'3'}, {difficulty:null}, {contestId:'puchacz',grade:2,difficulty:5}, {editionId:'forged'},
     {category:'forged'}, {studentId:'child'}, {profileVersion:'forged'}
   ]) assert.throws(()=>resolve(choose(changed)),TypeError);
 });
