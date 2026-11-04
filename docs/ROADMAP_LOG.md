@@ -11284,3 +11284,8 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Smoke Playwright/Chromium buildu: brak błędów JS, opcja serwerowa ukryta przy wyłączonej fladze, lokalny trening startuje. Ścieżka z flagą nie testowana na żywym Firebase.
 - OFFLINE: `node tools/run-offline-tests.mjs` **8/8 PASS**. Niewykonane: deploy, live Auth/App Check, UI mobile, GitHub Actions.
 - WP-15 → `MANUAL`; NEXT: WP-16.
+
+## 2026-11-04 — WP-16 / wynik serwerowy w domenie attemptsV2
+- Baza `main` `1d5cd90` (#349). `buildServerAttemptV1` + zapis `students/{sid}/attemptsV2/{attemptId}` w transakcji `finish`; `start` wymaga posiadanego `studentId`; Kotlin/WWW przekazują `studentId`; historia WWW pokazuje profil/punktację.
+- Testy: backend (właściciel ucznia, transfer przed finish → brak zapisu, idempotencja), JVM Kotlin **12/12**, `web npm run check:local` **597/597** + build, OFFLINE **8/8 PASS**.
+- Niewykonane: Emulator, Gradle, deploy, GitHub Actions. WP-16 `PARTIAL`; NEXT: Mistrz Gry (backend).

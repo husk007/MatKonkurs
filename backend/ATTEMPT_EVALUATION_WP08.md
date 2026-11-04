@@ -53,3 +53,14 @@ Testy: `backend/test/attempt-evaluation.test.mjs`, `backend/test/attempt-evaluat
 `backend/test/open-answer-review.test.mjs` (poziom OFFLINE, atrapy Firestore/GenAI).
 Poza zakresem: eksport/deploy Callable, live Vertex, narzędzie recenzji człowieka, zapis
 Attempt v1 do `attemptsV2` i przełączenie klientów Android/WWW (WP-11/WP-15).
+
+## WP-16: wynik w tej samej domenie danych
+
+- `start` wymaga `studentId` profilu ucznia należącego do właściciela (port `ownsStudent`); obcy
+  profil → `not_found`. Żądanie Callable `start` ma pola `schemaVersion, action, attemptId, testId, studentId`.
+- Przy przejściu do `finished` serwis buduje `Attempt v1` (`buildServerAttemptV1`, walidacja
+  `shared/attempt-contract.mjs`; `source:'shared-v1'`, `isDemoOffline:false`, `rankingEligible:false`
+  do WP-17; ocena z recenzją ma `scoringModel` = `<model>+<rubricVersion>`), a adapter Firestore w tej
+  samej transakcji ponownie sprawdza właściciela ucznia i robi `create` dokumentu
+  `students/{studentId}/attemptsV2/{attemptId}` = `{ownerUserId, payload}` (ta sama koperta co Android).
+  Utrata profilu przed `finish` → błąd, brak zapisu; ponowny `finish` nie zapisuje drugi raz.

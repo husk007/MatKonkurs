@@ -4,6 +4,7 @@
 import {assertPrivateAnswerKey, isForbiddenGeneratorField} from '../../shared/generator-protocol.mjs';
 import {independentAnswersAgree} from './answer-equivalence.mjs';
 import {canonicalOmjStatementAnswer} from './omj-statement-answer.mjs';
+import {assertSharedAttemptV1} from '../../shared/attempt-contract.mjs';
 
 export const ATTEMPT_EVALUATION_VERSION = 'attempt-evaluation-v1';
 // Same set as Android AnswerReviewPolicy.descriptiveTypes: never string-matched.
@@ -181,6 +182,29 @@ export function scoreAttempt({publicTest, answerKey, responses, openReviews = {}
   };
 }
 
+/**
+ * WP-16: the server-scored result in the shared Attempt v1 shape, so Android and
+ * WWW history read one data domain (students/{studentId}/attemptsV2/{attemptId}).
+ * Not ranking-eligible until the trusted ranking publication of WP-17.
+ */
+export function buildServerAttemptV1({record, publicTest, result, finishedAtMs}) {
+  const attempt = {
+    schemaVersion: '1.0', attemptId: record.attemptId, studentId: record.studentId, testId: publicTest.testId,
+    rankingKey: {schemaVersion: '1.0', contestId: publicTest.contestId, editionId: publicTest.editionId,
+      grade: publicTest.grade, category: publicTest.category, stage: publicTest.stage, mode: publicTest.mode,
+      // Open-answer reviews change the scoring model identity, like Android's reviewed suffix.
+      scoringModel: result.rubricVersion ? `${result.scoringModel}+${result.rubricVersion}` : result.scoringModel,
+      profileVersion: result.profileVersion},
+    startPoints: result.startPoints, earnedPoints: result.earnedPoints, totalPoints: result.totalPoints,
+    maxPoints: result.maxPoints, percentage: result.percentage, correctCount: result.correctCount,
+    wrongCount: result.wrongCount, skippedCount: result.skippedCount, totalQuestions: result.totalQuestions,
+    durationSeconds: Math.max(0, Math.floor((finishedAtMs - record.startedAtMs) / 1000)),
+    completedAt: new Date(finishedAtMs).toISOString(), isDemoOffline: false, rankingEligible: false,
+    source: 'shared-v1'
+  };
+  return assertSharedAttemptV1(attempt);
+}
+
 /** Post-finish reveal. Rubrics remain backend-only even after the attempt. */
 function revealSolutions(answerKey, responses) {
   return answerKey.answers.map(a => {
@@ -201,10 +225,10 @@ function revealSolutions(answerKey, responses) {
  * Record: {schemaVersion, ownerUid, attemptId, testId, status, startedAtMs,
  *   responses, openReviews, result}.
  */
-export function createAttemptEvaluationService({store, loadPublicTest, loadAnswerKey, now,
+export function createAttemptEvaluationService({store, loadPublicTest, loadAnswerKey, ownsStudent, now,
   reviewOpenAnswers = null} = {}) {
   if (typeof store?.transact !== 'function' || typeof loadPublicTest !== 'function' ||
-      typeof loadAnswerKey !== 'function' || typeof now !== 'function' ||
+      typeof loadAnswerKey !== 'function' || typeof ownsStudent !== 'function' || typeof now !== 'function' ||
       (reviewOpenAnswers !== null && typeof reviewOpenAnswers !== 'function'))
     throw new TypeError('Trusted attempt evaluation ports required');
   const identity = ({ownerUid, attemptId}) => {
@@ -214,16 +238,19 @@ export function createAttemptEvaluationService({store, loadPublicTest, loadAnswe
     record.ownerUid === ownerUid && record.attemptId === attemptId;
   const notFound = () => ({schemaVersion: '1.0', status: 'not_found'});
 
-  async function start({ownerUid, attemptId, testId}) {
+  async function start({ownerUid, attemptId, testId, studentId}) {
     identity({ownerUid, attemptId});
-    if (!ID.test(testId ?? '')) fail('Invalid test id');
+    if (!ID.test(testId ?? '') || !ID.test(studentId ?? '')) fail('Invalid test id');
+    // The result is written under this pupil, so the owner must hold the profile now.
+    if (await ownsStudent(ownerUid, studentId) !== true) return notFound();
     const publicTest = await loadPublicTest(testId, ownerUid);
     if (!publicTest) return notFound();
     return store.transact({ownerUid, attemptId}, record => {
-      if (record) return {result: owned(record, ownerUid, attemptId) && record.testId === testId
+      if (record) return {result: owned(record, ownerUid, attemptId) && record.testId === testId &&
+        record.studentId === studentId
         ? assertNoAnswerKeyExposure({schemaVersion: '1.0', status: record.status, attemptId, publicTest})
         : notFound()};
-      const created = {schemaVersion: '1.0', ownerUid, attemptId, testId, status: 'active',
+      const created = {schemaVersion: '1.0', ownerUid, attemptId, testId, studentId, status: 'active',
         startedAtMs: now(), responses: {}, openReviews: {}, result: null};
       return {record: created, result: assertNoAnswerKeyExposure(
         {schemaVersion: '1.0', status: 'active', attemptId, publicTest})};
@@ -283,7 +310,8 @@ export function createAttemptEvaluationService({store, loadPublicTest, loadAnswe
           result: assertNoAnswerKeyExposure({schemaVersion: '1.0', status: 'awaiting_review',
             attemptId, pendingQuestionIds: result.pendingQuestionIds})};
       }
-      return {record: {...record, status: 'finished', openReviews: reviews, result, reviewLeaseUntilMs: null},
+      const attempt = buildServerAttemptV1({record, publicTest, result, finishedAtMs: now()});
+      return {record: {...record, status: 'finished', openReviews: reviews, result, reviewLeaseUntilMs: null, attempt},
         result: {schemaVersion: '1.0', status: 'finished', attemptId, result,
           solutions: revealSolutions(answerKey, record.responses)}};
     });

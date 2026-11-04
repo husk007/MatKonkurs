@@ -39,7 +39,19 @@ export function createFirestoreAttemptEvaluationPorts({db, clock = () => Date.no
       return db.runTransaction(async tx => {
         await assertAccountNotFenced({db, tx, ownerUid});
         const snap = await tx.get(sessionRef);
-        const out = await fn(snap.exists ? snap.data() : null);
+        const before = snap.exists ? snap.data() : null;
+        const out = await fn(before);
+        const finishing = out.record?.status === 'finished' && before?.status !== 'finished';
+        if (finishing) {
+          // WP-16: write the shared Attempt v1 in the same transaction (reads before writes).
+          const attempt = out.record.attempt;
+          const studentRef = ref('students', attempt?.studentId ?? '-');
+          const student = (await tx.get(studentRef));
+          if (!student.exists || student.data()?.ownerUserId !== ownerUid ||
+              attempt.studentId !== out.record.studentId || attempt.attemptId !== attemptId)
+            throw new Error('Pupil profile no longer owned');
+          tx.create(studentRef.collection('attemptsV2').doc(attemptId), {ownerUserId: ownerUid, payload: attempt});
+        }
         if (out.record) tx.set(sessionRef, {...out.record, updatedAt: new Date(clock()).toISOString()});
         return out.result;
       });
@@ -49,7 +61,13 @@ export function createFirestoreAttemptEvaluationPorts({db, clock = () => Date.no
     store,
     now: clock,
     loadPublicTest: (testId, ownerUid) => ownedPayload('tests', testId, ownerUid),
-    loadAnswerKey: (testId, ownerUid) => ownedPayload('privateAnswerKeys', testId, ownerUid)
+    loadAnswerKey: (testId, ownerUid) => ownedPayload('privateAnswerKeys', testId, ownerUid),
+    async ownsStudent(ownerUid, studentId) {
+      if (!ID.test(studentId ?? '')) return false;
+      const snap = await ref('students', studentId).get();
+      const data = snap.exists ? snap.data() : null;
+      return data?.schemaVersion === '1.0' && data.ownerUserId === ownerUid && data.studentId === studentId;
+    }
   };
 }
 
@@ -58,8 +76,9 @@ export function parseAttemptEvaluationRequest(data) {
   if (!rec(data) || data.schemaVersion !== '1.0' || !ID.test(data.attemptId ?? '')) return null;
   switch (data.action) {
     case 'start':
-      return exactly(data, ['schemaVersion', 'action', 'attemptId', 'testId']) &&
-        ID.test(data.testId ?? '') ? {action: 'start', attemptId: data.attemptId, testId: data.testId} : null;
+      return exactly(data, ['schemaVersion', 'action', 'attemptId', 'testId', 'studentId']) &&
+        ID.test(data.testId ?? '') && ID.test(data.studentId ?? '')
+        ? {action: 'start', attemptId: data.attemptId, testId: data.testId, studentId: data.studentId} : null;
     case 'submit':
       return exactly(data, ['schemaVersion', 'action', 'attemptId', 'responses']) && rec(data.responses)
         ? {action: 'submit', attemptId: data.attemptId, responses: data.responses} : null;
@@ -89,7 +108,8 @@ export function createAttemptEvaluationCallable({onCall, HttpsError, db, clock,
     if (!request) throw new HttpsError('invalid-argument', 'Invalid attempt request');
     try {
       if (request.action === 'start')
-        return await service.start({ownerUid, attemptId: request.attemptId, testId: request.testId});
+        return await service.start({ownerUid, attemptId: request.attemptId, testId: request.testId,
+          studentId: request.studentId});
       if (request.action === 'submit')
         return await service.submit({ownerUid, attemptId: request.attemptId, responses: request.responses});
       // No client-supplied reviews; only the injected trusted port may review.

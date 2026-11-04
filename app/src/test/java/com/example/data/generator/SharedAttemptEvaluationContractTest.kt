@@ -34,8 +34,9 @@ class SharedAttemptEvaluationContractTest {
     @Test
     fun requestsAreStrictAndFinishNeverCarriesReviews() {
         assertEquals(mapOf("schemaVersion" to "1.0", "action" to "finish", "attemptId" to "a-1"), attemptFinishRequest("a-1"))
-        assertEquals("start", attemptStartRequest("a-1", "test-1")!!["action"])
-        assertNull(attemptStartRequest("../a", "test-1"))
+        assertEquals("pupil-1", attemptStartRequest("a-1", "test-1", "pupil-1")!!["studentId"])
+        assertNull(attemptStartRequest("../a", "test-1", "pupil-1"))
+        assertNull(attemptStartRequest("a-1", "test-1", ""))
         assertNull(attemptSubmitRequest("a-1", mapOf("q1" to "x".repeat(2049))))
         assertEquals(mapOf("q1" to "B"), attemptSubmitRequest("a-1", mapOf("q1" to "B"))!!["responses"])
     }

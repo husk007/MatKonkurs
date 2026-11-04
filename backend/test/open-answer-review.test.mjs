@@ -75,7 +75,7 @@ function service(reviewOpenAnswers, clock = {t: 1_000}) {
     if (out.record) docs.set(attemptId, structuredClone(out.record));
     return out.result;
   }};
-  return {docs, clock, service: createAttemptEvaluationService({store, now: () => clock.t, reviewOpenAnswers,
+  return {docs, clock, service: createAttemptEvaluationService({ownsStudent: async (owner, sid) => sid === 'pupil-1' && owner !== 'parent-B',store, now: () => clock.t, reviewOpenAnswers,
     loadPublicTest: async () => paper(), loadAnswerKey: async () => key()})};
 }
 const who = {ownerUid: 'parent-A', attemptId: 'a-1'};
@@ -83,7 +83,7 @@ const who = {ownerUid: 'parent-A', attemptId: 'a-1'};
 test('finish runs the trusted AI review once, outside the active phase, and then reveals', async () => {
   const f = fakeAi({awardedPoints: 6, confident: true});
   const h = service(createOpenAnswerReviewPort({ai: f.ai}));
-  await h.service.start({...who, testId: 'test-1'});
+  await h.service.start({...who, testId: 'test-1', studentId: 'pupil-1'});
   await h.service.submit({...who, responses: {q1: '12', q2: '2a+2b=2(a+b)'}});
   assert.equal(f.calls.length, 0, 'no AI while active');
   const done = await h.service.finish(who);
@@ -99,7 +99,7 @@ test('finish runs the trusted AI review once, outside the active phase, and then
 test('uncertain AI keeps awaiting_review; provider failure releases only after lease expiry', async () => {
   const unsure = fakeAi({awardedPoints: 3, confident: false});
   const h = service(createOpenAnswerReviewPort({ai: unsure.ai}));
-  await h.service.start({...who, testId: 'test-1'});
+  await h.service.start({...who, testId: 'test-1', studentId: 'pupil-1'});
   await h.service.submit({...who, responses: {q2: 'Bo tak.'}});
   const waiting = await h.service.finish(who);
   assert.equal(waiting.status, 'awaiting_review');
@@ -110,7 +110,7 @@ test('uncertain AI keeps awaiting_review; provider failure releases only after l
   let calls = 0;
   const flaky = async () => { calls++; throw new Error('down'); };
   const g = service(flaky);
-  await g.service.start({...who, testId: 'test-1'});
+  await g.service.start({...who, testId: 'test-1', studentId: 'pupil-1'});
   await g.service.submit({...who, responses: {q2: 'x'}});
   assert.equal((await g.service.finish(who)).status, 'awaiting_review');
   await g.service.finish(who);

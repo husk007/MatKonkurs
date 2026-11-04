@@ -20,17 +20,20 @@ const key = (testId = 'test-1') => ({schemaVersion: '1.0', testId, profileVersio
 
 function memoryDb() {
   const docs = new Map(), log = [];
-  const ref = path => ({path, get: async () => { log.push(['get', path]); return snap(path); }});
+  const ref = path => ({path, get: async () => { log.push(['get', path]); return snap(path); },
+    collection: name => ({doc: id => ref(`${path}/${name}/${id}`)})});
   const snap = path => ({exists: docs.has(path), data: () => structuredClone(docs.get(path))});
   const db = {
     collection: name => ({doc: id => ref(`${name}/${id}`)}),
     async runTransaction(fn) {
       const writes = [];
       const out = await fn({get: async r => { log.push(['tx.get', r.path]); return snap(r.path); },
-        set: (r, data) => writes.push([r.path, structuredClone(data)])});
+        set: (r, data) => writes.push([r.path, structuredClone(data)]),
+        create: (r, data) => { if (docs.has(r.path)) throw new Error('ALREADY_EXISTS'); writes.push([r.path, structuredClone(data)]); }});
       for (const [path, data] of writes) docs.set(path, data);
       return out;
     }};
+  docs.set('students/pupil-1', {schemaVersion: '1.0', ownerUserId: 'parent-A', studentId: 'pupil-1'});
   docs.set('tests/test-1', {schemaVersion: '1.0', ownerUserId: 'parent-A', payload: paper()});
   docs.set('privateAnswerKeys/test-1', {schemaVersion: '1.0', ownerUserId: 'parent-A', payload: key()});
   docs.set('tests/test-B', {schemaVersion: '1.0', ownerUserId: 'parent-B', payload: paper('test-B')});
@@ -51,7 +54,7 @@ test('callable path start/submit/finish stores owner-scoped session and hides ke
   const m = memoryDb(), {handler, options} = callable(m.db);
   assert.deepEqual(options, ATTEMPT_EVALUATION_CALLABLE_OPTIONS);
   assert.equal(options.enforceAppCheck, true);
-  const started = await handler(ev({schemaVersion: '1.0', action: 'start', attemptId: 'a-1', testId: 'test-1'}));
+  const started = await handler(ev({schemaVersion: '1.0', action: 'start', attemptId: 'a-1', testId: 'test-1', studentId: 'pupil-1'}));
   const saved = await handler(ev({schemaVersion: '1.0', action: 'submit', attemptId: 'a-1', responses: {q1: 'B', q2: '11'}}));
   for (const active of [started, saved]) assert.doesNotMatch(JSON.stringify(active), PRIVATE);
   assert.equal(m.log.some(([, path]) => path.startsWith('privateAnswerKeys/')), false);
@@ -62,16 +65,33 @@ test('callable path start/submit/finish stores owner-scoped session and hides ke
   assert.equal(done.result.totalPoints, 7); // 4 + 4 - 1
   assert.equal(done.solutions[0].solution, 'Bo 17.');
   assert.equal(m.docs.get(sessionPath).status, 'finished');
+  // WP-16: same data domain as Android history, written atomically on finish.
+  const shared = m.docs.get('students/pupil-1/attemptsV2/a-1');
+  assert.equal(shared.ownerUserId, 'parent-A');
+  assert.equal(shared.payload.totalPoints, 7);
+  assert.equal(shared.payload.rankingEligible, false);
+  assert.equal(shared.payload.source, 'shared-v1');
+  assert.equal(shared.payload.rankingKey.scoringModel, 'kangur');
+  assert.doesNotMatch(JSON.stringify(shared), /correctAnswer|solution|rubric/);
+  await handler(ev({schemaVersion: '1.0', action: 'finish', attemptId: 'a-1'}));
+  assert.deepEqual(m.docs.get('students/pupil-1/attemptsV2/a-1'), shared, 'repeat finish writes nothing new');
   assert.ok(m.log.some(([op, path]) => op === 'tx.get' && path === 'accountDeletionJobs/parent-A'));
 });
 
 test('foreign tests, foreign sessions and fenced accounts are refused', async () => {
   const m = memoryDb(), {handler} = callable(m.db);
-  assert.equal((await handler(ev({schemaVersion: '1.0', action: 'start', attemptId: 'a-1', testId: 'test-B'}))).status, 'not_found');
-  await handler(ev({schemaVersion: '1.0', action: 'start', attemptId: 'a-1', testId: 'test-1'}));
+  assert.equal((await handler(ev({schemaVersion: '1.0', action: 'start', attemptId: 'a-1', testId: 'test-B', studentId: 'pupil-1'}))).status, 'not_found');
+  await handler(ev({schemaVersion: '1.0', action: 'start', attemptId: 'a-1', testId: 'test-1', studentId: 'pupil-1'}));
   // Same client attempt ID for another owner maps to a different document.
   assert.equal((await handler(ev({schemaVersion: '1.0', action: 'finish', attemptId: 'a-1'}, 'parent-B'))).status, 'not_found');
   assert.equal(m.log.some(([, path]) => path === 'privateAnswerKeys/test-1' ), false);
+  assert.equal((await handler(ev({schemaVersion: '1.0', action: 'start', attemptId: 'a-9', testId: 'test-B',
+    studentId: 'pupil-1'}, 'parent-B'))).status, 'not_found', 'cannot attach a result to a foreign pupil');
+  // Pupil transferred away before finish: no result is written under the new owner.
+  await handler(ev({schemaVersion: '1.0', action: 'start', attemptId: 'a-2', testId: 'test-1', studentId: 'pupil-1'}));
+  m.docs.set('students/pupil-1', {schemaVersion: '1.0', ownerUserId: 'parent-C', studentId: 'pupil-1'});
+  await assert.rejects(() => handler(ev({schemaVersion: '1.0', action: 'finish', attemptId: 'a-2'})), err => err.code === 'internal');
+  assert.equal(m.docs.has('students/pupil-1/attemptsV2/a-2'), false);
   m.docs.set('accountDeletionJobs/parent-A', {schemaVersion: '1.0'});
   await assert.rejects(() => handler(ev({schemaVersion: '1.0', action: 'finish', attemptId: 'a-1'})),
     err => err.code === 'internal');
@@ -93,7 +113,7 @@ test('requests are strict and never accept client-supplied open reviews', async 
     err => err.code === 'unauthenticated');
   await assert.rejects(() => handler({...ev({schemaVersion: '1.0', action: 'finish', attemptId: 'a-1'}), app: undefined}),
     err => err.code === 'permission-denied');
-  await handler(ev({schemaVersion: '1.0', action: 'start', attemptId: 'a-1', testId: 'test-1'}));
+  await handler(ev({schemaVersion: '1.0', action: 'start', attemptId: 'a-1', testId: 'test-1', studentId: 'pupil-1'}));
   await assert.rejects(() => handler(ev({schemaVersion: '1.0', action: 'submit', attemptId: 'a-1', responses: {qX: 'A'}})),
     err => err.code === 'invalid-argument');
 });

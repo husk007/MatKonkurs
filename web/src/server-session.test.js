@@ -27,7 +27,7 @@ const key = p => ({schemaVersion: '1.0', testId: 'test-1', profileVersion: 'p-1'
 function backend(p = paper(), clock = {t: 1_000}) {
   let doc = null;
   const calls = [];
-  const service = createAttemptEvaluationService({now: () => clock.t,
+  const service = createAttemptEvaluationService({ownsStudent: async (owner, sid) => sid === 'pupil-1' && owner !== 'parent-B',now: () => clock.t,
     store: {async transact(_, fn) { const out = await fn(doc && structuredClone(doc)); if (out.record) doc = out.record; return out.result; }},
     loadPublicTest: async () => structuredClone(p), loadAnswerKey: async () => key(p)});
   const call = async req => { calls.push(req.action); const {action, schemaVersion, ...rest} = req;
@@ -37,7 +37,7 @@ function backend(p = paper(), clock = {t: 1_000}) {
 
 test('full WWW server path: autosave holds no key, finish uses WP-08, solutions only afterwards', async () => {
   const b = backend();
-  const started = await b.service.start({ownerUid: 'parent-A', attemptId: 'a-1', testId: 'test-1'});
+  const started = await b.service.start({ownerUid: 'parent-A', attemptId: 'a-1', testId: 'test-1', studentId: 'pupil-1'});
   const s = newServerSession({publicTest: started.publicTest, attemptId: 'a-1', scope: 'u:pupil', now: 1_000});
   assert.ok(setServerAnswer(s, 'q1', 'b'));
   assert.ok(setServerAnswer(s, 'q2', 'C, A'));
@@ -90,7 +90,7 @@ test('tampered or leaking autosave is refused', () => {
 
 test('expired submit, outage and malformed finish never produce a score', async () => {
   const b = backend(paper('kangur', 1));
-  await b.service.start({ownerUid: 'parent-A', attemptId: 'a-1', testId: 'test-1'});
+  await b.service.start({ownerUid: 'parent-A', attemptId: 'a-1', testId: 'test-1', studentId: 'pupil-1'});
   const s = newServerSession({publicTest: paper('kangur', 1), attemptId: 'a-1', scope: 'x', now: 1});
   setServerAnswer(s, 'q1', 'B');
   b.clock.t += 2 * 60_000 + 1;

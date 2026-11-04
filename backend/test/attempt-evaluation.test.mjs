@@ -135,7 +135,7 @@ function harness(p = paper(), k = key(p)) {
     if (out.record) docs.set(id, structuredClone(out.record));
     return out.result;
   }};
-  const service = createAttemptEvaluationService({store, now: () => clock,
+  const service = createAttemptEvaluationService({ownsStudent: async (owner, sid) => sid === 'pupil-1' && owner !== 'parent-B',store, now: () => clock,
     loadPublicTest: async (id, owner) => id === p.testId && owner === 'parent-A' ? structuredClone(p) : null,
     loadAnswerKey: async (id, owner) => { keyReads.push(id); return owner === 'parent-A' ? structuredClone(k) : null; }});
   return {service, docs, keyReads, tick: ms => { clock += ms; }};
@@ -144,7 +144,7 @@ const who = {ownerUid: 'parent-A', attemptId: 'attempt-1'};
 
 test('full start/submit/finish path never returns answer key before finish', async () => {
   const h = harness();
-  const started = await h.service.start({...who, testId: 'test-1'});
+  const started = await h.service.start({...who, testId: 'test-1', studentId: 'pupil-1'});
   const saved = await h.service.submit({...who, responses: {q1: 'B', q2: '12'}});
   const again = await h.service.submit({...who, responses: {q3: 'A,C'}});
   for (const active of [started, saved, again]) {
@@ -165,12 +165,12 @@ test('full start/submit/finish path never returns answer key before finish', asy
 
 test('other owners, unknown attempts and expired submissions get no data', async () => {
   const h = harness();
-  await h.service.start({...who, testId: 'test-1'});
+  await h.service.start({...who, testId: 'test-1', studentId: 'pupil-1'});
   const intruder = {ownerUid: 'parent-B', attemptId: 'attempt-1'};
   assert.deepEqual(await h.service.submit({...intruder, responses: {q1: 'B'}}), {schemaVersion: '1.0', status: 'not_found'});
   assert.deepEqual(await h.service.finish(intruder), {schemaVersion: '1.0', status: 'not_found'});
-  assert.deepEqual(await h.service.start({...intruder, testId: 'test-1'}), {schemaVersion: '1.0', status: 'not_found'});
-  assert.deepEqual(await h.service.start({...intruder, attemptId: 'attempt-2', testId: 'test-1'}),
+  assert.deepEqual(await h.service.start({...intruder, testId: 'test-1', studentId: 'pupil-1'}), {schemaVersion: '1.0', status: 'not_found'});
+  assert.deepEqual(await h.service.start({...intruder, attemptId: 'attempt-2', testId: 'test-1', studentId: 'pupil-1'}),
     {schemaVersion: '1.0', status: 'not_found'}, 'foreign test is never served');
   assert.equal(h.docs.has('attempt-2'), false);
   assert.deepEqual(h.keyReads, []);
@@ -184,7 +184,7 @@ test('open answers lock the attempt in awaiting_review without revealing solutio
   const p = paper('kangur', [q('q5', 5, 'open_reasoning')]);
   const k = key(p, 'rubric-v3', [answer('q5', 'Dowód.', 'Pełny dowód: 4 pkt.')]);
   const h = harness(p, k);
-  await h.service.start({...who, testId: 'test-1'});
+  await h.service.start({...who, testId: 'test-1', studentId: 'pupil-1'});
   await h.service.submit({...who, responses: {q5: 'Mój dowód.'}});
   const waiting = await h.service.finish(who);
   assert.equal(waiting.status, 'awaiting_review');
@@ -196,4 +196,10 @@ test('open answers lock the attempt in awaiting_review without revealing solutio
   assert.equal(done.status, 'finished');
   assert.equal(done.result.rubricVersion, 'rubric-v3');
   assert.equal(done.result.questions[4].pointsAwarded, 4);
+  // WP-16: Attempt v1 for the shared history; reviewed scoring is a distinct scoring version.
+  const attempt = h.docs.get('attempt-1').attempt;
+  assert.equal(attempt.studentId, 'pupil-1');
+  assert.equal(attempt.rankingKey.scoringModel, 'kangur+rubric-v3');
+  assert.equal(attempt.rankingEligible, false);
+  assert.equal(attempt.totalPoints, done.result.totalPoints);
 });

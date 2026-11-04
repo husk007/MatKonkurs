@@ -106,7 +106,7 @@ function history() {
   <p class="muted">To prywatny przegl\u0105d trening\u00f3w. Wynik\u00f3w r\u00f3\u017cnych konkurs\u00f3w i tryb\u00f3w nie nale\u017cy por\u00f3wnywa\u0107 jak jednego rankingu.</p>
   ${stats.invalidCount ? `<p class="notice">${stats.invalidCount} zapisanych wyników ma niespójną punktację. Rekordy zachowano, ale nie uwzględniono ich w średniej i najlepszym wyniku.</p>` : ''}
   <div class="actions">${state.user ? button('sync', 'Synchronizuj teraz') : ''}${button('export', 'Pobierz kopi\u0119 historii JSON')}</div>
-  ${rows.length ? rows.map(row => `<section class="panel"><h2>${e(row.rankingKey.contestId)} \u00b7 Klasa ${e(row.rankingKey.grade)}</h2><p>${e(new Date(row.completedAt).toLocaleString('pl-PL'))} \u00b7 ${e(presentHistoryScore(row))}</p><p class="muted">${row.isDemoOffline ? 'Trening lokalny' : 'Trening AI'} \u00b7 bez rankingu centralnego</p><button class="button" data-delete="${e(row.attemptId)}" ${state.busy ? 'disabled' : ''}>Usu\u0144 ten wynik</button></section>`).join('') : '<section class="panel">Nie ma jeszcze uko\u0144czonych arkuszy dla tego profilu.</section>'}`;
+  ${rows.length ? rows.map(row => `<section class="panel"><h2>${e(row.rankingKey.contestId)} \u00b7 Klasa ${e(row.rankingKey.grade)}</h2><p>${e(new Date(row.completedAt).toLocaleString('pl-PL'))} \u00b7 ${e(presentHistoryScore(row))}</p><p class="muted">${row.isDemoOffline ? 'Trening lokalny' : 'Trening AI'} \u00b7 profil ${e(row.rankingKey.profileVersion)} \u00b7 punktacja ${e(row.rankingKey.scoringModel)} \u00b7 bez rankingu centralnego</p><button class="button" data-delete="${e(row.attemptId)}" ${state.busy ? 'disabled' : ''}>Usu\u0144 ten wynik</button></section>`).join('') : '<section class="panel">Nie ma jeszcze uko\u0144czonych arkuszy dla tego profilu.</section>'}`;
 }
 function account() {
   if (!state.user) return `<h1>Konto rodzica</h1><p>Dzieci mog\u0105 korzysta\u0107 z profili na Twoim koncie. U\u017cywaj pseudonim\u00f3w, bez nazwisk i danych szko\u0142y.</p>
@@ -318,7 +318,7 @@ function runAction(action) {
         : 'Serwer nie przygotowa\u0142 arkusza. Mo\u017cesz u\u017cy\u0107 lokalnego banku treningowego.');
       if (!serverPaperRenderable(response.publicTest)) throw Error('Arkusz zawiera grafik\u0119, kt\u00f3rej nie mo\u017cna wy\u015bwietli\u0107. U\u017cyj lokalnego banku treningowego.');
       const attemptId = id();
-      const started = await cloud.callServer('attemptEvaluationV1', {schemaVersion: '1.0', action: 'start', attemptId, testId: response.publicTest.testId});
+      const started = await cloud.callServer('attemptEvaluationV1', {schemaVersion: '1.0', action: 'start', attemptId, testId: response.publicTest.testId, studentId: state.studentId});
       if (!isCurrent()) return;
       if (started?.status !== 'active' || started.attemptId !== attemptId) throw Error('Serwer nie rozpocz\u0105\u0142 pr\u00f3by. Spr\u00f3buj ponownie.');
       state.serverSession = newServerSession({publicTest: response.publicTest, attemptId, scope});
