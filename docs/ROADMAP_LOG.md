@@ -11277,3 +11277,10 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Wada (błędna ocena): backend wymagał wszystkich trzech decyzji; Android przyznaje 0,5 pkt za 2 trafienia przy pustej trzeciej. Odtwarzalny test w `backend/test/attempt-evaluation.test.mjs`.
 - Poprawka: etykietowany parser decyzji ucznia (podzbiór a/b/c, aliasy jak Android); klucz nadal ściśle kanoniczny.
 - OFFLINE: `node tools/run-offline-tests.mjs` **8/8 PASS**. WP-08 pozostaje `MANUAL`.
+
+## 2026-11-04 — WP-15 / podpięcie arkusza serwerowego w WWW (zamknięcie zakresu agentowego)
+- Baza `main` `47af39e` (#348). Dodano `server-quiz-view.js` + test (2), `callServer`/flaga w `firebase.js`, widoki/akcje/timer/druk w `main.js`; częściowe decyzje prawda/fałsz w `server-session.js`.
+- `cd web && npm ci && npm run check:local`: lint AST + typecheck + **597/597** testów + build Vite PASS (npm registry dostępny w tym środowisku; to też dowód dla bramki WP-12 pkt 1 na tym commicie).
+- Smoke Playwright/Chromium buildu: brak błędów JS, opcja serwerowa ukryta przy wyłączonej fladze, lokalny trening startuje. Ścieżka z flagą nie testowana na żywym Firebase.
+- OFFLINE: `node tools/run-offline-tests.mjs` **8/8 PASS**. Niewykonane: deploy, live Auth/App Check, UI mobile, GitHub Actions.
+- WP-15 → `MANUAL`; NEXT: WP-16.

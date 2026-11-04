@@ -2,6 +2,7 @@ import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, signOut } from 'firebase/auth';
 import { getFirestore, collection, doc, getDoc, getDocFromServer, getDocs, getDocsFromServer, setDoc, updateDoc, runTransaction, query, where, orderBy, limit, startAfter } from 'firebase/firestore';
 import { initializeAppCheck, ReCaptchaV3Provider, ReCaptchaEnterpriseProvider, getToken } from 'firebase/app-check';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import { readHistoryWithFallback, errorMessage, collectAccountDiagnostics } from './cloud-utils.js';
 import { resolveFirebaseBootstrap } from './firebase-bootstrap.ts';
 import { loadApprovedPracticeCalibration } from './approved-practice-profile.js';
@@ -29,6 +30,15 @@ if (configured) {
   });
   auth = getAuth(firebaseApp); auth.languageCode = 'pl';
   db = getFirestore(firebaseApp, databaseId);
+}
+// WP-15: server papers stay dormant until the owner deploys the Callables and sets the flag.
+export const serverPapersEnabled = import.meta.env.VITE_SERVER_PAPERS_ENABLED === 'true';
+const SERVER_CALLABLES = new Set(['generatePublicTestV1', 'attemptEvaluationV1']);
+export async function callServer(name, payload) {
+  if (!serverPapersEnabled || !configured || !SERVER_CALLABLES.has(name)) throw Error('Arkusze serwerowe są wyłączone.');
+  requireUser();
+  const result = await httpsCallable(getFunctions(firebaseApp), name, { timeout: 130000 })(payload);
+  return result.data;
 }
 export function requireUser() { if (!auth?.currentUser) throw Error('Zaloguj si\u0119 najpierw.'); return auth.currentUser; }
 function requireAuth() { if (!auth) throw Error('Brak konfiguracji Firebase.'); return auth; }
