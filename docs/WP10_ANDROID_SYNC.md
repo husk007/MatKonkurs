@@ -1,6 +1,6 @@
-# WP-10 — Android: outbox, upload i odczyt historii (przyrosty 1–3)
+# WP-10 — Android: outbox, upload i stronicowana historia (przyrosty 1–4)
 
-Stan: **PARTIAL.** Przyrost 1 przygotował outbox Room; przyrost 2 uruchomił wysyłkę nowych, jawnie przypisanych prób do Firestore; przyrost 3 dodaje pierwszy bezpieczny, tylko-do-odczytu widok wyników z drugiego urządzenia. Statystyki i migracja legacy nie są jeszcze wdrożone.
+Stan: **PARTIAL.** Przyrost 1 przygotował outbox Room; przyrost 2 uruchomił wysyłkę nowych, jawnie przypisanych prób do Firestore; przyrost 3 dodał pierwszą stronę historii z drugiego urządzenia, a przyrost 4 pozwala pobierać kolejne strony na żądanie. Statystyki i migracja legacy nie są jeszcze wdrożone.
 
 ## Zachowanie zaimplementowane
 
@@ -16,6 +16,10 @@ Stan: **PARTIAL.** Przyrost 1 przygotował outbox Room; przyrost 2 uruchomił wy
 
 **Przyrost 3 — odczyt historii z drugiego urządzenia:** po wejściu do Historii, dla aktualnie zalogowanego UID i jawnie wybranego Student v1, Android odczytuje serwerowo `students/{studentId}` i potwierdza właściciela, a następnie pobiera do 51 dokumentów `students/{studentId}/attemptsV2`, posortowanych po `payload.completedAt`. Pokazuje maksymalnie 50 ostatnich **podsumowań**, z informacją o dalszych rekordach. Zapytanie ogranicza `ownerUserId` i `payload.studentId`. Wymaga nowego indeksu z `firestore.indexes.json` (jego wdrożenie i sprawdzenie zapytania to MANUAL). `Source.SERVER`, kontrola braku pending writes i ponowne sprawdzanie bieżącego Firebase Auth eliminują podgląd z niepotwierdzonego cache'u. Zmiana profilu, wylogowanie lub zamknięcie Historii unieważnia starsze callbacki. Każdy rekord przechodzi ścisłą allowlistę Public Attempt v1; nie wyświetla testJson, evaluationsJson, correctAnswer, solution ani rubric. Lokalna kopia o tym samym `studentId+attemptId` ma pierwszeństwo, a podsumowanie z chmury **nie otwiera ekranu rozwiązań**. Przy braku internetu bądź indeksu aplikacja zachowuje lokalną historię i pokazuje komunikat o błędzie. Stronicowanie starszych niż 50, trwały cache Room, konflikt i synchronizacja skillStats/testów to następne przyrosty.
 
-**NEXT:** stronicowanie i dwukierunkowy odczyt starszych wyników oraz świadoma polityka konfliktów, następnie synchronizacja skillStats/testów. WP-20 odpowiada za migrację legacy.
+**Przyrost 4 — stronicowanie historii:** przycisk „Pokaż starsze wyniki” pobiera kolejne strony po 50 podsumowań. Czytnik żąda 51 dokumentów dla sprawdzenia istnienia kolejnej strony i przekazuje do UI tylko 50, a kursor buduje z **ostatniego widocznego** `DocumentSnapshot` (również przy identycznym `completedAt`). Kursor istnieje tylko w pamięci danej sesji Historii, jest przypisany do UID i `studentId`, a na każdej stronie powtarzane jest serwerowe potwierdzenie właściciela Student v1. `Source.SERVER` i allowlista publicznych pól nadal obowiązują. Zmiana konta, ucznia, ekranu lub odświeżenie unieważnia stare callbacki i kursory. Błąd kolejnej strony nie usuwa już pobranych wyników; użytkownik może spróbować ponownie. Nakładające się strony są deduplikowane po `studentId+attemptId` z pierwszeństwem wcześniej odczytanego podsumowania, a lokalny Room pozostaje nadrzędny w UI. Nie ma trwałego cache, realnego rozwiązywania konfliktów ani gwarancji spójnego snapshotu wszystkich stron przy równoczesnych zapisach.
+
+Bez zmian: Room v5, format Attempt v1, Firestore Rules i indeks `attemptsV2` (konieczny przed produkcyjnym odczytem). Nie ma importu legacy ani propagacji statystyk/treści testów. Nie wolno otwierać rozwiązań z samych podsumowań chmurowych.
+
+**NEXT:** jawna polityka konfliktów i synchronizacja skillStats/testów z kontrolą wersji; WP-20 odpowiada za migrację legacy.
 
 Wymagane dowody: wdrożony indeks attemptsV2 i test rzeczywistego zapytania, pełny Gradle + Room migration tests dla baz v1/v2/v3/v4; Rules Emulator z dwoma kontami i App Check; test utraty sieci, ponownego logowania, duplikatu i odzyskania po awarii; manualny przegląd danych historycznych. Samo `newAttemptOutboxEntry` i smoke SQLite nie stanowią dowodu pełnej synchronizacji.
