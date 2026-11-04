@@ -1,0 +1,16 @@
+# WP-18A — kontrolowana publikacja abstrakcyjnego profilu (bez wdrożenia)
+
+`backend/src/source-profile-publication.mjs` udostępnia **wyłącznie wewnętrzny port Admin SDK** `createSourceProfilePublisher({db}).publish(...)`. Nie rejestruje Firebase Callable, nie wykonuje automatycznego importu, nie uruchamia Gemini ani nie nadaje dostępu z WWW/Androida. Przed wywołaniem operator musi oddzielnie sprawdzić treść statystyk, metadane i uprawnienie do zatwierdzenia. Sam parametr `operatorApproved: true` i `approvalId` **nie stanowią dowodu rzeczywistego odbioru manualnego** i nie mogą pochodzić wprost z danych klienta.
+
+Warunki zapisania (jedna transakcja Firestore):
+- aktualne konto nie może mieć dokumentu `accountDeletionJobs/{ownerUid}`;
+- prywatny szkic `privateSourceImportDrafts/{sha256(JSON.stringify([ownerUid,sourceSha256]))}` istnieje, należy do właściciela, ma `status: confirmed` i prawidłowe, kompletne metadane **arkusza testowego** (nie klucza odpowiedzi ani rozwiązań);
+- operator dostarcza pełny, odrębnie zatwierdzony zestaw **abstrakcyjnych** cech ReferenceProfile v1 zgodny z metadanymi szkicu i zamkniętym formatem; mechanizm nie dopowiada rozkładu trudności, punktacji ani rubryk na podstawie samego rozpoznania PDF;
+- `referenceProfiles/{sha256(JSON.stringify([contestId,profileVersion]))}` jest nieobecny; kolizja istniejącego dokumentu jest odrzucana, a potwierdzona powtórka tej samej publikacji jest idempotentna;
+- tylko backend zapisuje `approved: true`, `profileVersion`, `payload` i `approvedAt` do publicznego profilu; równocześnie zapisuje w **prywatnym szkicu** opcjonalne `publication` (`profileId`, `profileVersion`, `approvalId`, `approvedAt`).
+
+Publiczny `payload` jest tworzony od nowa z białej listy ReferenceProfile v1. `sourceHashes` jest puste; nie publikujemy UID, SHA źródłowego PDF, jego URL, bajtów, nazw plików, kluczy odpowiedzi, rozwiązań ani rubryk. Dla jednego szkicu publikujemy wyłącznie profil dla jednej potwierdzonej klasy. Cechy statystyczne muszą być przygotowane i ręcznie sprawdzone przez operatora; kontrola składni i długości etykiet **nie jest** automatycznym dowodem braku fragmentów oryginalnych zadań. Jeśli profil ma stanowić kalibrację treningu WWW, dodatkowo potrzebuje odrębnie zatwierdzonej `policy` (WP-14); obecny rekord bez niej nie jest używany do punktacji.
+
+Współdzielony schemat `shared/contracts/v1/private-source-draft.schema.json` rozszerzono o **opcjonalne** pole `publication`, zachowując zgodność ze starymi szkicami. `firestore.rules` już blokuje klientowy zapis do `referenceProfiles` i każdy dostęp do `privateSourceImportDrafts`; Admin SDK działa poza Rules, dlatego przed wdrożeniem wymagane są IAM i testy transakcji z prawdziwym SDK. Nie zmienia się Room ani kontrakt ReferenceProfile v1.
+
+Wykonane lokalnie na izolowanym podzbiorze Node 22: `node --check` modułu i testów, `node --test backend/test/source-profile-publication.test.mjs` (5 testów, atrapa transakcji). **Nie wykonano** pełnego `node tools/run-offline-tests.mjs`, `npm ci`, Firebase Emulator, realnej publikacji, Auth/App Check ani wdrożenia. Następny przyrost: backend Callable v2 z Auth/App Check do odczytu, korekty i potwierdzania szkiców przez właściciela oraz oddzielna kontrola roli operatora przy publikacji; dopiero potem UI ustawień WWW/Android.
