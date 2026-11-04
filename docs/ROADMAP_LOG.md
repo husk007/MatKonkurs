@@ -11176,3 +11176,11 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - OFFLINE (izolowany podzbiór): `node --test approved-practice-profile.test.js` — 5/5 PASS; blob SHA źródła `d1a4bf8d5db9c8ee5da6e6c3c642662f65209908`, testów `2c5783a4c574ccd48d29613b84e36c667efecb27` zgodny z repo.
 - STATIC: `node --check` nowego modułu i testów PASS; ograniczone parsowanie V8 aktualizowanych modułów WWW PASS. Brak pełnego checkoutu (DNS github.com), więc `npm ci`, `npm run check:local`, Firebase Emulator i rzeczywiste przeglądarki niewykonane; Actions celowo pominięte.
 - ROADMAP WP-14 → MANUAL (odbiór: npm/Vite, Rules/App Check, zatwierdzone dane, offline i UI). NEXT: WP-18A; FIX-0 nadal BLOCKED.
+
+## 2026-11-04 — WP-18A / prywatny kontrakt przeglądu PDF
+- Branch: `feature/wp-18a-private-import-review-20261104`; baza `main` `84b588dadfa5e664a7688f26c0ded36269d8c876`.
+- Kod: `backend/src/source-import-review.mjs`, prywatny kontrakt `shared/contracts/v1/source-import-review.schema.json`, 7 testów i dokumentacja `docs/WP18A_IMPORT_REVIEW.md`.
+- Izolowany Node.js 22.16.0 na zrekonstruowanym podzbiorze: `node --test backend/test/source-import-review.test.mjs` 7/7 PASS; `node --check` modułu i testu PASS; JSON schema parse PASS.
+- Wynik to wyłącznie niepublikowalny szkic metadanych (`needs_confirmation`, `publishReady:false`), bez surowego URL, PDF ani kluczy odpowiedzi.
+- Nie wykonano pełnego checkoutu (`github.com` DNS unavailable), `node tools/run-offline-tests.mjs`, npm ci, Firebase Emulator, Android/WWW, prawdziwego pliku/HTTPS intake, AI, Auth/App Check ani deployu.
+- GitHub Actions celowo pominięto (limit), bez deklarowania ich przejścia. WP-18A pozostaje PARTIAL; NEXT: zabezpieczone wejście plik/HTTPS i serwerowe potwierdzenie.
