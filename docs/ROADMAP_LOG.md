@@ -11260,3 +11260,9 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - JVM: kotlinc 2.1 + moshi 1.15.2 + JUnit 4.13.2, z prawdziwymi `Question.kt`/`VisualSpec.kt` — **9/9 PASS**. Gradle/Android SDK niedostępne (Google Maven 403).
 - OFFLINE: `node tools/run-offline-tests.mjs` **8/8 PASS**. Niewykonane: Gradle, urządzenie, deploy, GitHub Actions.
 - WP-11 `PARTIAL`; NEXT: podpięcie w ViewModel za wyłączoną flagą.
+
+## 2026-11-04 — WP-11 / SharedOnlineExamFlow (zamknięcie zakresu czysto-Kotlinowego)
+- Baza `main` `bd11af2` (#345). Dodano `SharedOnlineExamFlow.kt` + `SharedOnlineExamFlowTest.kt` (3): fallback offline dla każdego błędu przed egzaminem, idempotentny finish, brak `finish` po `expired` (bez fałszywego zera).
+- JVM: kotlinc 2.1 + moshi + coroutines 1.6.4 + JUnit — **12/12 PASS**. ViewModel nieedytowany (brak Android SDK; Google Maven 403).
+- OFFLINE: `node tools/run-offline-tests.mjs` **8/8 PASS**. Niewykonane: Gradle, urządzenie, deploy, GitHub Actions.
+- WP-11 → `BLOCKED (środowisko)`; NEXT: WP-15.
