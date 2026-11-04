@@ -11113,3 +11113,12 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Nie uruchomiono npm ci, pełnego web npm test/build/lint, Android, Emulator ani GitHub Actions (limit).
 - Checkout GitHub niedostępny przez DNS; FIX-0 wciąż BLOCKED, brak dowodu 8/8 suit.
 - WP-12 PARTIAL; NEXT aktywne `shared/` contracts i typowany bootstrap Firebase; testy realnego UI i PWA manualne.
+
+## 2026-11-04 — WP-12 / Attempt v1 + typed Firebase bootstrap
+- Baza: `main` 80930982f8090a62e862e94db43eab6458fbe462; gałąź `feature/wp-12-shared-attempt-bootstrap-20261104`.
+- Aktywny zapis historii WWW waliduje `shared/contracts/v1/attempt.schema.json` i RankingCompatibility v1 przed Firestore.
+- Bootstrap Firebase publicznej konfiguracji przeniesiony do TypeScript; App Check i wybór bazy pozostają zgodne z wcześniejszą implementacją.
+- OFFLINE ograniczony: Node 22.16.0, 8/8 testów (4 shared + 4 bootstrap) PASS na wiernie odtworzonych plikach i schematach; git blob SHA nowych plików zweryfikowano.
+- Nie uruchomiono pełnego checkoutu, `npm ci`, całego `npm test`, Vite build/lint, przeglądarki, Firebase Emulator, Android ani 8/8 FIX-0; DNS GitHub nadal niedostępny.
+- GitHub Actions celowo pominięte (limit). Bez wdrożenia produkcyjnego i zmian w danych produkcyjnych.
+- ROADMAP: WP-12 pozostaje PARTIAL; NEXT kontrakty GeneratorRequest/Response WWW, pełne testy i build przy dostępności checkoutu.

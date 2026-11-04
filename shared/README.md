@@ -63,3 +63,7 @@ Zmiana obejmuje tylko walidację nowych payloadów, nie migrację istniejących
 arkuszy, punktacji, schematu v1 ani danych uczniów. Regresje:
 `shared/public-math-parity.test.mjs` i
 `shared/generator-protocol.test.mjs`. WP-07 nadal PARTIAL.
+
+## WP-12 — validator Attempt v1 used by WWW
+
+`attempt-contract.mjs` imports the authoritative `contracts/v1/attempt.schema.json` and `ranking-compatibility.schema.json` and validates the scalar/required/allowed fields for the cloud writer in `web/src/firebase.js`. It refuses extra fields (including `correctAnswer`, `solution` and `rubric`) and unsupported schema versions. This is client-side defense in depth, **not** a substitute for Firestore Rules, Auth, App Check, server validation or trusted ranking. Legacy browser read models remain unchanged.
