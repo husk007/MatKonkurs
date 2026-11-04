@@ -11260,3 +11260,11 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - JVM: kotlinc 2.1 + moshi 1.15.2 + JUnit 4.13.2, z prawdziwymi `Question.kt`/`VisualSpec.kt` — **9/9 PASS**. Gradle/Android SDK niedostępne (Google Maven 403).
 - OFFLINE: `node tools/run-offline-tests.mjs` **8/8 PASS**. Niewykonane: Gradle, urządzenie, deploy, GitHub Actions.
 - WP-11 `PARTIAL`; NEXT: podpięcie w ViewModel za wyłączoną flagą.
+
+### 2026-11-04 — WP-11: attempt Callable transport Android (agent)
+- Rozwinięcie: czysty `SharedAttemptEvaluationClient` i adapter `AndroidSharedAttemptEvaluator`; Auth owner-fence przed wywołaniem i przy odpowiedzi, jednokrotny callback.
+- Backend `attemptEvaluationV1` nadal nie jest eksportowany, ViewModel nie używa adaptera i nie wykonano deployu.
+- Lokalne JVM: Kotlin 1.9 z modelami testowymi (stubs), 5/5 scenariuszy kontrolnych PASS; testy JUnit dodane, lecz nieuruchomione.
+- Brak pełnego checkoutu przez DNS: nie uruchomiono `node tools/run-offline-tests.mjs`, Gradle, npm, Firebase Emulator, LIVE, GitHub Actions.
+- Bez zmian reguł/Room/sekretów; tryb błędu sieci nie udaje oceny ani offline po rozpoczęciu sesji.
+- NEXT: domyślnie wyłączone wpięcie `start/submit/finish` w ViewModel/UI, funkcje live wyłącznie po manualnym gate.
