@@ -2,6 +2,7 @@ import { getAI, getGenerativeModel, GoogleAIBackend } from 'firebase/ai';
 import { firebaseApp, appCheckConfigured, requireUser } from './firebase.js';
 import { AI_MODEL, parseObject, generateVerifiedPractice, validateReference, REFERENCE_PROMPT, pdfPart } from './ai-core.js';
 import { reviewDescriptive } from './answer-review.js';
+import { prepareWebGeneratorRequest } from './generator-contract.ts';
 import { generateSourced } from './source-profile.js';
 export const enabled = import.meta.env.VITE_FIREBASE_AI_ENABLED === 'true';
 export function unavailableReason() {
@@ -18,6 +19,9 @@ function model() {
   }, { timeout: 120000 });
 }
 export async function generate(exam, options = {}) {
+  // Check selected contest against the shared wire contract. This is only staging:
+  // legacy browser AI still generates locally, without a backend Callable call.
+  prepareWebGeneratorRequest(exam, globalThis.crypto.randomUUID());
   const m = model(), uid = requireUser().uid;
   let storage;
   try { storage = window.localStorage; } catch { throw Error('Brak pami\u0119ci na histori\u0119 generatora.'); }
