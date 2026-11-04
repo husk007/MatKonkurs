@@ -11086,3 +11086,10 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Brak dostępu git przez DNS; pełny FIX-0 8/8, Gradle, Firebase Emulator, App Check, urządzenie, indeks LIVE i npm ci **nie wykonane**.
 - GitHub Actions pominięte zgodnie z ograniczeniem. Nie było deployu ani operacji na danych produkcyjnych.
 - NEXT: publiczne testy przez backend bez answer key; wcześniejsze próby/migracja w WP-20.
+
+## 2026-11-04 — WP-10 / przyrost 9: read-only PublicTest
+- Backend: niewdrożona fabryka Firebase v2 onCall z Auth i App Check, transakcja fence -> Student -> Attempt v2 -> PublicTest; bez odczytu privateAnswerKeys.
+- Granice: current owner, zgodne attemptId/testId/rankingKey/liczniki, wspólny generator-protocol i neutralne błędy.
+- Testy: izolowany Node.js v22.16.0 z testowym zastępnikiem wspólnego walidatora: 8/8 PASS; kontrola składni nowego pliku PASS.
+- Brak: prawdziwy Node z kompletnym shared guard, cały checkout / FIX-0 8/8, npm ci, Firebase SDK/Emulator, Gradle, urządzenia oraz wdrożenie.
+- Bez GitHub Actions (wyczerpany limit), bez deployu i danych produkcyjnych. WP-10 PARTIAL, NEXT klient Android; FIX-0 BLOCKED (DNS).
