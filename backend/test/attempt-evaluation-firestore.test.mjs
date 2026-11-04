@@ -75,6 +75,11 @@ test('callable path start/submit/finish stores owner-scoped session and hides ke
   assert.doesNotMatch(JSON.stringify(shared), /correctAnswer|solution|rubric/);
   await handler(ev({schemaVersion: '1.0', action: 'finish', attemptId: 'a-1'}));
   assert.deepEqual(m.docs.get('students/pupil-1/attemptsV2/a-1'), shared, 'repeat finish writes nothing new');
+  const deltaPaths = [...m.docs.keys()].filter(k => k.startsWith('students/pupil-1/attemptsV2/a-1/skillDeltas/'));
+  assert.equal(deltaPaths.length, 1, 'one skill in the paper -> one delta');
+  const delta = m.docs.get(deltaPaths[0]);
+  assert.equal(delta.ownerUserId, 'parent-A');
+  assert.deepEqual([delta.payload.attempts, delta.payload.correct, delta.payload.wrong], [2, 1, 1]);
   assert.ok(m.log.some(([op, path]) => op === 'tx.get' && path === 'accountDeletionJobs/parent-A'));
 });
 

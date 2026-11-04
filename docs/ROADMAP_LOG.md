@@ -11306,3 +11306,8 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Opt-in tylko dla zakończonej próby serwerowej właściciela; publiczny wpis bez identyfikatorów; idempotencja; wycofanie atomowe; fence konta.
 - OFFLINE: `node tools/run-offline-tests.mjs` **8/8 PASS**. Niewykonane: Emulator, deploy, GitHub Actions.
 - WP-17 `PARTIAL`; NEXT: UI publikacji w WWW + skillStats.
+
+## 2026-11-04 — WP-17 / delty umiejętności i publikacja w WWW (zamknięcie zakresu agentowego)
+- Baza `main` `cf46c3a` (#353). `buildServerSkillDeltas` (reguła Androida) zapisywane w transakcji `finish`; `ranking-publication-client.js` + test (2) i przycisk z potwierdzeniem zgody w WWW.
+- Testy: backend 21/21 dotkniętych suit, `web npm run check:local` **601/601** + build, OFFLINE **8/8 PASS**.
+- WP-17 → `MANUAL`; odczyt delt/attemptsV2 w WWW przypisany do WP-20. NEXT: WP-18.

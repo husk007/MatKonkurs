@@ -906,3 +906,9 @@ ukończonej próby ocenionej przez serwer (`attemptSessions` w stanie `finished`
 - `rankingPublications/{ten sam id}` (Rules: deny): `schemaVersion`, `ownerUid`, `studentId`,
   `attemptId`, `publishedAt` — do wycofania zgody (`withdraw` usuwa oba dokumenty atomowo) i do
   inwentarza kasowania konta. Kolekcja nie jest jeszcze w zakresie inwentarza WP-09 (audyt fail-closed).
+
+Wynik serwerowy (WP-17) zapisuje też w tej samej transakcji `finish` delty umiejętności
+`students/{studentId}/attemptsV2/{attemptId}/skillDeltas/{sha256(label)}` = `{ownerUserId, payload}` w kształcie
+`attempt-skill-delta.schema.json` i według reguły Androida (`AttemptSkillDelta.kt`: etykieta przycięta,
+grupowanie i sortowanie po etykiecie, częściowa odpowiedź liczona jako `wrong`). Publikację w rankingu
+z WWW uruchamia przycisk na ekranie wyniku arkusza serwerowego (Callable `rankingPublicationV1`, za flagą).

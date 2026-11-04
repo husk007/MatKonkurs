@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {scoreAttempt, assertNoAnswerKeyExposure, normalizeResponses,
+import {scoreAttempt, assertNoAnswerKeyExposure, normalizeResponses, buildServerSkillDeltas,
   createAttemptEvaluationService, ATTEMPT_EVALUATION_VERSION} from '../src/attempt-evaluation.mjs';
 
 const q = (id, number, formatId, extra = {}) => ({id, number, formatId, prompt: `Zadanie ${number}.`,
@@ -202,4 +202,21 @@ test('open answers lock the attempt in awaiting_review without revealing solutio
   assert.equal(attempt.rankingKey.scoringModel, 'kangur+rubric-v3');
   assert.equal(attempt.rankingEligible, false);
   assert.equal(attempt.totalPoints, done.result.totalPoints);
+});
+
+test('WP-17 skill deltas follow the Android rule and the shared schema', async () => {
+  const {createHash} = await import('node:crypto');
+  const {readFileSync} = await import('node:fs');
+  const schema = JSON.parse(readFileSync(new URL('../../shared/contracts/v1/attempt-skill-delta.schema.json', import.meta.url)));
+  const p = paper('omj_test');
+  p.questions[0].skill = ' geometria '; p.questions[1].skill = 'arytmetyka'; p.questions[2].skill = 'arytmetyka';
+  const result = {questions: [{status: 'correct'}, {status: 'partial'}, {status: 'skipped'}, {status: 'wrong'}]};
+  const attempt = {studentId: 'pupil-1', attemptId: 'a-1', completedAt: '2026-11-04T06:00:00.000Z',
+    rankingKey: {contestId: 'kangur', grade: 4}};
+  const deltas = buildServerSkillDeltas({attempt, publicTest: p, result});
+  assert.deepEqual(deltas.map(d => d.payload.skillLabel), ['arytmetyka', 'geometria']);
+  const arith = deltas[0].payload;
+  assert.equal(deltas[0].skillId, createHash('sha256').update('arytmetyka', 'utf8').digest('hex'));
+  assert.deepEqual([arith.attempts, arith.correct, arith.wrong, arith.skipped], [3, 0, 2, 1], 'partial counts as wrong');
+  assert.deepEqual(Object.keys(arith).sort(), [...schema.properties.payload.required].sort());
 });

@@ -5,6 +5,7 @@ import {assertPrivateAnswerKey, isForbiddenGeneratorField} from '../../shared/ge
 import {independentAnswersAgree} from './answer-equivalence.mjs';
 import {canonicalOmjStatementAnswer} from './omj-statement-answer.mjs';
 import {assertSharedAttemptV1} from '../../shared/attempt-contract.mjs';
+import {createHash} from 'node:crypto';
 
 export const ATTEMPT_EVALUATION_VERSION = 'attempt-evaluation-v1';
 // Same set as Android AnswerReviewPolicy.descriptiveTypes: never string-matched.
@@ -205,6 +206,28 @@ export function buildServerAttemptV1({record, publicTest, result, finishedAtMs})
   return assertSharedAttemptV1(attempt);
 }
 
+/**
+ * WP-17: per-skill contributions for shared progress, byte-for-byte the Android
+ * rule (AttemptSkillDelta.kt): skillId = sha256(trimmed label), partial = wrong.
+ */
+export function buildServerSkillDeltas({attempt, publicTest, result}) {
+  const groups = new Map();
+  for (const [i, q] of publicTest.questions.entries()) {
+    const label = q.skill.trim();
+    if (!label || label.length > 100 || label.includes('\u0000')) fail('Invalid skill label');
+    const counts = groups.get(label) ?? [0, 0, 0];
+    const status = result.questions[i].status;
+    counts[status === 'skipped' ? 2 : status === 'correct' ? 0 : 1]++;
+    groups.set(label, counts);
+  }
+  return [...groups.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([label, c]) => {
+    const skillId = createHash('sha256').update(label, 'utf8').digest('hex');
+    return {skillId, payload: {schemaVersion: '1.0', studentId: attempt.studentId, attemptId: attempt.attemptId,
+      contestId: attempt.rankingKey.contestId, grade: attempt.rankingKey.grade, skillId, skillLabel: label,
+      attempts: c[0] + c[1] + c[2], correct: c[0], wrong: c[1], skipped: c[2], completedAt: attempt.completedAt}};
+  });
+}
+
 /** Post-finish reveal. Rubrics remain backend-only even after the attempt. */
 function revealSolutions(answerKey, responses) {
   return answerKey.answers.map(a => {
@@ -311,7 +334,8 @@ export function createAttemptEvaluationService({store, loadPublicTest, loadAnswe
             attemptId, pendingQuestionIds: result.pendingQuestionIds})};
       }
       const attempt = buildServerAttemptV1({record, publicTest, result, finishedAtMs: now()});
-      return {record: {...record, status: 'finished', openReviews: reviews, result, reviewLeaseUntilMs: null, attempt},
+      const skillDeltas = buildServerSkillDeltas({attempt, publicTest, result});
+      return {record: {...record, status: 'finished', openReviews: reviews, result, reviewLeaseUntilMs: null, attempt, skillDeltas},
         result: {schemaVersion: '1.0', status: 'finished', attemptId, result,
           solutions: revealSolutions(answerKey, record.responses)}};
     });
