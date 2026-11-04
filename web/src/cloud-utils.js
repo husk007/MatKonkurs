@@ -79,7 +79,7 @@ const PUBLIC_DIAGNOSTIC_CODES = new Set([
   'auth/weak-password', 'auth/invalid-email',
   'auth/too-many-requests', 'auth/network-request-failed',
   'permission-denied', 'failed-precondition', 'unavailable',
-  'resource-exhausted', 'history/index-required', 'history/too-large', 'session/changed', 'attempt/collision'
+  'resource-exhausted', 'history/index-required', 'history/too-large', 'session/changed', 'attempt/collision', 'student/not-confirmed'
 ]);
 export function diagnosticErrorCode(error) {
   const code = safeErrorCode(error);
@@ -154,7 +154,8 @@ export function errorMessage(error) {
     'history/index-required': 'Historia jest zbyt du\u017ca do odczytu bez indeksu. Poczekaj na zbudowanie indeksu Firestore. Dane lokalne pozosta\u0142y bez zmian.',
     'history/too-large': 'Historia przekroczyła bezpieczny limit pobierania. Dane lokalne pozostały bez zmian. Wymagane jest pełne stronicowanie.',
     'session/changed': 'Konto zosta\u0142o zmienione. Wynik operacji nie zosta\u0142 przypisany do nowego konta.',
-    'attempt/collision': 'Wynik o tym identyfikatorze należy do innego profilu ucznia. Nie nadpisano historii. Dane lokalne pozostają zachowane.'
+    'attempt/collision': 'Wynik o tym identyfikatorze należy do innego profilu ucznia. Nie nadpisano historii. Dane lokalne pozostają zachowane.',
+    'student/not-confirmed': 'Profil został zapisany, ale nie jest jeszcze potwierdzony na serwerze. Odśwież listę profili.'
   };
   if (Object.hasOwn(messages, code)) return messages[code];
   if (/app.?check|attestation/i.test(code + ' ' + safeErrorMessage(error))) return 'App Check nie potwierdzi\u0142 aplikacji. Sprawd\u017a rejestracj\u0119 aplikacji i konfiguracj\u0119 dostawcy; nie wy\u0142\u0105czaj ochrony.';

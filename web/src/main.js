@@ -9,6 +9,7 @@ import { escapeHtml as e, openPrint } from './print.js';
 import { renderVisual } from './visual.js';
 import { presentHistoryScore } from './history-score-text.js';
 import { withoutAttemptIdentity } from './attempt-identity.js';
+import { selectConfirmedStudent } from './student-roster-confirmation.js';
 const app = document.querySelector('#app');
 let store;
 try { store = window.localStorage; }
@@ -147,8 +148,25 @@ function render() {
   app.querySelector('#auth-form')?.addEventListener('submit', ev => { ev.preventDefault(); const form = new FormData(ev.target), action = ev.submitter?.name || 'login';
     runAsync(async () => { const email = String(form.get('email')).trim(), password = String(form.get('password') || ''); if (action === 'reset') { await cloud.resetPassword(email); state.message = 'Sprawd\u017a skrzynk\u0119 e-mail, je\u015bli konto istnieje.'; } else if (action === 'register') { await cloud.registerEmail(email, password); state.message = 'Konto utworzone. Sprawd\u017a wiadomo\u015b\u0107 potwierdzaj\u0105c\u0105 e-mail.'; } else await cloud.loginEmail(email, password); });
   });
-  app.querySelector('#student-form')?.addEventListener('submit', ev => { ev.preventDefault(); const name = new FormData(ev.target).get('name'); runAsync(async () => { const uid = state.user.uid, epoch = authEpoch; const s = await cloud.saveStudent(name); if (!validContext(uid, epoch)) return; persist(); state.students = [...state.students, s]; state.studentsStatus = 'ready'; state.studentId = s.studentId; writeStored(store, dataFor('selected'), s.studentId); restore(); state.message = 'Profil zapisany. Mo\u017cesz rozpocz\u0105\u0107 trening.'; }); });
-  app.querySelectorAll('[data-rename]').forEach(el => el.onclick = () => { const s = state.students.find(x => x.studentId === el.dataset.rename), name = prompt('Nowy pseudonim', s.displayName); if (name !== null) runAsync(async () => { const uid = state.user.uid, epoch = authEpoch; const updated = await cloud.saveStudent(name, s); if (validContext(uid, epoch)) state.students = state.students.map(x => x.studentId === updated.studentId ? updated : x); }); });
+  app.querySelector('#student-form')?.addEventListener('submit', ev => { ev.preventDefault(); const name = new FormData(ev.target).get('name'); runAsync(async () => {
+    const uid = state.user.uid, epoch = authEpoch;
+    const saved = await cloud.saveStudent(name);
+    if (!validContext(uid, epoch)) return;
+    await refreshStudents(uid, epoch, saved, true);
+    if (validContext(uid, epoch)) state.message = 'Profil potwierdzony. Możesz rozpocząć trening.';
+  }); });
+  app.querySelectorAll('[data-rename]').forEach(el => el.onclick = () => {
+    const student = state.students.find(s => s.studentId === el.dataset.rename);
+    if (!student) return;
+    const name = prompt('Nowy pseudonim', student.displayName);
+    if (name === null) return;
+    runAsync(async () => {
+      const uid = state.user.uid, epoch = authEpoch;
+      const saved = await cloud.saveStudent(name, student);
+      if (!validContext(uid, epoch)) return;
+      await refreshStudents(uid, epoch, saved);
+    });
+  });
   app.querySelectorAll('[data-delete]').forEach(el => el.onclick = () => { if (confirm('Usun\u0105\u0107 ten wynik z historii?')) runAsync(() => deleteAttempt(el.dataset.delete, state.studentId)); });
   for (const [id, key] of [['large-text', 'largeText'], ['timer-setting', 'timer']]) app.querySelector('#' + id)?.addEventListener('change', ev => { state.settings[key] = ev.target.checked; writeStored(store, 'matkonkurs-settings-v2', state.settings); render(); });
   app.querySelector('#pdf-form')?.addEventListener('submit', ev => { ev.preventDefault(); const file = new FormData(ev.target).get('pdf'); if (!confirm('Wy\u015blesz ten PDF do Google AI. U\u017cyj pustego arkusza bez danych uczni\u00f3w. Kontynuowa\u0107?')) return; runAsync(async () => { const uid = state.user?.uid, epoch = authEpoch; const analysis = await ai.analyze(file); if (validContext(uid, epoch)) state.analysis = analysis; }); });
@@ -159,14 +177,29 @@ async function runAsync(fn) {
   try { await fn(); } catch (error) { state.message = cloud.friendlyError(error); }
   finally { state.busy = false; render(); }
 }
-async function refreshStudents(uid = state.user?.uid, epoch = authEpoch) {
+async function refreshStudents(uid = state.user?.uid, epoch = authEpoch, confirmation = null, selectWritten = false) {
   try {
-    const students = await cloud.listStudents(); if (!validContext(uid, epoch)) return;
-    persist(); state.students = students; state.studentsStatus = 'ready';
-    const selected = state.studentId || readStored(store, dataFor('selected'), '');
-    state.studentId = students.some(s => s.studentId === selected) ? selected : students[0]?.studentId || '';
+    const students = await cloud.listStudents();
+    if (!validContext(uid, epoch)) return;
+    // A write is visible only after an owner-scoped SERVER roster read.
+    const selected = selectConfirmedStudent(students, {
+      ownerUid: uid, currentId: state.studentId,
+      storedId: readStored(store, dataFor('selected'), ''),
+      confirmation, selectWritten
+    });
+    if (!validContext(uid, epoch)) return;
+    persist();
+    state.students = students; state.studentsStatus = 'ready';
+    state.studentId = selected;
+    writeStored(store, dataFor('selected'), selected);
     restore();
-  } catch (error) { if (validContext(uid, epoch)) { state.studentsStatus = 'error'; state.cloudStatus = 'b\u0142\u0105d odczytu profili'; } throw error; }
+  } catch (error) {
+    if (validContext(uid, epoch)) {
+      state.studentsStatus = 'error';
+      state.cloudStatus = 'błąd odczytu profili';
+    }
+    throw error;
+  }
 }
 async function sync() {
   if (!state.user) return;

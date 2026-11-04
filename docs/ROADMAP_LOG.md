@@ -11148,3 +11148,12 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Kontrole wymagające ręcznego dowodu: pełny checkout, `npm ci`, `npm run check:local`, przeglądarki, Auth/App Check/Rules Emulator i zatwierdzony backend.
 - GitHub Actions pominięte zgodnie z AGENTS; bez zmian Firebase/Room/sekretów/kontraktów v1, bez deployu.
 - ROADMAP: WP-12 MANUAL (zamknięty zakres agentowy), NEXT WP-13; nie deklarowano wykonania środowiskowego ani manualnego evidence.
+
+### 2026-11-04 — WP-13: serwerowe potwierdzenie profili WWW
+- Zakres: po create/rename klient odczytuje listę Student v1 dla właściciela z serwera i porównuje id+alias, bez optymistycznego dodawania do UI.
+- Podczas sign-out/switch, przerwania odczytu i braku potwierdzenia stan nie jest publikowany innemu kontu; brak kasowania rekordów.
+- Testy natywne Node 22.16.0 w odtworzonym podzbiorze: 7/7 PASS (`student-roster-confirmation.test.js`), `node --check` obu plików PASS.
+- Kontrola statyczna: parsowanie V8 zmodyfikowanego main.js i cloud-utils.js po usunięciu importów; prawdziwy Vite/SDK nie były uruchamiane.
+- Brak pełnego checkoutu: `git ls-remote` kończy się DNS github.com; nie uruchomiono `npm ci`, pełnego `npm test`, `npm run check:local`, FIX-0 8/8 ani Firebase Emulator/Android.
+- GitHub Actions pominięte celowo (limit), brak zmian w Firebase Rules/Room/Student v1, prywatnych Sources, sekretach i danych użytkowników; bez deployu.
+- Status WP-13: MANUAL (bramki Auth/App Check/Rules dwa konta, Android/WWW i testy przeglądarkowe); NEXT WP-14.
