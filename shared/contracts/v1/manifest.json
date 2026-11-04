@@ -11,7 +11,8 @@
     "referenceProfile": "reference-profile.schema.json",
     "rankingCompatibility": "ranking-compatibility.schema.json",
     "generatorRequest": "generator-request.schema.json",
-    "generatorResponse": "generator-response.schema.json"
+    "generatorResponse": "generator-response.schema.json",
+    "sourceImportReview": "source-import-review.schema.json"
   },
   "forbiddenInActiveClientPayload": [
     "correctAnswer",
