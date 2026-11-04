@@ -15,7 +15,7 @@ Aplikacja nie ma kopiować historycznych zadań. Materiały referencyjne służ�
 - import historycznych arkuszy PDF z urządzenia lub bezpośredniego HTTPS URL,
 - analiza PDF przez AI bez zapisywania pełnej treści arkusza,
 - wspólna biblioteka profili konkursowych w Cloud Firestore,
-- Room jako lokalny cache oraz magazyn prywatnych danych użytkownika,
+- Room jako lokalny cache i magazyn offline wyników, z właścicielską synchronizacją nowych prób do Firestore,
 - App Check: Play Integrity dla release oraz debug provider dla buildów debug.
 
 Zasady wyboru modeli AI (w tym Gemini 3.5 Flash-Lite, limity i Firebase Remote Config) opisano w [docs/AI_MODEL_ROUTING.md](docs/AI_MODEL_ROUTING.md). Zmiany modelu dla Androida nie aktualizują jeszcze generatora WWW.

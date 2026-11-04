@@ -17,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.data.account.CloudAttemptSummary
+import com.example.data.account.cloudOnlyAttempts
 import com.example.data.local.AttemptEntity
 import com.example.ui.viewmodel.MatKonkursViewModel
 
@@ -26,6 +28,14 @@ fun HistoryScreen(
     modifier: Modifier = Modifier
 ) {
     val attempts by viewModel.allAttempts.collectAsState()
+    val selected by viewModel.uiState.collectAsState()
+    val cloud by viewModel.cloudHistoryState.collectAsState()
+    val cloudMatchesSelection = selected.selectedStudent?.let {
+        it.ownerUserId == cloud.ownerUid && it.studentId == cloud.studentId
+    } == true
+    val remoteOnly = if (cloudMatchesSelection) cloudOnlyAttempts(cloud.attempts,
+        attempts.mapNotNull { attempt -> attempt.studentId?.let { it to attempt.id } }.toSet())
+        else emptyList()
 
     LazyColumn(
         modifier = modifier
@@ -45,6 +55,40 @@ fun HistoryScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+        }
+
+        item {
+            Spacer(Modifier.height(8.dp))
+            Text("Historia z chmury", style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold)
+            Text("Po wybraniu profilu ucznia w Ustawieniach pobierzemy ostatnie wyniki z innych urządzeń. Szczegóły zadań pozostają lokalne.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (selected.selectedStudent != null) {
+                Text("Profil: ${selected.selectedStudent?.displayName ?: ""}",
+                    style = MaterialTheme.typography.bodySmall)
+                OutlinedButton(onClick = { viewModel.refreshCloudHistory() }, enabled = !cloud.loading) {
+                    Text("Odśwież historię w chmurze")
+                }
+            } else {
+                Text("Aby zobaczyć historię z innych urządzeń, zaloguj się i wybierz profil ucznia w Ustawieniach.",
+                    style = MaterialTheme.typography.bodySmall)
+            }
+            if (cloudMatchesSelection && cloud.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (cloudMatchesSelection && cloud.error != null) Text(cloud.error.orEmpty(),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            if (cloudMatchesSelection && cloud.hasMore) Text(
+                "Wyświetlamy tylko pierwszych 50 najnowszych wyników. Starsze pozostają w chmurze.",
+                style = MaterialTheme.typography.bodySmall)
+        }
+
+        if (remoteOnly.isNotEmpty()) {
+            items(remoteOnly) { summary -> CloudAttemptSummaryCard(summary) }
+        }
+
+        item {
+            Text("Historia na tym urządzeniu", style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold)
         }
 
         if (attempts.isEmpty()) {
@@ -69,12 +113,12 @@ fun HistoryScreen(
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = "Brak rozwiązanych testów",
+                            text = "Brak lokalnych wyników",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Wygeneruj swój pierwszy test w zakładce Nowy test!",
+                            text = "Historia z innych urządzeń, jeśli dostępna, znajduje się powyżej.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.outline
                         )
@@ -159,6 +203,25 @@ fun HistoryAttemptCard(
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.outline
             )
+        }
+    }
+}
+
+/** Cloud rows contain only public score metadata; they cannot open an offline review. */
+@Composable
+private fun CloudAttemptSummaryCard(attempt: CloudAttemptSummary) {
+    Card(modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("${attempt.contestId} • kl. ${attempt.grade} • ${attempt.mode}",
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("${attempt.completedAt.take(10)} • ${attempt.durationSeconds / 60} min",
+                style = MaterialTheme.typography.bodySmall)
+            Text("Wynik: ${String.format(java.util.Locale.US, "%.1f", attempt.totalPoints).replace(".", ",")} / ${attempt.maxPoints} pkt (${String.format(java.util.Locale.US, "%.1f", attempt.percentage).replace(".", ",")}%)",
+                style = MaterialTheme.typography.bodyMedium)
+            Text("Wynik z chmury — podgląd bez szczegółów pytań i rozwiązań.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

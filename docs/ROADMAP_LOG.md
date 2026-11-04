@@ -4,6 +4,14 @@ Ten plik jest **archiwum**, nie kolejką zadań. Do 2026-11-02 dziennik cykli ru
 
 ---
 
+## WP-10 — pierwsza strona serwerowej historii Androida (2026-11-04)
+
+**PARTIAL.** Dodano `AndroidCloudHistory` i `CloudAttemptSummary`: właściciel Student v1, `Source.SERVER`, 50 ostatnich Attempt v1, ścisła allowlista bez odpowiedzi, unieważnianie callbacków po zmianie konta/profilu, brak zapisu do Room. Historia lokalna pozostaje dostępna.
+**STATIC/LOCAL:** kompilacja `CloudAttemptSummary.kt` oraz `AndroidCloudHistory.kt` przez `kotlinc` z atrapami Firebase SDK (nie realnym Android SDK) — PASS; 9/9 lokalnych asercji Kotlin kontraktu — PASS; `git hash-object` obu testowanych plików zgodny z GitHub blob SHA.
+**BRAK:** DNS github.com (checkout), pełne 8/8 offline FIX-0, Gradle/JUnit/Robolectric, instalacja zależności, indeks Firebase w środowisku docelowym, Rules Emulator dwóch kont, App Check, test urządzenia/sieci. Actions pominięte; nie wykonano deployu.
+**NEXT:** stronicowanie ponad pierwsze 50, konflikty i skillStats/testy; WP-20 migracja legacy. WP-10 nie DONE.
+
+
 ## WP-07 — bezpieczne deskryptory argumentów zbierania historii v1/v2 (2026-11-02)
 
 **PARTIAL.** Nieaktywny koordynator `collectCompleteOwnerAttemptSnapshots` dotąd destrukturyzował opcje przed `try/catch`. Getter `maxPagesPerSource` lub innego argumentu mógł rzucić prywatną ścieżkę Sources i ominąć neutralny błąd, a getter callbacku mógł uruchomić obcy kod przed walidacją sesji. Opcje są teraz czytane wyłącznie z własnych, enumerowalnych deskryptorów zwykłego obiektu (także null-prototype). Brakujące i niepoprawne argumenty odmawiają przed odczytem danych. Domyślny limit 100 stron, jawne `undefined`, zwykłe i zamrożone opcje pozostają kompatybilne. Dodatkowe obce gettery nie są wykonywane. JavaScript Proxy w przeglądarce nadal może wykonywać pułapki refleksji — to **nie** sandbox ani reguła Firestore.

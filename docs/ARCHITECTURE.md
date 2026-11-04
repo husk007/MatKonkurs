@@ -169,7 +169,7 @@ sequenceDiagram
 ## Granice odpowiedzialności
 
 - AI nie decyduje o końcowej punktacji.
-- Firestore nie jest magazynem historii ucznia.
+- Firestore jest docelowym magazynem historii ucznia po jawnie wybranym profilu; Room pozostaje magazynem offline. Historyczne, niepowiązane próby lokalne są migrowane dopiero w WP-20.
 - Room nie jest źródłem prawdy dla wspólnej wiedzy po udanej synchronizacji.
 - UI nie powinien zawierać logiki konkursowej.
 - Parser materiałów referencyjnych nie może przepuszczać pełnych treści zadań do wspólnej biblioteki.
@@ -188,4 +188,4 @@ Dodając nowy konkurs należy co najmniej:
 
 ## WP-10 — przygotowanie synchronizacji historii Androida
 
-Room v5 przechowuje lokalny outbox identyfikatorów nowych prób należących do jawnie wybranego ucznia i bieżącego opiekuna. Zapisy wyniku i intencji są atomowe, a żadne prywatne rozwiązania nie trafiają do kolejki. Kolejny etap uruchamia transakcyjny uploader nowych, jawnie powiązanych prób do `students/{studentId}/attemptsV2` z kontrolą właściciela i idempotentnym ACK. Firestore transakcje nie są kolejkowane offline; Room zachowuje niewysłane intencje. Klient nie pobiera jeszcze historii z drugiego urządzenia. Szczegóły i testy manualne: `docs/WP10_ANDROID_SYNC.md`. Legacy historia pozostaje lokalna do WP-20.
+Room v5 przechowuje lokalny outbox identyfikatorów nowych prób należących do jawnie wybranego ucznia i bieżącego opiekuna. Zapisy wyniku i intencji są atomowe, a żadne prywatne rozwiązania nie trafiają do kolejki. Kolejny etap uruchamia transakcyjny uploader nowych, jawnie powiązanych prób do `students/{studentId}/attemptsV2` z kontrolą właściciela i idempotentnym ACK. Firestore transakcje nie są kolejkowane offline; Room zachowuje niewysłane intencje. Pierwszy odczyt historii z drugiego urządzenia pokazuje wyłącznie serwerowo potwierdzone podsumowania Attempt v1 należące do wybranego ucznia (50 najnowszych, read-only, bez treści testów) obok lokalnej historii; wymaga indeksu Firestore. Room nadal zachowuje lokalne próby i pełne recenzje. Szczegóły i testy manualne: `docs/WP10_ANDROID_SYNC.md`. Legacy historia pozostaje lokalna do WP-20.
