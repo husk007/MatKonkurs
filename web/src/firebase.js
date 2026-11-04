@@ -1,9 +1,10 @@
 import { initializeApp, getApps } from 'firebase/app';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, signOut } from 'firebase/auth';
-import { getFirestore, collection, doc, getDoc, getDocs, getDocsFromServer, setDoc, updateDoc, runTransaction, query, where, orderBy, limit, startAfter } from 'firebase/firestore';
+import { getFirestore, collection, doc, getDoc, getDocFromServer, getDocs, getDocsFromServer, setDoc, updateDoc, runTransaction, query, where, orderBy, limit, startAfter } from 'firebase/firestore';
 import { initializeAppCheck, ReCaptchaV3Provider, ReCaptchaEnterpriseProvider, getToken } from 'firebase/app-check';
 import { readHistoryWithFallback, errorMessage, collectAccountDiagnostics } from './cloud-utils.js';
 import { resolveFirebaseBootstrap } from './firebase-bootstrap.ts';
+import { loadApprovedPracticeCalibration } from './approved-practice-profile.js';
 import { assertSharedAttemptV1 } from '../../shared/attempt-contract.mjs';
 import { runInAccountSession } from './account-session-guard.js';
 import { validAttemptIdentity, assertAttemptDocumentIdentity } from './attempt-identity.js';
@@ -143,6 +144,20 @@ export async function loadRankings(key) {
   }
   return runInAccountSession(user, () => auth?.currentUser, async () =>
     (await getDocs(query(collection(db, 'rankings'), ...filters, orderBy('percentage', 'desc'), limit(50)))).docs.map(d => d.data()));
+}
+export async function loadApprovedPracticeProfile(config) {
+  if (!db) return {status: 'fallback'};
+  let timer;
+  try {
+    // Server-only: never trust persisted Firestore cache or expose unapproved drafts.
+    return await Promise.race([
+      loadApprovedPracticeCalibration(config, async id => {
+        const snap = await getDocFromServer(doc(db, 'referenceProfiles', id));
+        return snap.exists() ? snap.data() : null;
+      }),
+      new Promise(resolve => { timer = setTimeout(() => resolve({status: 'fallback'}), 2000); })
+    ]);
+  } finally { clearTimeout(timer); }
 }
 export async function loadProfiles() {
   if (!db) return { items: [], state: 'unconfigured' };
