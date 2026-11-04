@@ -19,12 +19,26 @@
   kontrakt wdrożeniowy; backend jeszcze go nie eksportuje). Sprawdza konto przed i po wywołaniu;
   błąd sieci/Functions → `Failed("TRANSPORT_FAILURE")`.
 
+- `SharedAttemptEvaluationContract.kt` (czysty Kotlin) — strona Androida Callable WP-08
+  `attemptEvaluationV1` (nazwa = kontrakt wdrożeniowy; backend jeszcze go nie eksportuje):
+  - `RemotePublicTest.toClientTest(contestName, parseVisual)` mapuje papier backendu na istniejący
+    `ClientTest` bez odpowiedzi; zwraca `null` (→ fallback offline) dla grafiki, której aplikacja nie
+    umie narysować, albo punktów ułamkowych. Parser grafiki jest wstrzykiwany (w aplikacji:
+    `GeneratedVisualParser`).
+  - `attemptStartRequest/SubmitRequest/FinishRequest` — ścisłe żądania; `finish` nigdy nie wysyła
+    recenzji.
+  - `parseAttemptEvaluationResponse` — `Active`/`AwaitingReview`/`Expired`/`NotFound`/`Finished`;
+    pola prywatne przed `finished` → `Rejected`; wynik `finished` musi być wewnętrznie spójny
+    (suma punktów, total, liczniki, kolejność rozwiązań), inaczej `Rejected`.
+
 ## Dowody
 
 - `app/src/test/.../SharedGeneratorContractTest.kt` (JUnit 4, 5 testów) — skompilowany i uruchomiony
   lokalnie przez `kotlinc` 2.1 (JVM, bez Android SDK). **Nie** jest to dowód `gradle testDebugUnitTest`.
-- `shared/android-generator-parity.test.mjs` — statyczna zgodność listy pól prywatnych i kształtu
-  żądania Kotlin ↔ shared (w macierzy offline).
+- `SharedAttemptEvaluationContractTest.kt` (JUnit, 4 testy) — kompilowany razem z prawdziwymi
+  `Question.kt`/`VisualSpec.kt` (kotlinc 2.1 + moshi 1.15.2), 9/9 PASS łącznie z testem generatora.
+- `shared/android-generator-parity.test.mjs` — zgodność listy pól prywatnych i kształtu żądania
+  Kotlin ↔ shared oraz kluczy odpowiedzi rzeczywistego `finish` backendu WP-08 ↔ parser Kotlin.
 
 ## Poza zakresem tego przyrostu
 
