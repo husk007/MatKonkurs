@@ -18,3 +18,10 @@ Moduł `backend/src/game-master.mjs`:
   `{schemaVersion:'1.0', attemptId, message}`).
 
 Testy: `backend/test/game-master.test.mjs` (4; sesja z prawdziwego serwisu WP-08), poziom OFFLINE.
+
+## WWW
+
+`web/src/game-master-client.js` — panel na ekranie wyniku arkusza serwerowego (za flagą
+`VITE_SERVER_PAPERS_ENABLED`), Callable `gameMasterV1` przez `callServer`. Rozmowa tylko w pamięci
+(nie trafia do autosave), czyszczona przy zmianie konta/profilu/arkusza, każda odpowiedź escapowana;
+nieprawidłowa odpowiedź serwera (np. umiejętność spoza arkusza) nie jest pokazywana.
