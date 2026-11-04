@@ -340,11 +340,13 @@ Zależności: WP-01, WP-02.
 
 ## WP-13 — Logowanie i profile uczniów WWW
 
-Status: **TODO**
+Status: **MANUAL — zakres agentowy zamknięty, oczekuje odbioru**
 
 Cel: korzystać z tych samych kont i profili co Android.
 
 Kryteria akceptacji: logowanie działa, lista profili jest zgodna z WP-09, brak dostępu do cudzych profili.
+
+Zakres w repo: istniejące Google/e-mail Auth, lista Student v1 z serwera dla `ownerUserId`, tworzenie/zmiana pseudonimu i sesyjne izolowanie konta. WP-13 kończy publikację profilu dopiero po potwierdzonym odczycie identyfikatora i aliasu z serwera; nie przypisuje po zapisie nowych lokalnych profili optymistycznie. Służy to spójności z Androidem, ale nie zastępuje Rules. Weryfikacja nowego helpera: izolowane 7/7 Node PASS. Pełny build WWW, Firebase Emulator (dwa konta), Auth, App Check, transfer/usunięcie, Android/WWW i wdrożenie to manualne odbiory. Bez dowodu LIVE/EMULATOR nie deklarować spełnionych kryteriów produkcyjnych.
 
 Zależności: WP-09, WP-12.
 
