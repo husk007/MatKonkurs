@@ -1,6 +1,6 @@
-# WP-10 — Android: outbox, upload i stronicowana historia (przyrosty 1–4)
+# WP-10 — Android: outbox, upload, historia i konflikty (przyrosty 1–5)
 
-Stan: **PARTIAL.** Przyrost 1 przygotował outbox Room; przyrost 2 uruchomił wysyłkę nowych, jawnie przypisanych prób do Firestore; przyrost 3 dodał pierwszą stronę historii z drugiego urządzenia, a przyrost 4 pozwala pobierać kolejne strony na żądanie. Statystyki i migracja legacy nie są jeszcze wdrożone.
+Stan: **PARTIAL.** Przyrost 1 przygotował outbox Room; przyrost 2 uruchomił wysyłkę nowych, jawnie przypisanych prób do Firestore; przyrost 3 dodał pierwszą stronę historii z drugiego urządzenia, a przyrost 4 pozwala pobierać kolejne strony na żądanie. Przyrost 5 ustanawia politykę rozbieżnych podsumowań. Statystyki i migracja legacy nie są jeszcze wdrożone.
 
 ## Zachowanie zaimplementowane
 
@@ -20,6 +20,8 @@ Stan: **PARTIAL.** Przyrost 1 przygotował outbox Room; przyrost 2 uruchomił wy
 
 Bez zmian: Room v5, format Attempt v1, Firestore Rules i indeks `attemptsV2` (konieczny przed produkcyjnym odczytem). Nie ma importu legacy ani propagacji statystyk/treści testów. Nie wolno otwierać rozwiązań z samych podsumowań chmurowych.
 
-**NEXT:** jawna polityka konfliktów i synchronizacja skillStats/testów z kontrolą wersji; WP-20 odpowiada za migrację legacy.
+**Przyrost 5 — jawna polityka konfliktów:** identyczne kopie `studentId+attemptId` na kolejnych stronach są deduplikowane; różne wyniki tego samego klucza są usuwane z widoku podsumowań chmurowych i zapamiętywane tylko w pamięci aktualnej sesji jako konflikt. Następna strona nie przywróci ukrytego wpisu. Gdy Room ma pełny wynik o tym samym kluczu, ale inne publiczne pola punktacji/datę, lokalny pełny wynik zachowuje pierwszeństwo, a Historia sygnalizuje liczbę rozbieżności. Nie ma automatycznego łączenia punktów, zmian w Room/Firestore ani logowania identyfikatorów konfliktów. Kursor i lista konfliktów znikają po odświeżeniu/zmianie profilu. Strony nie stanowią jednego snapshotu przy równoczesnych aktualizacjach — to ograniczenie nadal obowiązuje.
+
+**NEXT:** synchronizacja `skillStats` oraz testów z Firestore (wersjonowane payloady i własność, bez niejawnego przypisania legacy po nazwie). WP-20 odpowiada za migrację legacy.
 
 Wymagane dowody: wdrożony indeks attemptsV2 i test rzeczywistego zapytania, pełny Gradle + Room migration tests dla baz v1/v2/v3/v4; Rules Emulator z dwoma kontami i App Check; test utraty sieci, ponownego logowania, duplikatu i odzyskania po awarii; manualny przegląd danych historycznych. Samo `newAttemptOutboxEntry` i smoke SQLite nie stanowią dowodu pełnej synchronizacji.
