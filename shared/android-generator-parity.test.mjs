@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {isForbiddenGeneratorField} from './generator-protocol.mjs';
+
+// WP-11: the Android parser must reject at least every private field the shared
+// protocol rejects. Static check: Kotlin cannot run in the offline Node matrix.
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
+const kotlin = read('../app/src/main/java/com/example/data/generator/SharedGeneratorContract.kt');
+const shared = read('./generator-protocol.mjs');
+const listOf = (source, start, end) => {
+  const from = source.indexOf(start);
+  assert.ok(from >= 0, start);
+  return [...source.slice(from, source.indexOf(end, from)).matchAll(/['"]([A-Za-z_]+)['"]/g)].map(m => m[1]);
+};
+
+test('Android forbidden generator fields cover the shared BAD list', () => {
+  const sharedBad = listOf(shared, 'const BAD = new Set([', ']);');
+  const androidBad = new Set(listOf(kotlin, 'private val forbiddenFieldSignatures = listOf(', ').map('));
+  assert.ok(sharedBad.length > 30);
+  for (const field of sharedBad) assert.ok(androidBad.has(field), `Android misses ${field}`);
+  for (const field of androidBad) assert.ok(isForbiddenGeneratorField(field), `${field} not private in shared`);
+});
+
+test('Android client targets the online shared request shape and versioned Callable', () => {
+  const from = kotlin.indexOf('fun toWire()');
+  const body = kotlin.slice(from, kotlin.indexOf('\n    )', from));
+  const fields = [...body.matchAll(/"([A-Za-z]+)" to /g)].map(m => m[1]);
+  const fixture = JSON.parse(read('./fixtures/v1/generator-request-online.json'));
+  assert.deepEqual(fields, Object.keys(fixture));
+  const client = read('../app/src/main/java/com/example/data/generator/AndroidSharedGenerator.kt');
+  assert.match(client, /GENERATOR_CALLABLE_NAME = "generatePublicTestV1"/);
+  assert.doesNotMatch(client, /privateAnswerKeys|correctAnswer/);
+});
