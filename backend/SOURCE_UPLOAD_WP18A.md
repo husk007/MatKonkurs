@@ -8,7 +8,9 @@
   `privateSourceUploads/{ownerUid}/{uploadId}.pdf`: ważny 10 min, `Content-Type: application/pdf`,
   `x-goog-content-length-range: 1,20971520`. Plik nie przechodzi przez Callable.
 - `consume({ownerUid, uploadId})` — jednorazowo przełącza rekord na `consumed`, sprawdza metadane obiektu
-  (PDF, rozmiar ≤ 20 MiB), pobiera bajty i **zawsze usuwa obiekt** (także przy odrzuceniu).
+  (PDF, rozmiar ≤ 20 MiB), pobiera bajty i **próbuje usunąć obiekt także przy odrzuceniu**.
+  Błąd usunięcia skutkuje błędem importu (nie jest raportowany sukces); niezależna reguła lifecycle
+  pozostaje fallbackiem dla obiektów, których Storage nie pozwolił usunąć.
 - `createSourceUploadCallableRuntime` — niezarejestrowany Callable v2 (Auth + App Check):
   `{schemaVersion, action:'issue'}` albo `{schemaVersion, action:'import', requestId, uploadId}`; import
   używa tej samej kwoty 2 importów/godzinę, idempotencji `requestId`, intake `intakePdfFile`, metadanych AI
