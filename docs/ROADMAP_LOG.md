@@ -11140,3 +11140,11 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Not run: npm ci, npm test, Vite build/lint, browser, backend Firebase Emulator, real Auth/App Check, Gradle, 8/8 FIX-0, GitHub Actions (quota).
 - No private source/PDF, credentials, user data, production deployment or schema migration touched. Manual acceptance remains outstanding.
 - WP-12 stays PARTIAL until build/type/lint and browser acceptance; WP-08 remains dependent on blocked FIX-0.
+
+### 2026-11-04 — WP-12: web lint i lokalna bramka buildu
+- Zakres: statyczny parser TS (JS/TS + vite config), AST no-debugger/no-eval/no-Function, kontrola markerów konfliktów, lint + typecheck przed Vite.
+- Testy w repo: `web/scripts/lint.test.mjs` (5 przypadków; nie uruchomiono w Node z powodu niedostępnej warstwy wykonawczej).
+- Kontrola w izolowanym V8: składnia dwóch nowych modułów po transformacji importów i `import.meta` oraz parsowanie `web/package.json` — PASS; nie jest to Node/npm.
+- Kontrole wymagające ręcznego dowodu: pełny checkout, `npm ci`, `npm run check:local`, przeglądarki, Auth/App Check/Rules Emulator i zatwierdzony backend.
+- GitHub Actions pominięte zgodnie z AGENTS; bez zmian Firebase/Room/sekretów/kontraktów v1, bez deployu.
+- ROADMAP: WP-12 MANUAL (zamknięty zakres agentowy), NEXT WP-13; nie deklarowano wykonania środowiskowego ani manualnego evidence.
