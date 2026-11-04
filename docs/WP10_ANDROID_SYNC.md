@@ -1,4 +1,4 @@
-# WP-10 — Android: outbox, upload, historia i konflikty (przyrosty 1–9)
+# WP-10 — Android: outbox, upload, historia i konflikty (przyrosty 1–10)
 
 Stan: **PARTIAL.** Przyrost 8 dodaje serwerowo potwierdzany, ograniczony odczyt i agregację nowych delt (oddzielnie od Room i legacy skillStats); przyrost 7 dopisuje niemodyfikowalne delty umiejętności do nowych prób; starsze opisy poniżej dokumentują poprzednie przyrosty.  Przyrost 1 przygotował outbox Room; przyrost 2 uruchomił wysyłkę nowych, jawnie przypisanych prób do Firestore; przyrost 3 dodał pierwszą stronę historii z drugiego urządzenia, a przyrost 4 pozwala pobierać kolejne strony na żądanie. Przyrost 5 ustanawia politykę rozbieżnych podsumowań. Przyrost 6 dodaje tylko bezpieczny odczyt SkillStat v1; zapis statystyk, testów oraz migracja legacy nie są jeszcze wdrożone.
 
@@ -37,3 +37,36 @@ Wymagane dowody: wdrożony indeks attemptsV2 i test rzeczywistego zapytania, pe�
 Fabryka `createPublicTestRecoveryCallable` w `backend/src/public-test-recovery.mjs` przygotowuje zweryfikowany Firebase Functions v2 `onCall` z `enforceAppCheck:true`. Żądanie `{schemaVersion:'1.0', studentId, attemptId}` musi pochodzić od zalogowanego opiekuna z poprawnym App Check. Transakcja tylko-do-odczytu sprawdza znacznik `accountDeletionJobs`, aktualne prawo do `students/{studentId}`, właściciela i identyfikatory `students/{studentId}/attemptsV2/{attemptId}`, potem właściciela backendowego `tests/{testId}`. Test jest ponownie sprawdzany wspólnym kontraktem PublicTest v1, łącznie z zabronionymi zagnieżdżonymi polami, zgodnością punktacji, rankingu i liczby pytań. Nigdy nie jest pobierany `privateAnswerKeys`; zapisane dane podejścia, rubryki i oceny pojedynczych odpowiedzi nie trafiają do odpowiedzi. Niedostępny albo cudzy wpis ma identyczny `not_found`.
 
 To **nie jest synchronizacja aktywnego testu**, obsługa anonimowych prób offline ani przywracanie rozwiązań po zakończeniu. Port nie wykonuje zapisów, nie modyfikuje Room, kolekcji, kontraktów ani indeksów. Jest przygotowaną fabryką, **nie wdrożoną funkcją**; Android nie ma jeszcze klienta, a produkcyjna rejestracja Callable wymaga jawnego zatwierdzenia i testów. NEXT: odczyt po ukończonej próbie na drugim urządzeniu, bez klucza odpowiedzi; pełny Gradle/Room, emulator dwóch kont i Firebase App Check pozostają bramkami manualnymi.
+
+
+## Przyrost 10 — Android: tekstowy podgląd PublicTest po zakończonej próbie
+
+Nowy klient \`AndroidPublicTestRecovery\` wywołuje przyszły Callable \`recoverPublicTestV1\`
+wyłącznie dla aktualnie zalogowanego UID, jawnie wybranego Student v1 i niespornego
+podsumowania próby widocznego na ekranie Historia. Żądanie ma dokładnie
+\`{schemaVersion:'1.0', studentId, attemptId}\`. Firebase Functions SDK przekazuje
+Auth/App Check z konfiguracji aplikacji; backend przyrostu 9 ponownie weryfikuje
+aktualnego właściciela, ukończony Attempt i bezpieczny PublicTest.
+\`recoverPublicTestV1\` nie jest jeszcze eksportowaną ani wdrożoną funkcją — jej
+rejestracja, region, nazwa i uruchomienie wymagają ręcznego odbioru.
+
+Klient akceptuje wyłącznie ścisłą odpowiedź \`{schemaVersion,status:'ok',attemptId,publicTest}\`
+zgodną z PublicTest v1, bez obcych pól, nawet głęboko w strukturach wizualnych.
+Zwraca tylko kopię pól potrzebnych do **podglądu tekstowego**: polecenia, opcje,
+stwierdzenia i instrukcje. Nigdy nie przechowuje surowego JSON ani pól
+\`correctAnswer/solution/fullSolution/rubric\`, nie odczytuje privateAnswerKeys,
+nie tworzy \`GeneratedTest\`, nie uruchamia ekranu Exam/Result/Print i nie zapisuje
+materiałów do Room. Warianty z elementami graficznymi mają ostrzeżenie, że
+tekstowy podgląd jest niepełny. Błąd backendu i \`not_found\` są obsługiwane
+bez pokazywania cudzych danych.
+
+Przy zmianie UID/profilu, wyjściu z Historii lub odświeżeniu historii unieważniane
+są callbacki i pamięć podglądu. Rozbieżne/niepotwierdzone podsumowania nie mogą
+uruchomić żądania. Stare anonimowe testy pozostają lokalne. Brak nowych schematów
+i migracji Room. Kotlin parser: 4/4 metody uruchomione lokalnie z atrapą adnotacji
+JUnit (prawdziwy kod parsowania, Node/SDK Firebase nie zostały uruchomione).
+
+**Odbiór MANUAL:** pełny checkout i Gradle/JUnit, realny klient Functions SDK,
+ręczna rejestracja Callable i testy Rules/Auth/App Check na dwóch kontach,
+sprawdzenie niejawnych pól, offline, odnowienia sesji i wizualnych pytań na Androidzie;
+osobno pełna macierz FIX-0 oraz migracje Room. Nie uruchomiono deployu.
