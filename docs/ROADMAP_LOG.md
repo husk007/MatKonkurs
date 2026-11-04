@@ -11219,3 +11219,11 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - TESTY NIEWYKONANE: dodane natywne testy Node, kompletne `npm --prefix backend test`, `npm ci`, `node tools/run-offline-tests.mjs` 8/8 (GitHub DNS/checkout niedostępny), Rules/Admin Emulator, realny HTTPS, Vertex, Android/WWW.
 - GitHub Actions pominięto świadomie (wyczerpany limit); brak produkcyjnego deployu, danych, prywatnych PDF i manualnego evidence.
 - WP-18A `PARTIAL`; NEXT: prywatny file upload Storage + retencja, potwierdzana publikacja abstrakcyjnego profilu, UI ustawień; odbiór Firebase i zgoda właściciela.
+
+## 2026-11-04 — FIX-0 / pełna macierz offline 8/8
+- Pełny checkout dostępny (Node v22.23.4), baza `main` `265afa7`; warunek odblokowania FIX-0 spełniony.
+- Start: `node tools/run-offline-tests.mjs` 6/8 (FAIL: Firestore security model static, web/PWA unit) — 3 asercje.
+- `security-model.static`: test oczekiwał `rankingEligible == false` w `attemptsV2` (WP-10 ustawił `update/delete: if false`) i delete legacy bez `ownerCanWrite` (dodane w WP-09 #312). Zaktualizowano asercje do ostrzejszych reguł; reguły bez zmian.
+- `web/src/leon-integration.test.js`: regex brzmienia instrukcji LEON; teraz wymaga „exactly one spring-2025 paper for this grade” i zastrzeżenia o reprezentatywności.
+- Wynik: OFFLINE **8/8 PASS**. Niewykonane: `npm ci`, Firebase Emulator, LIVE, Gradle/Android, GitHub Actions (nie bramka).
+- FIX-0 `DONE`; NEXT: WP-08.
