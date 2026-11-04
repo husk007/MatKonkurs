@@ -141,3 +141,8 @@ test('rejects DNS failure without echoing user URL', async () => {
   await assert.rejects(intakePdfHttps(url, {resolveHost: async () => {throw Error('secrets!')}}), err =>
     !err.message.includes('secrets!') && !err.message.includes('private-unique-token'));
 });
+
+test('refuses incomplete responses despite valid PDF signature', async () => {
+  const spy = network([{body: pdf, headers: {'content-type': 'application/pdf', 'content-length': String(pdf.length + 1)}}]);
+  await assert.rejects(intakePdfHttps('https://cdn.example.org/x', {resolveHost: dns, request: spy.request}), /rejected/);
+});
