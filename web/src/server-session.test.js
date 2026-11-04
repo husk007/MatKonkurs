@@ -63,10 +63,12 @@ test('full WWW server path: autosave holds no key, finish uses WP-08, solutions 
 
 test('answers are validated per format before autosave', () => {
   const s = newServerSession({publicTest: paper(), attemptId: 'a-1', scope: 'x', now: 1});
-  for (const [id, bad] of [['q1', 'E'], ['q2', 'A,A'], ['q2', 'NONE'], ['q3', 'a:T,b:N'], ['qX', 'A']])
+  for (const [id, bad] of [['q1', 'E'], ['q2', 'A,A'], ['q2', 'NONE'], ['q3', 'a:T,a:N'], ['q3', 'a:X'], ['qX', 'A']])
     assert.equal(setServerAnswer(s, id, bad), false, `${id}=${bad}`);
   const olimpus = newServerSession({publicTest: paper('olimpus'), attemptId: 'a-1', scope: 'x', now: 1});
   assert.ok(setServerAnswer(olimpus, 'q2', 'NONE'));
+  assert.ok(setServerAnswer(s, 'q3', 'c:N,a:T'));
+  assert.equal(s.answers.q3, 'a:T,c:N', 'partial statements kept in canonical order');
   assert.ok(setServerAnswer(s, 'q1', 'A'));
   assert.ok(setServerAnswer(s, 'q1', ''));
   assert.equal(Object.hasOwn(s.answers, 'q1'), false);

@@ -12,12 +12,15 @@ import { withoutAttemptIdentity } from './attempt-identity.js';
 import { selectConfirmedStudent } from './student-roster-confirmation.js';
 import { resolveTestConfiguration, practiceConfigurationForRequest } from './test-configuration.js';
 import { approvedCalibrationNotice } from './approved-practice-profile.js';
+import { newServerSession, setServerAnswer, restoreServerSession, finishServerSession, serverSheetHtml } from './server-session.js';
+import { renderServerQuiz, renderServerResult, serverPaperRenderable, composeStatements } from './server-quiz-view.js';
+import { prepareWebGeneratorRequest, invokeWebGenerator } from './generator-contract.ts';
 const app = document.querySelector('#app');
 let store;
 try { store = window.localStorage; }
 catch { const memory = new Map(); store = { getItem: k => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v) }; }
 const state = { view: 'home', user: null, students: [], studentsStatus: 'loading', studentId: 'guest', scope: 'guest', authReady: false,
-  contest: 'leon', grade: 3, stage: '1', mode: 'full', difficulty: 'mixed', source: 'local', session: null, history: [], busy: false, message: '',
+  contest: 'leon', grade: 3, stage: '1', mode: 'full', difficulty: 'mixed', source: 'local', session: null, serverSession: null, history: [], busy: false, message: '',
   cloudStatus: 'local', profiles: [], libraryState: 'loading', rankings: [], rankKey: null, diagnostic: null, analysis: null,
   settings: readStored(store, 'matkonkurs-settings-v2', { largeText: false, timer: false }) };
 let authEpoch = 0, syncing = null;
@@ -29,11 +32,15 @@ const validContext = (uid, epoch) => state.user?.uid === uid && authEpoch === ep
 function restore() {
   state.scope = scopeFor();
   state.session = restoreSession(readStored(store, storageKey(state.scope, 'session'), null), state.scope);
+  state.serverSession = cloud.serverPapersEnabled && state.user
+    ? restoreServerSession(readStored(store, storageKey(state.scope, 'server-session'), null), state.scope) : null;
   const rows = readStored(store, dataFor('history'), []);
   state.history = mergeHistory(Array.isArray(rows) ? rows : [], []);
 }
 function persist() {
   if (state.session && !writeStored(store, storageKey(state.scope, 'session'), state.session)) state.message = 'Nie mo\u017cna zapisa\u0107 sesji na tym urz\u0105dzeniu. Nie zamykaj karty przed zako\u0144czeniem.';
+  // Server papers: autosave holds only the public paper and answers (no answer key).
+  if (state.serverSession && !writeStored(store, storageKey(state.scope, 'server-session'), state.serverSession)) state.message = 'Nie mo\u017cna zapisa\u0107 sesji na tym urz\u0105dzeniu. Nie zamykaj karty przed zako\u0144czeniem.';
 }
 const historyForStudent = () => state.history.filter(x => x.studentId === state.studentId);
 function profileSelect() {
@@ -54,11 +61,11 @@ function home() {
   <label>Trudność<select id="difficulty">${options(state.contest === 'puchacz'
     ? [['mixed', 'Mieszana (lokalny profil treningowy)']]
     : [['mixed', 'Mieszana (1–5)'], [1, '1 — łatwiejsza'], [2, '2'], [3, '3'], [4, '4'], [5, '5 — trudniejsza']], state.difficulty)}</select></label>
-  <label>Generator<select id="source">${options([['local', 'Lokalny bank treningowy'], ['ai', 'Nowe zadania AI (online)']], state.source)}</select></label></div>
+  <label>Generator<select id="source">${options([['local', 'Lokalny bank treningowy'], ['ai', 'Nowe zadania AI (online)'], ...(cloud.serverPapersEnabled && state.user ? [['server', 'Arkusz serwerowy (ocena na serwerze)']] : [])], state.source)}</select></label></div>
   <p class="muted">Kategoria: ${e(p.category)} · Etap: ${e(p.stage)} · Wersja profilu treningowego: ${e(p.profileVersion)}. Poziom trudności jest celem treningu, nie gwarancją poziomu konkursowego.</p>
   <p class="muted">${e(p.notice)}</p>
   ${state.source === 'ai' ? `<p class="notice">Nowe zadania tworzy Firebase AI Logic, a osobne wywo\u0142anie sprawdza odpowiedzi i j\u0119zyk. AI mo\u017ce si\u0119 myli\u0107. To trening, nie ranking centralny. Wysy\u0142amy klas\u0119 i parametry arkusza, bez imienia ucznia. Wywo\u0142ania zu\u017cywaj\u0105 limit AI.</p><p>${e(ai.unavailableReason())}</p>` : ''}
-  <div class="actions">${button('start', state.source === 'ai' ? 'Wygeneruj arkusz AI' : 'Rozpocznij trening', true)}${state.session ? button('resume', state.session.finishedAt === null ? 'Wzn\u00f3w arkusz' : 'Ostatni wynik') : ''}</div></section>`;
+  <div class="actions">${button('start', state.source === 'ai' ? 'Wygeneruj arkusz AI' : 'Rozpocznij trening', true)}${state.serverSession ? button('server-resume', state.serverSession.status === 'finished' ? 'Wynik arkusza serwerowego' : 'Wzn\u00f3w arkusz serwerowy') : ''}${state.session ? button('resume', state.session.finishedAt === null ? 'Wzn\u00f3w arkusz' : 'Ostatni wynik') : ''}</div></section>`;
 }
 function quiz() {
   const s = state.session; if (!s) return '<p>Najpierw utw\u00f3rz arkusz.</p>';
@@ -126,10 +133,21 @@ function rankings() {
   ${keys.length ? `<label>Por\u00f3wnywalna grupa<select id="ranking-key">${options(keys.map(k => [JSON.stringify(k), `${k.contestId}, klasa ${k.grade}, ${k.mode}, ${k.profileVersion}`]), state.rankKey ? JSON.stringify(state.rankKey) : JSON.stringify(keys[0]))}</select></label>${button('load-ranking', 'Odczytaj ranking')}` : '<p>Brak grup do wy\u015bwietlenia. Najpierw uko\u0144cz arkusz.</p>'}
   ${state.rankings.map((r, i) => `<section class="panel">${i + 1}. ${e(r.displayName || 'Ucze\u0144')} \u2014 ${e(r.percentage)}%</section>`).join('')}`;
 }
+function openServerPrint(session, withSolutions) {
+  const html = serverSheetHtml(session, {withSolutions});
+  const win = window.open('', '_blank');
+  if (!win) throw Error('Przegl\u0105darka zablokowa\u0142a nowe okno. Zezw\u00f3l na nie i spr\u00f3buj ponownie.');
+  win.opener = null; win.document.open();
+  win.document.write(`<!doctype html><html lang="pl"><meta charset="utf-8"><title>Arkusz</title><body><button id="print-button">Drukuj / zapisz PDF</button>${html}</body></html>`);
+  win.document.close();
+  win.document.getElementById('print-button').addEventListener('click', () => win.print());
+}
 function navigate(view) { persist(); state.view = view; state.message = ''; render(); window.scrollTo(0, 0); }
 function render() {
   document.documentElement.classList.toggle('large-text', !!state.settings.largeText);
-  const views = { home, quiz, result, history, account, settings, tools, rankings };
+  const views = { home, quiz, result, history, account, settings, tools, rankings,
+    'server-quiz': () => state.serverSession ? renderServerQuiz(state.serverSession, button) : '<p>Najpierw utw\u00f3rz arkusz.</p>',
+    'server-result': () => renderServerResult(state.serverSession, button) };
   app.innerHTML = `<div class="shell"><header><a class="brand" href="#" data-nav="home">Mat<span>Konkurs</span></a>${renderPrimaryNavigation(state.view, state.busy)}</header><main aria-busy="${state.busy}"><div class="message" role="status" aria-live="polite">${e(state.message)}</div>${views[state.view]()}</main><footer><strong>MatKonkurs</strong><p>Autorskie materia\u0142y treningowe. To nie s\u0105 oficjalne arkusze konkurs\u00f3w.</p></footer></div>`;
   if (state.busy) app.querySelectorAll('input, select, button').forEach(el => { el.disabled = true; });
   if (!state.authReady) app.querySelector('[data-action="start"]')?.setAttribute('disabled', '');
@@ -151,6 +169,17 @@ function render() {
     app.querySelectorAll('[data-tf]').forEach(el => el.onchange = () => save([...app.querySelectorAll('[data-tf]')].map(x => x.value)));
     app.querySelectorAll('[data-jump]').forEach(el => el.onclick = () => { state.session.index = Number(el.dataset.jump); persist(); render(); });
   }
+  const sq = state.view === 'server-quiz' && state.serverSession?.status === 'active'
+    ? state.serverSession.publicTest.questions[state.serverSession.index] : null;
+  if (sq) {
+    const save = value => { if (setServerAnswer(state.serverSession, sq.id, value)) persist(); };
+    app.querySelector('#server-text')?.addEventListener('input', ev => save(ev.target.value));
+    app.querySelectorAll('[data-server-choice]').forEach(el => el.onclick = () => { save(el.dataset.serverChoice); render(); });
+    app.querySelectorAll('[data-server-multi]').forEach(el => el.onchange = () => { save([...app.querySelectorAll('[data-server-multi]:checked')].map(x => x.dataset.serverMulti).join(',')); render(); });
+    app.querySelector('[data-server-none]')?.addEventListener('click', () => { save(state.serverSession.answers[sq.id] === 'NONE' ? '' : 'NONE'); render(); });
+    app.querySelectorAll('[data-server-tf]').forEach(el => el.onchange = () => save(composeStatements(Object.fromEntries([...app.querySelectorAll('[data-server-tf]')].map(x => [x.dataset.serverTf, x.value])))));
+  }
+  app.querySelectorAll('[data-server-jump]').forEach(el => el.onclick = () => { state.serverSession.index = Number(el.dataset.serverJump); persist(); render(); });
   app.querySelector('#auth-form')?.addEventListener('submit', ev => { ev.preventDefault(); const form = new FormData(ev.target), action = ev.submitter?.name || 'login';
     runAsync(async () => { const email = String(form.get('email')).trim(), password = String(form.get('password') || ''); if (action === 'reset') { await cloud.resetPassword(email); state.message = 'Sprawd\u017a skrzynk\u0119 e-mail, je\u015bli konto istnieje.'; } else if (action === 'register') { await cloud.registerEmail(email, password); state.message = 'Konto utworzone. Sprawd\u017a wiadomo\u015b\u0107 potwierdzaj\u0105c\u0105 e-mail.'; } else await cloud.loginEmail(email, password); });
   });
@@ -249,6 +278,11 @@ function runAction(action) {
   if (action === 'clear') { delete state.session.answers[state.session.exam.questions[state.session.index].id]; persist(); return render(); }
   if (action === 'next' || action === 'previous') { state.session.index += action === 'next' ? 1 : -1; persist(); render(); return window.scrollTo(0, 0); }
   if (action === 'finish') return finish();
+  if (action === 'server-resume') return navigate(state.serverSession?.status === 'finished' ? 'server-result' : 'server-quiz');
+  if (action === 'server-clear' && state.serverSession) { setServerAnswer(state.serverSession, state.serverSession.publicTest.questions[state.serverSession.index].id, ''); persist(); return render(); }
+  if ((action === 'server-next' || action === 'server-previous') && state.serverSession) { state.serverSession.index += action === 'server-next' ? 1 : -1; persist(); render(); return window.scrollTo(0, 0); }
+  // Export layer re-checks the solutions boundary; window.open stays in the user gesture.
+  if ((action === 'server-print' || action === 'server-solutions') && state.serverSession) { try { openServerPrint(state.serverSession, action === 'server-solutions'); } catch (error) { state.message = cloud.friendlyError(error); render(); } return; }
   // window.open must stay in the user gesture, before asynchronous work.
   if (action === 'print' || action === 'solutions') { try { openPrint(state.session, action === 'solutions'); } catch (error) { state.message = cloud.friendlyError(error); render(); } return; }
   if (action === 'export') { const url = URL.createObjectURL(new Blob([JSON.stringify(historyForStudent(), null, 2)], { type: 'application/json' })); const a = document.createElement('a'); a.href = url; a.download = 'matkonkurs-historia.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); return; }
@@ -256,7 +290,40 @@ function runAction(action) {
   if (action === 'confirm-reference' && state.analysis) { writeStored(store, dataFor('reference'), state.analysis); state.analysis = null; state.message = 'Metadane zapisane lokalnie. Umiej\u0119tno\u015bci b\u0119d\u0105 u\u017cyte przy generowaniu AI dla zgodnego konkursu i klasy.'; return render(); }
   const selectedRanking = app.querySelector('#ranking-key')?.value;
   runAsync(async () => {
-    if (action === 'start') {
+    if (action === 'server-finish') {
+      const s = state.serverSession, uid = state.user?.uid, epoch = authEpoch;
+      if (!s) return;
+      const status = await finishServerSession(s, payload => cloud.callServer('attemptEvaluationV1', payload));
+      if (!validContext(uid, epoch) || state.serverSession !== s) return;
+      persist();
+      if (status === 'finished') { state.view = 'server-result'; window.scrollTo(0, 0); }
+      else state.message = {awaiting_review: 'Test zako\u0144czony. Odpowiedzi otwarte czekaj\u0105 na ocen\u0119; sprawd\u017a ponownie p\u00f3\u017aniej.',
+        expired: 'Czas arkusza min\u0105\u0142 i serwer nie przyj\u0105\u0142 odpowiedzi. Nie zapisano wyniku 0.',
+        unavailable: 'Serwer jest teraz niedost\u0119pny. Odpowiedzi pozostaj\u0105 w arkuszu; spr\u00f3buj ponownie.',
+        rejected: 'Serwer zwr\u00f3ci\u0142 nieprawid\u0142ow\u0105 ocen\u0119. Nie zapisano wyniku.'}[status] || '';
+    } else if (action === 'start' && state.source === 'server') {
+      if (!state.user || !state.studentId || state.studentsStatus !== 'ready') throw Error('Arkusz serwerowy wymaga zalogowania i wybranego profilu ucznia.');
+      if (state.serverSession && state.serverSession.status !== 'finished' && !confirm('Zast\u0105pi\u0107 niezako\u0144czony arkusz serwerowy?')) return;
+      const scope = state.scope, epoch = authEpoch, uid = state.user.uid;
+      const isCurrent = () => state.scope === scope && validContext(uid, epoch);
+      const config = resolveTestConfiguration({contestId: state.contest, grade: state.grade,
+          stage: state.stage, mode: state.mode, difficulty: state.difficulty}, profileFor, contests);
+      const projected = practiceConfigurationForRequest(config);
+      const id = () => `web_${crypto.randomUUID().replaceAll('-', '')}`;
+      const request = prepareWebGeneratorRequest({profile: projected.profile, mode: projected.mode,
+        difficulty: projected.difficulty}, id());
+      const response = await invokeWebGenerator(request, payload => cloud.callServer('generatePublicTestV1', payload), isCurrent);
+      if (response.status !== 'ok') throw Error(response.error.retryable
+        ? 'Serwer generatora jest chwilowo niedost\u0119pny. Mo\u017cesz u\u017cy\u0107 lokalnego banku treningowego.'
+        : 'Serwer nie przygotowa\u0142 arkusza. Mo\u017cesz u\u017cy\u0107 lokalnego banku treningowego.');
+      if (!serverPaperRenderable(response.publicTest)) throw Error('Arkusz zawiera grafik\u0119, kt\u00f3rej nie mo\u017cna wy\u015bwietli\u0107. U\u017cyj lokalnego banku treningowego.');
+      const attemptId = id();
+      const started = await cloud.callServer('attemptEvaluationV1', {schemaVersion: '1.0', action: 'start', attemptId, testId: response.publicTest.testId});
+      if (!isCurrent()) return;
+      if (started?.status !== 'active' || started.attemptId !== attemptId) throw Error('Serwer nie rozpocz\u0105\u0142 pr\u00f3by. Spr\u00f3buj ponownie.');
+      state.serverSession = newServerSession({publicTest: response.publicTest, attemptId, scope});
+      persist(); state.view = 'server-quiz'; window.scrollTo(0, 0);
+    } else if (action === 'start') {
       if (state.user && (!state.studentId || state.studentsStatus !== 'ready')) throw Error('Najpierw dodaj lub wybierz profil ucznia w zak\u0142adce Konto.');
       if (state.session?.finishedAt === null && !confirm('Zast\u0105pi\u0107 niezako\u0144czony arkusz?')) return;
       const scope = state.scope, epoch = authEpoch, uid = state.user?.uid;
@@ -298,8 +365,8 @@ function runAction(action) {
 restore(); render();
 cloud.watchUser(async user => {
   const epoch = ++authEpoch; persist(); state.user = user; state.authReady = true; state.students = []; state.studentsStatus = user ? 'loading' : 'ready';
-  state.studentId = user ? '' : 'guest'; state.session = null; state.rankings = []; state.rankKey = null; state.analysis = null; state.diagnostic = null;
-  state.cloudStatus = user ? 'wczytywanie' : 'local'; state.message = ''; if (['quiz', 'result'].includes(state.view)) state.view = 'home'; restore(); render();
+  state.studentId = user ? '' : 'guest'; state.session = null; state.serverSession = null; state.rankings = []; state.rankKey = null; state.analysis = null; state.diagnostic = null;
+  state.cloudStatus = user ? 'wczytywanie' : 'local'; state.message = ''; if (['quiz', 'result', 'server-quiz', 'server-result'].includes(state.view)) state.view = 'home'; restore(); render();
   if (!user) return;
   try { await refreshStudents(user.uid, epoch); if (!validContext(user.uid, epoch)) return; await sync(); }
   catch (error) { if (!validContext(user.uid, epoch)) return; state.message = cloud.friendlyError(error); }
@@ -308,7 +375,15 @@ cloud.watchUser(async user => {
 cloud.loadProfiles().then(data => { state.profiles = data.items; state.libraryState = data.state; if (state.view === 'tools') render(); });
 window.addEventListener('online', () => { if (state.user) sync().catch(error => { state.message = cloud.friendlyError(error); }).finally(render); });
 window.addEventListener('beforeunload', persist);
+let serverAutoFinish = null;
 setInterval(() => {
+  // Server paper: the backend deadline is authoritative (start + durationMinutes, 60 s grace).
+  const ss = state.serverSession;
+  if (ss?.status === 'active' && ss.publicTest.durationMinutes !== null && state.view === 'server-quiz') {
+    const deadline = ss.startedAt + ss.publicTest.durationMinutes * 60000;
+    if (Date.now() >= deadline) { if (serverAutoFinish !== ss.attemptId && !state.busy) { serverAutoFinish = ss.attemptId; runAction('server-finish'); } }
+    else { const el = document.querySelector('#timer'); if (el) { const remaining = Math.ceil((deadline - Date.now()) / 1000); el.textContent = `Pozosta\u0142o: ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`; } }
+  }
   const s = state.session; if (!s || s.finishedAt !== null || !s.deadline) return;
   if (Date.now() >= s.deadline) return finish();
   const el = document.querySelector('#timer'); if (el) { const remaining = Math.ceil((s.deadline - Date.now()) / 1000); el.textContent = `Pozosta\u0142o: ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`; }

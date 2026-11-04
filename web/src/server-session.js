@@ -54,9 +54,18 @@ export function setServerAnswer(session, questionId, value) {
       session.answers[questionId] = picked.sort().join(',');
       return true;
     }
-    case 'true_false_statements':
-      if (!/^a:[TN],b:[TN],c:[TN]$/.test(v)) return false;
-      break;
+    case 'true_false_statements': {
+      // Any labelled subset (OMJ partial credit); stored in canonical a,b,c order.
+      const parts = v.split(',');
+      const decided = new Map();
+      for (const part of parts) {
+        const m = /^([abc]):([TN])$/.exec(part);
+        if (!m || decided.has(m[1])) return false;
+        decided.set(m[1], m[2]);
+      }
+      session.answers[questionId] = ['a', 'b', 'c'].filter(id => decided.has(id)).map(id => `${id}:${decided.get(id)}`).join(',');
+      return true;
+    }
     case 'numeric':
       if (v.length > 100) return false;
       break;
