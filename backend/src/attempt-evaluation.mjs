@@ -12,6 +12,7 @@ const NEGATIVE_QUARTER = new Set(['kangur', 'alfik']);
 const MAX_RESPONSE = 2048;
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
 const SUBMIT_GRACE_MS = 60_000;
+const REVIEW_LEASE_MS = 120_000;
 const rec = v => v !== null && typeof v === 'object' && !Array.isArray(v) &&
   Object.getPrototypeOf(v) === Object.prototype;
 const label = (v, max = 128) => typeof v === 'string' && v.trim().length > 0 &&
@@ -182,9 +183,11 @@ function revealSolutions(answerKey, responses) {
  * Record: {schemaVersion, ownerUid, attemptId, testId, status, startedAtMs,
  *   responses, openReviews, result}.
  */
-export function createAttemptEvaluationService({store, loadPublicTest, loadAnswerKey, now} = {}) {
+export function createAttemptEvaluationService({store, loadPublicTest, loadAnswerKey, now,
+  reviewOpenAnswers = null} = {}) {
   if (typeof store?.transact !== 'function' || typeof loadPublicTest !== 'function' ||
-      typeof loadAnswerKey !== 'function' || typeof now !== 'function')
+      typeof loadAnswerKey !== 'function' || typeof now !== 'function' ||
+      (reviewOpenAnswers !== null && typeof reviewOpenAnswers !== 'function'))
     throw new TypeError('Trusted attempt evaluation ports required');
   const identity = ({ownerUid, attemptId}) => {
     if (!label(ownerUid) || !ID.test(attemptId ?? '')) fail('Invalid attempt identity');
@@ -226,8 +229,18 @@ export function createAttemptEvaluationService({store, loadPublicTest, loadAnswe
   }
 
   async function finish({ownerUid, attemptId, openReviews = {}}) {
+    return finishPass({ownerUid, attemptId, openReviews, aiPass: false});
+  }
+
+  // Pass 1 locks the attempt and may claim a review lease; the paid model call
+  // runs OUTSIDE the transaction (no retried/duplicated billing), and pass 2
+  // stores only reviews still missing, never overwriting existing ones.
+  async function finishPass({ownerUid, attemptId, openReviews, aiPass}) {
     identity({ownerUid, attemptId});
-    return store.transact({ownerUid, attemptId}, async record => {
+    if (!rec(openReviews)) fail('Invalid reviews');
+    let job = null;
+    const response = await store.transact({ownerUid, attemptId}, async record => {
+      job = null;
       if (!owned(record, ownerUid, attemptId)) return {result: notFound()};
       const publicTest = await loadPublicTest(record.testId, ownerUid);
       const answerKey = publicTest ? await loadAnswerKey(record.testId, ownerUid) : null;
@@ -235,18 +248,34 @@ export function createAttemptEvaluationService({store, loadPublicTest, loadAnswe
       // Idempotent: a finished attempt returns the same frozen result.
       if (record.status === 'finished') return {result: {schemaVersion: '1.0', status: 'finished',
         attemptId, result: record.result, solutions: revealSolutions(answerKey, record.responses)}};
-      const reviews = {...record.openReviews, ...openReviews};
+      const added = aiPass ? Object.fromEntries(Object.entries(openReviews)
+        .filter(([id]) => !Object.hasOwn(record.openReviews, id))) : openReviews;
+      const reviews = {...record.openReviews, ...added};
       const result = scoreAttempt({publicTest, answerKey, responses: record.responses, openReviews: reviews});
+      let reviewLeaseUntilMs = aiPass ? null : record.reviewLeaseUntilMs ?? null;
       if (result.status === 'pending_review') {
+        const missing = result.pendingQuestionIds.filter(id => !Object.hasOwn(reviews, id));
+        if (!aiPass && reviewOpenAnswers && missing.length &&
+            !(Number.isFinite(reviewLeaseUntilMs) && reviewLeaseUntilMs > now())) {
+          reviewLeaseUntilMs = now() + REVIEW_LEASE_MS;
+          job = {publicTest, answerKey, responses: record.responses, questionIds: missing};
+        }
         // Responses are locked; no solutions until every open answer is reviewed.
-        return {record: {...record, status: 'awaiting_review', openReviews: reviews},
+        return {record: {...record, status: 'awaiting_review', openReviews: reviews, reviewLeaseUntilMs},
           result: assertNoAnswerKeyExposure({schemaVersion: '1.0', status: 'awaiting_review',
             attemptId, pendingQuestionIds: result.pendingQuestionIds})};
       }
-      return {record: {...record, status: 'finished', openReviews: reviews, result},
+      return {record: {...record, status: 'finished', openReviews: reviews, result, reviewLeaseUntilMs: null},
         result: {schemaVersion: '1.0', status: 'finished', attemptId, result,
           solutions: revealSolutions(answerKey, record.responses)}};
     });
+    if (!job) return response;
+    let produced;
+    try { produced = await reviewOpenAnswers(job); } catch { return response; } // lease expires; retry later
+    if (!rec(produced)) return response;
+    const accepted = Object.fromEntries(job.questionIds
+      .filter(id => Object.hasOwn(produced, id)).map(id => [id, produced[id]]));
+    return finishPass({ownerUid, attemptId, openReviews: accepted, aiPass: true});
   }
 
   return Object.freeze({start, submit, finish});

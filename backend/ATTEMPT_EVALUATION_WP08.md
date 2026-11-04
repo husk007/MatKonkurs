@@ -34,6 +34,21 @@ Moduł: `backend/src/attempt-evaluation.mjs` (nieeksportowany jako Cloud Functio
   zestawem pól. Klient **nie może** przesłać `openReviews`. Błąd walidacji → `invalid-argument`,
   pozostałe → neutralne `internal`.
 
-Testy: `backend/test/attempt-evaluation.test.mjs`, `backend/test/attempt-evaluation-firestore.test.mjs`
-(poziom OFFLINE, atrapa Firestore). Poza zakresem: eksport/deploy Callable, port oceny AI, zapis
+## Ocena AI odpowiedzi otwartych (`backend/src/open-answer-review.mjs`)
+
+- `createOpenAnswerReviewPort({ai})` — serwerowy port Google GenAI z przypiętym modelem
+  `gemini-3.8-flash`, `temperature:0`, schematem JSON `{awardedPoints, confident}`. Wejście:
+  treść zadania, rubryka, rozwiązanie wzorcowe i odpowiedź ucznia jako **niezaufane dane**.
+- Recenzja ma `rubricVersion` klucza, `modelId` i `modelVersion` (z odpowiedzi dostawcy lub
+  przypięty identyfikator). Niska pewność, wynik spoza `[0, maxPoints]`, nie-wielokrotność 0,5,
+  obcięta/niepoprawna odpowiedź albo brak rubryki → `needsHumanReview:true` (bez wywołania AI
+  przy braku rubryki). Błędy dostawcy są sanityzowane.
+- `finish` wywołuje port tylko dla brakujących recenzji, **poza transakcją**, z dzierżawą
+  `reviewLeaseUntilMs` (120 s) chroniącą przed podwójnym płatnym wywołaniem; drugi przebieg
+  dopisuje wyłącznie brakujące recenzje. Recenzja `needsHumanReview` nie jest ponownie wysyłana
+  do modelu — czeka na człowieka (narzędzie operatora poza zakresem repo).
+
+Testy: `backend/test/attempt-evaluation.test.mjs`, `backend/test/attempt-evaluation-firestore.test.mjs`,
+`backend/test/open-answer-review.test.mjs` (poziom OFFLINE, atrapy Firestore/GenAI).
+Poza zakresem: eksport/deploy Callable, live Vertex, narzędzie recenzji człowieka, zapis
 Attempt v1 do `attemptsV2` i przełączenie klientów Android/WWW (WP-11/WP-15).

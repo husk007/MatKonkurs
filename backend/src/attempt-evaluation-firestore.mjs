@@ -71,10 +71,13 @@ export function parseAttemptEvaluationRequest(data) {
   }
 }
 
-export function createAttemptEvaluationCallable({onCall, HttpsError, db, clock} = {}) {
+export function createAttemptEvaluationCallable({onCall, HttpsError, db, clock,
+  reviewOpenAnswers = null} = {}) {
   if (typeof onCall !== 'function' || typeof HttpsError !== 'function')
     throw new TypeError('Verified Firebase v2 callable dependencies required');
-  const service = createAttemptEvaluationService(createFirestoreAttemptEvaluationPorts({db, clock}));
+  // reviewOpenAnswers is a trusted server-side port (open-answer-review.mjs).
+  const service = createAttemptEvaluationService({
+    ...createFirestoreAttemptEvaluationPorts({db, clock}), reviewOpenAnswers});
   return onCall({...ATTEMPT_EVALUATION_CALLABLE_OPTIONS}, async event => {
     const ownerUid = event?.auth?.uid;
     if (typeof ownerUid !== 'string' || !ID.test(ownerUid))
@@ -89,7 +92,7 @@ export function createAttemptEvaluationCallable({onCall, HttpsError, db, clock} 
         return await service.start({ownerUid, attemptId: request.attemptId, testId: request.testId});
       if (request.action === 'submit')
         return await service.submit({ownerUid, attemptId: request.attemptId, responses: request.responses});
-      // No client-supplied reviews: trusted review port is a later increment.
+      // No client-supplied reviews; only the injected trusted port may review.
       return await service.finish({ownerUid, attemptId: request.attemptId});
     } catch (error) {
       if (error instanceof TypeError && error.message === 'Invalid responses')

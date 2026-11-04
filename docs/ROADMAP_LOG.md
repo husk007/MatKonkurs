@@ -11242,3 +11242,9 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Sesja: id `sha256([ownerUid,attemptId])`, transakcja z fence `accountDeletionJobs`; DATA_MODEL zaktualizowany (kolekcja poza inwentarzem WP-09 → audyt fail-closed).
 - OFFLINE: `node tools/run-offline-tests.mjs` **8/8 PASS**. Niewykonane: Emulator, `npm ci`, LIVE, deploy, GitHub Actions.
 - WP-08 `PARTIAL`; NEXT: zaufany port oceny AI odpowiedzi otwartych.
+
+## 2026-11-04 — WP-08 / zaufana ocena AI odpowiedzi otwartych (zamknięcie zakresu agentowego)
+- Baza `main` `09ec5f8` (#342). Dodano `backend/src/open-answer-review.mjs` + test (5); `finish` używa wstrzykniętego portu poza transakcją z dzierżawą 120 s.
+- Recenzja: `rubricVersion`, `modelId`, `modelVersion`; niska pewność / zły zakres / ułamek ≠ 0,5 / obcięta odpowiedź / brak rubryki → `needsHumanReview` (brak rubryki = brak wywołania AI).
+- OFFLINE: `node tools/run-offline-tests.mjs` **8/8 PASS**. Niewykonane: Emulator, `npm ci`, live Vertex, deploy, GitHub Actions.
+- WP-08 → `MANUAL` (warunki w tabeli). NEXT: WP-11.
