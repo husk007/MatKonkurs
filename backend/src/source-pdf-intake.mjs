@@ -96,10 +96,10 @@ function downloadOnce(url, address, {request, timeoutMs, maxBytes}) {
         const redirects = [301, 302, 303, 307, 308];
         const location = response.headers.location;
         if (redirects.includes(status)) {
-          response.resume();
           if (typeof location !== 'string' || !location || location.length > 2048) return fail();
           ended = true;
           clearTimeout(timer);
+          response.destroy(); // never drain an unbounded redirect body
           resolve({redirect: location});
           return;
         }
