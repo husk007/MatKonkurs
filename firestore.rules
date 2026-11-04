@@ -460,6 +460,11 @@ service cloud.firestore {
 
     // Rankings expose only deliberately published pseudonymous entries.
     // The backend is solely responsible for compatibility-key filtering and writes.
+    // WP-17: private owner record of an opt-in ranking entry (withdrawal, account deletion).
+    match /rankingPublications/{rankingId} {
+      allow read, write: if false;
+    }
+
     match /rankings/{rankingId} {
       allow read: if signedIn() &&
         resource.data.rankingEligible == true &&

@@ -889,3 +889,20 @@ rozwiązań ani rubryk; te pozostają w `privateAnswerKeys` i są czytane tylko 
 Kolekcja nie jest jeszcze w zakresie inwentarza WP-09; audyt pokrycia liczy ją jako
 nieznany katalog główny, więc inwentarz pozostaje niekompletny (fail-closed) do czasu
 jawnego dodania zakresu przy odbiorze WP-09.
+
+---
+
+## WP-17 — zaufana publikacja rankingu (przygotowanie bez deployu)
+
+`backend/src/ranking-publication.mjs` publikuje **tylko na wyraźne żądanie właściciela** (`publish`) wynik
+ukończonej próby ocenionej przez serwer (`attemptSessions` w stanie `finished`, `Attempt v1` z
+`source:'shared-v1'`, `isDemoOffline:false`, uczeń nadal należy do właściciela):
+
+- `rankings/{sha256(["ranking",ownerUid,attemptId])}` (publiczny dla zalogowanych, zapis tylko backend):
+  `schemaVersion:'1.0'`, pełny `rankingKey` (contestId, editionId, grade, category, stage, mode,
+  scoringModel, profileVersion), `rankingEligible:true`, `isDemoOffline:false`, `displayName`
+  (pseudonim ucznia), `percentage`, `totalPoints`, `maxPoints`, `completedAt`, `publishedAt`.
+  **Bez** `ownerUid`, `studentId`, `attemptId`, `testId`.
+- `rankingPublications/{ten sam id}` (Rules: deny): `schemaVersion`, `ownerUid`, `studentId`,
+  `attemptId`, `publishedAt` — do wycofania zgody (`withdraw` usuwa oba dokumenty atomowo) i do
+  inwentarza kasowania konta. Kolekcja nie jest jeszcze w zakresie inwentarza WP-09 (audyt fail-closed).
