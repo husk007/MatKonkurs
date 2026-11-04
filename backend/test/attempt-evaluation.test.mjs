@@ -71,6 +71,15 @@ test('olimpus multiple choice and OMJ statements keep their partial credit rules
   const two = scoreAttempt({publicTest: omj, answerKey: ok, responses: {q4: 'a:T,b:N,c:N'}});
   assert.equal(two.questions[3].pointsAwarded, 0.5);
   assert.equal(two.questions[3].status, 'partial');
+  // P0 regression (Android parity): two correct decisions with one left blank earn 0.5, not 0.
+  for (const partial of ['a:T,b:N', 'b=N; a=TAK', 'a:P c:1'])
+    assert.equal(scoreAttempt({publicTest: omj, answerKey: ok, responses: {q4: partial}})
+      .questions[3].pointsAwarded, 0.5, partial);
+  for (const malformed of ['a:T,a:N', 'a:X,b:N', 'T,N,T', 'a:T,b:N,c:T,d:T'])
+    assert.equal(scoreAttempt({publicTest: omj, answerKey: ok, responses: {q4: malformed}})
+      .questions[3].pointsAwarded, 0, malformed);
+  // Outside OMJ a statement block remains all-or-nothing.
+  assert.equal(scoreAttempt({publicTest: p, answerKey: k, responses: {q4: 'a:T,b:N'}}).questions[3].pointsAwarded, 0);
 });
 
 test('open answers need a versioned rubric/model review; no string-match fallback', () => {
