@@ -13,6 +13,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
 import com.example.data.account.AndroidAttemptUploader
 import com.example.data.account.AndroidCloudHistory
+import com.example.data.account.AndroidPublicTestRecovery
+import com.example.data.account.RecoveredPublicTest
 import com.example.data.account.AndroidCloudSkillStats
 import com.example.data.account.CloudSkillStat
 import com.example.data.account.CloudAttemptSummary
@@ -32,6 +34,7 @@ import com.example.diagnostics.LocalDiagnostics
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.functions.FirebaseFunctions
 import com.squareup.moshi.Moshi
 import com.squareup.moshi.Types
 import kotlinx.coroutines.CancellationException
@@ -132,6 +135,15 @@ data class CloudHistoryUiState(
     val conflictingKeys: Set<Pair<String, String>> = emptySet()
 )
 
+data class CloudPublicTestUiState(
+    val ownerUid: String? = null,
+    val studentId: String? = null,
+    val attemptId: String? = null,
+    val loading: Boolean = false,
+    val test: RecoveredPublicTest? = null,
+    val error: String? = null
+)
+
 data class CloudSkillStatsUiState(
     val ownerUid: String? = null,
     val studentId: String? = null,
@@ -174,6 +186,45 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
     private val _cloudHistoryState = MutableStateFlow(CloudHistoryUiState())
     val cloudHistoryState: StateFlow<CloudHistoryUiState> = _cloudHistoryState.asStateFlow()
     private var cloudHistoryEpoch = 0L
+    private val _cloudPublicTestState = MutableStateFlow(CloudPublicTestUiState())
+    val cloudPublicTestState: StateFlow<CloudPublicTestUiState> = _cloudPublicTestState.asStateFlow()
+    private var cloudPublicTestEpoch = 0L
+
+    fun dismissCloudPublicTest() {
+        cloudPublicTestEpoch++
+        _cloudPublicTestState.value = CloudPublicTestUiState()
+    }
+
+    /** Preview only an unconflicted, completed remote row in current History session. */
+    fun recoverCloudPublicTest(summary: CloudAttemptSummary) {
+        val identity = _uiState.value.selectedStudent ?: return
+        val history = _cloudHistoryState.value
+        if (_currentScreen.value !is Screen.History ||
+            FirebaseApp.getApps(getApplication()).isEmpty() ||
+            history.ownerUid != identity.ownerUserId || history.studentId != identity.studentId ||
+            summary.studentId != identity.studentId || summary !in history.attempts ||
+            (summary.studentId to summary.attemptId) in history.conflictingKeys) return
+        val auth = FirebaseAuth.getInstance()
+        if (auth.currentUser?.uid != identity.ownerUserId) return
+        val epoch = ++cloudPublicTestEpoch
+        _cloudPublicTestState.value = CloudPublicTestUiState(
+            identity.ownerUserId, identity.studentId, summary.attemptId, loading = true)
+        AndroidPublicTestRecovery(auth, FirebaseFunctions.getInstance())
+            .read(identity.ownerUserId, identity.studentId, summary.attemptId) { result ->
+                if (epoch != cloudPublicTestEpoch || _currentScreen.value !is Screen.History ||
+                    auth.currentUser?.uid != identity.ownerUserId ||
+                    _uiState.value.selectedStudent != identity ||
+                    summary !in _cloudHistoryState.value.attempts ||
+                    (summary.studentId to summary.attemptId) in _cloudHistoryState.value.conflictingKeys)
+                    return@read
+                _cloudPublicTestState.value = result.fold(
+                    onSuccess = { CloudPublicTestUiState(identity.ownerUserId, identity.studentId,
+                        summary.attemptId, test = it) },
+                    onFailure = { CloudPublicTestUiState(identity.ownerUserId, identity.studentId,
+                        summary.attemptId, error = it.message ?: "Nie udało się otworzyć publicznego testu.") }
+                )
+            }
+    }
     private val _cloudSkillStatsState = MutableStateFlow(CloudSkillStatsUiState())
     val cloudSkillStatsState: StateFlow<CloudSkillStatsUiState> = _cloudSkillStatsState.asStateFlow()
     private var cloudSkillStatsEpoch = 0L
@@ -222,6 +273,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
 
     /** Reload first page; invalidate any in-flight callbacks and previous owner-bound cursor. */
     fun refreshCloudHistory() {
+        dismissCloudPublicTest()
         val epoch = ++cloudHistoryEpoch
         _cloudHistoryState.value = CloudHistoryUiState()
         if (_currentScreen.value !is Screen.History ||
@@ -377,6 +429,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             _uiState.update { it.copy(isGenerating = false) }
         }
         _currentScreen.value = screen
+        dismissCloudPublicTest()
         if (screen is Screen.Home || screen is Screen.Settings) requestAttemptUpload()
         refreshCloudHistory()
         refreshCloudSkillStats()
@@ -905,6 +958,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         attemptUploadSignals.close()
         cloudHistoryEpoch++
         _cloudHistoryState.value = CloudHistoryUiState()
+        dismissCloudPublicTest()
         cloudSkillStatsEpoch++
         _cloudSkillStatsState.value = CloudSkillStatsUiState()
         invalidateCloudSkillDeltas()
