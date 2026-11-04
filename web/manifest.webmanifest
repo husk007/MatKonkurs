@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "MatKonkurs — trening matematyczny",
+  "short_name": "MatKonkurs",
+  "description": "Autorskie treningi przed konkursami matematycznymi",
+  "lang": "pl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8f6ef",
+  "theme_color": "#132c35",
+  "icons": [
+    { "src": "/matkonkurs-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
