@@ -11289,3 +11289,9 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Baza `main` `1d5cd90` (#349). `buildServerAttemptV1` + zapis `students/{sid}/attemptsV2/{attemptId}` w transakcji `finish`; `start` wymaga posiadanego `studentId`; Kotlin/WWW przekazują `studentId`; historia WWW pokazuje profil/punktację.
 - Testy: backend (właściciel ucznia, transfer przed finish → brak zapisu, idempotencja), JVM Kotlin **12/12**, `web npm run check:local` **597/597** + build, OFFLINE **8/8 PASS**.
 - Niewykonane: Emulator, Gradle, deploy, GitHub Actions. WP-16 `PARTIAL`; NEXT: Mistrz Gry (backend).
+
+## 2026-11-04 — WP-16 / backend „Mistrz Gry”
+- Baza `main` `b39254b` (#350). Dodano `backend/src/game-master.mjs` + test (4) i `backend/GAME_MASTER_WP16.md`.
+- Tylko `finished` próba właściciela; kontekst bez rubryk/identyfikatorów; walidacja odpowiedzi modelu; transakcyjny limit 20 tur z fence; Callable niezarejestrowany.
+- OFFLINE: `node tools/run-offline-tests.mjs` **8/8 PASS**. Niewykonane: Emulator, live Vertex, deploy, GitHub Actions.
+- WP-16 `PARTIAL`; NEXT: panel WWW.
