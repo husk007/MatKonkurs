@@ -881,7 +881,8 @@ Backend-only `attemptSessions/{sha256(JSON.stringify([ownerUid,attemptId]))}`
 `attemptId`, `testId`, `status` (`active` / `awaiting_review` / `finished`),
 `startedAtMs`, `responses` (mapa `questionId → string ≤ 2048`), `openReviews`
 (wyłącznie z zaufanego portu oceny, nigdy od klienta), `result` (wynik
-`attempt-evaluation-v1` po zakończeniu) i `updatedAt`. Nie zawiera answer key,
+`attempt-evaluation-v1` po zakończeniu), `reviewLeaseUntilMs` (ms albo null; dzierżawa
+wywołania oceny AI) i `updatedAt`. Nie zawiera answer key,
 rozwiązań ani rubryk; te pozostają w `privateAnswerKeys` i są czytane tylko przy
 `finish`. Każdy zapis sprawdza w tej samej transakcji fence `accountDeletionJobs`.
 Kolekcja nie jest jeszcze w zakresie inwentarza WP-09; audyt pokrycia liczy ją jako
