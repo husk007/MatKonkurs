@@ -1,4 +1,5 @@
 import { assertGeneratorRequest, assertGeneratorResponse } from '../../shared/generator-protocol.mjs';
+import type { GeneratorRequestV1, GeneratorResponseV1 } from '../../shared/generator-protocol.mjs';
 
 /** Only a public projection of the currently selected WWW contest profile. */
 export type WebContestProfile = Readonly<{
@@ -18,9 +19,9 @@ export type WebPracticeExam = Readonly<{
 /** Prepare a wire request without exposing questions, answers, pupil IDs or source documents.
  * This does NOT invoke the backend or turn client-generated practice into a trusted test.
  */
-export function prepareWebGeneratorRequest(exam: WebPracticeExam, requestId: string) {
+export function prepareWebGeneratorRequest(exam: WebPracticeExam, requestId: string): GeneratorRequestV1 {
   const profile = exam?.profile;
-  const request = {
+  const request: GeneratorRequestV1 = {
     schemaVersion: '1.0',
     requestId,
     contestId: profile?.contestId,
@@ -39,8 +40,8 @@ export function prepareWebGeneratorRequest(exam: WebPracticeExam, requestId: str
 /** Validate server responses against the initiating request before using any publicTest.
  * Shared guards enforce request correlation, origin and nested answer-key isolation.
  */
-export function acceptWebGeneratorResponse(request: unknown, response: unknown) {
-  return assertGeneratorResponse(request, response);
+export function acceptWebGeneratorResponse(request: unknown, response: unknown): GeneratorResponseV1 {
+  return assertGeneratorResponse(assertGeneratorRequest(request), response);
 }
 
 /** Dormant transport boundary: caller must supply a verified Auth/App Check Callable.
@@ -48,16 +49,16 @@ export function acceptWebGeneratorResponse(request: unknown, response: unknown) 
  * Session checks prevent delivery after an account/profile switch.
  */
 export async function invokeWebGenerator(request: unknown,
-  callable: (request: unknown) => Promise<unknown>, isCurrent: () => boolean) {
-  assertGeneratorRequest(request);
-  if ((request as {executionMode: string}).executionMode !== 'online' ||
+  callable: (request: GeneratorRequestV1) => Promise<unknown>, isCurrent: () => boolean): Promise<GeneratorResponseV1> {
+  const checkedRequest = assertGeneratorRequest(request);
+  if (checkedRequest.executionMode !== 'online' ||
       typeof callable !== 'function' || typeof isCurrent !== 'function') {
     throw new TypeError('Invalid web generator transport');
   }
   if (!isCurrent()) throw new Error('Generator session changed');
-  const response = await callable(request);
+  const response = await callable(checkedRequest);
   if (!isCurrent()) throw new Error('Generator session changed');
-  const validated = acceptWebGeneratorResponse(request, response);
+  const validated = assertGeneratorResponse(checkedRequest, response);
   if (!isCurrent()) throw new Error('Generator session changed');
   return validated;
 }

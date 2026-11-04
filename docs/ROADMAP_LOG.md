@@ -4,6 +4,15 @@ Ten plik jest **archiwum**, nie kolejką zadań. Do 2026-11-02 dziennik cykli ru
 
 ---
 
+## WP-12 — TypeScript v1 generator + typecheck przed Vite (2026-11-04)
+**PARTIAL.** Deklaracje `shared/generator-protocol.d.mts`, typowany adapter generatora, testy typów bez pól prywatnych; `typescript@5.8.3` przypięty w package i lock; `npm run build` poprzedzony ścisłym `tsc -p tsconfig.json`.
+**OFFLINE (podzbiór, SHA=GitHub):** `tsc` 5.8.3 PASS (6 plików źródłowych/deklaracji), `node --experimental-strip-types --test` 9/9 PASS (platform-shell + firebase-bootstrap), kontrole składni czterech modułów TS PASS.
+**BROWSER ISOLATED:** Chromium bez pełnej aplikacji, transpilowany moduł shell, 6/6 asercji nawigacji PASS. Nie jest to dowód pełnego flow/Callable.
+**BRAK:** DNS do github.com i zaufanego npm registry, pełny checkout, `npm ci`, natywne pełne `npm test`, build Vite, lint WWW, Firebase SDK/Rules Emulator, Android/Room, FIX-0 8/8, wdrożenie i test live. Actions nie uruchamiano (limit).
+**NEXT:** zamknąć lint + pełną matrycę test/build/przeglądarka w zaufanym środowisku; następnie MANUAL dla Auth/App Check/deploy. WP-12 nie DONE.
+
+---
+
 ## WP-10 — pierwsza strona serwerowej historii Androida (2026-11-04)
 
 **PARTIAL.** Dodano `AndroidCloudHistory` i `CloudAttemptSummary`: właściciel Student v1, `Source.SERVER`, 50 ostatnich Attempt v1, ścisła allowlista bez odpowiedzi, unieważnianie callbacków po zmianie konta/profilu, brak zapisu do Room. Historia lokalna pozostaje dostępna.
