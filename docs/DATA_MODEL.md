@@ -883,7 +883,7 @@ Backend-only `attemptSessions/{sha256(JSON.stringify([ownerUid,attemptId]))}`
 (wyłącznie z zaufanego portu oceny, nigdy od klienta), `result` (wynik
 `attempt-evaluation-v1` po zakończeniu), `attempt` (Attempt v1 zapisany też w
 `students/{studentId}/attemptsV2/{attemptId}` w tej samej transakcji), `reviewLeaseUntilMs` (ms albo null; dzierżawa
-wywołania oceny AI) i `updatedAt`. Nie zawiera answer key,
+wywołania oceny AI), opcjonalny `gameMasterTurns` (licznik rozmów „Mistrza Gry”, najwyżej 20) i `updatedAt`. Nie zawiera answer key,
 rozwiązań ani rubryk; te pozostają w `privateAnswerKeys` i są czytane tylko przy
 `finish`. Każdy zapis sprawdza w tej samej transakcji fence `accountDeletionJobs`.
 Kolekcja nie jest jeszcze w zakresie inwentarza WP-09; audyt pokrycia liczy ją jako
