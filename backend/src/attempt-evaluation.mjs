@@ -174,8 +174,11 @@ function revealSolutions(answerKey, responses) {
 
 /**
  * submit/finish/evaluate state machine over a transactional store port:
- *   store.transact(attemptId, fn(record) => {record?, result}) — atomic RMW.
- *   loadPublicTest(testId), loadAnswerKey(testId) — trusted backend reads.
+ *   store.transact({ownerUid, attemptId}, fn(record) => {record?, result}) — atomic RMW.
+ *   loadPublicTest(testId, ownerUid), loadAnswerKey(testId, ownerUid) — trusted
+ *   backend reads returning null unless the test belongs to ownerUid.
+ * `openReviews` passed to finish() must come from the trusted AI/human review
+ * port, NEVER from the client request.
  * Record: {schemaVersion, ownerUid, attemptId, testId, status, startedAtMs,
  *   responses, openReviews, result}.
  */
@@ -193,8 +196,9 @@ export function createAttemptEvaluationService({store, loadPublicTest, loadAnswe
   async function start({ownerUid, attemptId, testId}) {
     identity({ownerUid, attemptId});
     if (!ID.test(testId ?? '')) fail('Invalid test id');
-    const publicTest = await loadPublicTest(testId);
-    return store.transact(attemptId, record => {
+    const publicTest = await loadPublicTest(testId, ownerUid);
+    if (!publicTest) return notFound();
+    return store.transact({ownerUid, attemptId}, record => {
       if (record) return {result: owned(record, ownerUid, attemptId) && record.testId === testId
         ? assertNoAnswerKeyExposure({schemaVersion: '1.0', status: record.status, attemptId, publicTest})
         : notFound()};
@@ -207,10 +211,11 @@ export function createAttemptEvaluationService({store, loadPublicTest, loadAnswe
 
   async function submit({ownerUid, attemptId, responses}) {
     identity({ownerUid, attemptId});
-    return store.transact(attemptId, async record => {
+    return store.transact({ownerUid, attemptId}, async record => {
       if (!owned(record, ownerUid, attemptId)) return {result: notFound()};
       if (record.status !== 'active') return {result: {schemaVersion: '1.0', status: record.status, attemptId}};
-      const publicTest = await loadPublicTest(record.testId);
+      const publicTest = await loadPublicTest(record.testId, ownerUid);
+      if (!publicTest) return {result: notFound()};
       const deadline = publicTest.durationMinutes === null ? Infinity :
         record.startedAtMs + publicTest.durationMinutes * 60_000 + SUBMIT_GRACE_MS;
       if (now() > deadline) return {result: {schemaVersion: '1.0', status: 'expired', attemptId}};
@@ -222,10 +227,11 @@ export function createAttemptEvaluationService({store, loadPublicTest, loadAnswe
 
   async function finish({ownerUid, attemptId, openReviews = {}}) {
     identity({ownerUid, attemptId});
-    return store.transact(attemptId, async record => {
+    return store.transact({ownerUid, attemptId}, async record => {
       if (!owned(record, ownerUid, attemptId)) return {result: notFound()};
-      const publicTest = await loadPublicTest(record.testId);
-      const answerKey = await loadAnswerKey(record.testId);
+      const publicTest = await loadPublicTest(record.testId, ownerUid);
+      const answerKey = publicTest ? await loadAnswerKey(record.testId, ownerUid) : null;
+      if (!publicTest || !answerKey) return {result: notFound()};
       // Idempotent: a finished attempt returns the same frozen result.
       if (record.status === 'finished') return {result: {schemaVersion: '1.0', status: 'finished',
         attemptId, result: record.result, solutions: revealSolutions(answerKey, record.responses)}};

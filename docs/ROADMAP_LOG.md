@@ -11235,3 +11235,10 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Otwarte odpowiedzi: brak string-match; wymagana recenzja z `rubricVersion` klucza i `modelId`/`modelVersion`, inaczej `awaiting_review` bez rozwiązań.
 - OFFLINE: `node tools/run-offline-tests.mjs` **8/8 PASS**. Niewykonane: Emulator, `npm ci`, LIVE, Android/WWW, GitHub Actions.
 - WP-08 `PARTIAL`; NEXT: adapter Firestore Admin + niezarejestrowany Callable v2.
+
+## 2026-11-04 — WP-08 / Firestore ports + niezarejestrowany Callable
+- Baza `main` `61461e6` (#341). Dodano `backend/src/attempt-evaluation-firestore.mjs` + test (4) i Rules deny `attemptSessions`.
+- Naprawiono w serwisie: `start` nie serwował wcześniej kontroli właściciela testu (loadery dostają `ownerUid`, obcy test → not_found); Callable nie przyjmuje `openReviews` od klienta.
+- Sesja: id `sha256([ownerUid,attemptId])`, transakcja z fence `accountDeletionJobs`; DATA_MODEL zaktualizowany (kolekcja poza inwentarzem WP-09 → audyt fail-closed).
+- OFFLINE: `node tools/run-offline-tests.mjs` **8/8 PASS**. Niewykonane: Emulator, `npm ci`, LIVE, deploy, GitHub Actions.
+- WP-08 `PARTIAL`; NEXT: zaufany port oceny AI odpowiedzi otwartych.

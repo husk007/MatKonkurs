@@ -871,3 +871,19 @@ ma zatwierdzonego planu kasowania nowych kolekcji; przed produkcyjnym
 uruchomieniem i zwłaszcza przed usuwaniem konta wymagany jest rozszerzony
 ownership/inventory audit, backup i ręczna zgoda operatora.
 Szczegóły: `backend/SOURCE_IMPORT_CALLABLE_WP18A.md`.
+
+---
+
+## WP-08 — prywatne sesje prób `attemptSessions` (przygotowanie bez deployu)
+
+Backend-only `attemptSessions/{sha256(JSON.stringify([ownerUid,attemptId]))}`
+(Rules: `allow read, write: if false`) zapisuje `schemaVersion:'1.0'`, `ownerUid`,
+`attemptId`, `testId`, `status` (`active` / `awaiting_review` / `finished`),
+`startedAtMs`, `responses` (mapa `questionId → string ≤ 2048`), `openReviews`
+(wyłącznie z zaufanego portu oceny, nigdy od klienta), `result` (wynik
+`attempt-evaluation-v1` po zakończeniu) i `updatedAt`. Nie zawiera answer key,
+rozwiązań ani rubryk; te pozostają w `privateAnswerKeys` i są czytane tylko przy
+`finish`. Każdy zapis sprawdza w tej samej transakcji fence `accountDeletionJobs`.
+Kolekcja nie jest jeszcze w zakresie inwentarza WP-09; audyt pokrycia liczy ją jako
+nieznany katalog główny, więc inwentarz pozostaje niekompletny (fail-closed) do czasu
+jawnego dodania zakresu przy odbiorze WP-09.

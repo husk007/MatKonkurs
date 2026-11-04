@@ -21,6 +21,19 @@ Moduł: `backend/src/attempt-evaluation.mjs` (nieeksportowany jako Cloud Functio
   próba ma status `awaiting_review` i nie ujawnia rozwiązań. Pominięta odpowiedź otwarta nie
   wymaga oceny AI.
 
-Testy: `backend/test/attempt-evaluation.test.mjs` (poziom OFFLINE).
-Poza zakresem tego przyrostu: adapter Firestore Admin dla `store`, Callable z Auth/App Check,
-port oceny AI i przełączenie klientów Android/WWW (WP-11/WP-15).
+- Porty ładują `tests`/`privateAnswerKeys` tylko gdy `ownerUserId` jest właścicielem próby
+  (inaczej `not_found`).
+
+## Firestore i Callable (`backend/src/attempt-evaluation-firestore.mjs`)
+
+- `createFirestoreAttemptEvaluationPorts({db})` — sesje w `attemptSessions` (patrz
+  `docs/DATA_MODEL.md`), transakcja z fence `accountDeletionJobs`.
+- `createAttemptEvaluationCallable({onCall, HttpsError, db})` — **niezarejestrowana** fabryka v2
+  (`enforceAppCheck:true`); wymaga Auth i App Check; żądanie
+  `{schemaVersion:'1.0', action:'start'|'submit'|'finish', attemptId, testId|responses}` z dokładnym
+  zestawem pól. Klient **nie może** przesłać `openReviews`. Błąd walidacji → `invalid-argument`,
+  pozostałe → neutralne `internal`.
+
+Testy: `backend/test/attempt-evaluation.test.mjs`, `backend/test/attempt-evaluation-firestore.test.mjs`
+(poziom OFFLINE, atrapa Firestore). Poza zakresem: eksport/deploy Callable, port oceny AI, zapis
+Attempt v1 do `attemptsV2` i przełączenie klientów Android/WWW (WP-11/WP-15).

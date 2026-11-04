@@ -344,6 +344,12 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // WP-08: backend-only active attempt sessions (responses, status, result).
+    // Clients go through the Callable; direct access could bypass deadlines.
+    match /attemptSessions/{sessionId} {
+      allow read, write: if false;
+    }
+
     // Attempt persistence envelope: { ownerUserId, payload: Attempt v1 }.
     match /attempts/{attemptId} {
       allow read: if isOwner(resource.data);

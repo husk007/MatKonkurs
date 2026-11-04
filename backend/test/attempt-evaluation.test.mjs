@@ -119,15 +119,16 @@ test('active payload audit rejects nested and aliased answer-key fields', () => 
 function harness(p = paper(), k = key(p)) {
   const docs = new Map(), keyReads = [];
   let clock = 1_000_000;
-  const store = {async transact(id, fn) {
+  const store = {async transact({ownerUid, attemptId: id}, fn) {
+    assert.ok(ownerUid);
     const before = docs.has(id) ? structuredClone(docs.get(id)) : null;
     const out = await fn(before);
     if (out.record) docs.set(id, structuredClone(out.record));
     return out.result;
   }};
   const service = createAttemptEvaluationService({store, now: () => clock,
-    loadPublicTest: async id => { assert.equal(id, p.testId); return structuredClone(p); },
-    loadAnswerKey: async id => { keyReads.push(id); return structuredClone(k); }});
+    loadPublicTest: async (id, owner) => id === p.testId && owner === 'parent-A' ? structuredClone(p) : null,
+    loadAnswerKey: async (id, owner) => { keyReads.push(id); return owner === 'parent-A' ? structuredClone(k) : null; }});
   return {service, docs, keyReads, tick: ms => { clock += ms; }};
 }
 const who = {ownerUid: 'parent-A', attemptId: 'attempt-1'};
@@ -160,6 +161,9 @@ test('other owners, unknown attempts and expired submissions get no data', async
   assert.deepEqual(await h.service.submit({...intruder, responses: {q1: 'B'}}), {schemaVersion: '1.0', status: 'not_found'});
   assert.deepEqual(await h.service.finish(intruder), {schemaVersion: '1.0', status: 'not_found'});
   assert.deepEqual(await h.service.start({...intruder, testId: 'test-1'}), {schemaVersion: '1.0', status: 'not_found'});
+  assert.deepEqual(await h.service.start({...intruder, attemptId: 'attempt-2', testId: 'test-1'}),
+    {schemaVersion: '1.0', status: 'not_found'}, 'foreign test is never served');
+  assert.equal(h.docs.has('attempt-2'), false);
   assert.deepEqual(h.keyReads, []);
   h.tick(31 * 60_000 + 1);
   assert.equal((await h.service.submit({...who, responses: {q1: 'B'}})).status, 'expired');
