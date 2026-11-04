@@ -912,3 +912,14 @@ Wynik serwerowy (WP-17) zapisuje też w tej samej transakcji `finish` delty umie
 `attempt-skill-delta.schema.json` i według reguły Androida (`AttemptSkillDelta.kt`: etykieta przycięta,
 grupowanie i sortowanie po etykiecie, częściowa odpowiedź liczona jako `wrong`). Publikację w rankingu
 z WWW uruchamia przycisk na ekranie wyniku arkusza serwerowego (Callable `rankingPublicationV1`, za flagą).
+
+---
+
+## WP-18A — prywatny upload PDF (przygotowanie bez deployu)
+
+Backend-only `sourceUploads/{sha256([ownerUid,uploadId])}`: `schemaVersion`, `ownerUid`, `uploadId`,
+`status` (`issued`/`consumed`), `createdAt`, `urlExpiresAtMs`, `consumedAt`, `expiresAt` (TTL 24 h).
+`sourceUploadQuotaHours/{sha256([ownerUid,hour])}`: `schemaVersion`, `ownerUid`, `hour`, `count` (≤ 6),
+`updatedAt`, `expiresAt`. Obiekt Storage `privateSourceUploads/{ownerUid}/{uploadId}.pdf` istnieje tylko do
+importu (usuwany zawsze po `consume`; porzucone — reguła cyklu życia 1 dzień). Nie przechowujemy treści PDF
+ani URL w Firestore. Opis: `backend/SOURCE_UPLOAD_WP18A.md`.

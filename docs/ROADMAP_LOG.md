@@ -11316,3 +11316,10 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Baza `main` `6f6697b` (#354). Dodano `web/public/sw.js`, `web/src/service-worker.test.js` (2), rejestrację i stan online/offline w `main.js`, `docs/WP18_OFFLINE_PWA.md`.
 - `web npm run check:local`: **603/603** + build PASS; Playwright/Chromium: SW zarejestrowany, cache tylko `matkonkurs-shell-v1`, przeładowanie offline + lokalny trening działają, 0 błędów JS.
 - OFFLINE **8/8 PASS**. Niewykonane: telefon/instalacja PWA, Hosting, GitHub Actions. WP-18 → `MANUAL`; NEXT: WP-18A.
+
+## 2026-11-04 — WP-18A / prywatny upload PDF przez Storage
+- Baza `main` `39fbe6c` (#355). Dodano `backend/src/source-upload.mjs` + test (3), `storage-lifecycle.json`, Rules deny `sourceUploads`/`sourceUploadQuotaHours` + test statyczny, `backend/SOURCE_UPLOAD_WP18A.md`, DATA_MODEL; `publicDraft` wyeksportowany do ponownego użycia.
+- OFFLINE: `node tools/run-offline-tests.mjs` **8/8 PASS**. Niewykonane: prawdziwy Storage/signBlob, CORS, Emulator, deploy, GitHub Actions.
+- WP-18A `PARTIAL`; NEXT: workflow publikacji abstrakcyjnych profili.
+
+- Review PR #356: wykryto milczące ignorowanie błędu Storage delete; konsumowanie PDF kończy się teraz błędem po nieudanym sprzątaniu + test regresyjny; testów Node po zmianie nie uruchomiono (lokalne narzędzie wykonania niedostępne), sprawdzenie składni statycznej PASS.
