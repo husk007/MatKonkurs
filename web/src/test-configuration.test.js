@@ -12,6 +12,7 @@ const resolve = s => resolveTestConfiguration(s,profile,contests);
 test('canonical versioned grade/category/stage and full count',()=>{
   const cfg=resolve(choose());
   assert.equal(cfg.count,24); assert.equal(cfg.localLevel,0);
+  assert.equal(cfg.fullCount,24); assert.equal(cfg.scoringModel,'practice');
   assert.deepEqual(practiceConfigurationForRequest(cfg),{mode:'full',difficulty:'mixed',profile:{
     contestId:'kangur',grade:3,stage:'1',editionId:'2026',category:'Maluch',profileVersion:'kangur-v1'}});
   assert.doesNotMatch(JSON.stringify(practiceConfigurationForRequest(cfg)),/sourceIds|private-sha|studentId|correctAnswer/);
