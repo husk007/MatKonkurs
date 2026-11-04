@@ -47,4 +47,29 @@ class CloudAttemptSummaryTest {
         assertNull(parseCloudAttemptSummary("attempt-a", envelope(payload + ("rankingKey" to ranking + ("rubric" to "SECRET"))), "guardian-a", "student-a"))
         assertNull(parseCloudAttemptSummary("attempt-a", envelope(payload + ("rankingKey" to ranking + ("grade" to 3.5))), "guardian-a", "student-a"))
     }
+
+    @Test fun pageWindowUsesLookaheadButNeverIncludesCursorLookahead() {
+        val first = cloudPageWindow((1..51).toList())
+        assertEquals((1..50).toList(), first.visible)
+        assertTrue(first.hasMore)
+        val last = cloudPageWindow((51..75).toList())
+        assertEquals((51..75).toList(), last.visible)
+        assertTrue(!last.hasMore)
+        assertTrue(cloudPageWindow(emptyList<Int>()).visible.isEmpty())
+        assertTrue(!cloudPageWindow(emptyList<Int>()).hasMore)
+    }
+
+    @Test fun appendingOlderPagesIsIdempotentAndKeepsFirstSeenSummary() {
+        val first = requireNotNull(parseCloudAttemptSummary(
+            "attempt-a", envelope(), "guardian-a", "student-a"))
+        val older = first.copy(attemptId = "attempt-b", completedAt = "2026-11-03T00:00:00Z")
+        val conflicting = first.copy(totalPoints = 999.0)
+        val result = mergeCloudAttemptPages(listOf(first),
+            listOf(conflicting, older, older))
+        assertEquals(listOf(first, older), result)
+        assertEquals(result, mergeCloudAttemptPages(result, listOf(first, older)))
+        // Different students do not collide just because their attemptId is the same.
+        assertEquals(2, mergeCloudAttemptPages(listOf(first),
+            listOf(first.copy(studentId = "student-b"))).size)
+    }
 }
