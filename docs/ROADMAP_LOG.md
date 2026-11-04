@@ -11248,3 +11248,9 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Recenzja: `rubricVersion`, `modelId`, `modelVersion`; niska pewność / zły zakres / ułamek ≠ 0,5 / obcięta odpowiedź / brak rubryki → `needsHumanReview` (brak rubryki = brak wywołania AI).
 - OFFLINE: `node tools/run-offline-tests.mjs` **8/8 PASS**. Niewykonane: Emulator, `npm ci`, live Vertex, deploy, GitHub Actions.
 - WP-08 → `MANUAL` (warunki w tabeli). NEXT: WP-11.
+
+## 2026-11-04 — WP-11 / kontrakt generatora Android (Kotlin) + klient Callable
+- Baza `main` `ecdc7b6` (#343). Dodano `SharedGeneratorContract.kt`, `AndroidSharedGenerator.kt`, `SharedGeneratorContractTest.kt` (5) i `shared/android-generator-parity.test.mjs` (2).
+- JVM: `kotlinc` 2.1 (Maven Central) + JUnit 4.13.2 — 5/5 PASS dla czystego Kotlin. Brak Android SDK i Google Maven (403) → `gradle` niewykonany; klient Firebase niekompilowany lokalnie (ten sam API co `AndroidPublicTestRecovery`).
+- OFFLINE: `node tools/run-offline-tests.mjs` **8/8 PASS**. Niewykonane: Gradle/Android, urządzenie, Emulator, deploy, GitHub Actions.
+- WP-11 `PARTIAL`; NEXT: podpięcie w ViewModel z fallbackiem offline.
