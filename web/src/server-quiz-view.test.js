@@ -37,10 +37,10 @@ test('every question format renders controls without any private data before fin
 
 test('result view appears only after a WP-08 finish and then shows solutions', async () => {
   let doc = null;
-  const service = createAttemptEvaluationService({now: () => 1,
+  const service = createAttemptEvaluationService({ownsStudent: async (owner, sid) => sid === 'pupil-1' && owner !== 'parent-B',now: () => 1,
     store: {async transact(_, fn) { const out = await fn(doc && structuredClone(doc)); if (out.record) doc = out.record; return out.result; }},
     loadPublicTest: async () => paper(), loadAnswerKey: async () => key()});
-  const started = await service.start({ownerUid: 'u', attemptId: 'a-1', testId: 'test-1'});
+  const started = await service.start({ownerUid: 'u', attemptId: 'a-1', testId: 'test-1', studentId: 'pupil-1'});
   const s = newServerSession({publicTest: started.publicTest, attemptId: 'a-1', scope: 'x', now: 1});
   assert.match(renderServerResult(s, button), /Najpierw zakończ/);
   setServerAnswer(s, 'q1', 'B');

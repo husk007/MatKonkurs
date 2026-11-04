@@ -49,9 +49,11 @@ fun RemotePublicTest.toClientTest(
     )
 }
 
-fun attemptStartRequest(attemptId: String, testId: String): Map<String, Any?>? =
-    if (attemptIdPattern.matches(attemptId) && attemptIdPattern.matches(testId))
-        linkedMapOf("schemaVersion" to "1.0", "action" to "start", "attemptId" to attemptId, "testId" to testId)
+/** [studentId] is the owner's pupil profile; the server writes the shared Attempt v1 under it. */
+fun attemptStartRequest(attemptId: String, testId: String, studentId: String): Map<String, Any?>? =
+    if (attemptIdPattern.matches(attemptId) && attemptIdPattern.matches(testId) && attemptIdPattern.matches(studentId))
+        linkedMapOf("schemaVersion" to "1.0", "action" to "start", "attemptId" to attemptId, "testId" to testId,
+            "studentId" to studentId)
     else null
 
 fun attemptSubmitRequest(attemptId: String, responses: Map<String, String>): Map<String, Any?>? =

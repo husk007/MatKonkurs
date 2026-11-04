@@ -28,7 +28,8 @@ class SharedOnlineExamFlow(
     private val callAttempt: suspend (Map<String, Any?>) -> Any?,
     private val parseVisual: (Map<String, Any?>) -> VisualSpec?
 ) {
-    suspend fun prepare(request: SharedGeneratorRequest, contestName: String, attemptId: String): PreparedExam {
+    suspend fun prepare(request: SharedGeneratorRequest, contestName: String, attemptId: String,
+                        studentId: String): PreparedExam {
         if (!enabled()) return PreparedExam.UseOffline("disabled")
         val outcome = try { generate(request) } catch (e: CancellationException) { throw e }
             catch (_: Exception) { return PreparedExam.UseOffline("transport") }
@@ -38,7 +39,7 @@ class SharedOnlineExamFlow(
             SharedGeneratorOutcome.Rejected -> return PreparedExam.UseOffline("rejected")
         }
         val test = paper.toClientTest(contestName, parseVisual) ?: return PreparedExam.UseOffline("unrenderable")
-        val start = attemptStartRequest(attemptId, paper.testId) ?: return PreparedExam.UseOffline("invalid-attempt")
+        val start = attemptStartRequest(attemptId, paper.testId, studentId) ?: return PreparedExam.UseOffline("invalid-attempt")
         val started = try { callAttempt(start) } catch (e: CancellationException) { throw e }
             catch (_: Exception) { return PreparedExam.UseOffline("transport") }
         return if (parseAttemptEvaluationResponse(started, attemptId) is AttemptEvaluationOutcome.Active)

@@ -51,7 +51,7 @@ class SharedOnlineExamFlowTest {
     @Test
     fun onlinePaperIsServedWithoutAnswersAndScoredOnlyByBackend() = runBlocking {
         val backend = FakeBackend()
-        val prepared = flow(backend).prepare(request, "Kangur", "a-1") as PreparedExam.Online
+        val prepared = flow(backend).prepare(request, "Kangur", "a-1", "pupil-1") as PreparedExam.Online
         assertEquals("q1", prepared.test.questions.single().id)
         val done = flow(backend).finish("a-1", mapOf("q1" to "3")) as OnlineFinish.Done
         val finished = done.outcome as AttemptEvaluationOutcome.Finished
@@ -63,25 +63,25 @@ class SharedOnlineExamFlowTest {
 
     @Test
     fun everyPreExamFailureFallsBackToOffline() = runBlocking {
-        assertEquals(PreparedExam.UseOffline("disabled"), flow(FakeBackend(), enabled = false).prepare(request, "K", "a-1"))
+        assertEquals(PreparedExam.UseOffline("disabled"), flow(FakeBackend(), enabled = false).prepare(request, "K", "a-1", "pupil-1"))
         assertEquals(PreparedExam.UseOffline("RATE_LIMITED", 60), flow(FakeBackend(),
-            outcome = SharedGeneratorOutcome.Failed("RATE_LIMITED", true, 60)).prepare(request, "K", "a-1"))
+            outcome = SharedGeneratorOutcome.Failed("RATE_LIMITED", true, 60)).prepare(request, "K", "a-1", "pupil-1"))
         assertEquals(PreparedExam.UseOffline("rejected"), flow(FakeBackend(),
-            outcome = SharedGeneratorOutcome.Rejected).prepare(request, "K", "a-1"))
+            outcome = SharedGeneratorOutcome.Rejected).prepare(request, "K", "a-1", "pupil-1"))
         val visual = paper.copy(questions = paper.questions.map { it.copy(visual = mapOf("type" to "hologram")) })
         assertEquals(PreparedExam.UseOffline("unrenderable"), flow(FakeBackend(),
-            outcome = SharedGeneratorOutcome.Online(visual)).prepare(request, "K", "a-1"))
+            outcome = SharedGeneratorOutcome.Online(visual)).prepare(request, "K", "a-1", "pupil-1"))
         val throwing = SharedOnlineExamFlow({ true }, { error("network") }, { null }, { null })
-        assertEquals(PreparedExam.UseOffline("transport"), throwing.prepare(request, "K", "a-1"))
+        assertEquals(PreparedExam.UseOffline("transport"), throwing.prepare(request, "K", "a-1", "pupil-1"))
         val badStart = SharedOnlineExamFlow({ true }, { SharedGeneratorOutcome.Online(paper) },
             { mapOf("schemaVersion" to "1.0", "status" to "active", "attemptId" to "a-1", "solution" to "x") }, { null })
-        assertEquals(PreparedExam.UseOffline("attempt-start"), badStart.prepare(request, "K", "a-1"))
+        assertEquals(PreparedExam.UseOffline("attempt-start"), badStart.prepare(request, "K", "a-1", "pupil-1"))
     }
 
     @Test
     fun lateOrFailedSubmitNeverProducesAFalseZero() = runBlocking {
         val backend = FakeBackend()
-        flow(backend).prepare(request, "K", "a-1")
+        flow(backend).prepare(request, "K", "a-1", "pupil-1")
         backend.expired = true
         assertEquals(OnlineFinish.Done(AttemptEvaluationOutcome.Expired), flow(backend).finish("a-1", mapOf("q1" to "3")))
         assertEquals("finish is not called after an expired submit", listOf("start", "submit"), backend.calls)

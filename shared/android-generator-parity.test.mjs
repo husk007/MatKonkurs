@@ -44,11 +44,11 @@ test('Android attempt parser expects exactly the keys the WP-08 backend returns'
   const key = {schemaVersion: '1.0', testId: 'test-1', profileVersion: 'p', scoringModel: 'kangur', rubricVersion: null,
     answers: [{questionId: 'q1', correctAnswer: '4', solution: '2+2.', rubric: null, distractorReasons: {}}]};
   let doc = null;
-  const service = createAttemptEvaluationService({now: () => 1,
+  const service = createAttemptEvaluationService({ownsStudent: async (owner, sid) => sid === 'pupil-1' && owner !== 'parent-B',now: () => 1,
     store: {async transact(_, fn) { const out = await fn(doc && structuredClone(doc)); if (out.record) doc = out.record; return out.result; }},
     loadPublicTest: async () => structuredClone(paper), loadAnswerKey: async () => structuredClone(key)});
   const who = {ownerUid: 'u', attemptId: 'a-1'};
-  await service.start({...who, testId: 'test-1'});
+  await service.start({...who, testId: 'test-1', studentId: 'pupil-1'});
   const saved = await service.submit({...who, responses: {q1: '4'}});
   const done = await service.finish(who);
   const kotlinSet = keys => assert.ok(src.includes(`setOf(${keys.map(k => `"${k}"`).join(', ')})`),
