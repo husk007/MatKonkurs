@@ -41,23 +41,23 @@ To **nie jest synchronizacja aktywnego testu**, obsługa anonimowych prób offli
 
 ## Przyrost 10 — Android: tekstowy podgląd PublicTest po zakończonej próbie
 
-Nowy klient \`AndroidPublicTestRecovery\` wywołuje przyszły Callable \`recoverPublicTestV1\`
+Nowy klient `AndroidPublicTestRecovery` wywołuje przyszły Callable `recoverPublicTestV1`
 wyłącznie dla aktualnie zalogowanego UID, jawnie wybranego Student v1 i niespornego
 podsumowania próby widocznego na ekranie Historia. Żądanie ma dokładnie
-\`{schemaVersion:'1.0', studentId, attemptId}\`. Firebase Functions SDK przekazuje
+`{schemaVersion:'1.0', studentId, attemptId}`. Firebase Functions SDK przekazuje
 Auth/App Check z konfiguracji aplikacji; backend przyrostu 9 ponownie weryfikuje
 aktualnego właściciela, ukończony Attempt i bezpieczny PublicTest.
-\`recoverPublicTestV1\` nie jest jeszcze eksportowaną ani wdrożoną funkcją — jej
+`recoverPublicTestV1` nie jest jeszcze eksportowaną ani wdrożoną funkcją — jej
 rejestracja, region, nazwa i uruchomienie wymagają ręcznego odbioru.
 
-Klient akceptuje wyłącznie ścisłą odpowiedź \`{schemaVersion,status:'ok',attemptId,publicTest}\`
+Klient akceptuje wyłącznie ścisłą odpowiedź `{schemaVersion,status:'ok',attemptId,publicTest}`
 zgodną z PublicTest v1, bez obcych pól, nawet głęboko w strukturach wizualnych.
 Zwraca tylko kopię pól potrzebnych do **podglądu tekstowego**: polecenia, opcje,
 stwierdzenia i instrukcje. Nigdy nie przechowuje surowego JSON ani pól
-\`correctAnswer/solution/fullSolution/rubric\`, nie odczytuje privateAnswerKeys,
-nie tworzy \`GeneratedTest\`, nie uruchamia ekranu Exam/Result/Print i nie zapisuje
+`correctAnswer/solution/fullSolution/rubric`, nie odczytuje privateAnswerKeys,
+nie tworzy `GeneratedTest`, nie uruchamia ekranu Exam/Result/Print i nie zapisuje
 materiałów do Room. Warianty z elementami graficznymi mają ostrzeżenie, że
-tekstowy podgląd jest niepełny. Błąd backendu i \`not_found\` są obsługiwane
+tekstowy podgląd jest niepełny. Błąd backendu i `not_found` są obsługiwane
 bez pokazywania cudzych danych.
 
 Przy zmianie UID/profilu, wyjściu z Historii lub odświeżeniu historii unieważniane
