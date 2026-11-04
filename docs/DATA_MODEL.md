@@ -1,3 +1,9 @@
+## WP-10 — odczyt chmurowych SkillStat v1 (2026-11-04)
+
+Android wyświetla osobno, bez łączenia z Room, maksymalnie 200 dokumentów `skillStats/{statId}` z envelope `{ownerUserId,payload:SkillStat v1}`. Zapytanie filtruje `ownerUserId` i `payload.studentId`. Przyjęcie strony wymaga aktualnej sesji UID, serwerowego Student v1 przed i po, `Source.SERVER`, braku niezapisanych zmian SDK, ścisłej listy pól i kontroli liczników. Duplikaty (contestId,grade,skillId), niezgodny owner/student, dodatkowe pola i strony >200 są odrzucane w całości. Nie jest to synchronizacja w obie strony: lokalne `skill_stats` nadal używa `studentNameNormalized`, a dane nie są przepisywane ani migrowane. Istniejące reguły dla legacy root `skillStats` nadal dopuszczają bezpośredni odczyt przez zapisanego, byłego właściciela; docelowe rozwiązanie w WP-20 wymaga audytu i odbioru dwóch kont. Poziom odbioru tego przyrostu to tylko lokalne testy parsera/kompilacja z atrapami SDK. Indeks, Rules Emulator, App Check i rzeczywiste urządzenia pozostają manualne.
+
+---
+
 ## WP-10 — jawna polityka konfliktów historii (2026-11-04)
 
 Bez zmian Room v5, schematu Firestore `attemptsV2`, Attempt v1 i indeksów. Przy kolejnych stronach identyczne `studentId+attemptId` są deduplikowane, ale rozbieżne wersje tego samego publicznego wyniku trafiają do wyłącznie sesyjnej kwarantanny UI — nie są wyświetlane jako wiarygodny wynik. Jeśli pełna lokalna próba Room różni się od chmurowego podsumowania o tym samym kluczu, lokalny wynik pozostaje bez zmian i ma pierwszeństwo; wyświetlane jest ostrzeżenie. Brak automatycznej modyfikacji licznika umiejętności, danych serwera, rozwiązanych testów lub migracji legacy. Brak gwarancji wspólnego snapshotu między stronami. Dalsza synchronizacja `skillStats` i testów nadal otwarta; App Check, dwa konta Rules Emulator i urządzenie wymagają manualnego odbioru.

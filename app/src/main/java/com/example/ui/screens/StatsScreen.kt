@@ -27,6 +27,11 @@ fun StatsScreen(
     modifier: Modifier = Modifier
 ) {
     val stats by viewModel.skillStats.collectAsState()
+    val selected by viewModel.uiState.collectAsState()
+    val cloud by viewModel.cloudSkillStatsState.collectAsState()
+    val showCloud = selected.selectedStudent?.let {
+        it.ownerUserId == cloud.ownerUid && it.studentId == cloud.studentId
+    } == true
     val attempts by viewModel.allAttempts.collectAsState()
 
     val totalTests = attempts.size
@@ -61,7 +66,7 @@ fun StatsScreen(
                         .padding(20.dp)
                 ) {
                     Text(
-                        text = "Twoje Postępy Matematyczne",
+                        text = "Postępy na tym urządzeniu",
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -98,6 +103,43 @@ fun StatsScreen(
                             )
                             Text("Skuteczność", style = MaterialTheme.typography.labelSmall)
                         }
+                    }
+                }
+            }
+        }
+
+        item {
+            Text("Statystyki umiejętności z chmury", style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold)
+            Text("Tylko potwierdzone dane wybranego ucznia. Nie są dodawane do lokalnych liczników i nie uruchamiają treningu błędów.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (selected.selectedStudent == null) {
+                Text("Wybierz profil ucznia w Ustawieniach, aby zobaczyć statystyki z innego urządzenia.",
+                    style = MaterialTheme.typography.bodySmall)
+            } else {
+                OutlinedButton(onClick = { viewModel.refreshCloudSkillStats() }, enabled = !cloud.loading) {
+                    Text("Odśwież statystyki z chmury")
+                }
+            }
+            if (showCloud && cloud.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (showCloud && cloud.error != null) Text(cloud.error.orEmpty(),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error)
+            if (showCloud && !cloud.loading && cloud.error == null && cloud.stats.isEmpty()) {
+                Text("Brak potwierdzonych statystyk tego ucznia w chmurze.",
+                    style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        if (showCloud) {
+            items(cloud.stats) { stat ->
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Text("${stat.skillId} • ${stat.contestId}, kl. ${stat.grade}",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Bold)
+                        Text("Próby: ${stat.attempts} • Poprawne: ${stat.correct} • Pomyłki: ${stat.wrong} • Pominięte: ${stat.skipped}",
+                            style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }

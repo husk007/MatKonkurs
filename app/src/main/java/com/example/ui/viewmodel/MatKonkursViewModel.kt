@@ -13,6 +13,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
 import com.example.data.account.AndroidAttemptUploader
 import com.example.data.account.AndroidCloudHistory
+import com.example.data.account.AndroidCloudSkillStats
+import com.example.data.account.CloudSkillStat
 import com.example.data.account.CloudAttemptSummary
 import com.example.data.account.CloudStudent
 import com.example.data.account.SelectedStudentIdentity
@@ -130,6 +132,14 @@ data class CloudHistoryUiState(
     val conflictingKeys: Set<Pair<String, String>> = emptySet()
 )
 
+data class CloudSkillStatsUiState(
+    val ownerUid: String? = null,
+    val studentId: String? = null,
+    val stats: List<CloudSkillStat> = emptyList(),
+    val loading: Boolean = false,
+    val error: String? = null
+)
+
 class MatKonkursViewModel(application: Application) : AndroidViewModel(application) {
     private val db = MatKonkursDatabase.getDatabase(application)
     private val dao = db.attemptDao()
@@ -152,6 +162,9 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
     private val _cloudHistoryState = MutableStateFlow(CloudHistoryUiState())
     val cloudHistoryState: StateFlow<CloudHistoryUiState> = _cloudHistoryState.asStateFlow()
     private var cloudHistoryEpoch = 0L
+    private val _cloudSkillStatsState = MutableStateFlow(CloudSkillStatsUiState())
+    val cloudSkillStatsState: StateFlow<CloudSkillStatsUiState> = _cloudSkillStatsState.asStateFlow()
+    private var cloudSkillStatsEpoch = 0L
 
     /** Reload first page; invalidate any in-flight callbacks and previous owner-bound cursor. */
     fun refreshCloudHistory() {
@@ -174,6 +187,34 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                         attempts = it.attempts, hasMore = it.hasMore, nextCursor = it.nextCursor) },
                     onFailure = { CloudHistoryUiState(identity.ownerUserId, identity.studentId,
                         error = "Nie udało się potwierdzić historii w chmurze. Sprawdź połączenie i indeksy Firebase.") }
+                )
+            }
+    }
+
+    /** Cloud counters are displayed separately; local name-keyed Room stats are never merged. */
+    fun refreshCloudSkillStats() {
+        val epoch = ++cloudSkillStatsEpoch
+        _cloudSkillStatsState.value = CloudSkillStatsUiState()
+        if (_currentScreen.value !is Screen.Stats ||
+            FirebaseApp.getApps(getApplication()).isEmpty()) return
+        val identity = _uiState.value.selectedStudent ?: return
+        val auth = FirebaseAuth.getInstance()
+        if (auth.currentUser?.uid != identity.ownerUserId) return
+        _cloudSkillStatsState.value = CloudSkillStatsUiState(
+            ownerUid = identity.ownerUserId, studentId = identity.studentId, loading = true)
+        AndroidCloudSkillStats(auth, com.google.firebase.firestore.FirebaseFirestore.getInstance())
+            .read(identity.ownerUserId, identity.studentId) { result ->
+                if (epoch != cloudSkillStatsEpoch || _currentScreen.value !is Screen.Stats ||
+                    auth.currentUser?.uid != identity.ownerUserId ||
+                    _uiState.value.selectedStudent != identity) return@read
+                _cloudSkillStatsState.value = result.fold(
+                    onSuccess = {
+                        CloudSkillStatsUiState(identity.ownerUserId, identity.studentId, stats = it)
+                    },
+                    onFailure = {
+                        CloudSkillStatsUiState(identity.ownerUserId, identity.studentId,
+                            error = "Nie udało się potwierdzić statystyk w chmurze. Sprawdź połączenie i indeksy Firebase.")
+                    }
                 )
             }
     }
@@ -216,9 +257,9 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
     private val attemptUploadSignals = Channel<Unit>(Channel.CONFLATED)
     private val connectivityManager = application.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
     private val attemptNetworkCallback = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) { requestAttemptUpload(); refreshCloudHistory() }
+        override fun onAvailable(network: Network) { requestAttemptUpload(); refreshCloudHistory(); refreshCloudSkillStats() }
     }
-    private val attemptAuthListener = FirebaseAuth.AuthStateListener { requestAttemptUpload(); refreshCloudHistory() }
+    private val attemptAuthListener = FirebaseAuth.AuthStateListener { requestAttemptUpload(); refreshCloudHistory(); refreshCloudSkillStats() }
     private var listeningForAttemptNetwork = false
     private var listeningForAttemptAuth = false
     private fun requestAttemptUpload() { attemptUploadSignals.trySend(Unit) }
@@ -283,12 +324,14 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         _currentScreen.value = screen
         if (screen is Screen.Home || screen is Screen.Settings) requestAttemptUpload()
         refreshCloudHistory()
+        refreshCloudSkillStats()
     }
     fun setStudentName(name: String) {
         // A manually edited nickname is an offline name, not the selected cloud identity.
         _uiState.update { it.copy(studentName = name, selectedStudent = null) }
         prefs.edit().putString("saved_name", name).apply()
         refreshCloudHistory()
+        refreshCloudSkillStats()
     }
 
     fun useCloudStudent(student: CloudStudent) {
@@ -301,6 +344,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         }
         requestAttemptUpload()
         refreshCloudHistory()
+        refreshCloudSkillStats()
     }
 
     fun clearCloudStudentSelection() {
@@ -312,6 +356,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             )
         }
         refreshCloudHistory()
+        refreshCloudSkillStats()
     }
 
     fun reconcileCloudStudentSelection(serverStudents: List<CloudStudent>) {
@@ -805,6 +850,8 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         attemptUploadSignals.close()
         cloudHistoryEpoch++
         _cloudHistoryState.value = CloudHistoryUiState()
+        cloudSkillStatsEpoch++
+        _cloudSkillStatsState.value = CloudSkillStatsUiState()
         super.onCleared()
     }
 

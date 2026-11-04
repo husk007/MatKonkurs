@@ -1,6 +1,6 @@
-# WP-10 — Android: outbox, upload, historia i konflikty (przyrosty 1–5)
+# WP-10 — Android: outbox, upload, historia i konflikty (przyrosty 1–6)
 
-Stan: **PARTIAL.** Przyrost 1 przygotował outbox Room; przyrost 2 uruchomił wysyłkę nowych, jawnie przypisanych prób do Firestore; przyrost 3 dodał pierwszą stronę historii z drugiego urządzenia, a przyrost 4 pozwala pobierać kolejne strony na żądanie. Przyrost 5 ustanawia politykę rozbieżnych podsumowań. Statystyki i migracja legacy nie są jeszcze wdrożone.
+Stan: **PARTIAL.** Przyrost 1 przygotował outbox Room; przyrost 2 uruchomił wysyłkę nowych, jawnie przypisanych prób do Firestore; przyrost 3 dodał pierwszą stronę historii z drugiego urządzenia, a przyrost 4 pozwala pobierać kolejne strony na żądanie. Przyrost 5 ustanawia politykę rozbieżnych podsumowań. Przyrost 6 dodaje tylko bezpieczny odczyt SkillStat v1; zapis statystyk, testów oraz migracja legacy nie są jeszcze wdrożone.
 
 ## Zachowanie zaimplementowane
 
@@ -22,6 +22,8 @@ Bez zmian: Room v5, format Attempt v1, Firestore Rules i indeks `attemptsV2` (ko
 
 **Przyrost 5 — jawna polityka konfliktów:** identyczne kopie `studentId+attemptId` na kolejnych stronach są deduplikowane; różne wyniki tego samego klucza są usuwane z widoku podsumowań chmurowych i zapamiętywane tylko w pamięci aktualnej sesji jako konflikt. Następna strona nie przywróci ukrytego wpisu. Gdy Room ma pełny wynik o tym samym kluczu, ale inne publiczne pola punktacji/datę, lokalny pełny wynik zachowuje pierwszeństwo, a Historia sygnalizuje liczbę rozbieżności. Nie ma automatycznego łączenia punktów, zmian w Room/Firestore ani logowania identyfikatorów konfliktów. Kursor i lista konfliktów znikają po odświeżeniu/zmianie profilu. Strony nie stanowią jednego snapshotu przy równoczesnych aktualizacjach — to ograniczenie nadal obowiązuje.
 
-**NEXT:** synchronizacja `skillStats` oraz testów z Firestore (wersjonowane payloady i własność, bez niejawnego przypisania legacy po nazwie). WP-20 odpowiada za migrację legacy.
+**Przyrost 6 — odczyt SkillStat v1 (Android):** osobny widok w Statystykach pokazuje maksymalnie 200 serwerowo potwierdzonych statystyk z istniejącej kolekcji `skillStats` wyłącznie po wybraniu aktualnie należącego do UID profilu Student v1. Czytnik sprawdza właściciela Student v1 przed i po odczycie, kontroluje `Source.SERVER`, `hasPendingWrites`, pozwala tylko na pola schematu SkillStat v1 i odrzuca sprzeczne lub niekompletne strony. Zmiana ekranu, konta albo ucznia unieważnia callback. Lokalny Room `skill_stats` nadal jest kluczowany pseudonimem i **nie jest łączony, przeliczany, nadpisywany ani wysyłany**. Nie ma backendowego zapisu SkillStat v1, synchronizacji treści testów, cache'u chmurowego ani migracji. Limit 200 i istniejący indeks Firestore wymagają odbioru; starsze Rules dla legacy `skillStats` wciąż mogą pozwalać byłemu właścicielowi na bezpośredni odczyt po transferze ucznia — zamknięcie tej luki jest w WP-20, a obecny klient jej nie usuwa.
+
+**NEXT:** wersjonowany, idempotentny zapis nowych per-attempt danych umiejętności do Firestore z rzeczywistą tożsamością Student v1, bez agregowania po pseudonimie; następnie dostępny dla klientów zapis/pobieranie publicznych testów bez answer key (testy generowane tylko po stronie backendu). WP-20 odpowiada za migrację legacy.
 
 Wymagane dowody: wdrożony indeks attemptsV2 i test rzeczywistego zapytania, pełny Gradle + Room migration tests dla baz v1/v2/v3/v4; Rules Emulator z dwoma kontami i App Check; test utraty sieci, ponownego logowania, duplikatu i odzyskania po awarii; manualny przegląd danych historycznych. Samo `newAttemptOutboxEntry` i smoke SQLite nie stanowią dowodu pełnej synchronizacji.
