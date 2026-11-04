@@ -841,3 +841,33 @@ Nowa, backend-only kolekcja `accountDeletionJobs/{ownerUid}` nie jest udostępni
 ## WP-09 — executionPlan v1.0: wyłącznie zablokowane przekazanie do odbioru (2026-11-03)
 
 Opcjonalne, prywatne pole `accountDeletionJobs/{ownerUid}.executionPlan` zapisuje `schemaVersion:'1.0'`, `ownerUid`, `operationId`, `phase:'manual-gates-required'`, `nextStage:'firestore'`, `deletionEnabled:false`, `createdAt`, dziewięć `manualGates` oraz trzy etapy `stages` w stałej kolejności Firestore → Storage → Auth. Każdy etap ma `status:'blocked'`, `processed:0`, `cursor:null`. Zapis jest transakcyjny i idempotentny; nie oznacza wykonania żadnego kasowania ani zatwierdzenia przez operatora. Bez nowego manualnie odebranego wykonawcy żaden etap nie przechodzi w `done`. Brak zmian w Student v1, Room v4, Rules i jakimkolwiek istniejącym dokumencie na produkcji.
+
+---
+
+## WP-18A — prywatne liczniki importu URL (przygotowanie bez deployu)
+
+Backend-only `sourceImportJobs/{sha256(JSON.stringify([ownerUid,requestId]))}`
+ma `schemaVersion:'1.0'`, `ownerUid`, UUID v4 `requestId`,
+`fingerprint=sha256(JSON.stringify([ownerUid,url]))`, `status` (`working`/`done`),
+`leaseId`, `leaseUntil` (ms), `createdAt`, `updatedAt`, a po sukcesie
+`sourceSha256`. Nie ma tekstu PDF, adresu URL, dziecka, odpowiedzi ani rubryki.
+Token dzierżawy i pola `leaseUntil` stają się null po zakończeniu.
+Powtórzenie requestId z innym fingerprint nie nadpisuje zadania.
+
+`sourceImportQuotaHours/{sha256(JSON.stringify([ownerUid,UTC-hour]))}`
+zawiera `schemaVersion:'1.0'`, `ownerUid`, godzinę UTC w formie liczby,
+`count`, znaczniki ISO oraz `expiresAt` jako Firestore Timestamp;
+domyślnie najwyżej 2 nowe importy na właściciela/godzinę.
+Zapis dwóch dokumentów następuje w jednej transakcji Admin Firestore.
+Dostęp klientowy do obu kolekcji jest jawnie zabroniony w `firestore.rules`.
+Przed zapisem wynikowego szkicu `privateSourceImportDrafts` i przed jego
+potwierdzeniem ponownie sprawdzany jest znacznik `accountDeletionJobs`
+wewnątrz tej samej transakcji.
+
+Nie ma migracji Room, publikacji `referenceProfiles` ani aktywnego Callable;
+TTL licznika wymaga osobnego wdrożenia w Firebase, a zadania importu nie mają
+jeszcze zatwierdzonej retencji. Istniejący audyt usuwania konta WP-09 nie
+ma zatwierdzonego planu kasowania nowych kolekcji; przed produkcyjnym
+uruchomieniem i zwłaszcza przed usuwaniem konta wymagany jest rozszerzony
+ownership/inventory audit, backup i ręczna zgoda operatora.
+Szczegóły: `backend/SOURCE_IMPORT_CALLABLE_WP18A.md`.
