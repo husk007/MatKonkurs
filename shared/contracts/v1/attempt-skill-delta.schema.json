@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://matkonkurs.local/schemas/v1/attempt-skill-delta.schema.json",
+  "title": "AttemptSkillDelta v1 envelope (untrusted client statistics)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["ownerUserId", "payload"],
+  "properties": {
+    "ownerUserId": {"type": "string", "minLength": 1},
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "studentId", "attemptId", "contestId", "grade", "skillId", "skillLabel", "attempts", "correct", "wrong", "skipped", "completedAt"],
+      "properties": {
+        "schemaVersion": {"const": "1.0"},
+        "studentId": {"type": "string", "minLength": 1},
+        "attemptId": {"type": "string", "minLength": 1},
+        "contestId": {"type": "string", "minLength": 1, "maxLength": 100},
+        "grade": {"type": "integer", "minimum": 1, "maximum": 12},
+        "skillId": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+        "skillLabel": {"type": "string", "minLength": 1, "maxLength": 100},
+        "attempts": {"type": "integer", "minimum": 1, "maximum": 100},
+        "correct": {"type": "integer", "minimum": 0},
+        "wrong": {"type": "integer", "minimum": 0},
+        "skipped": {"type": "integer", "minimum": 0},
+        "completedAt": {"type": "string", "minLength": 1, "maxLength": 64}
+      }
+    }
+  }
+}

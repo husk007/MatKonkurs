@@ -199,6 +199,47 @@ service cloud.firestore {
         ownsStudent(data.payload.studentId);
     }
 
+    // Immutable, untrusted and answer-free skill contribution.
+    function validAttemptSkillDelta(data, studentId, attemptId, skillId) {
+      let parent = getAfter(/databases/$(database)/documents/students/$(studentId)/attemptsV2/$(attemptId));
+      return data is map &&
+        data.keys().hasOnly(['ownerUserId', 'payload']) &&
+        data.keys().hasAll(['ownerUserId', 'payload']) &&
+        isOwner(data) &&
+        data.payload is map &&
+        data.payload.keys().hasOnly([
+          'schemaVersion', 'studentId', 'attemptId', 'contestId', 'grade',
+          'skillId', 'skillLabel', 'attempts', 'correct', 'wrong', 'skipped', 'completedAt'
+        ]) &&
+        data.payload.keys().hasAll([
+          'schemaVersion', 'studentId', 'attemptId', 'contestId', 'grade',
+          'skillId', 'skillLabel', 'attempts', 'correct', 'wrong', 'skipped', 'completedAt'
+        ]) &&
+        data.payload.schemaVersion == '1.0' &&
+        data.payload.studentId == studentId &&
+        data.payload.attemptId == attemptId &&
+        data.payload.skillId == skillId &&
+        skillId is string && skillId.size() == 64 && skillId.matches('[0-9a-f]+') &&
+        data.payload.skillLabel is string &&
+        data.payload.skillLabel.size() > 0 && data.payload.skillLabel.size() <= 100 &&
+        data.payload.contestId is string &&
+        data.payload.contestId.size() > 0 && data.payload.contestId.size() <= 100 &&
+        data.payload.grade is int && data.payload.grade >= 1 && data.payload.grade <= 12 &&
+        data.payload.attempts is int && data.payload.attempts >= 1 && data.payload.attempts <= 100 &&
+        data.payload.correct is int && data.payload.correct >= 0 &&
+        data.payload.wrong is int && data.payload.wrong >= 0 &&
+        data.payload.skipped is int && data.payload.skipped >= 0 &&
+        data.payload.correct + data.payload.wrong + data.payload.skipped == data.payload.attempts &&
+        data.payload.completedAt is string &&
+        data.payload.completedAt.size() > 0 && data.payload.completedAt.size() <= 64 &&
+        parent.data.ownerUserId == request.auth.uid &&
+        parent.data.payload.studentId == studentId &&
+        parent.data.payload.attemptId == attemptId &&
+        parent.data.payload.rankingKey.contestId == data.payload.contestId &&
+        parent.data.payload.rankingKey.grade == data.payload.grade &&
+        parent.data.payload.completedAt == data.payload.completedAt;
+    }
+
     function validReferenceFields(data) {
       return data.keys().hasAll([
           'schemaVersion',
@@ -334,25 +375,25 @@ service cloud.firestore {
         resource.data.payload is map &&
         resource.data.payload.studentId == studentId &&
         resource.data.payload.attemptId == attemptId;
-      allow delete: if ownerCanWrite(request.auth.uid) &&
-        ownsStudent(studentId) &&
-        isOwner(resource.data) &&
-        resource.data.payload is map &&
-        resource.data.payload.studentId == studentId &&
-        resource.data.payload.attemptId == attemptId;
+      allow delete: if false; // Admin-only cleanup handles child deltas.
       allow create: if ownerCanWrite(request.auth.uid) &&
         ownsStudent(studentId) &&
         validAttemptEnvelope(request.resource.data, attemptId) &&
         request.resource.data.payload.studentId == studentId;
-      allow update: if ownerCanWrite(request.auth.uid) &&
-        ownsStudent(studentId) &&
+      allow update: if false; // Immutable parent protects attached deltas.
+    }
+
+    match /students/{studentId}/attemptsV2/{attemptId}/skillDeltas/{skillId} {
+      allow read: if ownsStudent(studentId) &&
         isOwner(resource.data) &&
         resource.data.payload is map &&
         resource.data.payload.studentId == studentId &&
         resource.data.payload.attemptId == attemptId &&
-        resource.data.payload.rankingEligible == false &&
-        validAttemptEnvelope(request.resource.data, attemptId) &&
-        request.resource.data.payload.studentId == studentId;
+        resource.data.payload.skillId == skillId;
+      allow create: if ownerCanWrite(request.auth.uid) &&
+        ownsStudent(studentId) &&
+        validAttemptSkillDelta(request.resource.data, studentId, attemptId, skillId);
+      allow update, delete: if false;
     }
 
     // SkillStat persistence envelope: { ownerUserId, payload: SkillStat v1 }.

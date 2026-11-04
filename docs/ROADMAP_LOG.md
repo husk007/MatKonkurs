@@ -11067,3 +11067,11 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Nie wykonano pełnych 8/8 offline (brak DNS checkoutu), Gradle/JUnit realnego, Firebase Rules Emulator z dwoma kontami, App Check, urządzenia, npm ci ani CI/Actions (limit).
 - MANUAL: realny indeks skillStats/zapytanie, Firebase/Room odbiór; legacy read byłego właściciela pozostaje problemem do WP-20.
 - WP-10 PARTIAL. NEXT: nowy per-attempt owner-checked zapis statystyk i później bezpieczny dostęp do publicznych testów bez answer key.
+
+### 2026-11-04 — WP-10/7: immutable per-attempt SkillDelta v1
+- Scope: Android uploader + owner-scoped Rules + private-free delta schema, one atomic attempt+delta transaction, conditional outbox ACK.
+- Local Kotlin JVM actual delta/test code + JUnit shim: 3/3 methods PASS; schema JSON syntax PASS; source contract/static review.
+- Not run: Android Gradle/JUnit, Firebase Emulator/Rules, App Check, FIX-0 8/8 offline, full checkout (git ls-remote DNS failure).
+- GitHub Actions deliberately skipped (quota), no live deploy/data mutation.
+- Manual: deploy rules, test two-owner emulator + offline/retry/device, App Check, audit child subcollections in WP-09 cleanup.
+- Status: WP-10 PARTIAL; NEXT delta aggregation/read and public tests without answer key.
