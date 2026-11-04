@@ -11122,3 +11122,12 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Nie uruchomiono pełnego checkoutu, `npm ci`, całego `npm test`, Vite build/lint, przeglądarki, Firebase Emulator, Android ani 8/8 FIX-0; DNS GitHub nadal niedostępny.
 - GitHub Actions celowo pominięte (limit). Bez wdrożenia produkcyjnego i zmian w danych produkcyjnych.
 - ROADMAP: WP-12 pozostaje PARTIAL; NEXT kontrakty GeneratorRequest/Response WWW, pełne testy i build przy dostępności checkoutu.
+
+## 2026-11-04 — WP-12: WWW generator contract bridge (agent cycle)
+- Scope: typed Web profile -> GeneratorRequest v1, guarded GeneratorResponse v1 and dormant Callable port; existing browser Firebase AI generation unchanged.
+- Branch baseline main c7676eb31f210d8570a2674e06b0592466f52194; implementation commit 50278704132ba168d985f942db8d03ac022a57a9.
+- Checks: 17/17 isolated V8 assertions on GitHub branch adapter and actual shared public protocol (TS stripped, TextEncoder shim); request correlation, privacy, origin, session checks.
+- Syntax: Node 22.16.0 checked locally authored test JS and TS draft; full repo/native suite NOT run (DNS github.com unavailable).
+- Not run: npm ci, npm test, Vite build/lint, browser, backend Firebase Emulator, real Auth/App Check, Gradle, 8/8 FIX-0, GitHub Actions (quota).
+- No private source/PDF, credentials, user data, production deployment or schema migration touched. Manual acceptance remains outstanding.
+- WP-12 stays PARTIAL until build/type/lint and browser acceptance; WP-08 remains dependent on blocked FIX-0.
