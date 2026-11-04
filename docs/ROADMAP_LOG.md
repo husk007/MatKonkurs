@@ -11041,3 +11041,11 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - MANUAL: Gradle/JUnit/Robolectric, Firebase Rules Emulator (2 konta), App Check, zaufany `npm ci`, rzeczywisty test bez sieci/retry, urządzenie.
 - CI/Actions celowo pominięte z powodu limitu; nie było deploymentu ani operacji produkcyjnych.
 - WP-10 PARTIAL; NEXT dual-read/odczyt historii z drugiego urządzenia.
+### 2026-11-04 — WP-10 / Android cloud history pagination (runner)
+- Start: `main` 27e9e311b983f2e89f219209b60cdb37e96040b0; PR #319 merged; no open PR; reused no stale WP-10 branch.
+- Scope: pages of 50 / limit 51, DocumentSnapshot cursor for last visible result, per-page Student v1 owner/Auth revalidation, in-memory session invalidation, Compose load-more.
+- Security: public Attempt v1 allowlist retained; no answer keys, Sources or secrets; no changes to Room, Rules, indexes or persistence.
+- Tests: Kotlin 5/5 methods PASS (actual blobs CloudAttemptSummary and Test, blob SHA verified; lightweight JUnit API stub), reader Kotlin compilation with Firebase stubs PASS and 7/7 fake-SDK scenarios PASS (reader blob SHA verified).
+- Validation missing: full Gradle/JUnit, real Firebase SDK / Rules Emulator two accounts, App Check, Room migration/Android device, deployed `attemptsV2` index.
+- Node >=22 available, but `git ls-remote` cannot resolve github.com; full checkout and `node tools/run-offline-tests.mjs` not executed. GitHub Actions intentionally skipped (quota).
+- Status: WP-10 PARTIAL; no deploy or production reads/writes; NEXT conflict policy and skillStats/tests sync. WP-20 owns legacy migration.

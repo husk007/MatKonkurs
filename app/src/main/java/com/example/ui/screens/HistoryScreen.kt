@@ -61,7 +61,7 @@ fun HistoryScreen(
             Spacer(Modifier.height(8.dp))
             Text("Historia z chmury", style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold)
-            Text("Po wybraniu profilu ucznia w Ustawieniach pobierzemy ostatnie wyniki z innych urządzeń. Szczegóły zadań pozostają lokalne.",
+            Text("Po wybraniu profilu ucznia w Ustawieniach możesz przeglądać wyniki z innych urządzeń, także starsze strony. Szczegóły zadań pozostają lokalne.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (selected.selectedStudent != null) {
@@ -77,9 +77,15 @@ fun HistoryScreen(
             if (cloudMatchesSelection && cloud.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
             if (cloudMatchesSelection && cloud.error != null) Text(cloud.error.orEmpty(),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-            if (cloudMatchesSelection && cloud.hasMore) Text(
-                "Wyświetlamy tylko pierwszych 50 najnowszych wyników. Starsze pozostają w chmurze.",
-                style = MaterialTheme.typography.bodySmall)
+            if (cloudMatchesSelection && cloud.hasMore) {
+                OutlinedButton(
+                    onClick = { viewModel.loadOlderCloudHistory() },
+                    enabled = !cloud.loading && !cloud.loadingMore
+                ) {
+                    Text("Pokaż starsze wyniki")
+                }
+                if (cloud.loadingMore) LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
         }
 
         if (remoteOnly.isNotEmpty()) {
