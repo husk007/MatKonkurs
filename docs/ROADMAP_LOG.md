@@ -11075,3 +11075,14 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - GitHub Actions deliberately skipped (quota), no live deploy/data mutation.
 - Manual: deploy rules, test two-owner emulator + offline/retry/device, App Check, audit child subcollections in WP-09 cleanup.
 - Status: WP-10 PARTIAL; NEXT delta aggregation/read and public tests without answer key.
+
+### 2026-11-04 — WP-10 / przyrost 8 (odczyt i agregacja delt)
+- Branch: `feature/wp-10-cloud-skill-delta-summary-20261104`; PR: po utworzeniu; WP-10 pozostaje PARTIAL.
+- Nowy AndroidCloudSkillDeltas: `Source.SERVER`, aktualny Student v1 przed/po, zapytanie maks. 20+1 prób i 100+1 delt każdej.
+- Ścisła walidacja AttemptSkillDelta v1 i SHA-256 etykiety; suma delt = totalQuestions rodzica, spójność owner/attempt/grade/date.
+- Bez delt w starszym podejściu = jawny brak pokrycia; odczyt nie modyfikuje Room, legacy SkillStat, testów ani rankingu.
+- Lokalnie Kotlin 1.9/JDK21: model + testy z atrapą JUnit **5/5 PASS**, reader skompilowany z atrapami Firebase i parsera.
+- Zweryfikowane blob SHA testowanych plików: model `7bad6fa71835c0d0e50912f630e3d5e0961c9d21`, test `f52a3672346118b30a9e56e7f5dd22f87ce1f80c`, czytnik `bf3e780a6cc74bb9f1517a413c07fe6578453371`.
+- Brak dostępu git przez DNS; pełny FIX-0 8/8, Gradle, Firebase Emulator, App Check, urządzenie, indeks LIVE i npm ci **nie wykonane**.
+- GitHub Actions pominięte zgodnie z ograniczeniem. Nie było deployu ani operacji na danych produkcyjnych.
+- NEXT: publiczne testy przez backend bez answer key; wcześniejsze próby/migracja w WP-20.
