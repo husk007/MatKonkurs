@@ -80,3 +80,15 @@ test('callable: Auth, App Check and exact request shapes; issue works without AI
   await assert.rejects(() => handler(ev({schemaVersion: '1.0', action: 'import', requestId: ID(77), uploadId: ID(99)})),
     e => e.code === 'internal' && !/privateSourceUploads/.test(e.message));
 });
+
+test('consume fails closed if private PDF deletion fails', async () => {
+  const w = world();
+  const {uploadId} = await w.port.issue({ownerUid: 'parent-A'});
+  const path = uploadObjectPath('parent-A', uploadId);
+  w.objects.set(path, {bytes: new Uint8Array([37, 80, 68, 70]), type: 'application/pdf'});
+  const originalFile = w.bucket.file;
+  w.bucket.file = p => ({...originalFile(p), delete: async () => { throw Error('Storage delete denied'); }});
+  await assert.rejects(() => w.port.consume({ownerUid: 'parent-A', uploadId}),
+    /Private source upload unavailable/, 'cleanup failure cannot be reported as success');
+  assert.ok(w.objects.has(path), 'failed deletion is visible in test fixture');
+});
