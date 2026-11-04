@@ -1,3 +1,9 @@
+## WP-10 — jawna polityka konfliktów historii (2026-11-04)
+
+Bez zmian Room v5, schematu Firestore `attemptsV2`, Attempt v1 i indeksów. Przy kolejnych stronach identyczne `studentId+attemptId` są deduplikowane, ale rozbieżne wersje tego samego publicznego wyniku trafiają do wyłącznie sesyjnej kwarantanny UI — nie są wyświetlane jako wiarygodny wynik. Jeśli pełna lokalna próba Room różni się od chmurowego podsumowania o tym samym kluczu, lokalny wynik pozostaje bez zmian i ma pierwszeństwo; wyświetlane jest ostrzeżenie. Brak automatycznej modyfikacji licznika umiejętności, danych serwera, rozwiązanych testów lub migracji legacy. Brak gwarancji wspólnego snapshotu między stronami. Dalsza synchronizacja `skillStats` i testów nadal otwarta; App Check, dwa konta Rules Emulator i urządzenie wymagają manualnego odbioru.
+
+---
+
 ## WP-10 — stronicowanie podsumowań Attempt v1 (2026-11-04)
 
 Nie zmieniono Room v5, struktur `students/{studentId}/attemptsV2/{attemptId}`, kontraktu Attempt v1 ani indeksu `attemptsV2`. Android pobiera strony po 50 wierszy z zapytania serwerowego (limit 51 na lookahead); cursor to ostatni widoczny `DocumentSnapshot`, nigdy wiersz lookahead. Weryfikacja właściciela Student v1 i bieżącego Auth powtarza się dla każdej strony. Kursor nie jest utrwalany, nie zawiera tokenu dostępnego przez sieć i jest unieważniany przy zmianie profilu, sesji i odświeżeniu. Deduplikacja częściowego nakładania stron zachowuje pierwszą kopię `studentId+attemptId`; Room nadal ma pierwszeństwo przy szczegółach. Brak trwałego cache, snapshot isolation ponad stronami i polityki rozwiązywania sprzecznych wyników — przyszłe WP-10. Manualne: istniejący indeks Firestore, testy Auth/Rules Emulator dwóch kont, App Check i urządzenie.
