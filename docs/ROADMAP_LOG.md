@@ -11184,3 +11184,11 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Wynik to wyłącznie niepublikowalny szkic metadanych (`needs_confirmation`, `publishReady:false`), bez surowego URL, PDF ani kluczy odpowiedzi.
 - Nie wykonano pełnego checkoutu (`github.com` DNS unavailable), `node tools/run-offline-tests.mjs`, npm ci, Firebase Emulator, Android/WWW, prawdziwego pliku/HTTPS intake, AI, Auth/App Check ani deployu.
 - GitHub Actions celowo pominięto (limit), bez deklarowania ich przejścia. WP-18A pozostaje PARTIAL; NEXT: zabezpieczone wejście plik/HTTPS i serwerowe potwierdzenie.
+
+### 2026-11-04 — WP-18A: prywatne wejście PDF z pliku/HTTPS (przyrost 2)
+- Backend-only: `source-pdf-intake.mjs` sprawdza bajty PDF (20 MiB, magic, SHA-256), bez zapisu i bez endpointu.
+- HTTPS: tylko 443, publiczne IPv4 DNS + pin TLS, bez przekierowań automatycznych; 3 ponownie weryfikowane redirecty, limit odpowiedzi i czasu, neutralne błędy.
+- OFFLINE (izolowany podzbiór identyczny blob SHA): `node --test backend/test/source-pdf-intake.test.mjs` 10/10 PASS; `node --check` 2/2 PASS.
+- Nie wykonano pełnego checkoutu (DNS GitHub), `node tools/run-offline-tests.mjs`, `npm ci`, Firebase Emulator, prawdziwych połączeń HTTPS, AI ani testów Android/WWW; Actions świadomie pominięto.
+- Brak zmian Firestore/Room/Storage Rules, kontraktów publicznych, sekretów, zależności i produkcyjnego deployu.
+- WP-18A PARTIAL; NEXT: backendowa Auth/App Check + AI, prywatny szkic, potwierdzenie opiekuna; przed produkcją testy dwóch kont i manualne bramki.
