@@ -196,3 +196,11 @@ WP-10 / przyrost 7: Android wysyla po zamknieciu nowego testu identyfikowane per
 
 
 WP-10 / przyrost 8: osobny ręczny odczyt `students/{studentId}/attemptsV2/*/skillDeltas/*` z serwera, ograniczony do najnowszych 20 prób. Dla każdego dziecka przed i po sekwencji zapytań weryfikowana jest własność Student v1; publiczna, ścisła projekcja liczników `AttemptSkillDelta v1` jest agregowana w pamięci tylko po kompletnym odczycie per próba. Starsze próby bez delt są raportowane jako brak pokrycia; ekran nie miesza tych liczników z Room ani historycznym `skillStats`. To nie jest pełna synchronizacja testów/rankingów ani dowód spójnego wielokolekcyjnego snapshotu.
+
+
+WP-10 / przyrost 10: Android History potrafi na żądanie pobrać **tekstową projekcję**
+PublicTest v1 ukończonej próby przez przygotowany serwerowy port Callable.
+To wyłącznie ekran podglądu bez ocen, kluczy odpowiedzi, rozwiązań, eksportu
+i lokalnego zapisu. Podgląd jest unieważniany przy zmianie właściciela/profilu/
+ekranu, nie zastępuje Room. Wymagany ręczny deploy backendowego eksportu
+`recoverPublicTestV1`, pełne testy Firebase i urządzeń (nie zrealizowano).

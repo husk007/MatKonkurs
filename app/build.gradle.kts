@@ -110,6 +110,7 @@ dependencies {
 
   // WP-09: Firebase Auth e-mail/password for guardian accounts.
   implementation(libs.firebase.auth)
+  implementation(libs.firebase.functions)
   // Google Sign-In is not enabled; it requires all three Credential Manager libraries.
   // implementation(libs.androidx.credentials)
   // implementation(libs.androidx.credentials.play.services)

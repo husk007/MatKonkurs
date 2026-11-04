@@ -1,3 +1,17 @@
+## WP-10 — Android: odtworzony publiczny test w pamięci (2026-11-04)
+
+Klient Firebase Functions wysyła jedynie `schemaVersion`, `studentId`, `attemptId`
+i odbiera od zatwierdzonej funkcji `recoverPublicTestV1` publiczny `PublicTest v1`.
+`RecoveredPublicTest` jest nietrwałą, tylko-do-odczytu projekcją pól wyświetlania;
+nie przechowuje całego dokumentu ani prywatnych odpowiedzi, nie zmienia Room,
+Firestore, rankingów ani schematów. Ścisły parser odrzuca nowe lub nieprawidłowe
+pola i próby z `isDemoOffline:true`; pola `visual` nie są renderowane.
+Backend z PR #325 jest jedynie nieaktywną fabryką, bez zarejestrowanej funkcji.
+Niezbędny odbiór ręczny obejmuje rzeczywisty SDK, Rules/App Check, dwie sesje
+oraz deploy za zgodą właściciela.
+
+---
+
 ## WP-10 — tylko do odczytu, agregacja AttemptSkillDelta v1 (2026-11-04)
 
 Android pobiera maksymalnie 20 najnowszych `students/{studentId}/attemptsV2` na wskazanie użytkownika, a dla każdej próby maksymalnie 100 `skillDeltas`. Nie wprowadza nowych schematów ani migracji Room. W pamięci łączy wyłącznie kompletnie zweryfikowane `AttemptSkillDelta v1` według `(contestId,grade,skillId)`, potwierdzając sumę liczników z `totalQuestions` rodzica, bieżącego właściciela na serwerze, identyfikator SHA-256 etykiety i brak nieznanych pól. Starsze próby bez delt są liczone osobno; wynik jest jawnie częściowy, nie do rankingów ani przeliczeń `skill_stats`. Nie synchronizuje publicznych testów. Brak cross-query snapshot isolation, wdrożenia indeksu i testów Rules/Android pozostaje manualny.
