@@ -114,7 +114,7 @@ export function sameAnswer(a,b){
 export function score(questions,answers){return questions.reduce((n,q,i)=>n+(sameAnswer(answers[i],q.correct)?1:0),0);}
 export function createExam({contestId,grade,stage='1',mode='short',seed=Date.now(),recent=[]}){
  if(!['short','ten','full'].includes(mode)) throw Error('Nieobsługiwany tryb');
- const p=profileFor(contestId,grade,stage), count=mode==='full'?p.count:mode==='ten'?10:5;
+ const p=profileFor(contestId,grade,stage), count=mode==='full'?p.count:Math.min(mode==='ten'?10:5,p.count);
  const qs=makeQuestions(contestId,grade,count,seed,{stage,options:p.options,recent});
  for(const [i,x] of qs.entries()){
   x.type=p.type;
