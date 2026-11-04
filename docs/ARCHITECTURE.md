@@ -208,3 +208,7 @@ ekranu, nie zastępuje Room. Wymagany ręczny deploy backendowego eksportu
 ## WP-12 — powłoka WWW (2026-11-04)
 
 Istniejący Vite/Web MVP pozostaje aktywny bez migracji do Next.js. Typowany `web/src/platform-shell.ts` udostępnia zamknięty zbiór tras i nawigację; analiza PDF, diagnostyka i pomocnicze matryce są dostępne przez `Ustawienia → Narzędzia opiekuna`, a nie jako linki pod ekranem ucznia. Manifest i ikona są tylko metadanymi PWA, bez service workera czy cache. Klient nadal ma własny, nietrwały generator treningu; pełne przełączenie na kontrakty `shared/`, backend i Firebase bootstrap pozostaje następne w WP-12/WP-14. Nie zmieniono separacji prywatnego answer key ani modelu uprawnień.
+
+## WP-18A — prywatna orkiestracja analizy PDF (przed wdrożeniem)
+
+W backendzie istnieje niepubliczny łańcuch `source-pdf-intake.mjs` → `source-metadata-ai.mjs` → `source-import-review.mjs` → `source-import-service.mjs` → `source-import-draft.mjs`. Serwis sprawdza SHA dokumentu, przed płatną analizą odczytuje istniejący szkic danego właściciela, a do Firestore przekazuje wyłącznie wybrane metadane i confidence. Gemini otrzymuje bajty PDF wyłącznie na zaufanym serwerze; odpowiedź modelu przechodzi pełną walidację i nie jest traktowana jako polecenie ani dowód poprawnej klasyfikacji. Brak klientowego Callable, quota, wdrożenia, potwierdzenia modeli i testów rzeczywistych usług; nie należy traktować kodu jako funkcji produktu. Szczegóły i ograniczenia: [`backend/SOURCE_IMPORT_WP18A.md`](../backend/SOURCE_IMPORT_WP18A.md).
