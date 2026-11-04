@@ -1,4 +1,4 @@
-# WP-10 — Android: outbox, upload, historia i konflikty (przyrosty 1–8)
+# WP-10 — Android: outbox, upload, historia i konflikty (przyrosty 1–9)
 
 Stan: **PARTIAL.** Przyrost 8 dodaje serwerowo potwierdzany, ograniczony odczyt i agregację nowych delt (oddzielnie od Room i legacy skillStats); przyrost 7 dopisuje niemodyfikowalne delty umiejętności do nowych prób; starsze opisy poniżej dokumentują poprzednie przyrosty.  Przyrost 1 przygotował outbox Room; przyrost 2 uruchomił wysyłkę nowych, jawnie przypisanych prób do Firestore; przyrost 3 dodał pierwszą stronę historii z drugiego urządzenia, a przyrost 4 pozwala pobierać kolejne strony na żądanie. Przyrost 5 ustanawia politykę rozbieżnych podsumowań. Przyrost 6 dodaje tylko bezpieczny odczyt SkillStat v1; zapis statystyk, testów oraz migracja legacy nie są jeszcze wdrożone.
 
@@ -31,3 +31,9 @@ Bez zmian: Room v5, format Attempt v1, Firestore Rules i indeks `attemptsV2` (ko
 **NEXT:** wspólne publiczne testy przez backend, bez answer key/rubric podczas aktywnego testu; dalsza migracja legacy tylko WP-20.
 
 Wymagane dowody: wdrożony indeks attemptsV2 i test rzeczywistego zapytania, pełny Gradle + Room migration tests dla baz v1/v2/v3/v4; Rules Emulator z dwoma kontami i App Check; test utraty sieci, ponownego logowania, duplikatu i odzyskania po awarii; manualny przegląd danych historycznych. Samo `newAttemptOutboxEntry` i smoke SQLite nie stanowią dowodu pełnej synchronizacji.
+
+## Przyrost 9 — właścicielski odczyt publicznego testu z backendu (nieaktywny)
+
+Fabryka `createPublicTestRecoveryCallable` w `backend/src/public-test-recovery.mjs` przygotowuje zweryfikowany Firebase Functions v2 `onCall` z `enforceAppCheck:true`. Żądanie `{schemaVersion:'1.0', studentId, attemptId}` musi pochodzić od zalogowanego opiekuna z poprawnym App Check. Transakcja tylko-do-odczytu sprawdza znacznik `accountDeletionJobs`, aktualne prawo do `students/{studentId}`, właściciela i identyfikatory `students/{studentId}/attemptsV2/{attemptId}`, potem właściciela backendowego `tests/{testId}`. Test jest ponownie sprawdzany wspólnym kontraktem PublicTest v1, łącznie z zabronionymi zagnieżdżonymi polami, zgodnością punktacji, rankingu i liczby pytań. Nigdy nie jest pobierany `privateAnswerKeys`; zapisane dane podejścia, rubryki i oceny pojedynczych odpowiedzi nie trafiają do odpowiedzi. Niedostępny albo cudzy wpis ma identyczny `not_found`.
+
+To **nie jest synchronizacja aktywnego testu**, obsługa anonimowych prób offline ani przywracanie rozwiązań po zakończeniu. Port nie wykonuje zapisów, nie modyfikuje Room, kolekcji, kontraktów ani indeksów. Jest przygotowaną fabryką, **nie wdrożoną funkcją**; Android nie ma jeszcze klienta, a produkcyjna rejestracja Callable wymaga jawnego zatwierdzenia i testów. NEXT: odczyt po ukończonej próbie na drugim urządzeniu, bez klucza odpowiedzi; pełny Gradle/Room, emulator dwóch kont i Firebase App Check pozostają bramkami manualnymi.
