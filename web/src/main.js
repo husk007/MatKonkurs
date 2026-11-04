@@ -15,12 +15,13 @@ import { approvedCalibrationNotice } from './approved-practice-profile.js';
 import { newServerSession, setServerAnswer, restoreServerSession, finishServerSession, serverSheetHtml } from './server-session.js';
 import { renderServerQuiz, renderServerResult, serverPaperRenderable, composeStatements } from './server-quiz-view.js';
 import { prepareWebGeneratorRequest, invokeWebGenerator } from './generator-contract.ts';
+import { askGameMaster, renderGameMasterPanel, GAME_MASTER_CALLABLE } from './game-master-client.js';
 const app = document.querySelector('#app');
 let store;
 try { store = window.localStorage; }
 catch { const memory = new Map(); store = { getItem: k => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v) }; }
 const state = { view: 'home', user: null, students: [], studentsStatus: 'loading', studentId: 'guest', scope: 'guest', authReady: false,
-  contest: 'leon', grade: 3, stage: '1', mode: 'full', difficulty: 'mixed', source: 'local', session: null, serverSession: null, history: [], busy: false, message: '',
+  contest: 'leon', grade: 3, stage: '1', mode: 'full', difficulty: 'mixed', source: 'local', session: null, serverSession: null, gameMasterChat: [], history: [], busy: false, message: '',
   cloudStatus: 'local', profiles: [], libraryState: 'loading', rankings: [], rankKey: null, diagnostic: null, analysis: null,
   settings: readStored(store, 'matkonkurs-settings-v2', { largeText: false, timer: false }) };
 let authEpoch = 0, syncing = null;
@@ -30,7 +31,7 @@ const dataFor = kind => storageKey(state.user?.uid || 'guest', kind);
 const scopeFor = () => state.user ? `${state.user.uid}:${state.studentId}` : 'guest';
 const validContext = (uid, epoch) => state.user?.uid === uid && authEpoch === epoch;
 function restore() {
-  state.scope = scopeFor();
+  state.scope = scopeFor(); state.gameMasterChat = [];
   state.session = restoreSession(readStored(store, storageKey(state.scope, 'session'), null), state.scope);
   state.serverSession = cloud.serverPapersEnabled && state.user
     ? restoreServerSession(readStored(store, storageKey(state.scope, 'server-session'), null), state.scope) : null;
@@ -147,7 +148,7 @@ function render() {
   document.documentElement.classList.toggle('large-text', !!state.settings.largeText);
   const views = { home, quiz, result, history, account, settings, tools, rankings,
     'server-quiz': () => state.serverSession ? renderServerQuiz(state.serverSession, button) : '<p>Najpierw utw\u00f3rz arkusz.</p>',
-    'server-result': () => renderServerResult(state.serverSession, button) };
+    'server-result': () => renderServerResult(state.serverSession, button) + renderGameMasterPanel(state.serverSession, state.gameMasterChat, state.busy) };
   app.innerHTML = `<div class="shell"><header><a class="brand" href="#" data-nav="home">Mat<span>Konkurs</span></a>${renderPrimaryNavigation(state.view, state.busy)}</header><main aria-busy="${state.busy}"><div class="message" role="status" aria-live="polite">${e(state.message)}</div>${views[state.view]()}</main><footer><strong>MatKonkurs</strong><p>Autorskie materia\u0142y treningowe. To nie s\u0105 oficjalne arkusze konkurs\u00f3w.</p></footer></div>`;
   if (state.busy) app.querySelectorAll('input, select, button').forEach(el => { el.disabled = true; });
   if (!state.authReady) app.querySelector('[data-action="start"]')?.setAttribute('disabled', '');
@@ -180,6 +181,17 @@ function render() {
     app.querySelectorAll('[data-server-tf]').forEach(el => el.onchange = () => save(composeStatements(Object.fromEntries([...app.querySelectorAll('[data-server-tf]')].map(x => [x.dataset.serverTf, x.value])))));
   }
   app.querySelectorAll('[data-server-jump]').forEach(el => el.onclick = () => { state.serverSession.index = Number(el.dataset.serverJump); persist(); render(); });
+  app.querySelector('#gm-form')?.addEventListener('submit', ev => { ev.preventDefault();
+    const s = state.serverSession, message = app.querySelector('#gm-message')?.value ?? '';
+    runAsync(async () => {
+      const uid = state.user?.uid, epoch = authEpoch;
+      const out = await askGameMaster(s, message, payload => cloud.callServer(GAME_MASTER_CALLABLE, payload));
+      if (!validContext(uid, epoch) || state.serverSession !== s) return;
+      if (out.ok) state.gameMasterChat = [...state.gameMasterChat, {from: 'pupil', text: message.trim()},
+        {from: 'tutor', text: out.reply, skills: out.skills}].slice(-20);
+      else state.message = out.message;
+    });
+  });
   app.querySelector('#auth-form')?.addEventListener('submit', ev => { ev.preventDefault(); const form = new FormData(ev.target), action = ev.submitter?.name || 'login';
     runAsync(async () => { const email = String(form.get('email')).trim(), password = String(form.get('password') || ''); if (action === 'reset') { await cloud.resetPassword(email); state.message = 'Sprawd\u017a skrzynk\u0119 e-mail, je\u015bli konto istnieje.'; } else if (action === 'register') { await cloud.registerEmail(email, password); state.message = 'Konto utworzone. Sprawd\u017a wiadomo\u015b\u0107 potwierdzaj\u0105c\u0105 e-mail.'; } else await cloud.loginEmail(email, password); });
   });
@@ -321,7 +333,7 @@ function runAction(action) {
       const started = await cloud.callServer('attemptEvaluationV1', {schemaVersion: '1.0', action: 'start', attemptId, testId: response.publicTest.testId, studentId: state.studentId});
       if (!isCurrent()) return;
       if (started?.status !== 'active' || started.attemptId !== attemptId) throw Error('Serwer nie rozpocz\u0105\u0142 pr\u00f3by. Spr\u00f3buj ponownie.');
-      state.serverSession = newServerSession({publicTest: response.publicTest, attemptId, scope});
+      state.serverSession = newServerSession({publicTest: response.publicTest, attemptId, scope}); state.gameMasterChat = [];
       persist(); state.view = 'server-quiz'; window.scrollTo(0, 0);
     } else if (action === 'start') {
       if (state.user && (!state.studentId || state.studentsStatus !== 'ready')) throw Error('Najpierw dodaj lub wybierz profil ucznia w zak\u0142adce Konto.');
@@ -365,7 +377,7 @@ function runAction(action) {
 restore(); render();
 cloud.watchUser(async user => {
   const epoch = ++authEpoch; persist(); state.user = user; state.authReady = true; state.students = []; state.studentsStatus = user ? 'loading' : 'ready';
-  state.studentId = user ? '' : 'guest'; state.session = null; state.serverSession = null; state.rankings = []; state.rankKey = null; state.analysis = null; state.diagnostic = null;
+  state.studentId = user ? '' : 'guest'; state.session = null; state.serverSession = null; state.gameMasterChat = []; state.rankings = []; state.rankKey = null; state.analysis = null; state.diagnostic = null;
   state.cloudStatus = user ? 'wczytywanie' : 'local'; state.message = ''; if (['quiz', 'result', 'server-quiz', 'server-result'].includes(state.view)) state.view = 'home'; restore(); render();
   if (!user) return;
   try { await refreshStudents(user.uid, epoch); if (!validContext(user.uid, epoch)) return; await sync(); }

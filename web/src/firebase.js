@@ -33,7 +33,7 @@ if (configured) {
 }
 // WP-15: server papers stay dormant until the owner deploys the Callables and sets the flag.
 export const serverPapersEnabled = import.meta.env.VITE_SERVER_PAPERS_ENABLED === 'true';
-const SERVER_CALLABLES = new Set(['generatePublicTestV1', 'attemptEvaluationV1']);
+const SERVER_CALLABLES = new Set(['generatePublicTestV1', 'attemptEvaluationV1', 'gameMasterV1']);
 export async function callServer(name, payload) {
   if (!serverPapersEnabled || !configured || !SERVER_CALLABLES.has(name)) throw Error('Arkusze serwerowe są wyłączone.');
   requireUser();
