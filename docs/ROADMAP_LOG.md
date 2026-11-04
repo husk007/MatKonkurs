@@ -11266,3 +11266,9 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - JVM: kotlinc 2.1 + moshi + coroutines 1.6.4 + JUnit — **12/12 PASS**. ViewModel nieedytowany (brak Android SDK; Google Maven 403).
 - OFFLINE: `node tools/run-offline-tests.mjs` **8/8 PASS**. Niewykonane: Gradle, urządzenie, deploy, GitHub Actions.
 - WP-11 → `BLOCKED (środowisko)`; NEXT: WP-15.
+
+## 2026-11-04 — WP-15 / sesja WWW papieru backendu
+- Baza `main` `3795222` (#346). Dodano `web/src/server-session.js` + test (4) z prawdziwym serwisem WP-08 jako Callable.
+- Brak klucza w stanie/autosave, walidacja odpowiedzi per format, restore po odświeżeniu, finish tylko przez WP-08, `expired` bez finish, eksport rozwiązań tylko po `finished`.
+- OFFLINE: `node tools/run-offline-tests.mjs` **8/8 PASS**. Niewykonane: `npm ci`/`check:local`/Vite, UI, deploy, GitHub Actions.
+- WP-15 `PARTIAL`; NEXT: podpięcie w `main.js` za flagą.
