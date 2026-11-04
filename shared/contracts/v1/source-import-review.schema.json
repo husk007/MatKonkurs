@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://matkonkurs.local/schemas/v1/source-import-review.schema.json",
+  "title": "Private SourceImportReview v1 (not client-publication data)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "sourceSha256", "originKind", "candidate", "confidence", "reviewFields", "reviewStatus", "publishReady"],
+  "properties": {
+    "schemaVersion": { "const": "1.0" },
+    "sourceSha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "originKind": { "enum": ["file", "https"] },
+    "candidate": {
+      "type": "object", "additionalProperties": false,
+      "required": ["contestId", "editionId", "grade", "category", "stage", "documentType"],
+      "properties": {
+        "contestId": { "enum": ["alfik", "kangur", "leon", "omj", "puchacz", "olimpus", null] },
+        "editionId": { "type": ["string", "null"], "pattern": "^20[0-9]{2}([-_]20[0-9]{2})?$" },
+        "grade": { "type": ["integer", "null"], "minimum": 1, "maximum": 8 },
+        "category": { "type": ["string", "null"], "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_.-]*$", "maxLength": 64 },
+        "stage": { "enum": ["stage-1", "stage-2", "stage-3", null] },
+        "documentType": { "enum": ["test", "answer_key", "solution", "statistics", "instructions", "poster", null] }
+      }
+    },
+    "confidence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["contestId", "editionId", "grade", "category", "stage", "documentType"],
+      "properties": {
+        "contestId": { "$ref": "#/$defs/confidence" }, "editionId": { "$ref": "#/$defs/confidence" },
+        "grade": { "$ref": "#/$defs/confidence" }, "category": { "$ref": "#/$defs/confidence" },
+        "stage": { "$ref": "#/$defs/confidence" }, "documentType": { "$ref": "#/$defs/confidence" }
+      }
+    },
+    "reviewFields": { "type": "array", "uniqueItems": true, "items": { "enum": ["contestId", "editionId", "grade", "category", "stage", "documentType"] } },
+    "reviewStatus": { "const": "needs_confirmation" },
+    "publishReady": { "const": false }
+  },
+  "$defs": { "confidence": { "type": "number", "minimum": 0, "maximum": 1 } }
+}
