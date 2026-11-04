@@ -438,6 +438,15 @@ service cloud.firestore {
 
     // WP-18A: URL import request leases and hourly counters are server-only.
     // Their hashed IDs do not grant SDK read/write access to any client.
+    // WP-18A: backend-only signed-upload records and their hourly issuance counters.
+    match /sourceUploads/{uploadKey} {
+      allow read, write: if false;
+    }
+
+    match /sourceUploadQuotaHours/{counterId} {
+      allow read, write: if false;
+    }
+
     match /sourceImportJobs/{jobId} {
       allow read, write: if false;
     }

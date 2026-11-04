@@ -42,7 +42,7 @@ function parseRequest(data) {
 }
 
 /** Persist only metadata in the public Callable response; reject unknown shapes. */
-function publicDraft(value) {
+export function publicDraft(value) {
   const keys = ['schemaVersion', 'sourceSha256', 'status', 'candidate',
     'confidence', 'reviewFields', 'confirmedMetadata', 'publishReady'];
   if (!ownOnly(value, keys) || value.schemaVersion !== '1.0' ||

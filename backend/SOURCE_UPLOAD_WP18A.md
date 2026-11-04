@@ -1,0 +1,22 @@
+# WP-18A — prywatny upload PDF przez Storage (stan faktyczny, bez deployu)
+
+`backend/src/source-upload.mjs`:
+
+- `issue({ownerUid})` — transakcyjnie (fence konta) zapisuje `sourceUploads/{sha256([ownerUid,uploadId])}`
+  (`status:'issued'`, `expiresAt` = cel TTL 24 h) i licznik `sourceUploadQuotaHours` (najwyżej
+  `MAX_UPLOAD_URLS_PER_HOUR = 6` na właściciela/godzinę), po czym wydaje **podpisany URL V4 PUT** na
+  `privateSourceUploads/{ownerUid}/{uploadId}.pdf`: ważny 10 min, `Content-Type: application/pdf`,
+  `x-goog-content-length-range: 1,20971520`. Plik nie przechodzi przez Callable.
+- `consume({ownerUid, uploadId})` — jednorazowo przełącza rekord na `consumed`, sprawdza metadane obiektu
+  (PDF, rozmiar ≤ 20 MiB), pobiera bajty i **zawsze usuwa obiekt** (także przy odrzuceniu).
+- `createSourceUploadCallableRuntime` — niezarejestrowany Callable v2 (Auth + App Check):
+  `{schemaVersion, action:'issue'}` albo `{schemaVersion, action:'import', requestId, uploadId}`; import
+  używa tej samej kwoty 2 importów/godzinę, idempotencji `requestId`, intake `intakePdfFile`, metadanych AI
+  i prywatnego szkicu co import URL; błędy neutralne.
+- Retencja: brak przechowywania po przetworzeniu; porzucone uploady usuwa reguła cyklu życia
+  `storage-lifecycle.json` (prefiks `privateSourceUploads/`, wiek 1 dzień). Storage Rules pozostają
+  `deny` dla klientów (podpisany URL autoryzuje podpis konta usługi).
+
+**MANUAL:** `gsutil lifecycle set storage-lifecycle.json gs://<bucket>`, TTL Firestore dla `expiresAt`,
+uprawnienie `iam.serviceAccounts.signBlob` dla konta funkcji, CORS bucketu dla PUT z domeny WWW, deploy po
+zgodzie właściciela. Testy: `backend/test/source-upload.test.mjs` (OFFLINE, atrapy Storage/Firestore).
