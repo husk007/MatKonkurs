@@ -13,7 +13,7 @@ function database() {
   const calls = [];
   return {documents, calls,
     collection(name) {
-      assert.equal(name, 'privateSourceImportDrafts');
+      assert.ok(['privateSourceImportDrafts','accountDeletionJobs'].includes(name));
       return {doc(id) {return {id, async get() {const value=documents.get(id);return {exists:!!value,data:()=>value};}};}};
     },
     async runTransaction(callback) {
@@ -127,4 +127,14 @@ test('private find refuses corrupted data and invalid owner/SHA', async () => {
   const id=privateSourceDraftId('user-A',hash);
   db.documents.set(id,{...db.documents.get(id),publishReady:true});
   await assert.rejects(store.find({ownerUid:'user-A',sourceSha256:hash}),/rejected/);
+});
+
+test('account-deletion fence blocks both draft creation and later confirmation', async () => {
+  const db=database();const store=createPrivateSourceDraftStore({db});
+  await create(store,'user-B');
+  db.documents.set('user-A',{schemaVersion:'1.0',state:'fenced'});
+  await assert.rejects(create(store,'user-A'),/fence/);
+  db.documents.set('user-B',{schemaVersion:'1.0',state:'fenced'});
+  await assert.rejects(store.confirm({ownerUid:'user-B',sourceSha256:hash,metadata}),/fence/);
+  assert.deepEqual(db.calls,['create']);
 });
