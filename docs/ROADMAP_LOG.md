@@ -11300,3 +11300,9 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Baza `main` `35f0a6a` (#351). Dodano `web/src/game-master-client.js` + test (2); panel na ekranie wyniku serwerowego, `gameMasterV1` w `callServer`; czat tylko w pamięci, reset przy zmianie konta/profilu/arkusza.
 - `cd web && npm run check:local`: **599/599** + build PASS. OFFLINE **8/8 PASS**. Niewykonane: live Vertex, Emulator, deploy, GitHub Actions.
 - WP-16 → `MANUAL`; NEXT: WP-17.
+
+## 2026-11-04 — WP-17 / zaufana publikacja rankingu (backend)
+- Baza `main` `461f1b5` (#352). Dodano `backend/src/ranking-publication.mjs` + test (3), Rules deny `rankingPublications` + test statyczny, DATA_MODEL.
+- Opt-in tylko dla zakończonej próby serwerowej właściciela; publiczny wpis bez identyfikatorów; idempotencja; wycofanie atomowe; fence konta.
+- OFFLINE: `node tools/run-offline-tests.mjs` **8/8 PASS**. Niewykonane: Emulator, deploy, GitHub Actions.
+- WP-17 `PARTIAL`; NEXT: UI publikacji w WWW + skillStats.
