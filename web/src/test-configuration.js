@@ -35,6 +35,8 @@ export function resolveTestConfiguration(selection, profileFor, contests) {
   const count = mode === 'full' ? profile.count : Math.min(mode === 'ten' ? 10 : 5, profile.count);
   return Object.freeze({
     contestId, grade, stage, mode, difficulty, count,
+    // Advisory match only; not submitted as GeneratorRequest data.
+    fullCount: profile.count, scoringModel: profile.scoring,
     // Only normalized, public settings are projected into a future GeneratorRequest.
     publicProfile: Object.freeze({contestId, grade, stage: profile.stage,
       editionId: profile.editionId, category: profile.category,
