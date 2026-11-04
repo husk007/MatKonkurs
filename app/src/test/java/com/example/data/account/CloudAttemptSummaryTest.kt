@@ -59,17 +59,21 @@ class CloudAttemptSummaryTest {
         assertTrue(!cloudPageWindow(emptyList<Int>()).hasMore)
     }
 
-    @Test fun appendingOlderPagesIsIdempotentAndKeepsFirstSeenSummary() {
+    @Test fun appendingOlderPagesQuarantinesContradictoryScores() {
         val first = requireNotNull(parseCloudAttemptSummary(
             "attempt-a", envelope(), "guardian-a", "student-a"))
         val older = first.copy(attemptId = "attempt-b", completedAt = "2026-11-03T00:00:00Z")
         val conflicting = first.copy(totalPoints = 999.0)
-        val result = mergeCloudAttemptPages(listOf(first),
+        val result = reconcileCloudAttemptPages(listOf(first),
             listOf(conflicting, older, older))
-        assertEquals(listOf(first, older), result)
-        assertEquals(result, mergeCloudAttemptPages(result, listOf(first, older)))
+        assertEquals(listOf(older), result.attempts)
+        assertEquals(setOf("student-a" to "attempt-a"), result.conflictingKeys)
+        val repeated = reconcileCloudAttemptPages(result.attempts,
+            listOf(first, older), result.conflictingKeys)
+        assertEquals(result.attempts, repeated.attempts)
+        assertEquals(result.conflictingKeys, repeated.conflictingKeys)
         // Different students do not collide just because their attemptId is the same.
-        assertEquals(2, mergeCloudAttemptPages(listOf(first),
-            listOf(first.copy(studentId = "student-b"))).size)
+        assertEquals(2, reconcileCloudAttemptPages(listOf(first),
+            listOf(first.copy(studentId = "student-b"))).attempts.size)
     }
 }
