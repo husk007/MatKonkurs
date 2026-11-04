@@ -199,19 +199,19 @@ service cloud.firestore {
         ownsStudent(data.payload.studentId);
     }
 
-    // Immutable, untrusted and answer-free per-attempt skill event.
+    // Immutable, untrusted and answer-free skill contribution.
     function validAttemptSkillDelta(data, studentId, attemptId, skillId) {
       let parent = getAfter(/databases/$(database)/documents/students/$(studentId)/attemptsV2/$(attemptId));
       return data is map &&
-        data.keys().hasAll(['ownerUserId', 'payload']) &&
         data.keys().hasOnly(['ownerUserId', 'payload']) &&
+        data.keys().hasAll(['ownerUserId', 'payload']) &&
         isOwner(data) &&
         data.payload is map &&
-        data.payload.keys().hasAll([
+        data.payload.keys().hasOnly([
           'schemaVersion', 'studentId', 'attemptId', 'contestId', 'grade',
           'skillId', 'skillLabel', 'attempts', 'correct', 'wrong', 'skipped', 'completedAt'
         ]) &&
-        data.payload.keys().hasOnly([
+        data.payload.keys().hasAll([
           'schemaVersion', 'studentId', 'attemptId', 'contestId', 'grade',
           'skillId', 'skillLabel', 'attempts', 'correct', 'wrong', 'skipped', 'completedAt'
         ]) &&
@@ -219,248 +219,19 @@ service cloud.firestore {
         data.payload.studentId == studentId &&
         data.payload.attemptId == attemptId &&
         data.payload.skillId == skillId &&
-        skillId.matches('^[a-f0-9]{64}
-      return data.keys().hasAll([
-          'schemaVersion',
-          'contentHash',
-          'title',
-          'contestId',
-          'gradesCsv',
-          'confidence',
-          'isConfirmed',
-          'analysisJson',
-          'generationProfile',
-          'publishedAt'
-        ]) &&
-        data.keys().hasOnly([
-          'schemaVersion',
-          'contentHash',
-          'title',
-          'contestId',
-          'gradesCsv',
-          'confidence',
-          'isConfirmed',
-          'analysisJson',
-          'generationProfile',
-          'publishedAt',
-          'stage',
-          'year',
-          'questionCount'
-        ]);
-    }
-
-    function validReferenceTypes(data, hash) {
-      return data.schemaVersion == 1 &&
-        data.contentHash is string &&
-        data.contentHash == hash &&
-        data.contentHash.matches('^[0-9a-f]{64}$') &&
-        data.title is string &&
-        data.title.size() > 0 &&
-        data.title.size() <= 180 &&
-        data.contestId is string &&
-        data.contestId in ['kangur', 'alfik', 'leon', 'puchacz', 'omj', 'olimpus'] &&
-        data.gradesCsv is string &&
-        data.gradesCsv.size() > 0 &&
-        data.gradesCsv.size() <= 15 &&
-        data.gradesCsv.matches('^[1-8](,[1-8])*$') &&
-        ((data.contestId == 'puchacz' && data.gradesCsv.matches('^[1-3](,[1-3])*$')) ||
-         (data.contestId == 'omj' && data.gradesCsv.matches('^[6-8](,[6-8])*$')) ||
-         (data.contestId == 'kangur' && data.gradesCsv.matches('^[2-8](,[2-8])*$')) ||
-         data.contestId in ['alfik', 'leon', 'olimpus']) &&
-        data.confidence is number &&
-        data.confidence >= 0 &&
-        data.confidence <= 1 &&
-        data.isConfirmed == true &&
-        data.analysisJson is string &&
-        data.analysisJson.size() > 0 &&
-        data.analysisJson.size() <= 100000 &&
-        data.generationProfile is string &&
-        data.generationProfile.size() <= 12000 &&
-        data.publishedAt is int &&
-        data.publishedAt > 0 &&
-        (!('stage' in data) ||
-          (data.stage is string && data.stage.size() <= 100)) &&
-        (!('year' in data) ||
-          (data.year is int && data.year >= 1990 && data.year <= 2100)) &&
-        (!('questionCount' in data) ||
-          (data.questionCount is int &&
-            data.questionCount >= 1 &&
-            data.questionCount <= 100));
-    }
-
-    match /accountDeletionJobs/{userId} {
-      allow read, write: if false;
-    }
-
-    match /users/{userId} {
-      allow read: if isCurrentUser(userId);
-      // A client-only delete would orphan child records; Admin cleanup is gated.
-      allow delete: if false;
-      allow create, update: if ownerCanWrite(userId) &&
-        validUser(request.resource.data);
-    }
-
-    match /students/{studentId} {
-      allow read: if isOwner(resource.data);
-      // Profile deletion must follow audited server cleanup, not a single SDK call.
-      allow delete: if false;
-      allow create: if ownerCanWrite(request.auth.uid) &&
-        validStudent(request.resource.data, studentId);
-      allow update: if ownerCanWrite(request.auth.uid) &&
-        resource.data.ownerUserId == request.auth.uid &&
-        validStudent(request.resource.data, studentId);
-    }
-
-    // PublicTest persistence envelope: { ownerUserId, payload: PublicTest v1 }.
-    // Generated tests are written by trusted backend/Admin SDK only.
-    match /tests/{testId} {
-      allow read: if isOwner(resource.data);
-      allow create, update, delete: if false;
-    }
-
-    // PrivateAnswerKey is backend-only. Admin SDK bypasses client security rules.
-    match /privateAnswerKeys/{testId} {
-      allow read, write: if false;
-    }
-
-    // Attempt persistence envelope: { ownerUserId, payload: Attempt v1 }.
-    match /attempts/{attemptId} {
-      allow read: if isOwner(resource.data);
-      // A historical owner may still query legacy history until the v2
-      // read migration. They may NOT erase a result for a former/deleted
-      // pupil; only a current pupil owner may delete this legacy document.
-      allow delete: if ownerCanWrite(request.auth.uid) &&
-        isOwner(resource.data) &&
-        resource.data.payload is map &&
-        ownsStudent(resource.data.payload.studentId);
-      allow create: if ownerCanWrite(request.auth.uid) &&
-        validAttemptEnvelope(request.resource.data, attemptId);
-      allow update: if ownerCanWrite(request.auth.uid) &&
-        resource.data.ownerUserId == request.auth.uid &&
-        // Existing eligible attempts are read-only to clients, regardless of origin.
-        resource.data.payload.rankingEligible == false &&
-        // Existing document owner/student cannot be silently reassigned by
-        // another child profile reusing the same legacy attemptId.
-        resource.data.payload.studentId == request.resource.data.payload.studentId &&
-        validAttemptEnvelope(request.resource.data, attemptId);
-    }
-
-    // Prepared v2 storage only: no WWW client switch or live migration yet.
-    // Scoped to a student parent so identical attempt IDs cannot collide
-    // across two profiles of the same owner. Preserve legacy /attempts.
-    match /students/{studentId}/attemptsV2/{attemptId} {
-      allow read: if ownsStudent(studentId) &&
-        isOwner(resource.data) &&
-        resource.data.payload is map &&
-        resource.data.payload.studentId == studentId &&
-        resource.data.payload.attemptId == attemptId;
-      allow delete: if false; // Parent cannot be removed by clients while child deltas exist.
-      allow create: if ownerCanWrite(request.auth.uid) &&
-        ownsStudent(studentId) &&
-        validAttemptEnvelope(request.resource.data, attemptId) &&
-        request.resource.data.payload.studentId == studentId;
-      allow update: if false; // Client changes to parent would corrupt immutable deltas.
-    }
-
-    match /students/{studentId}/attemptsV2/{attemptId}/skillDeltas/{skillId} {
-      allow read: if ownsStudent(studentId) &&
-        isOwner(resource.data) &&
-        resource.data.payload is map &&
-        resource.data.payload.studentId == studentId &&
-        resource.data.payload.attemptId == attemptId &&
-        resource.data.payload.skillId == skillId;
-      allow create: if ownerCanWrite(request.auth.uid) &&
-        ownsStudent(studentId) &&
-        validAttemptSkillDelta(request.resource.data, studentId, attemptId, skillId);
-      allow update, delete: if false;
-    }
-
-    // SkillStat persistence envelope: { ownerUserId, payload: SkillStat v1 }.
-    match /skillStats/{statId} {
-      allow read: if isOwner(resource.data);
-      // Do not let a former owner remove skill history after the parent
-      // student profile is transferred or deleted.
-      allow delete: if ownerCanWrite(request.auth.uid) &&
-        isOwner(resource.data) &&
-        resource.data.payload is map &&
-        ownsStudent(resource.data.payload.studentId);
-      allow create: if ownerCanWrite(request.auth.uid) &&
-        validSkillStatEnvelope(request.resource.data);
-      allow update: if ownerCanWrite(request.auth.uid) &&
-        resource.data.ownerUserId == request.auth.uid &&
-        // Prevent silent relabelling of historical skill stats to another
-        // pupil owned by the same parent, as for legacy attempts.
-        resource.data.payload is map &&
-        resource.data.payload.studentId == request.resource.data.payload.studentId &&
-        validSkillStatEnvelope(request.resource.data);
-    }
-
-    // Versioned abstract profiles are safe for clients to read, but only the
-    // trusted backend/admin may publish or mutate them.
-    match /contestProfiles/{profileId} {
-      allow read: if true;
-      allow write: if false;
-    }
-
-    match /referenceProfiles/{profileId} {
-      // Draft/unreviewed statistical profiles remain private. Firestore
-      // rules are not query filters; clients must query approved == true.
-      allow read: if resource.data.approved == true;
-      allow write: if false;
-    }
-
-    // Private corpus metadata (paths, filenames, Storage object references)
-    // must never be visible to Android or WWW clients.
-    match /sourceMetadata/{sourceId} {
-      allow read, write: if false;
-    }
-
-    // Rankings expose only deliberately published pseudonymous entries.
-    // The backend is solely responsible for compatibility-key filtering and writes.
-    match /rankings/{rankingId} {
-      allow read: if signedIn() &&
-        resource.data.rankingEligible == true &&
-        resource.data.isDemoOffline == false;
-      allow write: if false;
-    }
-
-    // Legacy shared abstract-profile collection kept for current Android/web
-    // compatibility until the migration WP. It never stores PDFs or answer keys.
-    match /reference_library_v1/{hash} {
-      allow read: if true;
-      allow create: if validReferenceFields(request.resource.data) &&
-        validReferenceTypes(request.resource.data, hash);
-      allow update, delete: if false;
-    }
-
-    match /{document=**} {
-      allow read, write: if false;
-    }
-  }
-}
-) &&
+        skillId is string && skillId.size() == 64 && skillId.matches('[0-9a-f]+') &&
         data.payload.skillLabel is string &&
-        data.payload.skillLabel.size() > 0 &&
-        data.payload.skillLabel.size() <= 100 &&
+        data.payload.skillLabel.size() > 0 && data.payload.skillLabel.size() <= 100 &&
         data.payload.contestId is string &&
-        data.payload.contestId.size() > 0 &&
-        data.payload.contestId.size() <= 100 &&
-        data.payload.grade is int &&
-        data.payload.grade >= 1 &&
-        data.payload.grade <= 12 &&
-        data.payload.attempts is int &&
-        data.payload.attempts >= 1 &&
-        data.payload.attempts <= 100 &&
-        data.payload.correct is int &&
-        data.payload.correct >= 0 &&
-        data.payload.wrong is int &&
-        data.payload.wrong >= 0 &&
-        data.payload.skipped is int &&
-        data.payload.skipped >= 0 &&
+        data.payload.contestId.size() > 0 && data.payload.contestId.size() <= 100 &&
+        data.payload.grade is int && data.payload.grade >= 1 && data.payload.grade <= 12 &&
+        data.payload.attempts is int && data.payload.attempts >= 1 && data.payload.attempts <= 100 &&
+        data.payload.correct is int && data.payload.correct >= 0 &&
+        data.payload.wrong is int && data.payload.wrong >= 0 &&
+        data.payload.skipped is int && data.payload.skipped >= 0 &&
         data.payload.correct + data.payload.wrong + data.payload.skipped == data.payload.attempts &&
         data.payload.completedAt is string &&
-        data.payload.completedAt.size() > 0 &&
-        data.payload.completedAt.size() <= 64 &&
+        data.payload.completedAt.size() > 0 && data.payload.completedAt.size() <= 64 &&
         parent.data.ownerUserId == request.auth.uid &&
         parent.data.payload.studentId == studentId &&
         parent.data.payload.attemptId == attemptId &&
@@ -604,25 +375,25 @@ service cloud.firestore {
         resource.data.payload is map &&
         resource.data.payload.studentId == studentId &&
         resource.data.payload.attemptId == attemptId;
-      allow delete: if ownerCanWrite(request.auth.uid) &&
-        ownsStudent(studentId) &&
-        isOwner(resource.data) &&
-        resource.data.payload is map &&
-        resource.data.payload.studentId == studentId &&
-        resource.data.payload.attemptId == attemptId;
+      allow delete: if false; // Admin-only cleanup handles child deltas.
       allow create: if ownerCanWrite(request.auth.uid) &&
         ownsStudent(studentId) &&
         validAttemptEnvelope(request.resource.data, attemptId) &&
         request.resource.data.payload.studentId == studentId;
-      allow update: if ownerCanWrite(request.auth.uid) &&
-        ownsStudent(studentId) &&
+      allow update: if false; // Immutable parent protects attached deltas.
+    }
+
+    match /students/{studentId}/attemptsV2/{attemptId}/skillDeltas/{skillId} {
+      allow read: if ownsStudent(studentId) &&
         isOwner(resource.data) &&
         resource.data.payload is map &&
         resource.data.payload.studentId == studentId &&
         resource.data.payload.attemptId == attemptId &&
-        resource.data.payload.rankingEligible == false &&
-        validAttemptEnvelope(request.resource.data, attemptId) &&
-        request.resource.data.payload.studentId == studentId;
+        resource.data.payload.skillId == skillId;
+      allow create: if ownerCanWrite(request.auth.uid) &&
+        ownsStudent(studentId) &&
+        validAttemptSkillDelta(request.resource.data, studentId, attemptId, skillId);
+      allow update, delete: if false;
     }
 
     // SkillStat persistence envelope: { ownerUserId, payload: SkillStat v1 }.
