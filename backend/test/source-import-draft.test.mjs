@@ -14,7 +14,7 @@ function database() {
   return {documents, calls,
     collection(name) {
       assert.equal(name, 'privateSourceImportDrafts');
-      return {doc(id) {return {id};}};
+      return {doc(id) {return {id, async get() {const value=documents.get(id);return {exists:!!value,data:()=>value};}};}};
     },
     async runTransaction(callback) {
       return callback({
@@ -106,4 +106,25 @@ test('unknown owners, wrong SHA and invalid Admin port fail closed', async () =>
   await assert.rejects(create(store,'/other'),/rejected/);
   await assert.rejects(store.confirm({ownerUid:'user-A',sourceSha256:'x',metadata}),/rejected/);
   assert.equal(db.documents.size,0);
+});
+
+
+test('owner-only find reads existing review without leaking other user drafts', async () => {
+  const db=database();const store=createPrivateSourceDraftStore({db});
+  assert.equal(await store.find({ownerUid:'user-A',sourceSha256:hash}),null);
+  const first=await create(store,'user-A');
+  assert.deepEqual(await store.find({ownerUid:'user-A',sourceSha256:hash}),first);
+  assert.equal(await store.find({ownerUid:'user-B',sourceSha256:hash}),null);
+  const confirmed=await store.confirm({ownerUid:'user-A',sourceSha256:hash,metadata});
+  assert.deepEqual(await store.find({ownerUid:'user-A',sourceSha256:hash}),confirmed);
+});
+
+test('private find refuses corrupted data and invalid owner/SHA', async () => {
+  const db=database();const store=createPrivateSourceDraftStore({db});
+  await create(store);
+  await assert.rejects(store.find({ownerUid:'../fake',sourceSha256:hash}),/rejected/);
+  await assert.rejects(store.find({ownerUid:'user-A',sourceSha256:'not-sha'}),/rejected/);
+  const id=privateSourceDraftId('user-A',hash);
+  db.documents.set(id,{...db.documents.get(id),publishReady:true});
+  await assert.rejects(store.find({ownerUid:'user-A',sourceSha256:hash}),/rejected/);
 });

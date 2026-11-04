@@ -66,6 +66,24 @@ export function createPrivateSourceDraftStore({db, now = () => new Date()} = {})
   const doc = (ownerUid, sourceSha256) =>
     db.collection('privateSourceImportDrafts').doc(privateSourceDraftId(ownerUid, sourceSha256));
   return {
+    // Admin-only read for idempotent re-import; never expose this as a direct
+    // client Firestore query. Owners cannot enumerate other owners' drafts.
+    async find({ownerUid, sourceSha256} = {}) {
+      if (!validUid(ownerUid) || !validSha(sourceSha256)) throw failure();
+      const snap = await doc(ownerUid, sourceSha256).get();
+      if (typeof snap?.exists !== 'boolean') throw failure();
+      if (!snap.exists) return null;
+      const record = snap.data();
+      if (record?.schemaVersion !== PRIVATE_SOURCE_DRAFT_SCHEMA ||
+          record.ownerUid !== ownerUid || record.sourceSha256 !== sourceSha256 ||
+          record.publishReady !== false ||
+          !['needs_confirmation', 'confirmed'].includes(record.status) ||
+          !plain(record.review) || !plain(record.review.candidate) ||
+          !plain(record.review.confidence) || !Array.isArray(record.review.reviewFields) ||
+          (record.status === 'confirmed' && !plain(record.confirmedMetadata)) ||
+          (record.status === 'needs_confirmation' && record.confirmedMetadata !== null)) throw failure();
+      return publicResult(record);
+    },
     async create({ownerUid, source, extraction} = {}) {
       if (!validUid(ownerUid)) throw failure();
       const review = prepareSourceImportReview({source, extraction});
