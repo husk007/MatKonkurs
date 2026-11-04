@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.account.CloudAttemptSummary
+import com.example.ui.viewmodel.CloudPublicTestUiState
+import com.example.data.account.RecoveredPublicTest
 import com.example.data.account.cloudOnlyAttempts
 import com.example.data.account.localCloudConflictKeys
 import com.example.data.local.AttemptEntity
@@ -31,6 +33,7 @@ fun HistoryScreen(
     val attempts by viewModel.allAttempts.collectAsState()
     val selected by viewModel.uiState.collectAsState()
     val cloud by viewModel.cloudHistoryState.collectAsState()
+    val preview by viewModel.cloudPublicTestState.collectAsState()
     val cloudMatchesSelection = selected.selectedStudent?.let {
         it.ownerUserId == cloud.ownerUid && it.studentId == cloud.studentId
     } == true
@@ -73,7 +76,7 @@ fun HistoryScreen(
             Spacer(Modifier.height(8.dp))
             Text("Historia z chmury", style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold)
-            Text("Po wybraniu profilu ucznia w Ustawieniach możesz przeglądać wyniki z innych urządzeń, także starsze strony. Szczegóły zadań pozostają lokalne.",
+            Text("Po wybraniu profilu ucznia zobaczysz wyniki z innych urządzeń. Publiczne pytania ukończonych testów można odzyskać po uruchomieniu usługi backendowej; odpowiedzi i rozwiązania pozostają prywatne.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (selected.selectedStudent != null) {
@@ -107,7 +110,14 @@ fun HistoryScreen(
         }
 
         if (remoteOnly.isNotEmpty()) {
-            items(remoteOnly) { summary -> CloudAttemptSummaryCard(summary) }
+            items(remoteOnly) { summary ->
+                CloudAttemptSummaryCard(
+                    summary,
+                    if (preview.ownerUid == cloud.ownerUid && preview.studentId == cloud.studentId &&
+                        preview.attemptId == summary.attemptId) preview else null,
+                    onOpen = { viewModel.recoverCloudPublicTest(summary) }
+                )
+            }
         }
 
         item {
@@ -157,6 +167,10 @@ fun HistoryScreen(
                 )
             }
         }
+    }
+    if (cloudMatchesSelection && preview.ownerUid == cloud.ownerUid &&
+        preview.studentId == cloud.studentId && preview.test != null) {
+        RecoveredPublicTestDialog(preview.test!!, onDismiss = { viewModel.dismissCloudPublicTest() })
     }
 }
 
@@ -231,9 +245,13 @@ fun HistoryAttemptCard(
     }
 }
 
-/** Cloud rows contain only public score metadata; they cannot open an offline review. */
+/** Cloud rows never open an exam, print preview or a local solutions review. */
 @Composable
-private fun CloudAttemptSummaryCard(attempt: CloudAttemptSummary) {
+private fun CloudAttemptSummaryCard(
+    attempt: CloudAttemptSummary,
+    preview: CloudPublicTestUiState?,
+    onOpen: () -> Unit
+) {
     Card(modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -243,9 +261,50 @@ private fun CloudAttemptSummaryCard(attempt: CloudAttemptSummary) {
                 style = MaterialTheme.typography.bodySmall)
             Text("Wynik: ${String.format(java.util.Locale.US, "%.1f", attempt.totalPoints).replace(".", ",")} / ${attempt.maxPoints} pkt (${String.format(java.util.Locale.US, "%.1f", attempt.percentage).replace(".", ",")}%)",
                 style = MaterialTheme.typography.bodyMedium)
-            Text("Wynik z chmury — podgląd bez szczegółów pytań i rozwiązań.",
+            Text("Z chmury można odczytać tylko pytania ukończonego testu, bez odpowiedzi.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedButton(onClick = onOpen, enabled = preview?.loading != true) {
+                Text("Pokaż pytania")
+            }
+            if (preview?.loading == true) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (preview?.error != null) Text(preview.error,
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
         }
     }
+}
+
+/** Text-only read-only rendering: never hand a recovered public test to Exam/Result/Print. */
+@Composable
+private fun RecoveredPublicTestDialog(test: RecoveredPublicTest, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Pytania ukończonego testu") },
+        text = {
+            LazyColumn(modifier = Modifier.heightIn(max = 480.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item {
+                    Text("${test.title} • kl. ${test.grade}", fontWeight = FontWeight.Bold)
+                    Text("Tylko podgląd. Bez odpowiedzi, rozwiązań i ocen poszczególnych pytań.",
+                        style = MaterialTheme.typography.bodySmall)
+                }
+                items(test.instructions) { instruction ->
+                    Text(instruction, style = MaterialTheme.typography.bodySmall)
+                }
+                items(test.questions) { question ->
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Zadanie ${question.number}. ${question.prompt}",
+                            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                        question.options.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        question.statements.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
+                        if (question.hasVisual) Text(
+                            "Element graficzny nie jest wyświetlany w podglądzie tekstowym.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Zamknij") } }
+    )
 }
