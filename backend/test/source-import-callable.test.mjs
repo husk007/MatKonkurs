@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {createSourceImportCallableRuntime} from '../src/source-import-runtime.mjs';
 import {createSourceImportQuota, createFirebaseV2SourceImportCallable,
   SOURCE_IMPORT_CALLABLE_OPTIONS} from '../src/source-import-callable.mjs';
 
@@ -22,7 +24,8 @@ const event = (id=requestId, address=url) => ({auth:{uid:owner},
 function memoryDb() {
   const docs = new Map();
   return {docs,
-    collection(name) {return {doc(id) {return {key:name+'/'+id};}};},
+    collection(name) {return {doc(id) {const key=name+'/'+id;return {key,
+      async get() {const value=docs.get(key);return {exists:value!==undefined,data:()=>value};}};}};},
     async runTransaction(callback) {
       const pending = new Map();
       const tx = {
@@ -161,4 +164,47 @@ test('provider failures and non-whitelisted output do not leak private content',
   const malicious=callable({importer:{importHttps:async()=>({...draft(),
     correctAnswer:'secret'})}});
   await assert.rejects(malicious.fn(event()),e=>e.code==='internal');
+});
+
+test('runtime composes actual PDF intake, Gemini metadata port and private draft replay', async () => {
+  const bytes=Buffer.from('%PDF-1.7\\nsynthetic fixture\\n%%EOF\\n');
+  const source={bytes,sha256:createHash('sha256').update(bytes).digest('hex'),
+    sizeBytes:bytes.length,mime:'application/pdf',originKind:'https'};
+  let modelCalls=0,networkCalls=0;
+  const ai={models:{async generateContent(input) {
+    modelCalls++;
+    assert.equal(input.contents[0].parts[1].inlineData.data,bytes.toString('base64'));
+    return {text:JSON.stringify({metadata:candidate,confidence}),
+      candidates:[{finishReason:'STOP'}]};
+  }}};
+  const db=memoryDb();
+  const fn=createSourceImportCallableRuntime({
+    db,ai,HttpsError,onCall:(_options,handler)=>handler,
+    receiveHttps:async location=>{assert.equal(location,url);networkCalls++;return source;}
+  });
+  const first=await fn(event());
+  assert.equal(first.sourceSha256,source.sha256);
+  assert.equal(first.status,'needs_confirmation');
+  assert.equal(first.publishReady,false);
+  assert.equal(modelCalls,1);
+  assert.equal(networkCalls,1);
+  assert.deepEqual(await fn(event()),first);
+  assert.equal(modelCalls,1);
+  assert.equal(networkCalls,1);
+  assert.deepEqual(await fn(event(otherId)),first);
+  assert.equal(networkCalls,2); // A fresh request must revalidate incoming bytes.
+  assert.equal(modelCalls,1); // Existing owner + SHA draft skips another model call.
+  const docs=JSON.stringify([...db.docs.values()]);
+  assert.ok(!docs.includes(url));
+  assert.ok(!docs.includes(bytes.toString('base64')));
+  for(const forbidden of ['correctAnswer','solution','rubric','pdfBase64'])
+    assert.ok(!docs.includes(forbidden));
+});
+
+test('runtime refuses missing model transport before Callable registration', () => {
+  let registered=0;
+  assert.throws(()=>createSourceImportCallableRuntime({
+    db:memoryDb(),ai:{},onCall:()=>{registered++;},HttpsError
+  }),/Trusted Gemini/);
+  assert.equal(registered,0);
 });
