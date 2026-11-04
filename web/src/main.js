@@ -49,7 +49,7 @@ function home() {
   <label>Konkurs<select id="contest">${options(contests.map(c => [c.id, c.name]), state.contest)}</select></label>
   <label>Klasa<select id="grade">${options(contest.grades.map(g => [g, `Klasa ${g}`]), state.grade)}</select></label>
   ${state.contest === 'puchacz' ? `<label>Etap<select id="stage">${options(['1', '2', '3'].map(s => [s, `Etap ${s}`]), state.stage)}</select></label>` : ''}
-  <label>D\u0142ugo\u015b\u0107<select id="mode">${options([['short', '5 zada\u0144'], ['ten', '10 zada\u0144'], ['full', `Pe\u0142na d\u0142ugo\u015b\u0107: ${p.count} zada\u0144`]], state.mode)}</select></label>
+  <label>D\u0142ugo\u015b\u0107<select id="mode">${options([['short', 'Do 5 zada\u0144'], ['ten', 'Do 10 zada\u0144'], ['full', `Pe\u0142na d\u0142ugo\u015b\u0107: ${p.count} zada\u0144`]], state.mode)}</select></label>
   <label>Trudność<select id="difficulty">${options(state.contest === 'puchacz'
     ? [['mixed', 'Mieszana (lokalny profil treningowy)']]
     : [['mixed', 'Mieszana (1–5)'], [1, '1 — łatwiejsza'], [2, '2'], [3, '3'], [4, '4'], [5, '5 — trudniejsza']], state.difficulty)}</select></label>
@@ -262,17 +262,17 @@ function runAction(action) {
       const recentKey = storageKey(scope, 'recent'), old = readStored(store, recentKey, []);
       const config = resolveTestConfiguration({contestId: state.contest, grade: state.grade,
           stage: state.stage, mode: state.mode, difficulty: state.difficulty}, profileFor, contests);
-        const projected = practiceConfigurationForRequest(config);
-        let exam = createExam({contestId: config.contestId, grade: config.grade, stage: config.stage,
-          mode: config.mode, level: config.localLevel, recent: Array.isArray(old) ? old : []});
-        // Never let a stale UI value or a second resolution mix incompatible profiles.
-        if (exam.profile.profileVersion !== projected.profile.profileVersion ||
-            exam.profile.editionId !== projected.profile.editionId ||
-            exam.profile.category !== projected.profile.category ||
-            exam.profile.stage !== projected.profile.stage) {
-          throw new Error('Profil konkursu zmienił się. Wybierz konfigurację ponownie.');
-        }
-        exam = {...exam, difficulty: projected.difficulty};
+      const projected = practiceConfigurationForRequest(config);
+      let exam = createExam({contestId: config.contestId, grade: config.grade, stage: config.stage,
+        mode: config.mode, level: config.localLevel, recent: Array.isArray(old) ? old : []});
+      // Never let a stale UI value or a second resolution mix incompatible profiles.
+      if (exam.profile.profileVersion !== projected.profile.profileVersion ||
+          exam.profile.editionId !== projected.profile.editionId ||
+          exam.profile.category !== projected.profile.category ||
+          exam.profile.stage !== projected.profile.stage) {
+        throw new Error('Profil konkursu zmienił się. Wybierz konfigurację ponownie.');
+      }
+      exam = {...exam, difficulty: projected.difficulty};
       if (state.source === 'ai') {
         const reference = readStored(store, dataFor('reference'), null), recentPrompts = readStored(store, storageKey(scope, 'ai-recent'), []);
         exam = await ai.generate(exam, { reference: reference?.contestId === state.contest && reference.grades?.includes(state.grade) ? reference : null,
