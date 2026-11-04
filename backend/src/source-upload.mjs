@@ -83,7 +83,9 @@ export function createPrivateSourceUploads({bucket, db, now = Date.now, newId = 
       if (!(bytes instanceof Uint8Array) || bytes.length !== size) throw fail();
       return new Uint8Array(bytes);
     } finally {
-      await file.delete({ignoreNotFound: true}).catch(() => {});
+      // Never report a successful import if private-PDF cleanup failed.
+      // Bucket lifecycle remains a separate fallback for abandoned objects.
+      await file.delete({ignoreNotFound: true}).catch(() => { throw fail(); });
     }
   }
   return Object.freeze({issue, consume});
