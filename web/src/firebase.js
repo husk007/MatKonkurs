@@ -3,6 +3,8 @@ import { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signI
 import { getFirestore, collection, doc, getDoc, getDocs, getDocsFromServer, setDoc, updateDoc, runTransaction, query, where, orderBy, limit, startAfter } from 'firebase/firestore';
 import { initializeAppCheck, ReCaptchaV3Provider, ReCaptchaEnterpriseProvider, getToken } from 'firebase/app-check';
 import { readHistoryWithFallback, errorMessage, collectAccountDiagnostics } from './cloud-utils.js';
+import { resolveFirebaseBootstrap } from './firebase-bootstrap.ts';
+import { assertSharedAttemptV1 } from '../../shared/attempt-contract.mjs';
 import { runInAccountSession } from './account-session-guard.js';
 import { validAttemptIdentity, assertAttemptDocumentIdentity } from './attempt-identity.js';
 import { readCurrentOwnerLegacyHistory } from './legacy-history-owner-guard.js';
@@ -10,20 +12,18 @@ import {projectConfirmedStudentList} from './owned-student-list.js';
 import {persistStudentProfile} from './student-profile-write.js';
 import { confirmedLegacyAttemptPage } from './legacy-history-server-snapshot.js';
 import { readCompleteLegacyOwnerPage } from './legacy-history-complete-query.js';
-const env = import.meta.env;
-const config = { apiKey: env.VITE_FIREBASE_API_KEY, authDomain: env.VITE_FIREBASE_AUTH_DOMAIN, projectId: env.VITE_FIREBASE_PROJECT_ID, appId: env.VITE_FIREBASE_APP_ID };
-export const configured = Object.values(config).every(Boolean);
-export const databaseId = env.VITE_FIRESTORE_DATABASE_ID || '(default)';
-export const appCheckConfigured = !!env.VITE_APPCHECK_RECAPTCHA_SITE_KEY;
+const bootstrap = resolveFirebaseBootstrap(import.meta.env);
+const { config } = bootstrap;
+export const { configured, databaseId, appCheckConfigured } = bootstrap;
 export let firebaseApp;
 let auth, db, appCheck;
 export let historyReadMode = 'owner-only';
 if (configured) {
   firebaseApp = getApps().find(app => app.name === '[DEFAULT]') || initializeApp(config);
   if (appCheckConfigured) appCheck = initializeAppCheck(firebaseApp, {
-    provider: env.VITE_APPCHECK_PROVIDER === 'enterprise'
-      ? new ReCaptchaEnterpriseProvider(env.VITE_APPCHECK_RECAPTCHA_SITE_KEY)
-      : new ReCaptchaV3Provider(env.VITE_APPCHECK_RECAPTCHA_SITE_KEY),
+    provider: bootstrap.appCheckProvider === 'enterprise'
+      ? new ReCaptchaEnterpriseProvider(bootstrap.appCheckSiteKey)
+      : new ReCaptchaV3Provider(bootstrap.appCheckSiteKey),
     isTokenAutoRefreshEnabled: true
   });
   auth = getAuth(firebaseApp); auth.languageCode = 'pl';
@@ -94,6 +94,10 @@ export async function saveAttempt(payload, expectedUid) {
   if (user.uid !== expectedUid) throw Error('Konto zosta\u0142o zmienione. Zapis wstrzymano.');
   if (!payload || typeof payload.isDemoOffline !== 'boolean' || payload.rankingEligible !== false) throw Error('Przegl\u0105darka nie mo\u017ce publikowa\u0107 wynik\u00f3w rankingowych.');
   if (!validAttemptIdentity(payload)) throw Error('Nieprawidłowy identyfikator wyniku. Dane lokalne pozostają zachowane.');
+  // Active WWW cloud writer now enforces shared/contracts/v1/attempt.schema.json
+  // and the nested RankingCompatibility v1. Never upload answer keys here.
+  try { assertSharedAttemptV1(payload); }
+  catch { throw Error('Wynik nie jest zgodny z kontraktem Attempt v1. Dane lokalne pozostają zachowane.'); }
   return runInAccountSession(user, () => auth?.currentUser, async check => {
     const student = await getDoc(doc(db, 'students', payload.studentId));
     check();
