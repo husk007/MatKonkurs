@@ -12,6 +12,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
 import com.example.data.account.AndroidAttemptUploader
+import com.example.data.account.AndroidCloudHistory
+import com.example.data.account.CloudAttemptSummary
 import com.example.data.account.CloudStudent
 import com.example.data.account.SelectedStudentIdentity
 import com.example.data.account.cloudStudentIdForAttempt
@@ -115,6 +117,15 @@ data class ReferenceLibrarySyncUiState(
     val errorMessage: String? = null
 )
 
+data class CloudHistoryUiState(
+    val ownerUid: String? = null,
+    val studentId: String? = null,
+    val attempts: List<CloudAttemptSummary> = emptyList(),
+    val loading: Boolean = false,
+    val hasMore: Boolean = false,
+    val error: String? = null
+)
+
 class MatKonkursViewModel(application: Application) : AndroidViewModel(application) {
     private val db = MatKonkursDatabase.getDatabase(application)
     private val dao = db.attemptDao()
@@ -134,13 +145,42 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
     val referenceImportState: StateFlow<ReferenceImportUiState> = _referenceImportState.asStateFlow()
     private val _referenceLibrarySyncState = MutableStateFlow(ReferenceLibrarySyncUiState())
     val referenceLibrarySyncState: StateFlow<ReferenceLibrarySyncUiState> = _referenceLibrarySyncState.asStateFlow()
+    private val _cloudHistoryState = MutableStateFlow(CloudHistoryUiState())
+    val cloudHistoryState: StateFlow<CloudHistoryUiState> = _cloudHistoryState.asStateFlow()
+    private var cloudHistoryEpoch = 0L
+
+    /** Replaces the whole page on every selection/auth change; late callbacks cannot resurrect another account's scores. */
+    fun refreshCloudHistory() {
+        val epoch = ++cloudHistoryEpoch
+        _cloudHistoryState.value = CloudHistoryUiState()
+        if (_currentScreen.value !is Screen.History ||
+            FirebaseApp.getApps(getApplication()).isEmpty()) return
+        val identity = _uiState.value.selectedStudent ?: return
+        val auth = FirebaseAuth.getInstance()
+        if (auth.currentUser?.uid != identity.ownerUserId) return
+        _cloudHistoryState.value = CloudHistoryUiState(
+            ownerUid = identity.ownerUserId, studentId = identity.studentId, loading = true)
+        AndroidCloudHistory(auth, com.google.firebase.firestore.FirebaseFirestore.getInstance())
+            .read(identity.ownerUserId, identity.studentId) { result ->
+                if (epoch != cloudHistoryEpoch || _currentScreen.value !is Screen.History ||
+                    auth.currentUser?.uid != identity.ownerUserId ||
+                    _uiState.value.selectedStudent != identity) return@read
+                _cloudHistoryState.value = result.fold(
+                    onSuccess = { CloudHistoryUiState(identity.ownerUserId, identity.studentId,
+                        attempts = it.attempts, hasMore = it.hasMore) },
+                    onFailure = { CloudHistoryUiState(identity.ownerUserId, identity.studentId,
+                        error = "Nie udało się potwierdzić historii w chmurze. Sprawdź połączenie i indeksy Firebase.") }
+                )
+            }
+    }
+
     // Conflated signals serialize uploads across login changes and network callbacks.
     private val attemptUploadSignals = Channel<Unit>(Channel.CONFLATED)
     private val connectivityManager = application.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
     private val attemptNetworkCallback = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) { requestAttemptUpload() }
+        override fun onAvailable(network: Network) { requestAttemptUpload(); refreshCloudHistory() }
     }
-    private val attemptAuthListener = FirebaseAuth.AuthStateListener { requestAttemptUpload() }
+    private val attemptAuthListener = FirebaseAuth.AuthStateListener { requestAttemptUpload(); refreshCloudHistory() }
     private var listeningForAttemptNetwork = false
     private var listeningForAttemptAuth = false
     private fun requestAttemptUpload() { attemptUploadSignals.trySend(Unit) }
@@ -204,11 +244,13 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
         }
         _currentScreen.value = screen
         if (screen is Screen.Home || screen is Screen.Settings) requestAttemptUpload()
+        refreshCloudHistory()
     }
     fun setStudentName(name: String) {
         // A manually edited nickname is an offline name, not the selected cloud identity.
         _uiState.update { it.copy(studentName = name, selectedStudent = null) }
         prefs.edit().putString("saved_name", name).apply()
+        refreshCloudHistory()
     }
 
     fun useCloudStudent(student: CloudStudent) {
@@ -220,6 +262,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 selectedStudent = SelectedStudentIdentity(student.studentId, uid, student.displayName))
         }
         requestAttemptUpload()
+        refreshCloudHistory()
     }
 
     fun clearCloudStudentSelection() {
@@ -230,6 +273,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 studentName = if (restoreName) prefs.getString("saved_name", "") ?: "" else it.studentName
             )
         }
+        refreshCloudHistory()
     }
 
     fun reconcileCloudStudentSelection(serverStudents: List<CloudStudent>) {
@@ -721,6 +765,8 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
             FirebaseAuth.getInstance().removeAuthStateListener(attemptAuthListener)
         }
         attemptUploadSignals.close()
+        cloudHistoryEpoch++
+        _cloudHistoryState.value = CloudHistoryUiState()
         super.onCleared()
     }
 
