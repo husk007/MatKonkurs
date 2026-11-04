@@ -45,3 +45,18 @@
 Podpięcie w `MatKonkursViewModel` (online → backend, mapowanie `RemotePublicTest` na ekran
 egzaminu, ocena przez Callable WP-08 zamiast lokalnego klucza), wizualizacje z `visual`,
 kompatybilność historii/Room oraz testy na urządzeniu.
+
+## Transport attemptEvaluationV1 (przyrost klienta Android)
+
+- `SharedAttemptEvaluationClient.kt` koordynuje `start/submit/finish` przez wersjonowane
+  fabryki żądań. Sprawdza `ownerUid` przed wysłaniem i ponownie przed doręczeniem
+  odpowiedzi; pojedynczy request może wywołać callback najwyżej raz.
+- `AndroidSharedAttemptEvaluator.kt` to **nieaktywny jeszcze** adapter Firebase Functions
+  `attemptEvaluationV1`; nie eksportuje i nie wdraża żadnego Callable.
+- Błąd transportu po rozpoczęciu online pozostaje błędem, **nie** jest zamieniany
+  w lokalny wynik ani w arkusz z fikcyjnymi rozwiązaniami. Mapowanie otrzymanych
+  payloadów używa `parseAttemptEvaluationResponse` (rozwiązania tylko w `finished`).
+- Testy `SharedAttemptEvaluationClientTest.kt`: izolacja kont przy callbackach, ochrona
+  przed duplikatem, walidacja requestów i odmowa fikcyjnej oceny po utracie łączności.
+- **Nadal brakuje:** połączenia tej ścieżki z `MatKonkursViewModel` i UI aktywnego
+  egzaminu oraz jawnego eksportu backendu i potwierdzenia na urządzeniu.
