@@ -203,4 +203,4 @@ PublicTest v1 ukończonej próby przez przygotowany serwerowy port Callable.
 To wyłącznie ekran podglądu bez ocen, kluczy odpowiedzi, rozwiązań, eksportu
 i lokalnego zapisu. Podgląd jest unieważniany przy zmianie właściciela/profilu/
 ekranu, nie zastępuje Room. Wymagany ręczny deploy backendowego eksportu
-\`recoverPublicTestV1\`, pełne testy Firebase i urządzeń (nie zrealizowano).
+`recoverPublicTestV1`, pełne testy Firebase i urządzeń (nie zrealizowano).
