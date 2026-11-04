@@ -11321,3 +11321,5 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Baza `main` `39fbe6c` (#355). Dodano `backend/src/source-upload.mjs` + test (3), `storage-lifecycle.json`, Rules deny `sourceUploads`/`sourceUploadQuotaHours` + test statyczny, `backend/SOURCE_UPLOAD_WP18A.md`, DATA_MODEL; `publicDraft` wyeksportowany do ponownego użycia.
 - OFFLINE: `node tools/run-offline-tests.mjs` **8/8 PASS**. Niewykonane: prawdziwy Storage/signBlob, CORS, Emulator, deploy, GitHub Actions.
 - WP-18A `PARTIAL`; NEXT: workflow publikacji abstrakcyjnych profili.
+
+- Review PR #356: wykryto milczące ignorowanie błędu Storage delete; konsumowanie PDF kończy się teraz błędem po nieudanym sprzątaniu + test regresyjny; testów Node po zmianie nie uruchomiono (lokalne narzędzie wykonania niedostępne), sprawdzenie składni statycznej PASS.
