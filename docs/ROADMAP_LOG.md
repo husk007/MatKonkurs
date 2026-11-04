@@ -11058,3 +11058,12 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Not run: full Gradle/JUnit, Firebase SDK/Rules Emulator, App Check, device, npm ci, full OFFLINE 8/8 (checkout DNS inaccessible). GitHub Actions intentionally not triggered/awaited (quota).
 - MANUAL: deploy/verify attemptsV2 index, two-account Rules/App Check, Room migration/device/offline+resume; FIX-0 still BLOCKED; WP-20 owns legacy import.
 - ROADMAP: WP-10 PARTIAL; NEXT versioned skillStats/tests synchronization; no deploy or destructive operation.
+
+### 2026-11-04 — WP-10 / przyrost 6: cloud skillStats read-only
+- Zakres: SkillStat v1 allowlist/parser, dwukrotnie serwerowo potwierdzony Student v1, oddzielny od Room widok Statystyki; brak zapisu i przypisywania legacy po pseudonimie.
+- Ścieżka: root skillStats z filtrami ownerUserId/studentId, maks. 200; błędne/duplikowane wpisy odrzucane całościowo, nie pokazujemy odpowiedzi i rozwiązań.
+- Testy lokalne: kotlinc + 6/6 metod parsera PASS z zastępczym JUnit; kompilacja serwisu z atrapami Firebase SDK PASS (nie prawdziwy Gradle).
+- SHA blobów Kotlin: parser 2d2b0480; reader 2faba128; test f102fca5; bez zmiany shared contract, Room/Rules i bez sekretów.
+- Nie wykonano pełnych 8/8 offline (brak DNS checkoutu), Gradle/JUnit realnego, Firebase Rules Emulator z dwoma kontami, App Check, urządzenia, npm ci ani CI/Actions (limit).
+- MANUAL: realny indeks skillStats/zapytanie, Firebase/Room odbiór; legacy read byłego właściciela pozostaje problemem do WP-20.
+- WP-10 PARTIAL. NEXT: nowy per-attempt owner-checked zapis statystyk i później bezpieczny dostęp do publicznych testów bez answer key.
