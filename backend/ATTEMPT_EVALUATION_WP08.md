@@ -13,7 +13,8 @@ Moduł: `backend/src/attempt-evaluation.mjs` (nieeksportowany jako Cloud Functio
   - Obcy właściciel / nieznana próba → `not_found` bez odczytu answer key.
 - `scoreAttempt(...)` — deterministyczna punktacja zgodna z Android `DeterministicScorer`:
   `kangur`/`alfik` −¼ za błąd, `olimpus` multiple choice ±1 za literę A–D, `omj_test` prawda/fałsz
-  3→1, 2→0,5; pominięcie (`""`/`BRAK`) = 0; wynik ≥ 0. Niepoprawny format multi-select jest
+  3→1, 2→0,5 (jak w Androidzie liczone są też odpowiedzi częściowe, np. `a:T,b:N` bez `c`; etykiety
+  i aliasy T/P/1/TAK, N/F/0/NIE; powtórzony lub nieznany identyfikator = 0 trafień); pominięcie (`""`/`BRAK`) = 0; wynik ≥ 0. Niepoprawny format multi-select jest
   odrzucany (`invalid`), a nie zgadywany.
 - `short_text`/`open_reasoning` nie mają dopasowania tekstowego: wymagają recenzji
   `{schemaVersion, questionId, awardedPoints, maxPoints, rubricVersion, modelId, modelVersion,

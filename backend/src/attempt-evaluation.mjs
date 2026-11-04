@@ -65,6 +65,23 @@ function olimpusLetters(value, pattern = /^[A-D](?:\s*,\s*[A-D])*$/) {
   return new Set(letters).size === letters.length ? new Set(letters) : null;
 }
 
+// Labelled pupil decisions (a:T, b=N ...), any subset of a/b/c, each at most once.
+// Same value aliases as the Android scorer. Malformed input => null (0 matches).
+const STATEMENT_VALUES = new Map([['T', 'T'], ['P', 'T'], ['1', 'T'], ['TRUE', 'T'], ['TAK', 'T'],
+  ['N', 'N'], ['F', 'N'], ['0', 'N'], ['FALSE', 'N'], ['NIE', 'N']]);
+function statementDecisions(raw) {
+  const parts = raw.trim().split(/\s*[,;]\s*|\s+/).filter(Boolean);
+  if (!parts.length || parts.length > 3) return null;
+  const out = new Map();
+  for (const part of parts) {
+    const m = /^([abc])\s*[:=]\s*([A-Za-z0-9]+)$/i.exec(part);
+    const value = m && STATEMENT_VALUES.get(m[2].toUpperCase());
+    if (!value || out.has(m[1].toLowerCase())) return null;
+    out.set(m[1].toLowerCase(), value);
+  }
+  return out;
+}
+
 function validReview(review, question, answerKey) {
   return rec(review) && review.schemaVersion === '1.0' &&
     review.questionId === question.id &&
@@ -88,9 +105,10 @@ function scoreClosed(question, key, raw, scoringModel) {
   if (question.formatId === 'true_false_statements') {
     const expected = canonicalOmjStatementAnswer(question.statements, key.correctAnswer);
     if (expected === null) fail('Invalid private answer');
-    const actual = canonicalOmjStatementAnswer(question.statements, raw);
+    // Android parity: a pupil may decide only some statements (OMJ partial credit).
+    const actual = statementDecisions(raw);
     const matches = actual === null ? 0 :
-      expected.split(',').filter((v, i) => v === actual.split(',')[i]).length;
+      ['a', 'b', 'c'].filter((id, i) => actual.get(id) === expected.split(',')[i]).length;
     if (scoringModel === 'omj_test') {
       return {earned: matches === 3 ? 1 : matches === 2 ? 0.5 : 0, correct: matches === 3};
     }

@@ -11272,3 +11272,8 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Brak klucza w stanie/autosave, walidacja odpowiedzi per format, restore po odświeżeniu, finish tylko przez WP-08, `expired` bez finish, eksport rozwiązań tylko po `finished`.
 - OFFLINE: `node tools/run-offline-tests.mjs` **8/8 PASS**. Niewykonane: `npm ci`/`check:local`/Vite, UI, deploy, GitHub Actions.
 - WP-15 `PARTIAL`; NEXT: podpięcie w `main.js` za flagą.
+
+## 2026-11-04 — WP-08 / P0: częściowe odpowiedzi OMJ prawda/fałsz
+- Wada (błędna ocena): backend wymagał wszystkich trzech decyzji; Android przyznaje 0,5 pkt za 2 trafienia przy pustej trzeciej. Odtwarzalny test w `backend/test/attempt-evaluation.test.mjs`.
+- Poprawka: etykietowany parser decyzji ucznia (podzbiór a/b/c, aliasy jak Android); klucz nadal ściśle kanoniczny.
+- OFFLINE: `node tools/run-offline-tests.mjs` **8/8 PASS**. WP-08 pozostaje `MANUAL`.
