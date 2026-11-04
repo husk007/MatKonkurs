@@ -60,7 +60,11 @@ test('prepared versioned attempt paths bind owner, parent pupil and document ide
   assert.match(child, /resource\.data\.payload\.attemptId == attemptId/);
   assert.match(child, /request\.resource\.data\.payload\.studentId == studentId/);
   assert.match(child, /validAttemptEnvelope\(request\.resource\.data, attemptId\)/);
-  assert.match(child, /resource\.data\.payload\.rankingEligible == false/);
+  // Versioned attempts are immutable to clients (WP-10): no client update or
+  // delete at all, which is stricter than the former rankingEligible gate.
+  assert.match(child, /allow update: if false;/);
+  assert.match(child, /allow delete: if false;/);
+  assert.match(child, /allow create: if ownerCanWrite\(request\.auth\.uid\)/);
   assert.doesNotMatch(child, /allow read, write: if true/);
 });
 
@@ -69,7 +73,7 @@ test('legacy attempt and skill-stat deletes require the current pupil owner', ()
     const block = rulesBlock(collection);
     assert.match(block, /allow read: if isOwner\(resource\.data\);/);
     assert.match(block,
-      /allow delete: if isOwner\(resource\.data\)\s*&&\s*resource\.data\.payload is map\s*&&\s*ownsStudent\(resource\.data\.payload\.studentId\);/);
+      /allow delete: if ownerCanWrite\(request\.auth\.uid\)\s*&&\s*isOwner\(resource\.data\)\s*&&\s*resource\.data\.payload is map\s*&&\s*ownsStudent\(resource\.data\.payload\.studentId\);/);
     assert.doesNotMatch(block, /allow read, delete: if isOwner\(resource\.data\);/);
   }
 });
