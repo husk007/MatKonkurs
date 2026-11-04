@@ -4,6 +4,15 @@ Ten plik jest **archiwum**, nie kolejką zadań. Do 2026-11-02 dziennik cykli ru
 
 ---
 
+## WP-18A — serwerowa analiza PDF i prywatna orkiestracja (2026-11-04)
+**PARTIAL.** Moduły `source-metadata-ai.mjs` (Google GenAI transport, ściśle oczyszczony JSON metadanych) i `source-import-service.mjs` (intake → existing draft lookup → AI → Admin-only draft) bez eksportu Callable i bez zmiany schematu.
+**OWNER:** `source-import-draft.mjs` odczytuje istniejący szkic wyłącznie po UID+SHA; brak klientowego API; brak automatycznej publikacji.
+**OFFLINE ISOLATED:** Node 22.16.0 `node --test backend/test/source-metadata-ai.test.mjs` 8/8 PASS, `node --check` 3/3 PASS; lokalnie odtworzone aktualne zależności review/response oraz stub HTTP intake, **nie** pełny checkout.
+**NIE WYKONANO:** pełny `node tools/run-offline-tests.mjs` (8/8), `npm ci`, pełny backend test, Firebase Emulator/Auth/App Check, live Gemini/Vertex, rzeczywiste PDF/HTTPS, Android/WWW, deploy. DNS do GitHub nie działa; Actions pominięte zgodnie z limitem.
+**NEXT:** Callable v2 Auth/App Check z transakcyjną quota i account-deletion fence, bezpieczny file upload/Storage, emulator dwóch kont i odbiór operatora.
+
+---
+
 ## WP-12 — TypeScript v1 generator + typecheck przed Vite (2026-11-04)
 **PARTIAL.** Deklaracje `shared/generator-protocol.d.mts`, typowany adapter generatora, testy typów bez pól prywatnych; `typescript@5.8.3` przypięty w package i lock; `npm run build` poprzedzony ścisłym `tsc -p tsconfig.json`.
 **OFFLINE (podzbiór, SHA=GitHub):** `tsc` 5.8.3 PASS (6 plików źródłowych/deklaracji), `node --experimental-strip-types --test` 9/9 PASS (platform-shell + firebase-bootstrap), kontrole składni czterech modułów TS PASS.
