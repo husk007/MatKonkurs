@@ -11093,3 +11093,14 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Testy: izolowany Node.js v22.16.0 z testowym zastępnikiem wspólnego walidatora: 8/8 PASS; kontrola składni nowego pliku PASS.
 - Brak: prawdziwy Node z kompletnym shared guard, cały checkout / FIX-0 8/8, npm ci, Firebase SDK/Emulator, Gradle, urządzenia oraz wdrożenie.
 - Bez GitHub Actions (wyczerpany limit), bez deployu i danych produkcyjnych. WP-10 PARTIAL, NEXT klient Android; FIX-0 BLOCKED (DNS).
+
+## 2026-11-04 — WP-10 / Android PublicTest recovery (PR #326)
+- Wejściowy main: `01349d1b34ef9a4073beaa26a5b45b73f83773ee`; branch: `feature/wp-10-android-public-test-recovery-20261104`.
+- Android: klient Callable `recoverPublicTestV1`, tylko tekstowy podgląd w Historii i unieważnianie UID/profil/ekran.
+- Parser: ścisła projekcja `PublicTest v1`, bez answer key/solution/rubric; brak zapisów Room, schematów i deployu.
+- Kotlin 2.x: rzeczywisty parser i testy 4/4 metod PASS; zastępcza adnotacja JUnit.
+- Klient Kotlin skompilowany z atrapami Auth/Functions; prawdziwego Firebase SDK/Gradle nie wykonano.
+- Blob SHA lokalnie = GitHub: parser `69576a5`, klient `78e5685`, test `e290231`; kontrole statyczne 12/12 PASS.
+- `git ls-remote` nie działa: DNS `github.com`; pełny checkout, FIX-0 8/8, `npm ci`, Firebase Emulator/Rules/App Check i urządzenie bez dowodu.
+- GitHub Actions celowo pominięto; port backendowy jest niewdrożony, nazwa Callable wymaga ręcznego eksportu i zgody na deploy.
+- ROADMAP: WP-10 -> MANUAL (nie DONE), do odbioru: Gradle, dwie sesje, integracja SDK, indeksy, migracje i offline. NEXT: WP-12.
