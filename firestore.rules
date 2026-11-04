@@ -430,6 +430,16 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // WP-18A: URL import request leases and hourly counters are server-only.
+    // Their hashed IDs do not grant SDK read/write access to any client.
+    match /sourceImportJobs/{jobId} {
+      allow read, write: if false;
+    }
+
+    match /sourceImportQuotaHours/{counterId} {
+      allow read, write: if false;
+    }
+
     // WP-18A: review drafts are Admin-only. Even owners must use a future
     // authenticated/App-Check-enforced backend review API, never direct SDK.
     match /privateSourceImportDrafts/{draftId} {

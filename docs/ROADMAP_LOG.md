@@ -11208,3 +11208,14 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Tested: isolated Node 22.16.0 with blob-identical source-import-review.mjs; new 7/7 Node tests PASS; source+test node --check PASS; schema JSON parsed.
 - NOT tested: full checkout/offline 8/8 (github.com DNS unavailable), npm ci, Firebase Rules/Admin Emulator, real PDF/HTTPS, Android/WWW, live AI or deploy.
 - Branch: feature/wp-18a-private-draft-confirmation-20261104; PR/merge SHA recorded in GitHub; WP-18A remains PARTIAL.
+
+### 2026-11-04 — WP-18A / verified Callable + quota (jeden przyrost)
+- Kontynuowano istniejący branch `feature/wp-18a-authenticated-import-quota-20261104` z gotową fabryką Callable; baza `main` `1d33240324f95a384402e7377e869ae7029bafc7`, otwartych PR na starcie: 0.
+- Wykonano: Firebase v2 onCall Auth/App Check, strict HTTPS URL + UUID v4, private draft-only payload; Admin quota 2/owner/godzina, request lease 180 s, owner-scoped idempotencja i neutralne błędy.
+- Dodano runtime z wymaganym Google GenAI/ADC portem, testy Callable/kompozycji i jawne Rules deny dla jobs/quota; brak deployable exportu.
+- Zabezpieczono transakcyjnie commit/create i confirm szkicu przed równoległym account deletion fence.
+- STATIC: izolowany V8 na rzeczywistym blob `source-import-callable.mjs`, **10/10 kontroli PASS** z atrapami hash/URL/Firestore (to nie są testy Node).
+- STATIC: parsowanie V8 5/5 zmienionych plików JS po usunięciu import/export PASS; JSON `backend/package.json` sparsowany.
+- TESTY NIEWYKONANE: dodane natywne testy Node, kompletne `npm --prefix backend test`, `npm ci`, `node tools/run-offline-tests.mjs` 8/8 (GitHub DNS/checkout niedostępny), Rules/Admin Emulator, realny HTTPS, Vertex, Android/WWW.
+- GitHub Actions pominięto świadomie (wyczerpany limit); brak produkcyjnego deployu, danych, prywatnych PDF i manualnego evidence.
+- WP-18A `PARTIAL`; NEXT: prywatny file upload Storage + retencja, potwierdzana publikacja abstrakcyjnego profilu, UI ustawień; odbiór Firebase i zgoda właściciela.
