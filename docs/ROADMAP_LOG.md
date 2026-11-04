@@ -11049,3 +11049,12 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Validation missing: full Gradle/JUnit, real Firebase SDK / Rules Emulator two accounts, App Check, Room migration/Android device, deployed `attemptsV2` index.
 - Node >=22 available, but `git ls-remote` cannot resolve github.com; full checkout and `node tools/run-offline-tests.mjs` not executed. GitHub Actions intentionally skipped (quota).
 - Status: WP-10 PARTIAL; no deploy or production reads/writes; NEXT conflict policy and skillStats/tests sync. WP-20 owns legacy migration.
+
+### 2026-11-04 — WP-10 / conflict-aware cloud history (agent cycle)
+- Scope: owner/student-scoped cloud summary conflicts; identical overlaps deduplicated, divergent page copies quarantined in session, local Room detail wins with UI warning.
+- Data: no Room schema/migration, Firestore Rules, shared contract or production data changes. No automatic cloud/local overwrite; no secrets or answer key in conflict diagnostics.
+- Tests: kotlinc JVM with lightweight JUnit stand-ins, exact Git blob SHA of 4 code/test files: 11/11 Kotlin test methods PASS (6 new, 5 existing), compile PASS; this is not Gradle/JUnit on Android.
+- STATIC: reviewed changed Android integration, cloud-only display and conflict preservation; tested helper/test blobs db8490df / 1e78e8af against repository.
+- Not run: full Gradle/JUnit, Firebase SDK/Rules Emulator, App Check, device, npm ci, full OFFLINE 8/8 (checkout DNS inaccessible). GitHub Actions intentionally not triggered/awaited (quota).
+- MANUAL: deploy/verify attemptsV2 index, two-account Rules/App Check, Room migration/device/offline+resume; FIX-0 still BLOCKED; WP-20 owns legacy import.
+- ROADMAP: WP-10 PARTIAL; NEXT versioned skillStats/tests synchronization; no deploy or destructive operation.

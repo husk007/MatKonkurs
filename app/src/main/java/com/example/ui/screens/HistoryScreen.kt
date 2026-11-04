@@ -19,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.account.CloudAttemptSummary
 import com.example.data.account.cloudOnlyAttempts
+import com.example.data.account.localCloudConflictKeys
 import com.example.data.local.AttemptEntity
 import com.example.ui.viewmodel.MatKonkursViewModel
 
@@ -36,6 +37,17 @@ fun HistoryScreen(
     val remoteOnly = if (cloudMatchesSelection) cloudOnlyAttempts(cloud.attempts,
         attempts.mapNotNull { attempt -> attempt.studentId?.let { it to attempt.id } }.toSet())
         else emptyList()
+    // Compare only public score fields. Private evaluationsJson/testJson stay in Room.
+    val localSummaries = if (cloudMatchesSelection) attempts.mapNotNull { attempt ->
+        val studentId = attempt.studentId
+        if (studentId == null || studentId != cloud.studentId) null else CloudAttemptSummary(
+            attempt.id, studentId, attempt.contestId, attempt.grade,
+            attempt.mode, attempt.completedAt, attempt.totalPoints,
+            attempt.maxPoints.toDouble(), attempt.percentage, attempt.durationSeconds)
+    } else emptyList()
+    val conflictCount = if (cloudMatchesSelection)
+        (cloud.conflictingKeys + localCloudConflictKeys(localSummaries, cloud.attempts)).size
+        else 0
 
     LazyColumn(
         modifier = modifier
@@ -75,6 +87,12 @@ fun HistoryScreen(
                     style = MaterialTheme.typography.bodySmall)
             }
             if (cloudMatchesSelection && cloud.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (cloudMatchesSelection && conflictCount > 0) {
+                Text("Wykryto rozbieżne wyniki ($conflictCount). Historia na urządzeniu pozostaje bez zmian; " +
+                    "sprzeczne podsumowania nie są automatycznie łączone. Potrzebna weryfikacja.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error)
+            }
             if (cloudMatchesSelection && cloud.error != null) Text(cloud.error.orEmpty(),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
             if (cloudMatchesSelection && cloud.hasMore) {
