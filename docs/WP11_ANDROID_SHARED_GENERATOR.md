@@ -31,17 +31,28 @@
     pola prywatne przed `finished` → `Rejected`; wynik `finished` musi być wewnętrznie spójny
     (suma punktów, total, liczniki, kolejność rozwiązań), inaczej `Rejected`.
 
+- `SharedOnlineExamFlow.kt` (czysty Kotlin, wstrzyknięte transporty `suspend`):
+  - `prepare(request, contestName, attemptId)` → `Online(ClientTest, attemptId)` albo
+    `UseOffline(reason)` dla: wyłączonej flagi, błędu protokołu/sieci, odrzuconej odpowiedzi,
+    nieobsługiwanej grafiki lub nieudanego `start` → dotychczasowy generator offline bez zmian.
+  - `finish(attemptId, answers)` — `submit` + `finish`; ponowny `finish` na zablokowanej próbie jest
+    idempotentny; `expired` przy `submit` **nie** wywołuje `finish` (spóźnione odpowiedzi nie zostały
+    zapisane, więc ocena dałaby fałszywe zero); błąd sieci → `Unavailable` (odpowiedzi zostają na
+    urządzeniu, brak wyniku 0).
+
 ## Dowody
 
 - `app/src/test/.../SharedGeneratorContractTest.kt` (JUnit 4, 5 testów) — skompilowany i uruchomiony
   lokalnie przez `kotlinc` 2.1 (JVM, bez Android SDK). **Nie** jest to dowód `gradle testDebugUnitTest`.
-- `SharedAttemptEvaluationContractTest.kt` (JUnit, 4 testy) — kompilowany razem z prawdziwymi
-  `Question.kt`/`VisualSpec.kt` (kotlinc 2.1 + moshi 1.15.2), 9/9 PASS łącznie z testem generatora.
+- `SharedAttemptEvaluationContractTest.kt` (4) i `SharedOnlineExamFlowTest.kt` (3, atrapa automatu
+  WP-08) — kompilowane razem z prawdziwymi `Question.kt`/`VisualSpec.kt` (kotlinc 2.1, moshi 1.15.2,
+  kotlinx-coroutines 1.6.4), **12/12 PASS** łącznie z testem generatora.
 - `shared/android-generator-parity.test.mjs` — zgodność listy pól prywatnych i kształtu żądania
   Kotlin ↔ shared oraz kluczy odpowiedzi rzeczywistego `finish` backendu WP-08 ↔ parser Kotlin.
 
 ## Poza zakresem tego przyrostu
 
-Podpięcie w `MatKonkursViewModel` (online → backend, mapowanie `RemotePublicTest` na ekran
-egzaminu, ocena przez Callable WP-08 zamiast lokalnego klucza), wizualizacje z `visual`,
-kompatybilność historii/Room oraz testy na urządzeniu.
+Podpięcie `SharedOnlineExamFlow` w `MatKonkursViewModel` (`generateTest` → `prepare`, przy
+`UseOffline` dotychczasowa ścieżka; `submitExam` dla papieru online → `finish` zamiast
+`DeterministicScorer`), zapis wyniku online w historii/Room i testy na urządzeniu. Wymaga środowiska
+z Android SDK i Google Maven, bo zmiany UI muszą być skompilowane (`gradle testDebugUnitTest`).
