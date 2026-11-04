@@ -39,8 +39,9 @@ fun HistoryScreen(
         else emptyList()
     // Compare only public score fields. Private evaluationsJson/testJson stay in Room.
     val localSummaries = if (cloudMatchesSelection) attempts.mapNotNull { attempt ->
-        if (attempt.studentId != cloud.studentId) null else CloudAttemptSummary(
-            attempt.id, attempt.studentId, attempt.contestId, attempt.grade,
+        val studentId = attempt.studentId
+        if (studentId == null || studentId != cloud.studentId) null else CloudAttemptSummary(
+            attempt.id, studentId, attempt.contestId, attempt.grade,
             attempt.mode, attempt.completedAt, attempt.totalPoints,
             attempt.maxPoints.toDouble(), attempt.percentage, attempt.durationSeconds)
     } else emptyList()
