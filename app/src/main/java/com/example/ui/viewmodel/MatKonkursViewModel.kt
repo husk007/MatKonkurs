@@ -122,7 +122,9 @@ data class CloudHistoryUiState(
     val studentId: String? = null,
     val attempts: List<CloudAttemptSummary> = emptyList(),
     val loading: Boolean = false,
+    val loadingMore: Boolean = false,
     val hasMore: Boolean = false,
+    val nextCursor: AndroidCloudHistory.Cursor? = null,
     val error: String? = null
 )
 
@@ -149,7 +151,7 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
     val cloudHistoryState: StateFlow<CloudHistoryUiState> = _cloudHistoryState.asStateFlow()
     private var cloudHistoryEpoch = 0L
 
-    /** Replaces the whole page on every selection/auth change; late callbacks cannot resurrect another account's scores. */
+    /** Reload first page; invalidate any in-flight callbacks and previous owner-bound cursor. */
     fun refreshCloudHistory() {
         val epoch = ++cloudHistoryEpoch
         _cloudHistoryState.value = CloudHistoryUiState()
@@ -167,9 +169,39 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                     _uiState.value.selectedStudent != identity) return@read
                 _cloudHistoryState.value = result.fold(
                     onSuccess = { CloudHistoryUiState(identity.ownerUserId, identity.studentId,
-                        attempts = it.attempts, hasMore = it.hasMore) },
+                        attempts = it.attempts, hasMore = it.hasMore, nextCursor = it.nextCursor) },
                     onFailure = { CloudHistoryUiState(identity.ownerUserId, identity.studentId,
                         error = "Nie udało się potwierdzić historii w chmurze. Sprawdź połączenie i indeksy Firebase.") }
+                )
+            }
+    }
+
+    /** Append a verified older page without replacing earlier summaries or local Room records. */
+    fun loadOlderCloudHistory() {
+        if (_currentScreen.value !is Screen.History ||
+            FirebaseApp.getApps(getApplication()).isEmpty()) return
+        val identity = _uiState.value.selectedStudent ?: return
+        val auth = FirebaseAuth.getInstance()
+        val current = _cloudHistoryState.value
+        val cursor = current.nextCursor ?: return
+        if (auth.currentUser?.uid != identity.ownerUserId ||
+            current.ownerUid != identity.ownerUserId || current.studentId != identity.studentId ||
+            current.loading || current.loadingMore || !current.hasMore) return
+        val epoch = ++cloudHistoryEpoch
+        _cloudHistoryState.value = current.copy(loadingMore = true, error = null)
+        AndroidCloudHistory(auth, com.google.firebase.firestore.FirebaseFirestore.getInstance())
+            .read(identity.ownerUserId, identity.studentId, cursor) { result ->
+                if (epoch != cloudHistoryEpoch || _currentScreen.value !is Screen.History ||
+                    auth.currentUser?.uid != identity.ownerUserId ||
+                    _uiState.value.selectedStudent != identity) return@read
+                val prior = _cloudHistoryState.value
+                _cloudHistoryState.value = result.fold(
+                    onSuccess = { page -> prior.copy(
+                        attempts = com.example.data.account.mergeCloudAttemptPages(prior.attempts, page.attempts),
+                        loadingMore = false, hasMore = page.hasMore, nextCursor = page.nextCursor, error = null
+                    ) },
+                    onFailure = { prior.copy(loadingMore = false,
+                        error = "Nie udało się pobrać starszych wyników. Spróbuj ponownie po połączeniu z siecią.") }
                 )
             }
     }
