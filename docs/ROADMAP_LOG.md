@@ -11053,7 +11053,7 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 ### 2026-11-04 — WP-10 / conflict-aware cloud history (agent cycle)
 - Scope: owner/student-scoped cloud summary conflicts; identical overlaps deduplicated, divergent page copies quarantined in session, local Room detail wins with UI warning.
 - Data: no Room schema/migration, Firestore Rules, shared contract or production data changes. No automatic cloud/local overwrite; no secrets or answer key in conflict diagnostics.
-- Tests: kotlinc JVM with stand-in CloudAttemptSummary/JUnit (source and test Git blob SHA verified): 6/6 new Kotlin test methods PASS; standalone compilation PASS.
+- Tests: kotlinc JVM with lightweight JUnit stand-ins, exact Git blob SHA of 4 code/test files: 11/11 Kotlin test methods PASS (6 new, 5 existing), compile PASS; this is not Gradle/JUnit on Android.
 - STATIC: reviewed changed Android integration, cloud-only display and conflict preservation; tested helper/test blobs db8490df / 1e78e8af against repository.
 - Not run: full Gradle/JUnit, Firebase SDK/Rules Emulator, App Check, device, npm ci, full OFFLINE 8/8 (checkout DNS inaccessible). GitHub Actions intentionally not triggered/awaited (quota).
 - MANUAL: deploy/verify attemptsV2 index, two-account Rules/App Check, Room migration/device/offline+resume; FIX-0 still BLOCKED; WP-20 owns legacy import.
