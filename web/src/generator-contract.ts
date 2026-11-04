@@ -14,6 +14,7 @@ export type WebContestProfile = Readonly<{
 export type WebPracticeExam = Readonly<{
   profile: WebContestProfile;
   mode: string;
+  difficulty?: GeneratorRequestV1['difficulty'];
 }>;
 
 /** Prepare a wire request without exposing questions, answers, pupil IDs or source documents.
@@ -30,7 +31,7 @@ export function prepareWebGeneratorRequest(exam: WebPracticeExam, requestId: str
     category: profile?.category ?? null,
     stage: profile?.stage ?? null,
     mode: exam?.mode,
-    difficulty: 'mixed',
+    difficulty: exam?.difficulty ?? 'mixed',
     profileVersion: profile?.profileVersion,
     executionMode: 'online'
   };

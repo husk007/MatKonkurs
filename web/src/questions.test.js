@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {contests,profileFor,makeQuestions,score} from './questions.js';
+import {contests,profileFor,makeQuestions,createExam,score} from './questions.js';
 test('ka\u017cda klasa konkursu tworzy poprawne autorskie \u0107wiczenia',()=>{
   for(const contest of contests) for(const grade of contest.grades){
     const qs=makeQuestions(contest.id,grade,12,20260929);
@@ -19,3 +19,13 @@ test('OMJ obejmuje klasy 6-8 zgodnie z profilem Android i macierz\u0105 \u017ar\
 });
 
 test('Olimpus uses source-backed grades 4-8 and 30-question profile',()=>{for(let g=4;g<=8;g++){const p=profileFor('olimpus',g);assert.equal(p.count,30);assert.equal(p.minutes,80);assert.equal(p.options,4);}assert.throws(()=>profileFor('olimpus',3));});
+
+test('WP-14: requested ten cannot exceed a shorter versioned Puchacz profile',()=>{
+  for (const grade of [1,2,3]) for (const stage of ['1','2','3']) {
+    const p=profileFor('puchacz',grade,stage);
+    const exam=createExam({contestId:'puchacz',grade,stage,mode:'ten',seed:42});
+    assert.equal(exam.questions.length,Math.min(10,p.count));
+    assert.equal(exam.profile.profileVersion,p.profileVersion);
+    assert.equal(exam.profile.stage,p.stage);
+  }
+});

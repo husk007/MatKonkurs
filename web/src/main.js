@@ -10,12 +10,13 @@ import { renderVisual } from './visual.js';
 import { presentHistoryScore } from './history-score-text.js';
 import { withoutAttemptIdentity } from './attempt-identity.js';
 import { selectConfirmedStudent } from './student-roster-confirmation.js';
+import { resolveTestConfiguration, practiceConfigurationForRequest } from './test-configuration.js';
 const app = document.querySelector('#app');
 let store;
 try { store = window.localStorage; }
 catch { const memory = new Map(); store = { getItem: k => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v) }; }
 const state = { view: 'home', user: null, students: [], studentsStatus: 'loading', studentId: 'guest', scope: 'guest', authReady: false,
-  contest: 'leon', grade: 3, stage: '1', mode: 'full', source: 'local', session: null, history: [], busy: false, message: '',
+  contest: 'leon', grade: 3, stage: '1', mode: 'full', difficulty: 'mixed', source: 'local', session: null, history: [], busy: false, message: '',
   cloudStatus: 'local', profiles: [], libraryState: 'loading', rankings: [], rankKey: null, diagnostic: null, analysis: null,
   settings: readStored(store, 'matkonkurs-settings-v2', { largeText: false, timer: false }) };
 let authEpoch = 0, syncing = null;
@@ -48,8 +49,12 @@ function home() {
   <label>Konkurs<select id="contest">${options(contests.map(c => [c.id, c.name]), state.contest)}</select></label>
   <label>Klasa<select id="grade">${options(contest.grades.map(g => [g, `Klasa ${g}`]), state.grade)}</select></label>
   ${state.contest === 'puchacz' ? `<label>Etap<select id="stage">${options(['1', '2', '3'].map(s => [s, `Etap ${s}`]), state.stage)}</select></label>` : ''}
-  <label>D\u0142ugo\u015b\u0107<select id="mode">${options([['short', '5 zada\u0144'], ['ten', '10 zada\u0144'], ['full', `Pe\u0142na d\u0142ugo\u015b\u0107: ${p.count} zada\u0144`]], state.mode)}</select></label>
+  <label>D\u0142ugo\u015b\u0107<select id="mode">${options([['short', 'Do 5 zada\u0144'], ['ten', 'Do 10 zada\u0144'], ['full', `Pe\u0142na d\u0142ugo\u015b\u0107: ${p.count} zada\u0144`]], state.mode)}</select></label>
+  <label>Trudność<select id="difficulty">${options(state.contest === 'puchacz'
+    ? [['mixed', 'Mieszana (lokalny profil treningowy)']]
+    : [['mixed', 'Mieszana (1–5)'], [1, '1 — łatwiejsza'], [2, '2'], [3, '3'], [4, '4'], [5, '5 — trudniejsza']], state.difficulty)}</select></label>
   <label>Generator<select id="source">${options([['local', 'Lokalny bank treningowy'], ['ai', 'Nowe zadania AI (online)']], state.source)}</select></label></div>
+  <p class="muted">Kategoria: ${e(p.category)} · Etap: ${e(p.stage)} · Wersja profilu treningowego: ${e(p.profileVersion)}. Poziom trudności jest celem treningu, nie gwarancją poziomu konkursowego.</p>
   <p class="muted">${e(p.notice)}</p>
   ${state.source === 'ai' ? `<p class="notice">Nowe zadania tworzy Firebase AI Logic, a osobne wywo\u0142anie sprawdza odpowiedzi i j\u0119zyk. AI mo\u017ce si\u0119 myli\u0107. To trening, nie ranking centralny. Wysy\u0142amy klas\u0119 i parametry arkusza, bez imienia ucznia. Wywo\u0142ania zu\u017cywaj\u0105 limit AI.</p><p>${e(ai.unavailableReason())}</p>` : ''}
   <div class="actions">${button('start', state.source === 'ai' ? 'Wygeneruj arkusz AI' : 'Rozpocznij trening', true)}${state.session ? button('resume', state.session.finishedAt === null ? 'Wzn\u00f3w arkusz' : 'Ostatni wynik') : ''}</div></section>`;
@@ -130,9 +135,9 @@ function render() {
   app.querySelectorAll('[data-nav]').forEach(el => el.onclick = ev => { ev.preventDefault(); if (!state.busy && isShellRoute(el.dataset.nav)) navigate(el.dataset.nav); });
   app.querySelectorAll('[data-action]').forEach(el => el.onclick = () => runAction(el.dataset.action));
   app.querySelector('#student-select')?.addEventListener('change', ev => { persist(); state.studentId = ev.target.value; writeStored(store, dataFor('selected'), state.studentId); restore(); render(); });
-  for (const id of ['contest', 'grade', 'stage', 'mode', 'source']) app.querySelector('#' + id)?.addEventListener('change', ev => {
-    state[id] = id === 'grade' ? Number(ev.target.value) : ev.target.value;
-    if (id === 'contest') { const c = contests.find(x => x.id === state.contest); if (!c.grades.includes(state.grade)) state.grade = c.grades[0]; state.stage = '1'; }
+  for (const id of ['contest', 'grade', 'stage', 'mode', 'difficulty', 'source']) app.querySelector('#' + id)?.addEventListener('change', ev => {
+    state[id] = id === 'grade' ? Number(ev.target.value) : id === 'difficulty' && ev.target.value !== 'mixed' ? Number(ev.target.value) : ev.target.value;
+    if (id === 'contest') { const c = contests.find(x => x.id === state.contest); if (!c.grades.includes(state.grade)) state.grade = c.grades[0]; state.stage = '1'; if (state.contest === 'puchacz') state.difficulty = 'mixed'; }
     render();
   });
   const q = state.view === 'quiz' ? state.session?.exam.questions[state.session.index] : null;
@@ -255,7 +260,19 @@ function runAction(action) {
       if (state.session?.finishedAt === null && !confirm('Zast\u0105pi\u0107 niezako\u0144czony arkusz?')) return;
       const scope = state.scope, epoch = authEpoch, uid = state.user?.uid;
       const recentKey = storageKey(scope, 'recent'), old = readStored(store, recentKey, []);
-      let exam = createExam({ contestId: state.contest, grade: state.grade, stage: state.stage, mode: state.mode, recent: Array.isArray(old) ? old : [] });
+      const config = resolveTestConfiguration({contestId: state.contest, grade: state.grade,
+          stage: state.stage, mode: state.mode, difficulty: state.difficulty}, profileFor, contests);
+      const projected = practiceConfigurationForRequest(config);
+      let exam = createExam({contestId: config.contestId, grade: config.grade, stage: config.stage,
+        mode: config.mode, level: config.localLevel, recent: Array.isArray(old) ? old : []});
+      // Never let a stale UI value or a second resolution mix incompatible profiles.
+      if (exam.profile.profileVersion !== projected.profile.profileVersion ||
+          exam.profile.editionId !== projected.profile.editionId ||
+          exam.profile.category !== projected.profile.category ||
+          exam.profile.stage !== projected.profile.stage) {
+        throw new Error('Profil konkursu zmienił się. Wybierz konfigurację ponownie.');
+      }
+      exam = {...exam, difficulty: projected.difficulty};
       if (state.source === 'ai') {
         const reference = readStored(store, dataFor('reference'), null), recentPrompts = readStored(store, storageKey(scope, 'ai-recent'), []);
         exam = await ai.generate(exam, { reference: reference?.contestId === state.contest && reference.grades?.includes(state.grade) ? reference : null,

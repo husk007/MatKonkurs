@@ -11157,3 +11157,14 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Brak pełnego checkoutu: `git ls-remote` kończy się DNS github.com; nie uruchomiono `npm ci`, pełnego `npm test`, `npm run check:local`, FIX-0 8/8 ani Firebase Emulator/Android.
 - GitHub Actions pominięte celowo (limit), brak zmian w Firebase Rules/Room/Student v1, prywatnych Sources, sekretach i danych użytkowników; bez deployu.
 - Status WP-13: MANUAL (bramki Auth/App Check/Rules dwa konta, Android/WWW i testy przeglądarkowe); NEXT WP-14.
+
+### 2026-11-04 — WP-14 / konfiguracja WWW (po WP-13)
+- Stan wejściowy `main`: `399d250216c853be669b7004eef784b7909506f9`; WP-04 w PR #17, WP-13 w PR #332; brak otwartych PR.
+- Branch: `feature/wp-14-versioned-web-configuration-20261104`; implementacja przed logiem: `8956f4c9c69db598f1db3f24defb1c1b09e0189d`.
+- Wybór konkursu, klasy, etapu, długości i trudności jest walidowany względem wersjonowanych lokalnych profili; Puchacz tylko `mixed`, OMJ nadal test.
+- Profil wysyłany do kontraktu generatora to tylko jawna, kanoniczna projekcja (bez danych ucznia, PDF i rozwiązań).
+- Cel trudności trafia do offline level oraz do prompta AI; brak pomiaru skuteczności kalibracji i zatwierdzonego profilu backendu.
+- OFFLINE (izolowany podzbiór o Git blob SHA zgodnych z gałęzią): Node 22.16.0, 5/5 testów `test-configuration.test.js` PASS i 2/2 `node --check` PASS.
+- STATIC: parser V8 przyjął `main.js`, `ai-core.js`, moduł konfiguracji i test; TypeScript, pełny Vite i integracje nieuruchomione.
+- Pełny checkout, `npm ci`, `npm run check:local`, Firebase Emulator, Android i testy przeglądarkowe niewykonane (DNS do github.com niedostępny); Actions celowo pominięte.
+- WP-14 pozostaje PARTIAL; NEXT: serwerowo zatwierdzone `referenceProfiles`/policy i jawna kalibracja; bez deployu i danych produkcyjnych.
