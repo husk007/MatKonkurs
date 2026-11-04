@@ -151,7 +151,7 @@ fun AccountProfilesSection(viewModel: MatKonkursViewModel) {
                     }
                 }
                 if (!loading) TextButton(onClick = { reload(uid ?: return@TextButton) }) { Text("Odśwież listę") }
-                Text("Wybierz profil i wróć do nowego testu. Nowe wyniki zachowają studentId lokalnie, ale nie są jeszcze synchronizowane.", style = MaterialTheme.typography.bodySmall)
+                Text("Wybierz profil przed testem. Nowe wyniki są wysyłane do chmury po odzyskaniu połączenia; podsumowania z innych urządzeń sprawdzisz w Historii. Starsze wyniki pozostają lokalne.", style = MaterialTheme.typography.bodySmall)
                 Text("Usuwanie konta i profili wraz z powiązaną historią wymaga osobnego, bezpiecznego procesu serwerowego.", style = MaterialTheme.typography.bodySmall)
             }
             if (loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
