@@ -11323,3 +11323,12 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - WP-18A `PARTIAL`; NEXT: workflow publikacji abstrakcyjnych profili.
 
 - Review PR #356: wykryto milczące ignorowanie błędu Storage delete; konsumowanie PDF kończy się teraz błędem po nieudanym sprzątaniu + test regresyjny; testów Node po zmianie nie uruchomiono (lokalne narzędzie wykonania niedostępne), sprawdzenie składni statycznej PASS.
+
+## 2026-11-05 — WP-18A: weryfikowana publikacja profili (przyrost)
+- `main` start: `b194d530f485599ede78f916220e6cf5d2c33faf`; PR #17 (WP-04) sprawdzony jako merged 2026-10-08; bez otwartych PR na początku cyklu.
+- Zakres: prywatny port transakcyjnego Admin Firestore; zatwierdzony przez operatora abstrakcyjny ReferenceProfile v1, bez źródłowego SHA i PDF w publicznym payloadzie.
+- Potwierdzenie publikacji zapisywane w prywatnym szkicu; ponowienie idempotentne, konflikt wersji/identyfikatora zatrzymuje zapis; konto w trakcie usuwania blokuje transakcję.
+- Schemat PrivateSourceDraft v1 rozszerzony opcjonalnie; dokumentacja: `backend/SOURCE_PROFILE_PUBLICATION_WP18A.md`.
+- OFFLINE lokalnie (Node v22.16.0, izolowane dwa pliki): `node --test backend/test/source-profile-publication.test.mjs` 5/5 PASS; `node --check` moduł+test PASS.
+- Nie uruchomiono pełnego `node tools/run-offline-tests.mjs`, `npm ci`, Firebase Emulator, integracji/telefonu ani Actions; brak deployu.
+- WP-18A nadal PARTIAL; następny zakres: zabezpieczony właścicielski API przeglądu/korekty szkicu, oddzielny operator gate publikacji, potem UI ustawień.
