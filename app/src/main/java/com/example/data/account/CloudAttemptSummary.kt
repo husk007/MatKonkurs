@@ -60,3 +60,20 @@ fun parseCloudAttemptSummary(
 fun cloudOnlyAttempts(
     remote: List<CloudAttemptSummary>, localKeys: Set<Pair<String, String>>
 ): List<CloudAttemptSummary> = remote.filterNot { (it.studentId to it.attemptId) in localKeys }
+
+
+/** The lookahead row signals another page; only visible rows can become the next cursor. */
+internal const val CLOUD_HISTORY_PAGE_SIZE = 50
+
+internal data class CloudPageWindow<T>(val visible: List<T>, val hasMore: Boolean)
+
+internal fun <T> cloudPageWindow(rows: List<T>): CloudPageWindow<T> =
+    CloudPageWindow(rows.take(CLOUD_HISTORY_PAGE_SIZE), rows.size > CLOUD_HISTORY_PAGE_SIZE)
+
+/** Keep first-seen server summary across overlapping pages; never replace a local detail. */
+fun mergeCloudAttemptPages(
+    previous: List<CloudAttemptSummary>, next: List<CloudAttemptSummary>
+): List<CloudAttemptSummary> {
+    val seen = previous.mapTo(mutableSetOf()) { it.studentId to it.attemptId }
+    return previous + next.filter { seen.add(it.studentId to it.attemptId) }
+}
