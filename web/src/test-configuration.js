@@ -3,7 +3,6 @@
 const MODES = new Set(['short', 'ten', 'full']);
 const FIELDS = new Set(['contestId', 'grade', 'stage', 'mode', 'difficulty']);
 const DIFFICULTIES = new Set(['mixed', 1, 2, 3, 4, 5]);
-const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
 
 export function resolveTestConfiguration(selection, profileFor, contests) {
   if (!selection || typeof selection !== 'object' || Array.isArray(selection) ||
@@ -17,7 +16,8 @@ export function resolveTestConfiguration(selection, profileFor, contests) {
       !Number.isInteger(grade) || !contest.grades.includes(grade) ||
       typeof stage !== 'string' ||
       (contestId === 'puchacz' ? !['1', '2', '3'].includes(stage) : stage !== '1') ||
-      !MODES.has(mode) || !DIFFICULTIES.has(difficulty)) {
+      !MODES.has(mode) || !DIFFICULTIES.has(difficulty) ||
+      (contestId === 'puchacz' && difficulty !== 'mixed')) {
     throw new TypeError('Nieobsługiwany konkurs, klasa, etap, tryb lub trudność.');
   }
   // Re-resolve each time; do not trust stale form fields, Firestore cache,
