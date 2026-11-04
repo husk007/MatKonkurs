@@ -50,7 +50,11 @@ export function createFirestoreAttemptEvaluationPorts({db, clock = () => Date.no
           if (!student.exists || student.data()?.ownerUserId !== ownerUid ||
               attempt.studentId !== out.record.studentId || attempt.attemptId !== attemptId)
             throw new Error('Pupil profile no longer owned');
-          tx.create(studentRef.collection('attemptsV2').doc(attemptId), {ownerUserId: ownerUid, payload: attempt});
+          const attemptRef = studentRef.collection('attemptsV2').doc(attemptId);
+          tx.create(attemptRef, {ownerUserId: ownerUid, payload: attempt});
+          // WP-17: shared skill progress (same envelope and ids as Android WP-10 deltas).
+          for (const delta of out.record.skillDeltas ?? [])
+            tx.create(attemptRef.collection('skillDeltas').doc(delta.skillId), {ownerUserId: ownerUid, payload: delta.payload});
         }
         if (out.record) tx.set(sessionRef, {...out.record, updatedAt: new Date(clock()).toISOString()});
         return out.result;

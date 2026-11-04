@@ -16,6 +16,7 @@ import { newServerSession, setServerAnswer, restoreServerSession, finishServerSe
 import { renderServerQuiz, renderServerResult, serverPaperRenderable, composeStatements } from './server-quiz-view.js';
 import { prepareWebGeneratorRequest, invokeWebGenerator } from './generator-contract.ts';
 import { askGameMaster, renderGameMasterPanel, GAME_MASTER_CALLABLE } from './game-master-client.js';
+import { changeRankingPublication, renderRankingPanel, RANKING_PUBLICATION_CALLABLE } from './ranking-publication-client.js';
 const app = document.querySelector('#app');
 let store;
 try { store = window.localStorage; }
@@ -148,7 +149,7 @@ function render() {
   document.documentElement.classList.toggle('large-text', !!state.settings.largeText);
   const views = { home, quiz, result, history, account, settings, tools, rankings,
     'server-quiz': () => state.serverSession ? renderServerQuiz(state.serverSession, button) : '<p>Najpierw utw\u00f3rz arkusz.</p>',
-    'server-result': () => renderServerResult(state.serverSession, button) + renderGameMasterPanel(state.serverSession, state.gameMasterChat, state.busy) };
+    'server-result': () => renderServerResult(state.serverSession, button) + renderRankingPanel(state.serverSession, button) + renderGameMasterPanel(state.serverSession, state.gameMasterChat, state.busy) };
   app.innerHTML = `<div class="shell"><header><a class="brand" href="#" data-nav="home">Mat<span>Konkurs</span></a>${renderPrimaryNavigation(state.view, state.busy)}</header><main aria-busy="${state.busy}"><div class="message" role="status" aria-live="polite">${e(state.message)}</div>${views[state.view]()}</main><footer><strong>MatKonkurs</strong><p>Autorskie materia\u0142y treningowe. To nie s\u0105 oficjalne arkusze konkurs\u00f3w.</p></footer></div>`;
   if (state.busy) app.querySelectorAll('input, select, button').forEach(el => { el.disabled = true; });
   if (!state.authReady) app.querySelector('[data-action="start"]')?.setAttribute('disabled', '');
@@ -302,7 +303,15 @@ function runAction(action) {
   if (action === 'confirm-reference' && state.analysis) { writeStored(store, dataFor('reference'), state.analysis); state.analysis = null; state.message = 'Metadane zapisane lokalnie. Umiej\u0119tno\u015bci b\u0119d\u0105 u\u017cyte przy generowaniu AI dla zgodnego konkursu i klasy.'; return render(); }
   const selectedRanking = app.querySelector('#ranking-key')?.value;
   runAsync(async () => {
-    if (action === 'server-finish') {
+    if (action === 'server-rank-publish' || action === 'server-rank-withdraw') {
+      const s = state.serverSession, uid = state.user?.uid, epoch = authEpoch;
+      if (action === 'server-rank-publish' && !confirm('Opublikowa\u0107 wynik w rankingu centralnym pod pseudonimem ucznia?')) return;
+      const out = await changeRankingPublication(s, action === 'server-rank-publish' ? 'publish' : 'withdraw',
+        payload => cloud.callServer(RANKING_PUBLICATION_CALLABLE, payload));
+      if (!validContext(uid, epoch) || state.serverSession !== s) return;
+      if (out.ok) { s.rankingPublished = out.published; persist(); }
+      state.message = out.message;
+    } else if (action === 'server-finish') {
       const s = state.serverSession, uid = state.user?.uid, epoch = authEpoch;
       if (!s) return;
       const status = await finishServerSession(s, payload => cloud.callServer('attemptEvaluationV1', payload));
