@@ -11,6 +11,7 @@ import { presentHistoryScore } from './history-score-text.js';
 import { withoutAttemptIdentity } from './attempt-identity.js';
 import { selectConfirmedStudent } from './student-roster-confirmation.js';
 import { resolveTestConfiguration, practiceConfigurationForRequest } from './test-configuration.js';
+import { approvedCalibrationNotice } from './approved-practice-profile.js';
 const app = document.querySelector('#app');
 let store;
 try { store = window.localStorage; }
@@ -263,6 +264,8 @@ function runAction(action) {
       const config = resolveTestConfiguration({contestId: state.contest, grade: state.grade,
           stage: state.stage, mode: state.mode, difficulty: state.difficulty}, profileFor, contests);
       const projected = practiceConfigurationForRequest(config);
+      const calibration = await cloud.loadApprovedPracticeProfile(config);
+      if (state.scope !== scope || !validContext(uid, epoch)) return;
       let exam = createExam({contestId: config.contestId, grade: config.grade, stage: config.stage,
         mode: config.mode, level: config.localLevel, recent: Array.isArray(old) ? old : []});
       // Never let a stale UI value or a second resolution mix incompatible profiles.
@@ -283,7 +286,7 @@ function runAction(action) {
       }
       state.session = newSession(exam, scope);
       if (state.settings.timer) state.session.deadline = state.session.startedAt + (state.mode === 'full' ? exam.profile.minutes : Math.max(15, exam.questions.length * 3)) * 60000;
-      writeStored(store, recentKey, exam.questions.map(q => q.template)); persist(); state.view = 'quiz'; state.message = ''; window.scrollTo(0, 0);
+      writeStored(store, recentKey, exam.questions.map(q => q.template)); persist(); state.view = 'quiz'; state.message = approvedCalibrationNotice(calibration); window.scrollTo(0, 0);
     } else if (action === 'google') await cloud.loginGoogle();
     else if (action === 'logout') await cloud.logout();
     else if (action === 'sync') { await refreshStudents(); await sync(); state.message = 'Odczyt profili i synchronizacja zako\u0144czone.'; }

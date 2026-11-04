@@ -71,3 +71,25 @@ To nie jest dowód autoryzacji w produkcji. Na pełnym checkoucie uruchom `cd we
 WWW odczytuje wersjonowane *lokalne* profile konkursów przez `profileFor` przy każdym rozpoczęciu arkusza. Przed uruchomieniem generatora sprawdza dozwolony konkurs, klasę, etap, tryb (5/10/pełny) i trudność (`mixed` albo 1–5); kategorię, edycję i `profileVersion` wyznacza z profilu, nie z pól formularza. Przy zmianie konkursu nie zachowuje nieobsługiwanego etapu ani trudności. OMJ pozostaje w trybie testowym — część otwarta wymaga jeszcze UI w WP-15. Dla Puchacza Piotra nie oferujemy numerycznej trudności, ponieważ dotychczasowy lokalny silnik jej nie obsługuje.
 
 Wybrana trudność wpływa na parametr lokalnego generatora dla audytowanych profili i na żądany poziom w promptach obecnego generatora AI w przeglądarce. **Nie jest to dowód skutecznej kalibracji ani oficjalnego poziomu konkursu.** Adapter `GeneratorRequest v1` przenosi tę samą wartość i wyłącznie publiczne identyfikatory profilu, bez danych dziecka i kluczy odpowiedzi. Aktywne generowanie nadal działa w starym, lokalnym przepływie; **nie używa** niezatwierdzonego backendu ani `referenceProfiles` jako źródła publicznie zatwierdzonych ustawień. Odczyt serwerowo zatwierdzonych profili, polityk i kalibracja wymagają kolejnego przyrostu WP-14. Przed odbiorem: `cd web && npm ci && npm run check:local`, testy rzeczywistych formularzy i osobno Auth/App Check/Rules Emulator.
+
+## WP-14 — informacyjny odczyt zatwierdzonych profili Firestore
+
+Przy rozpoczęciu treningu WWW wykonuje ograniczony do 2 sekund, wyłącznie serwerowy
+odczyt konkretnego `referenceProfiles/{SHA256([contestId, profileVersion])}`.
+Identyfikator jest zgodny z `backend/src/firestore-ports.mjs`; Firestore Rules
+udostępniają tylko dokumenty `approved:true`. Klient wymaga zgodności
+`schemaVersion:1.0`, konkursu, wersji, edycji, kategorii, etapu, klasy,
+modelu punktacji i liczby zadań z **lokalnym** profilem. Polityka musi mieć
+spójne sumy punktów; do UI trafiają wyłącznie liczba/czas i trzy udziały
+trudności (easy/medium/hard). Żadnych hashy źródeł, rubryk, instrukcji,
+prywatnych PDF-ów ani answer key w projekcji.
+
+Brak profilu, niezatwierdzony draft, rozbieżność, brak App Check, offline
+i timeout dają ten sam jawny status fallback. Trening nie jest blokowany,
+pozostaje lokalny i **nie jest** kalibrowany serwerowo. Nawet przy dopasowanym
+profilu odczyt jest tylko informacyjny: nie zmienia generatora, oceniania,
+rankingu ani nie włącza Callable. Nie jest to dowód aktualnego zatwierdzenia
+konkretnych profili w projekcie Firebase. Testy jednostkowe:
+`node --test src/approved-practice-profile.test.js`; pełny odbiór:
+`npm ci && npm run check:local`, dwa konta Rules Emulator, App Check,
+offline/timeout oraz formularze WWW. Brak deployu.

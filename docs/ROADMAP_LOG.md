@@ -11168,3 +11168,11 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - STATIC: parser V8 przyjął `main.js`, `ai-core.js`, moduł konfiguracji i test; TypeScript, pełny Vite i integracje nieuruchomione.
 - Pełny checkout, `npm ci`, `npm run check:local`, Firebase Emulator, Android i testy przeglądarkowe niewykonane (DNS do github.com niedostępny); Actions celowo pominięte.
 - WP-14 pozostaje PARTIAL; NEXT: serwerowo zatwierdzone `referenceProfiles`/policy i jawna kalibracja; bez deployu i danych produkcyjnych.
+
+### 2026-11-04 — WP-14: zatwierdzone profile Firestore (zakres agentowy zamknięty)
+- Odczyt konkretnego `referenceProfiles/{SHA256([contestId, profileVersion])}` tylko przez `getDocFromServer`, z limitem 2 s; `approved:true` i zgodność schematu, edycji, klasy, scoringModel, polityki i wersji.
+- Do UI trafia wyłącznie rozkład easy/medium/hard, liczba pytań, czas i wersja; brak surowego `payload`, sourceHashes, kluczy i rubryk. Brak/odmowa/offline/niezgodność → lokalny fallback.
+- Trening WWW nadal używa lokalnego generatora/punktacji; żadnego deployu, migracji, danych produkcyjnych, zmian Firestore Rules ani zależności pakietów.
+- OFFLINE (izolowany podzbiór): `node --test approved-practice-profile.test.js` — 5/5 PASS; blob SHA źródła `d1a4bf8d5db9c8ee5da6e6c3c642662f65209908`, testów `2c5783a4c574ccd48d29613b84e36c667efecb27` zgodny z repo.
+- STATIC: `node --check` nowego modułu i testów PASS; ograniczone parsowanie V8 aktualizowanych modułów WWW PASS. Brak pełnego checkoutu (DNS github.com), więc `npm ci`, `npm run check:local`, Firebase Emulator i rzeczywiste przeglądarki niewykonane; Actions celowo pominięte.
+- ROADMAP WP-14 → MANUAL (odbiór: npm/Vite, Rules/App Check, zatwierdzone dane, offline i UI). NEXT: WP-18A; FIX-0 nadal BLOCKED.
