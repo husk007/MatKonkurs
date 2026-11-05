@@ -94,6 +94,9 @@ fun SettingsScreen(
 
             item { AccountProfilesSection(viewModel) }
 
+            // WP-18A: separate guarded backend importer; legacy Room importer below stays intact.
+            item { AndroidPrivateSourceImportSection() }
+
             item {
                 Card {
                     Column(modifier = Modifier.padding(16.dp)) {
