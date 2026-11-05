@@ -17,13 +17,14 @@ import { renderServerQuiz, renderServerResult, serverPaperRenderable, composeSta
 import { prepareWebGeneratorRequest, invokeWebGenerator } from './generator-contract.ts';
 import { askGameMaster, renderGameMasterPanel, GAME_MASTER_CALLABLE } from './game-master-client.js';
 import { changeRankingPublication, renderRankingPanel, RANKING_PUBLICATION_CALLABLE } from './ranking-publication-client.js';
+import { renderSourceImportPanel, importSourceFile, importSourceUrl, metadataFromForm, confirmSourceDraft } from './source-import-client.js';
 const app = document.querySelector('#app');
 let store;
 try { store = window.localStorage; }
 catch { const memory = new Map(); store = { getItem: k => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v) }; }
 const state = { view: 'home', user: null, students: [], studentsStatus: 'loading', studentId: 'guest', scope: 'guest', authReady: false,
   contest: 'leon', grade: 3, stage: '1', mode: 'full', difficulty: 'mixed', source: 'local', session: null, serverSession: null, gameMasterChat: [], online: navigator.onLine !== false, history: [], busy: false, message: '',
-  cloudStatus: 'local', profiles: [], libraryState: 'loading', rankings: [], rankKey: null, diagnostic: null, analysis: null,
+  cloudStatus: 'local', profiles: [], libraryState: 'loading', rankings: [], rankKey: null, diagnostic: null, analysis: null, sourceDraft: null,
   settings: readStored(store, 'matkonkurs-settings-v2', { largeText: false, timer: false }) };
 let authEpoch = 0, syncing = null;
 const button = (action, label, primary = false) => `<button class="button ${primary ? 'primary' : 'secondary'}" data-action="${action}" ${state.busy ? 'disabled' : ''}>${label}</button>`;
@@ -128,6 +129,7 @@ function tools() {
   <form id="pdf-form"><label>Plik PDF<input type="file" name="pdf" accept="application/pdf,.pdf" required></label><button class="button primary" ${state.busy ? 'disabled' : ''}>Przeanalizuj PDF</button></form>
   ${state.analysis ? `<p>Propozycja AI wymaga sprawdzenia. Pewno\u015b\u0107 modelu nie jest gwarancj\u0105.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${e(JSON.stringify(state.analysis, null, 2))}</pre><div class="actions">${button('confirm-reference', 'Potwierd\u017a metadane')}${button('discard-reference', 'Odrzu\u0107')}</div>` : ''}</section>
   <section class="panel"><h2>Wsp\u00f3lna biblioteka</h2><p>Stan: ${e(state.libraryState)}; potwierdzone profile: ${state.profiles.length}.</p><p class="muted">Import z adresu internetowego, publiczne udost\u0119pnianie profili z WWW i pe\u0142na historia Android \u2194 WWW pozostaj\u0105 do wdro\u017cenia.</p></section>
+  ${renderSourceImportPanel({enabled:cloud.sourceImportEnabled, signedIn:!!state.user, online:state.online, busy:state.busy, draft:state.sourceDraft})}
   ${renderUtilityLinks()}`;
 }
 function rankings() {
@@ -218,7 +220,52 @@ function render() {
   });
   app.querySelectorAll('[data-delete]').forEach(el => el.onclick = () => { if (confirm('Usun\u0105\u0107 ten wynik z historii?')) runAsync(() => deleteAttempt(el.dataset.delete, state.studentId)); });
   for (const [id, key] of [['large-text', 'largeText'], ['timer-setting', 'timer']]) app.querySelector('#' + id)?.addEventListener('change', ev => { state.settings[key] = ev.target.checked; writeStored(store, 'matkonkurs-settings-v2', state.settings); render(); });
-  app.querySelector('#pdf-form')?.addEventListener('submit', ev => { ev.preventDefault(); const file = new FormData(ev.target).get('pdf'); if (!confirm('Wy\u015blesz ten PDF do Google AI. U\u017cyj pustego arkusza bez danych uczni\u00f3w. Kontynuowa\u0107?')) return; runAsync(async () => { const uid = state.user?.uid, epoch = authEpoch; const analysis = await ai.analyze(file); if (validContext(uid, epoch)) state.analysis = analysis; }); });
+  app.querySelector('#pdf-form')?.addEventListener('submit', ev => { ev.preventDefault(); const file = new FormData(ev.target).get('pdf'); if (!confirm('Wy\\u015blesz ten PDF do Google AI. U\\u017cyj pustego arkusza bez danych uczni\\u00f3w. Kontynuowa\\u0107?')) return; runAsync(async () => { const uid = state.user?.uid, epoch = authEpoch; const analysis = await ai.analyze(file); if (validContext(uid, epoch)) state.analysis = analysis; }); });
+  const sourceReady = () => cloud.sourceImportEnabled && !!state.user && state.online && state.view === 'tools';
+  const sourceRequestId = () => {
+    if (!globalThis.crypto?.randomUUID) throw Error('Bezpieczny identyfikator importu jest niedostępny.');
+    return globalThis.crypto.randomUUID();
+  };
+  app.querySelector('#source-file-form')?.addEventListener('submit', ev => {
+    ev.preventDefault();
+    if (!sourceReady()) return;
+    const file = new FormData(ev.currentTarget).get('pdf');
+    if (!confirm('Wyślesz pusty PDF do prywatnego importera AI. Nie dołączaj danych dzieci. Kontynuować?')) return;
+    const uid = state.user.uid, epoch = authEpoch;
+    runAsync(async () => {
+      const draft = await importSourceFile(file, {call: cloud.callSourceImport, requestId: sourceRequestId()});
+      if (validContext(uid, epoch) && state.view === 'tools') {
+        state.sourceDraft = draft; state.message = 'Szkic gotowy. Sprawdź metadane przed zatwierdzeniem.';
+      }
+    });
+  });
+  app.querySelector('#source-url-form')?.addEventListener('submit', ev => {
+    ev.preventDefault();
+    if (!sourceReady()) return;
+    const url = new FormData(ev.currentTarget).get('sourceUrl');
+    if (!confirm('Serwer pobierze PDF z podanego adresu HTTPS do prywatnej analizy. Kontynuować?')) return;
+    const uid = state.user.uid, epoch = authEpoch;
+    runAsync(async () => {
+      const draft = await importSourceUrl(url, {call: cloud.callSourceImport, requestId: sourceRequestId()});
+      if (validContext(uid, epoch) && state.view === 'tools') {
+        state.sourceDraft = draft; state.message = 'Szkic gotowy. Sprawdź metadane przed zatwierdzeniem.';
+      }
+    });
+  });
+  app.querySelector('#source-review-form')?.addEventListener('submit', ev => {
+    ev.preventDefault();
+    if (!sourceReady() || !state.sourceDraft || state.sourceDraft.status === 'confirmed') return;
+    const fields = new FormData(ev.currentTarget), draft = state.sourceDraft;
+    const uid = state.user.uid, epoch = authEpoch;
+    runAsync(async () => {
+      const metadata = metadataFromForm(fields);
+      const updated = await confirmSourceDraft(draft, metadata, cloud.callSourceImport);
+      if (validContext(uid, epoch) && state.view === 'tools' && state.sourceDraft === draft) {
+        state.sourceDraft = updated;
+        state.message = 'Metadane potwierdzone. Profil nie został opublikowany.';
+      }
+    });
+  });
 }
 async function runAsync(fn) {
   if (state.busy) return;
@@ -391,7 +438,7 @@ function runAction(action) {
 restore(); render();
 cloud.watchUser(async user => {
   const epoch = ++authEpoch; persist(); state.user = user; state.authReady = true; state.students = []; state.studentsStatus = user ? 'loading' : 'ready';
-  state.studentId = user ? '' : 'guest'; state.session = null; state.serverSession = null; state.gameMasterChat = []; state.rankings = []; state.rankKey = null; state.analysis = null; state.diagnostic = null;
+  state.studentId = user ? '' : 'guest'; state.session = null; state.serverSession = null; state.gameMasterChat = []; state.rankings = []; state.rankKey = null; state.analysis = null; state.diagnostic = null; state.sourceDraft = null;
   state.cloudStatus = user ? 'wczytywanie' : 'local'; state.message = ''; if (['quiz', 'result', 'server-quiz', 'server-result'].includes(state.view)) state.view = 'home'; restore(); render();
   if (!user) return;
   try { await refreshStudents(user.uid, epoch); if (!validContext(user.uid, epoch)) return; await sync(); }
