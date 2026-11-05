@@ -19,6 +19,7 @@ class PrivateSourceImportProtocolTest {
 
     @Test fun publicProjectionRejectsPrivateFieldsAndMalformedReview() {
         assertNotNull(p.parseDraft(draft()))
+        assertNotNull(p.parseDraft(draft() + ("candidate" to candidate() + ("grade" to 3.0))))
         assertNull(p.parseDraft(draft() + ("solution" to "private")))
         assertNull(p.parseDraft(draft() + ("candidate" to candidate() + ("correctAnswer" to "private"))))
         assertNull(p.parseDraft(draft() + ("confidence" to p.fields.associateWith { Double.NaN })))
@@ -51,6 +52,7 @@ class PrivateSourceImportProtocolTest {
             "headers" to mapOf("content-type" to "application/pdf", "x-goog-content-length-range" to "1,20971520"),
             "expiresAtMs" to 590_000L)
         assertNotNull(p.parseUploadTicket(ticket, 0L))
+        assertNull(p.parseUploadTicket(ticket + ("uploadId" to "1234-0000-4000-8000-000000000000"), 0L))
         assertNull(p.parseUploadTicket(ticket + ("uploadUrl" to "https://storage.googleapis.com.evil.test/f"), 0L))
         assertNull(p.parseUploadTicket(ticket + ("expiresAtMs" to 0L), 0L))
         assertNull(p.parseUploadTicket(ticket + ("headers" to mapOf("content-type" to "application/pdf")), 0L))
