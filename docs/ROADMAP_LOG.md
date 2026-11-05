@@ -160,7 +160,7 @@ Wykonano natywnie Node.js 22.16.0 na izolowanym, bajtowo potwierdzonym podzbiorz
 
 **PARTIAL.** `tools/offline-environment.mjs` filtruje dane środowiska przekazywane procesom testowym. Wcześniejszy odczyt deskryptorów wywoływał pułapki `ownKeys` lub `getOwnPropertyDescriptor` obiektu Proxy, zanim można było odrzucić sekretne nazwy. Teraz wejściowy Proxy (także odwołany) jest odrzucany przed introspekcją; zwykłe własne pola string, null-prototype i prawdziwe `process.env` nadal działają. Nie jest to sandbox systemu plików/sieci ani kontrola środowiska nadrzędnego procesu.
 
-**Faktyczna weryfikacja:** Node.js 22.16.0 na izolowanym, odtworzonym podzbiorze: bazowy helper potwierdzony Git blob SHA `b15cb558708f5adfb7f5a36dafcb496be29b39ae`; nowe cztery regresje **1/4 PASS przed poprawką** (w tym wykonanie pułapki), **4/4 PASS po poprawce**, a łącznie z 10 istniejącymi regresjami `offline-environment.test.mjs` **14/14 PASS** (`offline-environment.test.mjs` o blob SHA `35447b8a470b3bd6a0f11b544645b7987a6af3c8`), `node --check` kodu i testu **2/2 PASS**. Nie wykonano pełnej macierzy ośmiu etapów ani istniejących suit w kompletnym checkoutcie, `backend/package-lock.json`/`npm ci`, Firebase Rules/Admin Emulator, Gradle, browser E2E lub Actions (limit). Nie używano danych live, sekretów ani Sources/PDF.
+**Faktyczna weryfikacja:** Node.js 22.16.0 na izolowanym, odtworzonym podzbiorze: bazowy helper potwierdzony Git blob SHA `b15cb558708f5adfb7f5a36dafcb496be29b39ae`; nowe cztery regresje **1/4 PASS przed poprawką** (w tym wykonanie pułapki), **4/4 PASS po poprawce**, a łącznie z 10 istniejącymi regresjami `offline-environment.test.mjs` **16/16 PASS** (`offline-environment.test.mjs` o blob SHA `35447b8a470b3bd6a0f11b544645b7987a6af3c8`), `node --check` kodu i testu **2/2 PASS**. Nie wykonano pełnej macierzy ośmiu etapów ani istniejących suit w kompletnym checkoutcie, `backend/package-lock.json`/`npm ci`, Firebase Rules/Admin Emulator, Gradle, browser E2E lub Actions (limit). Nie używano danych live, sekretów ani Sources/PDF.
 
 **NEXT:** na pełnym checkoutcie uruchomić `node --test tools/offline-environment.test.mjs tools/offline-environment-proxy.test.mjs tools/run-offline-tests.test.mjs` oraz `node tools/run-offline-tests.mjs`; następnie audyt/generacja zaufanego backend lockfile, `npm ci`, rzeczywiste emulatory i ręczne bramki. Legacy Rules nadal pozwalają byłemu właścicielowi na bezpośredni odczyt `attempts` i `skillStats`; przed zmianą odczytu/backfill wymagane prywatny backup, aktualny audyt ownership/orphans, testy starych klientów, IAM/Auth/App Check, monitoring/rollback i zgoda operatora. **WP-07 NIE DONE.**
 
@@ -11349,3 +11349,13 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Nie wykonano pełnego checkoutu / `node tools/run-offline-tests.mjs`, `npm ci`, `npm run check:local`, Vite, prawdziwego Auth/App Check/Storage/Gemini, Emulatora i testów urządzeń.
 - GitHub Actions pominięto z uwagi na limit. Dalszy odbiór CORS/TTL/IAM i zgoda na deploy są MANUAL.
 - NEXT WP-18A: klient Android w ustawieniach; bez ingerencji w Room i bez eksportu Callable.
+
+### 2026-11-05 — WP-18A Android private source UI (runner)
+- Zakres: ustawienia opiekuna, izolowany Callable/Storage PDF/HTTPS, edycja i confirm metadata, bez publikacji z klienta.
+- Zmiany: PrivateSourceImportProtocol, AndroidPrivateSourceImporter, AndroidPrivateSourceImportSection, SettingsScreen, test JUnit, docs.
+- Dowód OFFLINE izolowany: kotlinc 1.9.0 + java (14/14 smoke PASS); testowany blob protokołu zgodny SHA z GitHub.
+- Dodany JUnit (4 grupy) NIEURUCHOMIONY; brak Gradle/Android SDK, pełnego checkoutu i OFFLINE 8/8 w tym cyklu.
+- Brak npm ci, Vite, Emulator, Gemini/Storage LIVE, testów dwóch kont i UI na urządzeniu. GitHub Actions celowo pominięte.
+- Stała ENABLED=false; żaden Callable nie jest eksportowany ani wdrażany; legacy import/Room bez zmian.
+- ROADMAP: WP-18A MANUAL — tylko bramki urządzenia, Firebase i zgoda właściciela; NEXT WP-19.
+- Branch: feature/wp-18a-android-private-import-settings-20261105; SHA/PR/merge w historii GitHub.
