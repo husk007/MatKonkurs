@@ -16,7 +16,7 @@ Odbiór lokalny i bramki: [`LOCAL_ACCEPTANCE_WP07.md`](LOCAL_ACCEPTANCE_WP07.md)
 
 ## Prywatny importer PDF — WP-18A
 
-Moduły backend-only do rozpoznawania metadanych PDF, odczytu szkiców właściciela i komponowania etapów importu są opisane w [`SOURCE_IMPORT_WP18A.md`](SOURCE_IMPORT_WP18A.md). Nie ma jeszcze Callable/HTTP ani wdrożenia; dostęp klienta wymaga Auth, App Check, quota, właściwego Storage i ręcznego odbioru. Kontrakty i model danych pozostają w wersji v1.
+Moduły backend-only do rozpoznawania metadanych PDF, odczytu szkiców właściciela i komponowania etapów importu są opisane w [`SOURCE_IMPORT_WP18A.md`](SOURCE_IMPORT_WP18A.md). Istnieją nieeksportowane fabryki Callable do importu i właścicielskiego odczytu/korekty/potwierdzenia szkicu, z osobną bramką roli operatora dla publikacji. Nie ma jednak wdrożonego endpointu ani podłączonych klientów. Szczegóły: [`SOURCE_REVIEW_CALLABLE_WP18A.md`](SOURCE_REVIEW_CALLABLE_WP18A.md). Przed użyciem wymagane są testy Auth, App Check, quota, Storage i odbiór ręczny. Kontrakty i model danych pozostają w wersji v1.
 
 ## Hourly quota TTL checkpoint (WP-07 PARTIAL)
 
