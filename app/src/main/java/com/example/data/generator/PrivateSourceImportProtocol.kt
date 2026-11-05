@@ -13,6 +13,7 @@ object PrivateSourceImportProtocol {
     private val documentTypes = setOf("test", "answer_key", "solution", "statistics", "instructions", "poster")
     private val stages = setOf("stage-1", "stage-2", "stage-3")
     private val sha = Regex("[0-9a-f]{64}")
+    private val uuidV4 = Regex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}")
     private val label = Regex("[A-Za-z0-9][A-Za-z0-9_.-]{0,63}")
     private val edition = Regex("20[0-9]{2}([-_]20[0-9]{2})?")
 
@@ -61,8 +62,8 @@ object PrivateSourceImportProtocol {
     private fun valid(field: String, value: Any?): Boolean = when (field) {
         "contestId" -> value == null || value in contests
         "editionId" -> value == null || (value is String && edition.matches(value))
-        "grade" -> value == null || (value is Int && value in 1..8) ||
-            (value is Long && value in 1L..8L)
+        "grade" -> value == null || (value is Number && value.toDouble().isFinite() &&
+            value.toDouble() in 1.0..8.0 && value.toDouble() % 1.0 == 0.0)
         "category" -> value == null || (value is String && label.matches(value))
         "stage" -> value == null || value in stages
         "documentType" -> value == null || value in documentTypes
@@ -72,7 +73,7 @@ object PrivateSourceImportProtocol {
     fun parseMetadata(raw: Any?): Metadata? {
         val m = exact(raw, fields) ?: return null
         if (fields.any { !valid(it, m[it]) }) return null
-        val grade = when (val n = m["grade"]) { is Int -> n; is Long -> n.toInt(); else -> null }
+        val grade = (m["grade"] as? Number)?.toInt()
         return Metadata(m["contestId"] as? String, m["editionId"] as? String, grade,
             m["category"] as? String, m["stage"] as? String, m["documentType"] as? String)
     }
@@ -108,8 +109,11 @@ object PrivateSourceImportProtocol {
     fun parseUploadTicket(raw: Any?, nowMs: Long): UploadTicket? {
         val m = exact(raw, setOf("schemaVersion", "status", "uploadId", "uploadUrl", "method", "headers", "expiresAtMs")) ?: return null
         if (m["schemaVersion"] != VERSION || m["status"] != "issued" || m["method"] != "PUT" ||
-            !runCatching { UUID.fromString(m["uploadId"] as String) }.map { it.version() == 4 }.getOrDefault(false)) return null
-        val expires = (m["expiresAtMs"] as? Number)?.toLong() ?: return null
+            !(m["uploadId"] is String && uuidV4.matches(m["uploadId"] as String) &&
+                runCatching { UUID.fromString(m["uploadId"] as String).version() == 4 }.getOrDefault(false))) return null
+        val expiryValue = m["expiresAtMs"] as? Number ?: return null
+        if (!expiryValue.toDouble().isFinite() || expiryValue.toDouble() % 1.0 != 0.0) return null
+        val expires = expiryValue.toLong()
         if (expires <= nowMs || expires > nowMs + 600_000L) return null
         val headers = exact(m["headers"], setOf("content-type", "x-goog-content-length-range")) ?: return null
         if (headers["content-type"] != "application/pdf" || headers["x-goog-content-length-range"] != UPLOAD_HEADERS_RANGE) return null
