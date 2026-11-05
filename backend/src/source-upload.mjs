@@ -120,7 +120,8 @@ export function createSourceUploadCallableRuntime({onCall, HttpsError, db, bucke
       if (isIssue) return await uploads.issue({ownerUid});
       const fingerprint = quota.fingerprint(ownerUid, `upload:${d.uploadId}`);
       const claim = await quota.claim({ownerUid, requestId: d.requestId, fingerprint});
-      if (claim?.state === 'rate_limited') throw new HttpsError('resource-exhausted', 'Import quota exceeded');
+      if (claim?.state === 'rate_limited' || claim?.state === 'retry_exhausted')
+        throw new HttpsError('resource-exhausted', 'Import quota exceeded');
       if (claim?.state === 'conflict') throw new HttpsError('already-exists', 'Import request ID conflict');
       if (claim?.state === 'pending') throw new HttpsError('aborted', 'Import already running; retry later');
       if (claim?.state === 'done') return publicDraft(await draftStore.find({ownerUid, sourceSha256: claim.sourceSha256}));
