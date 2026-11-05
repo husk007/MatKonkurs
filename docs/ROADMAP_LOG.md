@@ -4,6 +4,14 @@ Ten plik jest **archiwum**, nie kolejką zadań. Do 2026-11-02 dziennik cykli ru
 
 ---
 
+## WP-19 — prywatne kolekcje i App Check: regresje (2026-11-05)
+- Zakres: test odmowy get/list/create/update/delete pięciu wewnętrznych kolekcji Sources dla anonimowego, właściciela i obcego konta; statyczny audyt v2 Callable, WWW i Storage.
+- Firestore Rules i Storage Rules **bez zmian**; brak zmian danych, Room, wersji schematów, źródłowych PDF i backendowych eksportów.
+- Sprawdzenie statyczne przed PR: 5/5 kolekcji mają `allow read, write: if false`; 4/4 factory options mają `enforceAppCheck: true`; 5/5 backend granic mają Auth/App Check.
+- Nowe testy Rules Emulator **dodane, nieuruchomione**; brak pełnego checkoutu z powodu DNS prywatnego GitHub, brak `npm ci`, Node full suite, Emulator i LIVE.
+- GitHub Actions: nie uruchamiano (limit); App Check enforcement w Firebase Console, 2 konta i Storage IAM/retencja wymagają ręcznego odbioru.
+- WP-19 nadal PARTIAL; kolejny agentowy zakres: polityka weryfikacji uprawnień/abuse i odbiór nowych Rules na rzeczywistym emulatorze.
+
 ## WP-18A — serwerowa analiza PDF i prywatna orkiestracja (2026-11-04)
 **PARTIAL.** Moduły `source-metadata-ai.mjs` (Google GenAI transport, ściśle oczyszczony JSON metadanych) i `source-import-service.mjs` (intake → existing draft lookup → AI → Admin-only draft) bez eksportu Callable i bez zmiany schematu.
 **OWNER:** `source-import-draft.mjs` odczytuje istniejący szkic wyłącznie po UID+SHA; brak klientowego API; brak automatycznej publikacji.
@@ -11359,12 +11367,3 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Stała ENABLED=false; żaden Callable nie jest eksportowany ani wdrażany; legacy import/Room bez zmian.
 - ROADMAP: WP-18A MANUAL — tylko bramki urządzenia, Firebase i zgoda właściciela; NEXT WP-19.
 - Branch: feature/wp-18a-android-private-import-settings-20261105; SHA/PR/merge w historii GitHub.
-
-
-## WP-19 — prywatne kolekcje i App Check: regresje (2026-11-05)
-- Zakres: test odmowy get/list/create/update/delete pięciu wewnętrznych kolekcji Sources dla anonimowego, właściciela i obcego konta; statyczny audyt v2 Callable, WWW i Storage.
-- Firestore Rules i Storage Rules **bez zmian**; brak zmian danych, Room, wersji schematów, źródłowych PDF i backendowych eksportów.
-- Sprawdzenie statyczne przed PR: 5/5 kolekcji mają `allow read, write: if false`; 4/4 factory options mają `enforceAppCheck: true`; 5/5 backend granic mają Auth/App Check.
-- Nowe testy Rules Emulator **dodane, nieuruchomione**; brak pełnego checkoutu z powodu DNS prywatnego GitHub, brak `npm ci`, Node full suite, Emulator i LIVE.
-- GitHub Actions: nie uruchamiano (limit); App Check enforcement w Firebase Console, 2 konta i Storage IAM/retencja wymagają ręcznego odbioru.
-- WP-19 nadal PARTIAL; kolejny agentowy zakres: polityka weryfikacji uprawnień/abuse i odbiór nowych Rules na rzeczywistym emulatorze.
