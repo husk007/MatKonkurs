@@ -11349,3 +11349,13 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Nie wykonano pełnego checkoutu / `node tools/run-offline-tests.mjs`, `npm ci`, `npm run check:local`, Vite, prawdziwego Auth/App Check/Storage/Gemini, Emulatora i testów urządzeń.
 - GitHub Actions pominięto z uwagi na limit. Dalszy odbiór CORS/TTL/IAM i zgoda na deploy są MANUAL.
 - NEXT WP-18A: klient Android w ustawieniach; bez ingerencji w Room i bez eksportu Callable.
+
+### 2026-11-05 — WP-18A Android private source UI (runner)
+- Zakres: ustawienia opiekuna, izolowany Callable/Storage PDF/HTTPS, edycja i confirm metadata, bez publikacji z klienta.
+- Zmiany: PrivateSourceImportProtocol, AndroidPrivateSourceImporter, AndroidPrivateSourceImportSection, SettingsScreen, test JUnit, docs.
+- Dowód OFFLINE izolowany: kotlinc 1.9.0 + java (14/14 smoke PASS); testowany blob protokołu zgodny SHA z GitHub.
+- Dodany JUnit (4 grupy) NIEURUCHOMIONY; brak Gradle/Android SDK, pełnego checkoutu i OFFLINE 8/8 w tym cyklu.
+- Brak npm ci, Vite, Emulator, Gemini/Storage LIVE, testów dwóch kont i UI na urządzeniu. GitHub Actions celowo pominięte.
+- Stała ENABLED=false; żaden Callable nie jest eksportowany ani wdrażany; legacy import/Room bez zmian.
+- ROADMAP: WP-18A MANUAL — tylko bramki urządzenia, Firebase i zgoda właściciela; NEXT WP-19.
+- Branch: feature/wp-18a-android-private-import-settings-20261105; SHA/PR/merge w historii GitHub.
