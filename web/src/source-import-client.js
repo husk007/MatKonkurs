@@ -69,9 +69,10 @@ function signedUpload(ticket) {
   if (!exact(ticket, ['schemaVersion', 'status', 'uploadId', 'uploadUrl', 'method', 'headers', 'expiresAtMs']) ||
       ticket.schemaVersion !== '1.0' || ticket.status !== 'issued' || !UUID.test(ticket.uploadId) ||
       ticket.method !== 'PUT' || !Number.isFinite(ticket.expiresAtMs) || ticket.expiresAtMs <= Date.now() ||
-      !exact(ticket.headers, ['content-type', 'x-goog-content-length-range']) ||
+      !exact(ticket.headers, ['content-type', 'x-goog-content-length-range', 'x-goog-if-generation-match']) ||
       ticket.headers['content-type'] !== 'application/pdf' ||
-      ticket.headers['x-goog-content-length-range'] !== `1,${PDF_LIMIT}`) throw Error('Nieprawidłowe uprawnienie uploadu.');
+      ticket.headers['x-goog-content-length-range'] !== `1,${PDF_LIMIT}` ||
+       ticket.headers['x-goog-if-generation-match'] !== '0') throw Error('Nieprawidłowe uprawnienie uploadu.');
   const u = new URL(ticket.uploadUrl);
   if (u.protocol !== 'https:' || u.username || u.password || u.hash ||
       !(u.hostname === 'storage.googleapis.com' || u.hostname.endsWith('.storage.googleapis.com')))

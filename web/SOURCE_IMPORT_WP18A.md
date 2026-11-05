@@ -5,7 +5,7 @@ W `Ustawienia → Narzędzia opiekuna` przygotowano oddzielny panel z importem p
 **Domyślnie wyłączone.** Panel pokazuje przyczynę, ale formularze są zablokowane. Adapter `web/src/firebase.js` wymaga jednocześnie skonfigurowanego Firebase, App Check i jawnego `VITE_SOURCE_IMPORT_ENABLED=true`. Sama flaga nie wdraża backendu i nie jest upoważnieniem do włączenia jej na produkcji. Nazwy `sourceImportV1`, `sourceUploadV1`, `sourceConfirmDraftV1` są **zarezerwowanym kontraktem integracyjnym klienta** — bieżące fabryki Callable backendu nie są eksportowane. Przed aktywacją trzeba zatwierdzić mapowanie nazw/regionu oraz eksporty i wdrożenie po odrębnej zgodzie właściciela.
 
 Po ręcznej aktywacji i wdrożeniu zgodnego backendu:
-- plik przechodzi sprawdzenie rozmiaru, MIME i sygnatury `%PDF-`, potem klient żąda krótkotrwałego podpisanego URL, wykonuje bezpośredni `PUT` z dokładnie wymaganymi nagłówkami (HTTPS, Storage Google, `redirect:error`, bez ciasteczek), a na końcu wywołuje prywatny import po `uploadId`;
+- plik przechodzi sprawdzenie rozmiaru, MIME i sygnatury `%PDF-`, potem klient żąda krótkotrwałego podpisanego URL, wykonuje bezpośredni `PUT` z dokładnie wymaganymi nagłówkami, w tym `x-goog-if-generation-match: 0` (HTTPS, Storage Google, `redirect:error`, bez ciasteczek), a na końcu wywołuje prywatny import po `uploadId`;
 - URL przechodzi kontrolę HTTPS, bez userinfo i fragmentu; **SSRF/DNS/redirecty musi nadal walidować backend**;
 - żądanie importu ma nowe UUIDv4, bez `ownerUid` i danych dziecka; uprawnienia i limity egzekwuje backend;
 - klient przyjmuje tylko ścisły `publicDraft` v1 z `publishReady:false`, pokazuje pola wymagające weryfikacji, dopuszcza korektę, a potwierdzenie wysyła wyłącznie sześć metadanych i SHA do właścicielskiego Callable;

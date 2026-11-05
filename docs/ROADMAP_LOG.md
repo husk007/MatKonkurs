@@ -11367,3 +11367,12 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Stała ENABLED=false; żaden Callable nie jest eksportowany ani wdrażany; legacy import/Room bez zmian.
 - ROADMAP: WP-18A MANUAL — tylko bramki urządzenia, Firebase i zgoda właściciela; NEXT WP-19.
 - Branch: feature/wp-18a-android-private-import-settings-20261105; SHA/PR/merge w historii GitHub.
+
+## 2026-11-05 — WP-19/2: signed PUT create-only (STATIC)
+- Main `44b4bd5aaf02dd6949ecadc497dedfb43f9cce0f`; WP-04 PR #17 scalony.
+- GCS V4 podpisuje x-goog-if-generation-match:0; WWW/Android wymagają i wysyłają ten nagłówek.
+- Regresje backend/WWW/Android/statyczne dodane; bez zmian Room, schematów i sekretów.
+- Sondy V8 na zmienionym kodzie i parse JS (STATIC); natywne Node/JUnit nieuruchomione.
+- Brak pełnego checkoutu, macierzy 8/8, npm ci, Gradle, Emulator i live 412/CORS/App Check.
+- Actions pominięte; signed URL może być ponownie użyty po skasowaniu obiektu do TTL.
+- NEXT WP-19: abuse/least privilege i manualne emulator/live evidence; bez deployu.

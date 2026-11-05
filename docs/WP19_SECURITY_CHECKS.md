@@ -6,6 +6,7 @@ Stan: **PARTIAL — testy w repo, brak odbioru emulatorowego i produkcyjnego** (
 
 - Firebase App Check dla WWW jest inicjalizowany w `web/src/firebase.js` przed Firestore; Android korzysta z własnego providera. Dla Callable v2 serwer wymaga `enforceAppCheck: true`, a handler niezależnie kontroluje `event.auth.uid` i `event.app.appId`. Wywołania te nie są równoznaczne z ręcznym włączeniem egzekwowania App Check dla Firestore/Storage w konsoli.
 - `privateAnswerKeys`, `sourceMetadata` oraz wewnętrzne `privateSourceImportDrafts`, `sourceImportJobs`, `sourceImportQuotaHours`, `sourceUploads` i `sourceUploadQuotaHours` są niedostępne z klientowego Firestore SDK, **także właścicielowi dokumentu**. Prywatne źródła przegląda tylko uprawniony backend; właściciel otrzymuje wyłącznie oczyszczoną projekcję przez osobny Callable.
+- Podpisany GCS V4 PUT wymaga `x-goog-if-generation-match: 0` w podpisie i żądaniu WWW/Android; nie pozwala nadpisać żywego PDF. Po usunięciu pliku adres nie jest odwoływany: quota, TTL, lifecycle, IAM oraz test live 412/CORS pozostają obowiązkowe.
 - `storage.rules` odmawia każdemu klientowi odczytu i zapisu. Podpisany upload jest oddzielnym kanałem autoryzacji serwerowej (GCS signed PUT), niezależnym od Storage Rules. Nie wolno odblokować Storage SDK, aby obejść konfigurację podpisów, IAM czy CORS.
 - Treść PDF, URL źródłowy, pytania, klucz odpowiedzi, rozwiązania i rubryki nie mogą trafiać do zwracanej odpowiedzi, logów ani publicznego profilu.
 

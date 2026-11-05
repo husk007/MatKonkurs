@@ -37,7 +37,10 @@ test('issue returns a short-lived, size-capped signed PUT for a private owner pa
   assert.equal(opts.contentType, 'application/pdf');
   assert.equal(opts.expires - 1_700_000_000_000, UPLOAD_URL_TTL_MS);
   assert.equal(opts.extensionHeaders['x-goog-content-length-range'], `1,${PDF_MAX_BYTES}`);
-  assert.deepEqual(out.headers, {'content-type': 'application/pdf', 'x-goog-content-length-range': `1,${PDF_MAX_BYTES}`});
+  assert.equal(opts.extensionHeaders['x-goog-if-generation-match'], '0', 'create-only signed PUT');
+  assert.deepEqual(out.headers, {'content-type': 'application/pdf',
+    'x-goog-content-length-range': `1,${PDF_MAX_BYTES}`,
+    'x-goog-if-generation-match': '0'});
   for (let i = 1; i < MAX_UPLOAD_URLS_PER_HOUR; i++) await w.port.issue({ownerUid: 'parent-A'});
   assert.equal((await w.port.issue({ownerUid: 'parent-A'})).status, 'rate_limited');
   w.tick(3_600_000);
