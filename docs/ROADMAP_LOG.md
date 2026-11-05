@@ -11332,3 +11332,11 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - OFFLINE lokalnie (Node v22.16.0, izolowane dwa pliki): `node --test backend/test/source-profile-publication.test.mjs` 5/5 PASS; `node --check` moduł+test PASS.
 - Nie uruchomiono pełnego `node tools/run-offline-tests.mjs`, `npm ci`, Firebase Emulator, integracji/telefonu ani Actions; brak deployu.
 - WP-18A nadal PARTIAL; następny zakres: zabezpieczony właścicielski API przeglądu/korekty szkicu, oddzielny operator gate publikacji, potem UI ustawień.
+
+
+### 2026-11-05 — WP-18A: prywatne Callable review/operator
+- Zakres: owner-only `getDraft`/`confirmDraft`, Auth + App Check, operator-only `publishProfile` z bieżącym Admin Auth i podpisanym claimem; bez eksportu/deployu.
+- Dowód OFFLINE częściowy: Node 22.16.0, izolowany test `source-review-callables.test.mjs` **7/7 PASS** i `node --check` kodu/testu PASS; nie pełny checkout.
+- Testowane pliki zgodne z blob SHA GitHub: kod `078cf9a391230b158f4b0ce56ea0b8d56450b796`, test `d889eac24676d5de7483fdaa80189c4936637435`.
+- Brak: pełne 8/8 offline, npm ci, Rules/Admin/Functions Emulator dwa konta, live Auth/App Check/IAM i approval; Actions pominięto.
+- Branch `feature/wp-18a-owner-review-operator-callables-20261105`; brak zmian Room, sekretów i źródłowych PDF. NEXT: UI ustawień WWW/PWA, potem Android.
