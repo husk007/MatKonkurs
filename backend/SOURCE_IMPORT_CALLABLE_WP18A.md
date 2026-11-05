@@ -36,7 +36,16 @@ domyślnie maksymalnie **2 nowe żądania na właściciela w godzinie UTC**.
 Powtórzenie tego samego requestId+fingerprint zwraca gotowy szkic albo
 `aborted` dla trwającej pracy, a inny URL z tym requestId daje konflikt.
 Dzierżawa trwa 180 s (> timeout Callable), odzyskanie wygasłej dzierżawy nie
-nalicza kolejnego slotu. Osobny nowy requestId nadal liczy się do limitu,
+nalicza kolejnego slotu. Od WP-19 backend zapisuje również wewnętrzne
+`attemptCount` (początkowo 1). Dopuszcza najwyżej **dwa** odzyskania
+wygasłej dzierżawy, czyli **trzy próby wykonania** pod jednym `requestId`.
+Następne ponowienie zwraca neutralne `resource-exhausted` przed pobraniem PDF
+i wywołaniem AI; licznik godzinowy nie jest zwiększany. Dawne rekordy bez
+`attemptCount` interpretowane są jako jedna rozpoczęta próba (bez migracji),
+a nieprawidłowy licznik zatrzymuje odzyskiwanie. Dotyczy zarówno URL,
+jak i importu Storage. Nowy `requestId` zużywa kolejny slot w limicie
+właściciela; nie jest to globalny limit wydatków ani ochrona przed wieloma
+kontami, więc monitoring kosztów/alerty i App Check nadal są wymagane. Osobny nowy requestId nadal liczy się do limitu,
 nawet gdy źródło ma ten sam SHA; po pobraniu nie powtarza wtedy płatnego
 modelowania istniejącego szkicu. Nie ma gwarancji exactly-once wobec awarii
 zewnętrznego dostawcy AI.
