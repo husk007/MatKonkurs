@@ -109,3 +109,44 @@ test('Android legacy reference publishing rebuilds JSON from the allowlist parse
   assert.doesNotMatch(android, /"analysisJson" to sheet\.analysisJson/);
   assert.doesNotMatch(android, /"generationProfile" to sheet\.generationProfile/);
 });
+
+
+test('WP-19 server-only import collections remain denied, including private review drafts', () => {
+  for (const collection of [
+    'privateSourceImportDrafts', 'sourceImportJobs', 'sourceImportQuotaHours',
+    'sourceUploads', 'sourceUploadQuotaHours'
+  ]) {
+    const block = rulesBlock(collection);
+    assert.match(block, /allow read, write: if false;/);
+    assert.doesNotMatch(block, /allow\s+(?:read|write)\s*:\s*if\s+true/);
+  }
+});
+
+test('WP-19 Callable factories require verified App Check and preserve private Storage', () => {
+  for (const path of [
+    'backend/src/firebase-v2-adapter.mjs',
+    'backend/src/attempt-evaluation-firestore.mjs',
+    'backend/src/source-import-callable.mjs',
+    'backend/src/source-review-callables.mjs'
+  ]) {
+    assert.match(fs.readFileSync(path, 'utf8'), /enforceAppCheck:\s*true/,
+      `missing v2 App Check requirement in ${path}`);
+  }
+  for (const path of [
+    'backend/src/callable-boundary.mjs',
+    'backend/src/attempt-evaluation-firestore.mjs',
+    'backend/src/source-import-callable.mjs',
+    'backend/src/source-review-callables.mjs',
+    'backend/src/source-upload.mjs'
+  ]) {
+    const source = fs.readFileSync(path, 'utf8');
+    assert.match(source, /event\?\.auth\?\.uid/, `missing Auth boundary in ${path}`);
+    assert.match(source, /event\?\.app\?\.appId/, `missing App Check boundary in ${path}`);
+  }
+  const web = fs.readFileSync('web/src/firebase.js', 'utf8');
+  assert.match(web, /initializeAppCheck\(/);
+  assert.match(web, /isTokenAutoRefreshEnabled:\s*true/);
+  assert.match(web, /sourceImportEnabled = configured && appCheckConfigured/);
+  assert.ok(web.indexOf('initializeAppCheck(') < web.indexOf('getFirestore(firebaseApp'));
+  assert.match(storage, /allow read, write: if false;/);
+});

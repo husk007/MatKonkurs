@@ -524,3 +524,34 @@ test('WP-09 erasure fence blocks owner writes but preserves owner reads and unre
   await assertSucceeds(owner.doc('attempts/attempt-1').get());
   await assertSucceeds(other.doc('students/student-4').set(student(OTHER,'student-4')));
 });
+
+
+test('WP-19: private source import state is inaccessible to every client identity', async () => {
+  // Synthetic documents are Admin-seeded. No source document, PDF or child data
+  // is used. Even the true owner must use the verified backend Callables.
+  const paths = [
+    'privateSourceImportDrafts/draft-1',
+    'sourceImportJobs/job-1',
+    'sourceImportQuotaHours/hour-1',
+    'sourceUploads/upload-1',
+    'sourceUploadQuotaHours/hour-1',
+  ];
+  for (const path of paths) {
+    await seed(path, {schemaVersion:'1.0', ownerUid:OWNER, internalMarker:'private'});
+    const collectionName = path.split('/')[0];
+    for (const identity of [null, OWNER, OTHER]) {
+      const client = dbFor(identity);
+      const item = client.doc(path);
+      await assertFails(item.get());
+      await assertFails(client.collection(collectionName).get());
+      await assertFails(item.set({schemaVersion:'1.0', ownerUid:identity || OWNER}));
+      await assertFails(item.update({internalMarker:'modified'}));
+      await assertFails(item.delete());
+    }
+    // A denied client operation must never alter the Admin-owned record.
+    await env.withSecurityRulesDisabled(async admin => {
+      const snapshot = await admin.firestore().doc(path).get();
+      assert.equal(snapshot.data().internalMarker, 'private');
+    });
+  }
+});
