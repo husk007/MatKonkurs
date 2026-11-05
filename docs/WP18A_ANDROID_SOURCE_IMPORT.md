@@ -20,7 +20,8 @@ przeglądu, wdrożenia backendu i zgody właściciela jest niedozwolone.
 - Plik ACTION_OPEN_DOCUMENT jest odczytywany z limitem 20 MiB i
   sprawdzanym nagłówkiem %PDF-. sourceUploadV1 issue zwraca podpisany
   krótkotrwały adres Google Storage. Klient wysyła dokładnie PDF i wymagane
-  nagłówki przez PUT, bez ciasteczek i bez przekierowań. Następnie
+  nagłówki przez PUT (w tym `x-goog-if-generation-match: 0`),
+  bez ciasteczek i bez przekierowań. Następnie
   sourceUploadV1 import dostaje UUID requestId i uploadId, nie bajty.
 - Odpowiedź jest parsowana przez allowlistę PrivateSourceImportProtocol
   (publicDraft v1); nieznane klucze, sekrety, rubryki i rozwiązania są

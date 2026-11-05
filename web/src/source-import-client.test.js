@@ -8,7 +8,7 @@ const fields=Object.keys(metadata);
 const draft=()=>({schemaVersion:'1.0',sourceSha256:SHA,status:'needs_confirmation',candidate:{...metadata},confidence:Object.fromEntries(fields.map(k=>[k,.8])),reviewFields:['category'],confirmedMetadata:null,publishReady:false});
 const req='123e4567-e89b-42d3-a456-426614174000', upload='123e4567-e89b-42d3-a456-426614174001';
 const file={size:10,type:'application/pdf',slice(){return{async arrayBuffer(){return new TextEncoder().encode('%PDF-').buffer;}}}};
-const ticket={schemaVersion:'1.0',status:'issued',uploadId:upload,uploadUrl:'https://storage.googleapis.com/bucket/private?X-Goog-Signature=x',method:'PUT',headers:{'content-type':'application/pdf','x-goog-content-length-range':'1,20971520'},expiresAtMs:Date.now()+600_000};
+const ticket={schemaVersion:'1.0',status:'issued',uploadId:upload,uploadUrl:'https://storage.googleapis.com/bucket/private?X-Goog-Signature=x',method:'PUT',headers:{'content-type':'application/pdf','x-goog-content-length-range':'1,20971520','x-goog-if-generation-match':'0'},expiresAtMs:Date.now()+600_000};
 test('source response rejects extra fields, private content, and wrong schema',()=>{
  assert.equal(assertPublicSourceDraft(draft()).status,'needs_confirmation');
  assert.throws(()=>assertPublicSourceDraft({...draft(),answerKey:'x'}));
@@ -40,6 +40,16 @@ test('signed upload PUT and import only private draft (no filename sent)',async(
  assert.deepEqual(calls[0],[SOURCE_IMPORT_ENDPOINTS.upload,{schemaVersion:'1.0',action:'issue'}]);
  assert.deepEqual(calls[1][1],{schemaVersion:'1.0',action:'import',requestId:req,uploadId:upload});
  assert.equal(puts[0][1].redirect,'error');assert.equal(puts[0][1].credentials,'omit');
+ assert.equal(puts[0][1].headers['x-goog-if-generation-match'],'0');
+});
+test('tampered create-only signed header is rejected before PUT',async()=>{
+ for(const headers of [
+  {'content-type':'application/pdf','x-goog-content-length-range':'1,20971520'},
+  {...ticket.headers,'x-goog-if-generation-match':'1'}]){
+  let used=false;
+  await assert.rejects(()=>importSourceFile(file,{requestId:req,call:async()=>({...ticket,headers}),put:()=>{used=true;}}));
+  assert.equal(used,false);
+ }
 });
 test('hostile signed upload target is rejected before PUT',async()=>{
  let put=false;

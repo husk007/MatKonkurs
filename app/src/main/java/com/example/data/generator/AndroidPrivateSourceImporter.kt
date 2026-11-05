@@ -84,6 +84,7 @@ class AndroidPrivateSourceImporter(
             val request = Request.Builder().url(ticket.url)
                 .header("content-type", "application/pdf")
                 .header("x-goog-content-length-range", PrivateSourceImportProtocol.UPLOAD_HEADERS_RANGE)
+                .header("x-goog-if-generation-match", PrivateSourceImportProtocol.UPLOAD_HEADERS_CREATE_ONLY)
                 .put(bytes.toRequestBody("application/pdf".toMediaType())).build()
             // Signed URL: no Firebase user token, no cookies, no redirects.
             http.newCall(request).execute().use { response ->

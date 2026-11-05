@@ -8,6 +8,7 @@ object PrivateSourceImportProtocol {
     const val VERSION = "1.0"
     const val MAX_PDF_BYTES = 20 * 1024 * 1024
     const val UPLOAD_HEADERS_RANGE = "1,20971520"
+    const val UPLOAD_HEADERS_CREATE_ONLY = "0"
     val fields = setOf("contestId", "editionId", "grade", "category", "stage", "documentType")
     private val contests = setOf("alfik", "kangur", "leon", "omj", "puchacz", "olimpus")
     private val documentTypes = setOf("test", "answer_key", "solution", "statistics", "instructions", "poster")
@@ -115,8 +116,9 @@ object PrivateSourceImportProtocol {
         if (!expiryValue.toDouble().isFinite() || expiryValue.toDouble() % 1.0 != 0.0) return null
         val expires = expiryValue.toLong()
         if (expires <= nowMs || expires > nowMs + 600_000L) return null
-        val headers = exact(m["headers"], setOf("content-type", "x-goog-content-length-range")) ?: return null
-        if (headers["content-type"] != "application/pdf" || headers["x-goog-content-length-range"] != UPLOAD_HEADERS_RANGE) return null
+        val headers = exact(m["headers"], setOf("content-type", "x-goog-content-length-range", "x-goog-if-generation-match")) ?: return null
+        if (headers["content-type"] != "application/pdf" || headers["x-goog-content-length-range"] != UPLOAD_HEADERS_RANGE ||
+            headers["x-goog-if-generation-match"] != UPLOAD_HEADERS_CREATE_ONLY) return null
         val url = m["uploadUrl"] as? String ?: return null
         val parsed = runCatching { URI(url) }.getOrNull() ?: return null
         val host = parsed.host?.lowercase() ?: return null

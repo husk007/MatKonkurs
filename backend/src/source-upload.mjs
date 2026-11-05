@@ -23,6 +23,8 @@ const digest = value => createHash('sha256').update(JSON.stringify(value)).diges
 const fail = () => new Error('Private source upload unavailable');
 export const uploadObjectPath = (ownerUid, uploadId) => `${UPLOAD_PREFIX}/${ownerUid}/${uploadId}.pdf`;
 const LENGTH_RANGE = `1,${PDF_MAX_BYTES}`;
+// A replayed signed PUT cannot overwrite an existing live PDF.
+const CREATE_ONLY_GENERATION = '0';
 
 export function createPrivateSourceUploads({bucket, db, now = Date.now, newId = randomUUID} = {}) {
   if (typeof bucket?.file !== 'function' || typeof db?.runTransaction !== 'function' ||
@@ -54,10 +56,12 @@ export function createPrivateSourceUploads({bucket, db, now = Date.now, newId = 
     if (!allowed) return {schemaVersion: '1.0', status: 'rate_limited'};
     const [uploadUrl] = await bucket.file(uploadObjectPath(ownerUid, uploadId)).getSignedUrl({
       version: 'v4', action: 'write', expires: time + UPLOAD_URL_TTL_MS, contentType: 'application/pdf',
-      extensionHeaders: {'x-goog-content-length-range': LENGTH_RANGE}});
+      extensionHeaders: {'x-goog-content-length-range': LENGTH_RANGE,
+        'x-goog-if-generation-match': CREATE_ONLY_GENERATION}});
     if (typeof uploadUrl !== 'string' || !uploadUrl.startsWith('https://')) throw fail();
     return {schemaVersion: '1.0', status: 'issued', uploadId, uploadUrl, method: 'PUT',
-      headers: {'content-type': 'application/pdf', 'x-goog-content-length-range': LENGTH_RANGE},
+      headers: {'content-type': 'application/pdf', 'x-goog-content-length-range': LENGTH_RANGE,
+        'x-goog-if-generation-match': CREATE_ONLY_GENERATION},
       expiresAtMs: time + UPLOAD_URL_TTL_MS};
   }
 

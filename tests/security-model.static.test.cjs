@@ -150,3 +150,15 @@ test('WP-19 Callable factories require verified App Check and preserve private S
   assert.ok(web.indexOf('initializeAppCheck(') < web.indexOf('getFirestore(firebaseApp'));
   assert.match(storage, /allow read, write: if false;/);
 });
+
+test('WP-19 signed PUT is create-only in backend and both clients', () => {
+ const upload=fs.readFileSync('backend/src/source-upload.mjs','utf8');
+ const web=fs.readFileSync('web/src/source-import-client.js','utf8');
+ const protocol=fs.readFileSync('app/src/main/java/com/example/data/generator/PrivateSourceImportProtocol.kt','utf8');
+ const client=fs.readFileSync('app/src/main/java/com/example/data/generator/AndroidPrivateSourceImporter.kt','utf8');
+ assert.match(upload,/const CREATE_ONLY_GENERATION = '0'/);
+ assert.equal(upload.split("'x-goog-if-generation-match': CREATE_ONLY_GENERATION").length,3);
+ assert.match(web,/ticket\.headers\['x-goog-if-generation-match'\] !== '0'/);
+ assert.match(protocol,/UPLOAD_HEADERS_CREATE_ONLY = "0"/);
+ assert.match(client,/\.header\("x-goog-if-generation-match", PrivateSourceImportProtocol\.UPLOAD_HEADERS_CREATE_ONLY\)/);
+});
