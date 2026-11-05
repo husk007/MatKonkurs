@@ -11340,3 +11340,12 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Testowane pliki zgodne z blob SHA GitHub: kod `078cf9a391230b158f4b0ce56ea0b8d56450b796`, test `d889eac24676d5de7483fdaa80189c4936637435`.
 - Brak: pełne 8/8 offline, npm ci, Rules/Admin/Functions Emulator dwa konta, live Auth/App Check/IAM i approval; Actions pominięto.
 - Branch `feature/wp-18a-owner-review-operator-callables-20261105`; brak zmian Room, sekretów i źródłowych PDF. NEXT: UI ustawień WWW/PWA, potem Android.
+
+### 2026-11-05 — WP-18A / WWW: prywatny import i recenzja (OFFLINE izolowany)
+- Zakres: panel w Narzędziach opiekuna, PDF ≤20 MiB przez podpisany Storage PUT, URL HTTPS, korekta sześciu pól; tylko pamięć sesji, bez publikacji.
+- Flaga `VITE_SOURCE_IMPORT_ENABLED` domyślnie wyłączona; backendowe Callable nadal bez eksportu, brak deployu.
+- Test: Node 22.16.0, izolowane `node --test web/src/source-import-client.test.js` 8/8 PASS; `node --check` modułu i testów PASS.
+- Zgodność nowych testowanych blobów z GitHub SHA: `fab0886f` i `df6956ea`; w izolacji `print.js` stub tylko `escapeHtml`.
+- Nie wykonano pełnego checkoutu / `node tools/run-offline-tests.mjs`, `npm ci`, `npm run check:local`, Vite, prawdziwego Auth/App Check/Storage/Gemini, Emulatora i testów urządzeń.
+- GitHub Actions pominięto z uwagi na limit. Dalszy odbiór CORS/TTL/IAM i zgoda na deploy są MANUAL.
+- NEXT WP-18A: klient Android w ustawieniach; bez ingerencji w Room i bez eksportu Callable.
