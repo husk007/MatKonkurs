@@ -84,6 +84,25 @@ test('callable: Auth, App Check and exact request shapes; issue works without AI
     e => e.code === 'internal' && !/privateSourceUploads/.test(e.message));
 });
 
+test('signed-upload callable rejects an exhausted stale import lease before consuming bytes', async () => {
+  const w=world();
+  class E extends Error {constructor(code) {super(code);this.code=code;}}
+  let paidCalls=0;
+  const handler=createSourceUploadCallableRuntime({
+    db:w.db,bucket:w.bucket,HttpsError:E,onCall:(_opts,h)=>h,
+    ai:{models:{generateContent:async()=>{paidCalls++;throw Error('unexpected');}}}
+  });
+  const data={schemaVersion:'1.0',action:'import',requestId:ID(71),uploadId:ID(72)};
+  const event={auth:{uid:'parent-A'},app:{appId:'app-1'},data};
+  await assert.rejects(handler(event),error=>error.code==='internal',
+    'unissued upload fails without leaking Storage details');
+  const [key,job]=[...w.docs.entries()].find(([path])=>path.startsWith('sourceImportJobs/'));
+  w.docs.set(key,{...job,leaseUntil:0,attemptCount:3});
+  await assert.rejects(handler(event),error=>error.code==='resource-exhausted',
+    'retries exhausted before accessing Storage or AI');
+  assert.equal(paidCalls,0);
+});
+
 test('consume fails closed if private PDF deletion fails', async () => {
   const w = world();
   const {uploadId} = await w.port.issue({ownerUid: 'parent-A'});
