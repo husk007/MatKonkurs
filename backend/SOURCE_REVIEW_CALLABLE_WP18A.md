@@ -1,0 +1,18 @@
+# WP-18A — odczyt, potwierdzenie szkicu i bramka operatora (bez wdrożenia)
+
+`src/source-review-callables.mjs` buduje trzy **nieeksportowane do wdrożenia** Firebase v2 Callables. `src/source-review-runtime.mjs` łączy je z istniejącym prywatnym store'em szkiców, transakcyjnym publisherem i allowlistą odpowiedzi `publicDraft`. To jeszcze nie jest działające API klientów. `firebase.json`, SDK/Functions exports i produkcyjny projekt nie zostały zmienione.
+
+Wszystkie trzy handlery mają `enforceAppCheck:true`. Wymagają podpisanej tożsamości `event.auth.uid` i zweryfikowanego `event.app.appId` (zużyta atestacja jest odrzucana). Żadne `ownerUid` ani role z pól klienta nie są akceptowane przy odczycie lub potwierdzeniu szkicu. Nie ma pobierania zbiorczej listy cudzych szkiców.
+
+Kontrakt requestów (dokładne klucze, `schemaVersion:'1.0'`):
+- `getDraft({schemaVersion,sourceSha256})` — `draftStore.find` z UID zalogowanego właściciela; zwraca wyłącznie `publicDraft`, brak szkicu = `not-found`.
+- `confirmDraft({schemaVersion,sourceSha256,metadata})` — `metadata` ma dokładnie sześć pól: `contestId,editionId,grade,category,stage,documentType`. Walidację wartości, właściciela, transakcję, idempotencję i blokadę usuwania konta wykonuje nadal `createPrivateSourceDraftStore.confirm`. Bez publikacji.
+- `publishProfile({schemaVersion,ownerUid,sourceSha256,approvalId,profile,reviewed:true})` — dostępne **tylko dla operatora**. Serwer sprawdza jednocześnie podpisany claim `event.auth.token.sourceProfilePublisher===true` i bieżące `authAdmin.getUser(uid)` (konto aktywne, ten sam UID, aktualny claim `sourceProfilePublisher===true`). Dopiero wtedy serwer przekazuje `operatorApproved:true` do wewnętrznego transakcyjnego publishera. Nie ufa takiemu polu z klienta, a brak `reviewed:true` zatrzymuje żądanie. Publisher ponownie sprawdza potwierdzony szkic i cały oczyszczony profil oraz zapisuje prywatne potwierdzenie idempotentnie. Odpowiedź to tylko `schemaVersion,profileId,status`.
+
+`reviewed:true` i `approvalId` są deklaracją uprawnionego operatora, **nie dowodem ręcznej kontroli praw autorskich ani poprawności statystyk**. Rolę może nadać wyłącznie autoryzowany administrator Firebase Auth w osobnym procesie kontrolnym. Przed deployem trzeba zatwierdzić listę operatorów, procedurę recenzji i wycofywania roli, odpowiedzialność za `approvalId`, ograniczenie IAM do Admin SDK, monitorowanie operacji i koszty, oraz sprawdzić, że biblioteka nie zawiera fragmentów historycznych zadań. Nie należy dodawać claimu przez SDK klienta. Rotacja roli w podpisanym tokenie może wymagać odświeżenia sesji; świeży odczyt Admin ogranicza okno po cofnięciu uprawnienia.
+
+W żadnej odpowiedzi ani logach nie pojawia się PDF, jego URL, surowy tekst AI, `correctAnswer`, `rubric` czy `solution`. Serwerowe błędy SDK/profilu są neutralizowane; odczyt właściciela nie daje dostępu do kolekcji `privateSourceImportDrafts` przez Firestore Rules. Nie zmienia się wersjonowanie dokumentów, Room ani kontrakt publicznego profilu.
+
+**Dowody:** na izolowanym identycznym co GitHub blobie w Node 22.16.0 przeszło `node --test backend/test/source-review-callables.test.mjs` — 7/7 PASS, oraz `node --check` modułu i testów. Test używa atrap `onCall`, Firebase Auth Admin, store'a i publishera; nie jest testem rzeczywistego SDK. Wciąż niewykonane: pełny checkout/`node tools/run-offline-tests.mjs`, `npm ci`, Rules/Admin/Functions Emulator na dwóch kontach, rzeczywisty App Check/Auth, Storage/Vertex, uprawnienia i włączenie eksportów Callable po zgodzie właściciela. GitHub Actions celowo nie uruchamiano.
+
+**NEXT (kod):** bezpieczny interfejs importera w ustawieniach WWW/PWA, po nim Android; bez aktywowania niezatwierdzonych endpointów na produkcji.
