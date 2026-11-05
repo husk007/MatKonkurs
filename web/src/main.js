@@ -220,7 +220,7 @@ function render() {
   });
   app.querySelectorAll('[data-delete]').forEach(el => el.onclick = () => { if (confirm('Usun\u0105\u0107 ten wynik z historii?')) runAsync(() => deleteAttempt(el.dataset.delete, state.studentId)); });
   for (const [id, key] of [['large-text', 'largeText'], ['timer-setting', 'timer']]) app.querySelector('#' + id)?.addEventListener('change', ev => { state.settings[key] = ev.target.checked; writeStored(store, 'matkonkurs-settings-v2', state.settings); render(); });
-  app.querySelector('#pdf-form')?.addEventListener('submit', ev => { ev.preventDefault(); const file = new FormData(ev.target).get('pdf'); if (!confirm('Wy\\u015blesz ten PDF do Google AI. U\\u017cyj pustego arkusza bez danych uczni\\u00f3w. Kontynuowa\\u0107?')) return; runAsync(async () => { const uid = state.user?.uid, epoch = authEpoch; const analysis = await ai.analyze(file); if (validContext(uid, epoch)) state.analysis = analysis; }); });
+  app.querySelector('#pdf-form')?.addEventListener('submit', ev => { ev.preventDefault(); const file = new FormData(ev.target).get('pdf'); if (!confirm('Wyślesz ten PDF do Google AI. Użyj pustego arkusza bez danych uczniów. Kontynuować?')) return; runAsync(async () => { const uid = state.user?.uid, epoch = authEpoch; const analysis = await ai.analyze(file); if (validContext(uid, epoch)) state.analysis = analysis; }); });
   const sourceReady = () => cloud.sourceImportEnabled && !!state.user && state.online && state.view === 'tools';
   const sourceRequestId = () => {
     if (!globalThis.crypto?.randomUUID) throw Error('Bezpieczny identyfikator importu jest niedostępny.');
