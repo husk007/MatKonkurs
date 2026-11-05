@@ -11385,3 +11385,9 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Git przez DNS do github.com niedostępny, brak `node tools/run-offline-tests.mjs`/8-of-8, npm ci, Firebase Emulator, Android/WWW, live Storage/AI; Actions pominięte zgodnie z limitem.
 - Bez wdrożenia i sekretów; scope nie dotyczy migracji Room, źródłowych arkuszy i answer key.
 - Odbiór manualny: dwa konta, App Check, IAM, CORS, emulator, alerty billingowe i realny retry po awarii AI; NEXT: audyt pozostałych Callable w WP-19.
+
+## 2026-11-05 — WP-19/4 audyt Callable i limity nadużyć prób (zamknięcie zakresu agentowego)
+- Baza `main` `d9367f8` (#363). Pełny checkout: `node tools/run-offline-tests.mjs` **8/8 PASS** i `cd web && npm ci && npm run check:local` **612/612** + build PASS przed zmianą — pierwszy natywny dowód dla #357–#363.
+- Znalezisko: jeden test mógł być rozpoczęty pod wieloma `attemptId` → nieograniczone płatne recenzje AI i tury Mistrza Gry. Poprawka: `attemptTestClaims` (1 próba/test/właściciel, w transakcji tworzenia sesji) i `submitCount` ≤ 300; Rules deny + test statyczny; testy regresji.
+- `backend/CALLABLE_ABUSE_AUDIT_WP19.md`, DATA_MODEL. Po zmianie OFFLINE **8/8 PASS**. Niewykonane: Emulator, App Check LIVE, IAM, deploy, GitHub Actions.
+- WP-19 → `MANUAL`. Kolejny wykonalny WP: brak (20 czeka na 11 BLOCKED środowiskowo).

@@ -350,6 +350,11 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // WP-19: backend-only "one attempt per generated test" claims.
+    match /attemptTestClaims/{claimId} {
+      allow read, write: if false;
+    }
+
     // Attempt persistence envelope: { ownerUserId, payload: Attempt v1 }.
     match /attempts/{attemptId} {
       allow read: if isOwner(resource.data);

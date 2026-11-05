@@ -923,3 +923,13 @@ Backend-only `sourceUploads/{sha256([ownerUid,uploadId])}`: `schemaVersion`, `ow
 `updatedAt`, `expiresAt`. Obiekt Storage `privateSourceUploads/{ownerUid}/{uploadId}.pdf` istnieje tylko do
 importu (usuwany zawsze po `consume`; porzucone — reguła cyklu życia 1 dzień). Nie przechowujemy treści PDF
 ani URL w Firestore. Opis: `backend/SOURCE_UPLOAD_WP18A.md`.
+
+---
+
+## WP-19 — limity nadużyć prób serwerowych
+
+`attemptTestClaims/{sha256(["attempt-test",ownerUid,testId])}` (Rules: deny): `schemaVersion`, `ownerUid`,
+`testId`, `attemptId`, `createdAt` — tworzony w tej samej transakcji co nowa sesja `attemptSessions`; druga
+próba z innym `attemptId` na tym samym teście dostaje `not_found` i niczego nie zapisuje. Sesja ma licznik
+`submitCount` (≤ 300; po przekroczeniu `submit` zwraca `rate_limited`, zapisane odpowiedzi zostają, `finish`
+działa). Kolekcja poza inwentarzem WP-09 (audyt fail-closed). Audyt: `backend/CALLABLE_ABUSE_AUDIT_WP19.md`.

@@ -15,6 +15,8 @@ const MAX_RESPONSE = 2048;
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
 const SUBMIT_GRACE_MS = 60_000;
 const REVIEW_LEASE_MS = 120_000;
+// WP-19 abuse control: clients submit once at finish; this only stops write spam.
+export const MAX_SUBMITS_PER_ATTEMPT = 300;
 const rec = v => v !== null && typeof v === 'object' && !Array.isArray(v) &&
   Object.getPrototypeOf(v) === Object.prototype;
 const label = (v, max = 128) => typeof v === 'string' && v.trim().length > 0 &&
@@ -290,8 +292,11 @@ export function createAttemptEvaluationService({store, loadPublicTest, loadAnswe
       const deadline = publicTest.durationMinutes === null ? Infinity :
         record.startedAtMs + publicTest.durationMinutes * 60_000 + SUBMIT_GRACE_MS;
       if (now() > deadline) return {result: {schemaVersion: '1.0', status: 'expired', attemptId}};
+      const submits = record.submitCount ?? 0;
+      if (!Number.isSafeInteger(submits) || submits < 0) fail('Invalid attempt state');
+      if (submits >= MAX_SUBMITS_PER_ATTEMPT) return {result: {schemaVersion: '1.0', status: 'rate_limited', attemptId}};
       const merged = {...record.responses, ...normalizeResponses(publicTest, responses)};
-      return {record: {...record, responses: merged}, result: assertNoAnswerKeyExposure(
+      return {record: {...record, responses: merged, submitCount: submits + 1}, result: assertNoAnswerKeyExposure(
         {schemaVersion: '1.0', status: 'active', attemptId, savedCount: Object.keys(merged).length})};
     });
   }
