@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createSourceImportCallableRuntime} from '../src/source-import-runtime.mjs';
 import {createSourceImportQuota, createFirebaseV2SourceImportCallable,
-  SOURCE_IMPORT_CALLABLE_OPTIONS} from '../src/source-import-callable.mjs';
+  SOURCE_IMPORT_CALLABLE_OPTIONS, MAX_SOURCE_IMPORT_ATTEMPTS} from '../src/source-import-callable.mjs';
 
 const owner = 'parent-A';
 const sha = 'a'.repeat(64);
@@ -142,6 +142,43 @@ test('pending lease protects against duplicate paid imports; expired lease recla
     leaseId:reclaimed.leaseId,sourceSha256:sha});
   assert.equal((await quota.claim({ownerUid:owner,requestId,fingerprint})).state,'done');
   assert.equal([...db.docs.values()].filter(v=>v.hour!==undefined)[0].count,1);
+});
+
+test('one quota reservation cannot fund unlimited Gemini retries after lease expiry', async () => {
+  let instant=Date.UTC(2026,10,4,20);
+  const db=memoryDb();
+  let paidCalls=0;
+  const item=callable({db,now:()=>instant,importer:{importHttps:async()=>{
+    paidCalls++;return draft();
+  }}});
+  const fingerprint=item.quota.fingerprint(owner,url);
+  for (let n=0;n<MAX_SOURCE_IMPORT_ATTEMPTS;n++) {
+    const claim=await item.quota.claim({ownerUid:owner,requestId,fingerprint});
+    assert.equal(claim.state,'claimed');
+    instant+=181_000;
+  }
+  const exhausted=await item.quota.claim({ownerUid:owner,requestId,fingerprint});
+  assert.deepEqual(exhausted,{state:'retry_exhausted'});
+  const job=[...db.docs.entries()].find(([key])=>key.startsWith('sourceImportJobs/'))[1];
+  assert.equal(job.attemptCount,MAX_SOURCE_IMPORT_ATTEMPTS);
+  assert.equal([...db.docs.values()].find(value=>value.hour!==undefined).count,1);
+  await assert.rejects(item.fn(event()),e=>e.code==='resource-exhausted');
+  assert.equal(paidCalls,0,'no further paid model call');
+});
+
+test('legacy jobs recover once with an initial count of one; invalid counters fail closed', async () => {
+  let instant=Date.UTC(2026,10,4,20);
+  const db=memoryDb(), quota=createSourceImportQuota({db,now:()=>instant});
+  const fingerprint=quota.fingerprint(owner,url);
+  await quota.claim({ownerUid:owner,requestId,fingerprint});
+  const [key,legacy]=[...db.docs.entries()].find(([path])=>path.startsWith('sourceImportJobs/'));
+  delete legacy.attemptCount;
+  instant+=181_000;
+  assert.equal((await quota.claim({ownerUid:owner,requestId,fingerprint})).state,'claimed');
+  assert.equal(db.docs.get(key).attemptCount,2);
+  instant+=181_000;
+  db.docs.get(key).attemptCount=Number.MAX_SAFE_INTEGER;
+  await assert.rejects(quota.claim({ownerUid:owner,requestId,fingerprint}),/unavailable/);
 });
 
 test('account deletion fence blocks reservation and completion', async () => {
