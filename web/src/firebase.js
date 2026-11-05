@@ -40,6 +40,17 @@ export async function callServer(name, payload) {
   const result = await httpsCallable(getFunctions(firebaseApp), name, { timeout: 130000 })(payload);
   return result.data;
 }
+// WP-18A: reserved private import Callable names. No backend exports exist yet.
+export const sourceImportEnabled = configured && appCheckConfigured &&
+  import.meta.env.VITE_SOURCE_IMPORT_ENABLED === 'true';
+const SOURCE_IMPORT_CALLABLES = new Set(['sourceImportV1', 'sourceUploadV1', 'sourceConfirmDraftV1']);
+export async function callSourceImport(name, payload) {
+  if (!sourceImportEnabled || !SOURCE_IMPORT_CALLABLES.has(name)) throw Error('Prywatny importer jest wyłączony.');
+  requireUser();
+  // The server additionally verifies Auth/App Check and owner-bound draft state.
+  const result = await httpsCallable(getFunctions(firebaseApp), name, {timeout: 130000})(payload);
+  return result.data;
+}
 export function requireUser() { if (!auth?.currentUser) throw Error('Zaloguj si\u0119 najpierw.'); return auth.currentUser; }
 function requireAuth() { if (!auth) throw Error('Brak konfiguracji Firebase.'); return auth; }
 export function watchUser(callback) { if (!auth) { queueMicrotask(() => callback(null)); return () => {}; } return onAuthStateChanged(auth, callback); }
