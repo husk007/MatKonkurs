@@ -17,7 +17,7 @@ function rulesBlock(collection) {
 }
 
 test('private Firestore collections remain client-denied', () => {
-  for (const collection of ['privateAnswerKeys', 'sourceMetadata', 'attemptSessions', 'rankingPublications', 'sourceUploads', 'sourceUploadQuotaHours']) {
+  for (const collection of ['privateAnswerKeys', 'sourceMetadata', 'attemptSessions', 'rankingPublications', 'sourceUploads', 'sourceUploadQuotaHours', 'attemptTestClaims']) {
     assert.match(rulesBlock(collection), /allow read, write: if false;/);
   }
 });

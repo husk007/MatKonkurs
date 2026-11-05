@@ -5,6 +5,11 @@ import {assertAccountNotFenced} from './account-deletion-fence.mjs';
 import {createAttemptEvaluationService} from './attempt-evaluation.mjs';
 
 export const ATTEMPT_SESSIONS_COLLECTION = 'attemptSessions';
+// WP-19: one attempt per generated test and owner, so a single paid paper cannot
+// be multiplied into unlimited AI reviews, tutor turns or ranking entries.
+export const ATTEMPT_TEST_CLAIMS_COLLECTION = 'attemptTestClaims';
+export const attemptTestClaimId = (ownerUid, testId) =>
+  createHash('sha256').update(JSON.stringify(['attempt-test', ownerUid, testId])).digest('hex');
 export const ATTEMPT_EVALUATION_CALLABLE_OPTIONS = Object.freeze({
   enforceAppCheck: true, timeoutSeconds: 30, memory: '256MiB', maxInstances: 5
 });
@@ -41,6 +46,14 @@ export function createFirestoreAttemptEvaluationPorts({db, clock = () => Date.no
         const snap = await tx.get(sessionRef);
         const before = snap.exists ? snap.data() : null;
         const out = await fn(before);
+        if (!before && out.record) {
+          const claimRef = ref(ATTEMPT_TEST_CLAIMS_COLLECTION, attemptTestClaimId(ownerUid, out.record.testId));
+          const claim = await tx.get(claimRef);
+          if (claim.exists) {
+            if (claim.data()?.attemptId !== attemptId) return {schemaVersion: '1.0', status: 'not_found'};
+          } else tx.create(claimRef, {schemaVersion: '1.0', ownerUid, testId: out.record.testId, attemptId,
+            createdAt: new Date(clock()).toISOString()});
+        }
         const finishing = out.record?.status === 'finished' && before?.status !== 'finished';
         if (finishing) {
           // WP-16: write the shared Attempt v1 in the same transaction (reads before writes).

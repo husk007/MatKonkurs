@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {scoreAttempt, assertNoAnswerKeyExposure, normalizeResponses, buildServerSkillDeltas,
-  createAttemptEvaluationService, ATTEMPT_EVALUATION_VERSION} from '../src/attempt-evaluation.mjs';
+  createAttemptEvaluationService, ATTEMPT_EVALUATION_VERSION, MAX_SUBMITS_PER_ATTEMPT} from '../src/attempt-evaluation.mjs';
 
 const q = (id, number, formatId, extra = {}) => ({id, number, formatId, prompt: `Zadanie ${number}.`,
   options: [], statements: [], points: 4, difficulty: 2, skill: 'arytmetyka', subskills: [],
@@ -219,4 +219,15 @@ test('WP-17 skill deltas follow the Android rule and the shared schema', async (
   assert.equal(deltas[0].skillId, createHash('sha256').update('arytmetyka', 'utf8').digest('hex'));
   assert.deepEqual([arith.attempts, arith.correct, arith.wrong, arith.skipped], [3, 0, 2, 1], 'partial counts as wrong');
   assert.deepEqual(Object.keys(arith).sort(), [...schema.properties.payload.required].sort());
+});
+
+test('WP-19: submit writes per attempt are capped without losing saved answers', async () => {
+  const h = harness();
+  await h.service.start({...who, testId: 'test-1', studentId: 'pupil-1'});
+  await h.service.submit({...who, responses: {q1: 'B'}});
+  h.docs.get('attempt-1').submitCount = MAX_SUBMITS_PER_ATTEMPT;
+  assert.deepEqual(await h.service.submit({...who, responses: {q1: 'A'}}),
+    {schemaVersion: '1.0', status: 'rate_limited', attemptId: 'attempt-1'});
+  assert.equal(h.docs.get('attempt-1').responses.q1, 'B');
+  assert.equal((await h.service.finish(who)).status, 'finished', 'finish still works after the cap');
 });

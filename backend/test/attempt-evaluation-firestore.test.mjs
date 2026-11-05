@@ -93,7 +93,16 @@ test('foreign tests, foreign sessions and fenced accounts are refused', async ()
   assert.equal((await handler(ev({schemaVersion: '1.0', action: 'start', attemptId: 'a-9', testId: 'test-B',
     studentId: 'pupil-1'}, 'parent-B'))).status, 'not_found', 'cannot attach a result to a foreign pupil');
   // Pupil transferred away before finish: no result is written under the new owner.
-  await handler(ev({schemaVersion: '1.0', action: 'start', attemptId: 'a-2', testId: 'test-1', studentId: 'pupil-1'}));
+  // WP-19: a second attempt on the same generated test is refused and creates nothing.
+  assert.deepEqual(await handler(ev({schemaVersion: '1.0', action: 'start', attemptId: 'a-2', testId: 'test-1', studentId: 'pupil-1'})),
+    {schemaVersion: '1.0', status: 'not_found'});
+  assert.equal([...m.docs.keys()].filter(k => k.startsWith('attemptSessions/')).length, 1);
+  assert.equal([...m.docs.keys()].filter(k => k.startsWith('attemptTestClaims/')).length, 1);
+  // Restarting the SAME attempt id is still idempotent.
+  assert.equal((await handler(ev({schemaVersion: '1.0', action: 'start', attemptId: 'a-1', testId: 'test-1', studentId: 'pupil-1'}))).status, 'active');
+  m.docs.set('tests/test-C', {schemaVersion: '1.0', ownerUserId: 'parent-A', payload: paper('test-C')});
+  m.docs.set('privateAnswerKeys/test-C', {schemaVersion: '1.0', ownerUserId: 'parent-A', payload: key('test-C')});
+  await handler(ev({schemaVersion: '1.0', action: 'start', attemptId: 'a-2', testId: 'test-C', studentId: 'pupil-1'}));
   m.docs.set('students/pupil-1', {schemaVersion: '1.0', ownerUserId: 'parent-C', studentId: 'pupil-1'});
   await assert.rejects(() => handler(ev({schemaVersion: '1.0', action: 'finish', attemptId: 'a-2'})), err => err.code === 'internal');
   assert.equal(m.docs.has('students/pupil-1/attemptsV2/a-2'), false);
