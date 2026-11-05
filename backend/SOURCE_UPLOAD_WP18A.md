@@ -28,3 +28,9 @@ zgodzie właściciela. Testy: `backend/test/source-upload.test.mjs` (OFFLINE, at
 GCS powinien zwracać 412, gdy obiekt istnieje (LIVE niezweryfikowane). URL może
 być użyty ponownie po skasowaniu obiektu aż do wygaśnięcia, więc nadal potrzebne
 są: limit wydawania, TTL 10 minut, `consume`, lifecycle i CORS dopuszczające nowy nagłówek.
+
+Od WP-19 mechanizm quota dzielony z importem URL ogranicza odzyskiwanie
+wygasłego importu do 2 ponowień (3 próby łącznie). Po wyczerpaniu
+`sourceImportJobs.attemptCount` Callable zwraca `resource-exhausted` przed
+odczytem obiektu Storage / ponownym wywołaniem AI. Nie zmienia to TTL
+podpisanego adresu ani możliwości utworzenia nowego importu w limicie godzinnym.

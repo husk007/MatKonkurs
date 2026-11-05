@@ -8,6 +8,9 @@ export const SOURCE_IMPORT_CALLABLE_OPTIONS = Object.freeze({
 });
 const HOUR_MS = 3_600_000;
 const LEASE_MS = 180_000; // longer than the 120-second Callable lifetime
+// One initial Gemini attempt plus at most two recoveries of an expired lease.
+// Prevents an attacker from reusing one quota slot for unlimited paid calls.
+export const MAX_SOURCE_IMPORT_ATTEMPTS = 3;
 const FIELDS = ['contestId', 'editionId', 'grade', 'category', 'stage', 'documentType'];
 const uidOk = s => typeof s === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(s);
 const requestOk = s => typeof s === 'string' &&
@@ -102,10 +105,14 @@ export function createSourceImportQuota({db, now = Date.now, maxImportsPerHour =
             return {state: 'done', sourceSha256: job.sourceSha256};
           if (job.status !== 'working' || !Number.isSafeInteger(job.leaseUntil) ||
               job.leaseUntil < 0 || job.leaseUntil > time + LEASE_MS) throw fail();
+          const attempts = job.attemptCount === undefined ? 1 : job.attemptCount;
+          if (!Number.isSafeInteger(attempts) || attempts < 1 ||
+              attempts > MAX_SOURCE_IMPORT_ATTEMPTS) throw fail();
           if (job.leaseUntil > time) return {state: 'pending'};
+          if (attempts >= MAX_SOURCE_IMPORT_ATTEMPTS) return {state: 'retry_exhausted'};
           const leaseId = randomUUID();
           tx.update(jobRef, {leaseId, leaseUntil: time + LEASE_MS,
-            updatedAt: new Date(time).toISOString()});
+            attemptCount: attempts + 1, updatedAt: new Date(time).toISOString()});
           return {state: 'claimed', leaseId};
         }
         if (snapshot.exists !== false) throw fail();
@@ -125,7 +132,7 @@ export function createSourceImportQuota({db, now = Date.now, maxImportsPerHour =
           createdAt:iso, updatedAt:iso, expiresAt});
         const leaseId = randomUUID();
         tx.create(jobRef, {schemaVersion:'1.0', ownerUid, requestId, fingerprint,
-          status:'working', leaseId, leaseUntil:time + LEASE_MS,
+          status:'working', leaseId, leaseUntil:time + LEASE_MS, attemptCount:1,
           createdAt:iso, updatedAt:iso});
         return {state:'claimed', leaseId};
       });
@@ -169,7 +176,7 @@ export function createFirebaseV2SourceImportCallable({onCall, HttpsError, quota,
     try {
       const fingerprint = quota.fingerprint(ownerUid, request.url);
       const claim = await quota.claim({ownerUid, requestId:request.requestId, fingerprint});
-      if (claim?.state === 'rate_limited')
+      if (claim?.state === 'rate_limited' || claim?.state === 'retry_exhausted')
         throw new HttpsError('resource-exhausted', 'Import quota exceeded');
       if (claim?.state === 'conflict')
         throw new HttpsError('already-exists', 'Import request ID conflict');

@@ -11376,3 +11376,12 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Brak pełnego checkoutu, macierzy 8/8, npm ci, Gradle, Emulator i live 412/CORS/App Check.
 - Actions pominięte; signed URL może być ponownie użyty po skasowaniu obiektu do TTL.
 - NEXT WP-19: abuse/least privilege i manualne emulator/live evidence; bez deployu.
+
+## 2026-11-05 — WP-19/3: limit odzyskiwania importu PDF (izolowany V8)
+- Base main: `d2b10cfcbb8477ea501a731c91d1276f517234b1`; gałąź `feature/wp-19-bounded-source-import-reclaims-20261105`.
+- Wspólne `sourceImportJobs` (URL + signed upload): max 3 próby = 1 początkowa + 2 odzyskania dzierżawy; po tym neutralne `resource-exhausted` bez kolejnego AI.
+- Legacy bez `attemptCount` traktowane jako 1 próba; nieprawidłowy licznik fail-closed; licznik godzinowy pozostaje bez zmian, bez migracji danych.
+- Dodane testy Node do repo, ale nie uruchomione na pełnym checkoutcie; 4/4 zmienione JS poprawnie sparsowane w V8, 10/10 izolowanych sond zachowania PASS (atrapy Firestore, URL i hash).
+- Git przez DNS do github.com niedostępny, brak `node tools/run-offline-tests.mjs`/8-of-8, npm ci, Firebase Emulator, Android/WWW, live Storage/AI; Actions pominięte zgodnie z limitem.
+- Bez wdrożenia i sekretów; scope nie dotyczy migracji Room, źródłowych arkuszy i answer key.
+- Odbiór manualny: dwa konta, App Check, IAM, CORS, emulator, alerty billingowe i realny retry po awarii AI; NEXT: audyt pozostałych Callable w WP-19.
