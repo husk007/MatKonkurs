@@ -37,7 +37,7 @@ przeglądu, wdrożenia backendu i zgody właściciela jest niedozwolone.
 ## Weryfikacja i odbiór
 
 Z użyciem kotlinc w kontenerze uruchomiono izolowany smoke test
-PrivateSourceImportProtocol (14/14 PASS), obejmujący projekcję odpowiedzi,
+PrivateSourceImportProtocol (16/16 PASS), obejmujący projekcję odpowiedzi,
 wymagany etap OMJ, HTTPS, plik PDF i whitelistę podpisanego uploadu. Dodano
 również PrivateSourceImportProtocolTest.kt (4 grupy JUnit), lecz **nie
 uruchomiono JUnit/Gradle**. Nie wykonano gradle testDebugUnitTest,
