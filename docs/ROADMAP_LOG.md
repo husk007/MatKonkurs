@@ -11397,3 +11397,10 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Dodano `tools/deploy/deploy-web.sh` (tylko Hosting, preview/live), sekcję `hosting` w `firebase.json`, `tools/deploy/build-android-apk.sh` (ten sam klucz, monotoniczny versionCode, testy, weryfikacja podpisu), `docs/DEPLOY.md`.
 - Naprawa: `web/manifest.webmanifest` → `web/public/` (wcześniej brak w buildzie, 404 manifestu PWA) + test; `.gitignore`: `*.jks`, `*.keystore`, `dist-android/`.
 - Dowód: `check:local` 613/613 + build; próbny przebieg `deploy-web.sh --preview` w klonie z atrapą `npx` do kroku deploy; strażnicy skryptu APK sprawdzeni. Brak realnego deployu i APK.
+
+## 2026-11-06 — OPS: pierwszy prawdziwy build Gradle i testowa APK
+- Właściciel zatwierdził środowisko `MatKonkurs-` (dl.google.com, maven.google.com, Gradle). Android SDK cmdline-tools (SHA-1 zgodne z manifestem Google), platform 36.1, build-tools 36.0.0; Gradle 9.3.1 z oficjalnego wydania GitHub (sumy SHA-256 nie dało się pobrać).
+- `main` `72e38da`: `gradle :app:testDebugUnitTest` — kompilacja aplikacji i testów OK; **149/150 PASS** (Robolectric/Room: `StudentIdentityMigrationTest`, `AttemptOutboxMigrationTest` PASS po ponowieniu pobrania artefaktu, 429 z Maven Central).
+- Porażka: `SourceVisualCoverageTest` — offline LEON kl. 1 ma 2 zadania z grafiką, audyt wymaga ≥ 3 (luka treści, nie answer key/ocena; test nie był uruchamiany od czasu braku runnerów Actions).
+- `:app:assembleDebug` OK, `versionCode 422797484`, `1.0.422797484-72e38da5`: **APK testowa** — nowy klucz debug i brak `google-services.json` (bez logowania/AI); nie aktualizuje zainstalowanej aplikacji. Wydanie dla użytkowników: `tools/deploy/build-android-apk.sh` z kluczem właściciela albo workflow release po przywróceniu Actions.
+- WP-11 odblokowane środowiskowo → `PARTIAL`.
