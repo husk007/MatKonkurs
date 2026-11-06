@@ -11391,3 +11391,9 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Znalezisko: jeden test mógł być rozpoczęty pod wieloma `attemptId` → nieograniczone płatne recenzje AI i tury Mistrza Gry. Poprawka: `attemptTestClaims` (1 próba/test/właściciel, w transakcji tworzenia sesji) i `submitCount` ≤ 300; Rules deny + test statyczny; testy regresji.
 - `backend/CALLABLE_ABUSE_AUDIT_WP19.md`, DATA_MODEL. Po zmianie OFFLINE **8/8 PASS**. Niewykonane: Emulator, App Check LIVE, IAM, deploy, GitHub Actions.
 - WP-19 → `MANUAL`. Kolejny wykonalny WP: brak (20 czeka na 11 BLOCKED środowiskowo).
+
+## 2026-11-06 — OPS (polecenie właściciela): skrypty wydania WWW i APK
+- Baza `main` `9fa25f6`. GitHub Actions: ostatnie uruchomienia `runner_id 0` (porażka w 2 s / anulowane po 24 h kolejki) — limit Actions; workflow release nie był uruchamiany. Lokalny build APK niemożliwy: brak Android SDK, Google Maven 403 (zmiana sieci odrzucona przez właściciela) i brak sekretów podpisu.
+- Dodano `tools/deploy/deploy-web.sh` (tylko Hosting, preview/live), sekcję `hosting` w `firebase.json`, `tools/deploy/build-android-apk.sh` (ten sam klucz, monotoniczny versionCode, testy, weryfikacja podpisu), `docs/DEPLOY.md`.
+- Naprawa: `web/manifest.webmanifest` → `web/public/` (wcześniej brak w buildzie, 404 manifestu PWA) + test; `.gitignore`: `*.jks`, `*.keystore`, `dist-android/`.
+- Dowód: `check:local` 613/613 + build; próbny przebieg `deploy-web.sh --preview` w klonie z atrapą `npx` do kroku deploy; strażnicy skryptu APK sprawdzeni. Brak realnego deployu i APK.
