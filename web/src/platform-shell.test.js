@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { isShellRoute, renderPrimaryNavigation, renderUtilityLinks } from './platform-shell.ts';
 
 test('routes are a closed set; unknown navigation is rejected', () => {
@@ -29,10 +29,15 @@ test('auxiliary routes are explicit and contain no user-provided HTML', () => {
 });
 
 test('PWA metadata contains no offline or answer-key caching claim', () => {
-  const manifest = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
+  const manifest = JSON.parse(readFileSync(new URL('../public/manifest.webmanifest', import.meta.url), 'utf8'));
   assert.equal(manifest.display, 'standalone');
   assert.equal(manifest.start_url, '/');
   assert.equal(manifest.scope, '/');
   assert.ok(manifest.icons.some(icon => icon.type === 'image/svg+xml'));
   assert.equal('serviceworker' in manifest, false);
+});
+
+test('PWA manifest is served from public/ so the production build includes it', () => {
+  assert.ok(existsSync(new URL('../public/manifest.webmanifest', import.meta.url)));
+  assert.equal(existsSync(new URL('../manifest.webmanifest', import.meta.url)), false, 'root manifest is not copied by Vite');
 });

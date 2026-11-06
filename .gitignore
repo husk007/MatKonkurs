@@ -24,3 +24,10 @@ google-services.json
 
 # Historical contest PDFs stay on the dedicated private source branch, never main/client assets.
 /reference/alfik/pdfs/**/*.pdf
+
+# Signing keys must never be committed (release builds read them from outside the repo).
+*.jks
+*.keystore
+
+# Local APK builds (tools/deploy/build-android-apk.sh)
+dist-android/
