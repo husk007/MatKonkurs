@@ -16,6 +16,7 @@ class MatKonkursApplication : Application() {
         try { GenerationEnvironment.install(this) }
         catch (error: Exception) { LocalDiagnostics.event(DiagnosticEvent.GENERATION_FAILED, error) }
         val firebaseApp = FirebaseApp.initializeApp(this)
+        GenerationEnvironment.firebaseConfigured = firebaseApp != null
         if (firebaseApp == null) {
             LocalDiagnostics.event(DiagnosticEvent.FIREBASE_MISSING)
             Log.w(TAG, "Firebase configuration is missing. Online generation is unavailable.")

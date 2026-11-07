@@ -537,6 +537,12 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
     fun syncSharedReferenceLibrary() { startSharedReferenceSync(showStatus = true) }
     private fun startSharedReferenceSync(showStatus: Boolean) {
         if (referenceSyncJob?.isActive == true) return
+        if (!GenerationEnvironment.firebaseConfigured) {
+            // Build without google-services.json: no Firestore; do not log a failing sync.
+            if (showStatus) _referenceLibrarySyncState.value = _referenceLibrarySyncState.value.copy(isSyncing = false,
+                statusMessage = "Ta wersja aplikacji nie ma konfiguracji Firebase — wspólna biblioteka jest niedostępna.")
+            return
+        }
         referenceSyncJob = viewModelScope.launch {
             _referenceLibrarySyncState.value = ReferenceLibrarySyncUiState(isSyncing = true,
                 sharedCount = referenceDao.countSharedSheets(), statusMessage = if (showStatus) "Synchronizuj\u0119 wsp\u00f3ln\u0105 baz\u0119 arkuszy..." else null)

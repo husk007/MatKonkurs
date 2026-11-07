@@ -69,6 +69,7 @@ object GeminiExamService {
                         throw AiQuotaCooldownException(name)
                     }
                 }
+                if (!GenerationEnvironment.firebaseConfigured) throw FirebaseNotConfiguredException()
                 val api = Firebase.ai(backend = GenerativeBackend.googleAI())
                 // Even when both legs use the same model ID they MUST have distinct
                 // response schemas: generation expects plan/questions, verification answers.
@@ -228,6 +229,7 @@ Repair requested: $repair
                     "quota"
                 }
                 is AiQuotaCooldownException -> "quota"
+                is FirebaseNotConfiguredException -> "firebase_missing"
                 else -> if (generateSequence(error as Throwable) { it.cause }.any { it is java.net.UnknownHostException })
                     "network" else "provider"
             }, (error as? AiQuotaCooldownException)?.modelName ?: lastRequestedModel)
@@ -432,3 +434,6 @@ DATA: $data
         }
     }
 }
+
+/** No FirebaseApp in this build: fail before any AI request with a specific message. */
+class FirebaseNotConfiguredException : IllegalStateException("Firebase is not configured in this build")
