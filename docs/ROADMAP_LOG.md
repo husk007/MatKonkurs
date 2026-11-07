@@ -11404,3 +11404,9 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Porażka: `SourceVisualCoverageTest` — offline LEON kl. 1 ma 2 zadania z grafiką, audyt wymaga ≥ 3 (luka treści, nie answer key/ocena; test nie był uruchamiany od czasu braku runnerów Actions).
 - `:app:assembleDebug` OK, `versionCode 422797484`, `1.0.422797484-72e38da5`: **APK testowa** — nowy klucz debug i brak `google-services.json` (bez logowania/AI); nie aktualizuje zainstalowanej aplikacji. Wydanie dla użytkowników: `tools/deploy/build-android-apk.sh` z kluczem właściciela albo workflow release po przywróceniu Actions.
 - WP-11 odblokowane środowiskowo → `PARTIAL`.
+
+## 2026-11-07 — zgłoszenie właściciela: log z testowej APK (bez Firebase)
+- Log v3 (Xiaomi, API 36, `1.0.422797484-72e38da5`): `FIREBASE_MISSING`; każde generowanie AI → `IllegalStateException` w `FirebaseApp.getInstance` i ogólny komunikat o AI Logic/App Check; synchronizacja biblioteki przy starcie → `SYNC_FAILED`. Trening offline działał.
+- Przyczyna: testowa APK bez `google-services.json` (zgodnie z opisem wydania). Wada UX: mylący komunikat i zbędne wywołania.
+- Poprawka: `GenerationEnvironment.firebaseConfigured` ustawiane przy starcie; AI kończy się przed jakimkolwiek żądaniem (`FirebaseNotConfiguredException`) z komunikatem „brak konfiguracji Firebase… trening offline”; synchronizacja biblioteki pomijana. Pozostałe ścieżki Firebase były już chronione `FirebaseApp.getApps`.
+- Gradle: `testDebugUnitTest` 151/152 (nowe 2 PASS; znana luka LEON kl. 1), OFFLINE 8/8. Nowa testowa APK `1.0.422797486-58e17064` tym samym kluczem testowym (aktualizuje poprzednią).
