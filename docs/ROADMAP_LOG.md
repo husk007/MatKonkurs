@@ -11467,3 +11467,7 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 ## 2026-11-10 — LEON: zadania otwarte za 2 pkt (audyt §6)
 - `leon.v1.json` → `openTasks` {3, 2 pkt, numeric}; WWW i Android: trzy ostatnie (najtrudniejsze) zadania pełnego arkusza otwarte po 2 pkt, ocena bez AI; maks. = liczba zadań + 3.
 - Testy: OFFLINE 8/8, `check:local` 634/634, Gradle zielony.
+
+## 2026-11-10 — deploy WWW z Termuxa + release APK (polecenie właściciela)
+- `tools/deploy/termux-deploy-web.sh` (setup / --preview / --live): Node LTS, `firebase login --no-localhost`, wake-lock, opakowuje `deploy-web.sh` (te same kontrole). Instrukcja w `docs/DEPLOY.md`.
+- Release APK: uruchomiono workflow „release - GitHub” na `main` (sekrety repozytorium, ten sam podpis co poprzednie wydania).

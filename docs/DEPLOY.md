@@ -26,6 +26,19 @@ Skrypt sprawdza czysty `main` = `origin/main`, kompletną konfigurację i zgodno
 długi cache dla haszowanych `/assets/**`, nagłówki `nosniff`, `Referrer-Policy`, `X-Frame-Options`.
 Wycofanie: Firebase Console → Hosting → historia wydań → „Rollback”.
 
+### Z telefonu: Termux (`tools/deploy/termux-deploy-web.sh`)
+
+Jednorazowo (Termux z F-Droid/GitHub):
+```bash
+pkg install -y git && git clone https://github.com/husk007/MatKonkurs-.git ~/MatKonkurs-
+bash ~/MatKonkurs-/tools/deploy/termux-deploy-web.sh setup   # nodejs-lts, .env, firebase login --no-localhost
+nano ~/MatKonkurs-/web/.env.production.local                  # publiczna konfiguracja WWW
+```
+Wdrożenie: `bash ~/MatKonkurs-/tools/deploy/termux-deploy-web.sh --preview`, potem `--live`.
+Skrypt robi `git pull` na `main`, trzyma telefon wybudzony (`termux-wake-lock`) i uruchamia
+`deploy-web.sh` z tymi samymi kontrolami (czysty `main`, pełne testy i build, tylko Hosting).
+Repozytorium jest prywatne: przy klonowaniu podaj login GitHub i token (PAT) jako hasło.
+
 ## APK Androida (`tools/deploy/build-android-apk.sh`)
 
 Ścieżka zalecana, gdy działa GitHub Actions: workflow **release - GitHub** (ręcznie w zakładce Actions)
