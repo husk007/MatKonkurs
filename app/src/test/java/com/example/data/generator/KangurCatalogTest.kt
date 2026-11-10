@@ -7,7 +7,7 @@ import org.junit.Test
 class KangurCatalogTest {
  @Test fun classpathResourceAndCategoryIsolation() {
   val c=KangurCatalog.data.validate()
-  for(g in 2..8){val p=c.profile(g);assertEquals(3,p.sources.size);assertEquals(if(g<5)48 else 60,p.families.size);assertTrue(c.families.filter{it.id in p.families}.all{it.minimumGrade<=g})}
+  for(g in 2..8){val p=c.profile(g);assertEquals(3,p.sources.size);assertEquals(if(g<5)48 else if(g<7)60 else 78,p.families.size);assertTrue(c.families.filter{it.id in p.families}.all{it.minimumGrade<=g})}
  }
  @Test fun sourceContextHasNoArchivedCategoryOrAuthoredAnswers() {
   for(g in 2..8){val txt=KangurCatalog.contextFor(g);assertFalse(txt.contains("\"bank\""));assertFalse(txt.contains(KangurCatalog.data.families.first().solution));assertTrue(txt.contains("2023"));assertTrue(txt.contains("2024"));assertTrue(txt.contains("2025"))}

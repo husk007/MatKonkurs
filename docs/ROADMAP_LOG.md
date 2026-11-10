@@ -11435,3 +11435,7 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Koniec twardej odmowy po 2 arkuszach (OMJ 4): rotacja rodzin — nowy arkusz nigdy nie powtarza poprzedniego, wyklucza tyle wcześniejszych, ile pozwala bank; WWW `offline-rotation.js`, Android `OfflineRotation` (LEON, Kangur, Alfik, OMJ, Olimpus).
 - Testy masowe: 43 kombinacje konkurs × klasa × etap, 25 (WWW) / 15 (Android) arkuszy z rzędu, kontrola kluczy, opcji, arytmetyki i powtórek. 9 starych testów „trzeci arkusz = odmowa” przepisano na rotację.
 - LEON `elapsed-minutes` z godziną 9:MM — usunięta znana luka grafik kl. 1 na Androidzie. Testy: OFFLINE 8/8, `check:local` 618/618, Gradle 155/155.
+
+## 2026-11-10 — Kangur Beniamin/Kadet: zadania na poziomie kategorii (zalecenie audytu 2)
+- `kangur.v1.json` (shared + Android): +48 rodzin (24 kl. 5+, 24 kl. 7+, po 8 na każdy próg punktowy); Beniamin 60, Kadet 78 rodzin; Żaczek/Maluch bez zmian. `clock-drift` zastąpione `weighted-shares` (Android nie rysuje zegara bez godziny).
+- Udział rodzin kl. ≥ 5 w arkuszu ≈ 70–73%; odpowiedzi zgodne z niezależnymi wzorami (129 600 losowań). Testy: OFFLINE 8/8, `check:local` 620/620, Gradle 155/155.

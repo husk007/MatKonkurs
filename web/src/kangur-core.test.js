@@ -15,7 +15,7 @@ test('all 22 documents inventoried; only 12 category-appropriate primary papers 
 });
 test('four categories, seven grades and historical counts remain isolated',()=>{
  assert.deepEqual([2,3,4,5,6,7,8].map(g=>kangurProfile(g).category),['z','m','m','b','b','k','k']);
- for(const g of [2,3,4,5,6,7,8]){const p=kangurProfile(g);assert.equal(p.count,g===2?21:g<=4?24:30);assert.equal(p.sourceIds.length,3);assert.equal(p.familyIds.length,g<=4?48:60)}
+ for(const g of [2,3,4,5,6,7,8]){const p=kangurProfile(g);assert.equal(p.count,g===2?21:g<=4?24:30);assert.equal(p.sourceIds.length,3);assert.equal(p.familyIds.length,g<=4?48:g<=6?60:78)}
  for(const g of [1,9,0,3.5,'3'])assert.throws(()=>kangurProfile(g));
 });
 test('full sheets have exact scoring blocks, five distinct answers and a preserved answer',()=>{
