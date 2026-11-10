@@ -11421,3 +11421,7 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 ## 2026-11-10 — prywatne archiwum PDF właściciela (`MatKonkurs-sources`)
 - Dołączono prywatne repo (445 PDF). SHA-256: Alfik 110, Kangur 22, LEON 8, OMJ 214 identyczne z katalogami; nowe tylko 88 arkuszy Puchacza kl. 1–3 (2016–2026); brak Olimpusa.
 - Cechy Puchacza (60 min, 7–12 zadań, 2–12 pkt/zadanie, suma 33–68, bloki do uzupełnienia; kl. 3 ułamki i liczby rzymskie) dopisane do `docs/OFFLINE_GENERATOR_AUDIT_20261110.md` §5. Bez zmian kodu.
+
+## 2026-11-10 — regulaminy 2026/27 i pełne archiwum Olimpusa
+- `MatKonkurs-sources` (645 plików): 12 regulaminów, 129 PDF Olimpusa z kluczami, Logika 24, Olimpusek 6. Parametry aplikacji zgodne z regulaminami Kangura, Alfika, Olimpusa (jesień/wiosna) i OMJ; LEON 45 min potwierdzone, ale regulamin dopuszcza zadania za 2 pkt i otwarte; Olimpus zima = jednokrotny wybór (brak w aplikacji).
+- Klucze Olimpusa: 1,72–1,77 poprawnej odpowiedzi/pytanie (detektor skalibrowany na zimie: 17/18 × 30); offline 1,83. Szczegóły: `docs/OFFLINE_GENERATOR_AUDIT_20261110.md` §6. Bez zmian kodu.
