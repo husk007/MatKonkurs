@@ -11459,3 +11459,7 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 ## 2026-11-10 — Olimpus: sesja zimowa (audyt §6)
 - WWW etap `zima` i Android „Sesja zimowa”: 30 pytań jednokrotnego wyboru A–D, 80 min, start 30, +1/−1/0; wybór sesji w UI obu platform; rotacja i historia jak w sesji jesiennej.
 - Testy: OFFLINE 8/8, `check:local` 630/630, Gradle zielony (w tym testy masowe i odmiany dla zimy).
+
+## 2026-11-10 — Olimpus Logika jako nowy konkurs (audyt §6)
+- `logika` na WWW (`logika-core.js`, lista konkursów, sesja) i Androidzie (`ContestType.LOGIKA`, `LogikaCore.kt`, profil, punktacja jak Olimpus): 26 pytań, 45 min, 1–4 prawdziwe stwierdzenia, 104–208 pkt; 48 rodzin w 3 poziomach (kl. 1–3, 4–6, 7–8).
+- Tylko tryb offline (bez zmian backendu). Testy: OFFLINE 8/8, `check:local` 633/633, Gradle 162/162.

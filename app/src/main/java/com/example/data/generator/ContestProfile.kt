@@ -58,6 +58,7 @@ object ContestRegistry {
             ContestType.PUCHACZ -> getPuchaczProfile(grade, stageOrCategory ?: "Etap 1")
             ContestType.OMJ -> getOmjProfile(grade, stageOrCategory ?: "Test OMJ")
             ContestType.OLIMPUS -> getOlimpusProfile(grade, stageOrCategory)
+            ContestType.LOGIKA -> getLogikaProfile(grade)
             ContestType.CUSTOM -> getCustomProfile(grade)
         }
     }
@@ -321,6 +322,20 @@ object ContestRegistry {
                 "Zakres kumulatywny właściwy dla klasy"
             ),
             profileVersion = OlimpusCore.VERSION
+        )
+    }
+
+    private fun getLogikaProfile(grade: Int): ContestProfile {
+        val level = LogikaCore.level(grade.coerceIn(1, 8))
+        return ContestProfile(
+            contestType = ContestType.LOGIKA, grade = grade.coerceIn(1, 8),
+            categoryName = "Olimpus Logika – poziom $level", stageName = "Poziom $level",
+            durationMinutes = LogikaCore.durationMinutes, scoringModel = "logika", startPoints = LogikaCore.startPoints,
+            questionBlocks = listOf(QuestionBlockRule(LogikaCore.questionCount, 4, 1 + level, QuestionType.MULTIPLE_CHOICE)),
+            optionCount = 4, allowMultipleChoice = true,
+            description = "Olimpiada Zadań Logicznych 2026/27: 26 pytań i 45 minut. Cztery odpowiedzi A-D, poprawna jest jedna, dwie, trzy lub wszystkie. Start 104 pkt, +1/-1 za każdą decyzję, pominięte pytanie 0 pkt (maks. 208).",
+            skillsFocus = listOf("Rycerze i kłamcy", "Zasada szufladkowa", "Ciągi i wzory", "Ważenie i porównywanie", "Liczenie i kolejność"),
+            profileVersion = LogikaCore.version
         )
     }
 

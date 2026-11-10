@@ -70,6 +70,16 @@ enum class ContestType(
         organizer = "Olimpus",
         officialUrl = "https://www.olimpus.edu.pl/sesja-jesienna/matematyka"
     ),
+    LOGIKA(
+        id = "logika",
+        displayName = "Olimpus – Logika (Olimpiada Zadań Logicznych)",
+        shortName = "Logika",
+        description = "Olimpiada Zadań Logicznych: klasy 1-8 w trzech poziomach, 26 pytań, 45 minut. Cztery odpowiedzi A-D, z których poprawna jest jedna, dwie, trzy lub wszystkie; start 104 pkt, +1/-1 za każdą decyzję.",
+        defaultMinutes = 45,
+        grades = (1..8).toList(),
+        organizer = "Olimpus",
+        officialUrl = "https://www.olimpus.edu.pl/logika"
+    ),
     CUSTOM(
         id = "custom",
         displayName = "Własny profil / Inny konkurs",
