@@ -30,7 +30,7 @@ object OfflineQuestionBank {
             OMJQuestions.select(grade, desiredCount, profile.stageName, rng, difficultyLevel)
                 .mapIndexed { i, raw -> raw.copy(number = i + 1) }
         } else if (contestType == ContestType.OLIMPUS) {
-            OlimpusQuestions.select(grade, desiredCount, rng, difficultyLevel)
+            OlimpusQuestions.select(grade, desiredCount, rng, difficultyLevel, winter = profile.scoringModel == "olimpus_winter")
                 .mapIndexed { i, raw -> raw.copy(number = i + 1) }
         } else generateUniqueQuestionList(contestType, grade, profile, rules, rng)
         val startPoints = GenerationRules.scaledStartPoints(profile, mode, questions.size)

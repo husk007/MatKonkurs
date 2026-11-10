@@ -11455,3 +11455,7 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 ## 2026-11-10 — Puchacz w formacie archiwum (zalecenia audytu 4 i 5)
 - `puchacz.v1.json` (shared + Android): punkty zadań 2–12 (sumy 36–67), 60 min, odpowiedzi liczbowe; WWW i Android oceniają offline bez AI; kl. 3 zawsze z ułamkami i liczbami rzymskimi.
 - Android: koniec „odpowiedź = najmniejsza opcja” w trybie wyboru. Testy: OFFLINE 8/8, `check:local` 628/628, Gradle zielony.
+
+## 2026-11-10 — Olimpus: sesja zimowa (audyt §6)
+- WWW etap `zima` i Android „Sesja zimowa”: 30 pytań jednokrotnego wyboru A–D, 80 min, start 30, +1/−1/0; wybór sesji w UI obu platform; rotacja i historia jak w sesji jesiennej.
+- Testy: OFFLINE 8/8, `check:local` 630/630, Gradle zielony (w tym testy masowe i odmiany dla zimy).

@@ -49,6 +49,7 @@ object DeterministicScorer {
                 correct = checkAnswer(q, raw!!)
                 points = if (correct) q.points.toDouble() else when (scoringModel) {
                     "kangur", "alfik" -> -.25 * q.points
+                    "olimpus_winter" -> -1.0 * q.points
                     else -> 0.0
                 }
             }

@@ -17,7 +17,7 @@ class OfflineMassGenerationTest {
                 for (g in 1..8) add(Triple(ContestType.ALFIK, g, null))
                 for (g in 2..8) add(Triple(ContestType.KANGUR, g, null))
                 for (g in 1..8) add(Triple(ContestType.LEON, g, null))
-                for (g in 4..8) add(Triple(ContestType.OLIMPUS, g, null))
+                for (g in 4..8) { add(Triple(ContestType.OLIMPUS, g, null)); add(Triple(ContestType.OLIMPUS, g, "Sesja zimowa")) }
                 for (g in 1..3) for (stage in 1..3) add(Triple(ContestType.PUCHACZ, g, "Etap $stage"))
                 for (g in 6..8) { add(Triple(ContestType.OMJ, g, "Test OMJ")); add(Triple(ContestType.OMJ, g, "Zadania otwarte")) }
             }

@@ -153,7 +153,7 @@ export function evaluateExam(exam,answers){
    }else{
     correct=sameAnswer(a,x.correct);
     if(exam.profile.scoring==='decisions'){points=x.options.reduce((n,_,j)=>n+(((Array.isArray(a)&&a.includes(j))===x.correct.includes(j))?1:-1),0);correct=points===x.options.length;}
-    else points=correct?x.points:exam.profile.scoring==='quarter'?-x.points/4:0;
+    else points=correct?x.points:exam.profile.scoring==='quarter'?-x.points/4:exam.profile.scoring==='plusminus'?-x.points:0;
    }
   }
   return {id:x.id,answer:a??null,correct,skipped,points};
