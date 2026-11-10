@@ -92,3 +92,28 @@ i liczby rzymskie (13/29). Wniosek dla punktu 3.4: czas i liczba zadań offline 
 po 1 pkt; WWW wybór A–D) i zakres tematów kl. 3 (brak ułamków i liczb rzymskich) nie odpowiadają archiwum;
 zadania rysunkowe wymagają odrębnej, deterministycznej formy (np. wybór/wskazanie) albo pominięcia z adnotacją.
 Pełnych treści zadań nie kopiowano do repozytorium aplikacji.
+
+## 6. Uzupełnienie: regulaminy 2026/27 i pełne archiwum Olimpusa (aktualizacja `MatKonkurs-sources`)
+
+Repozytorium ma teraz 645 plików, w tym 12 regulaminów, 129 PDF Olimpusa (2023/24–2025/26, sesje jesienna,
+zimowa i wiosenna, SP 4–8 i LO 1–4, **z kluczami**), Olimpus Logika (24) i Olimpusek (6). Sumy SHA-256: Alfik,
+Kangur, LEON i dotychczasowe 10 arkuszy Olimpusa zgodne z katalogami; nowe: Olimpus 119, Logika 24,
+Olimpusek 6, OMJ 3, Puchacz 88.
+
+Weryfikacja parametrów aplikacji z regulaminami:
+
+| Konkurs | Regulamin | Aplikacja |
+| --- | --- | --- |
+| Kangur 2026 | 75 min; 21/24/30 zadań, bloki 3/4/5, start = liczba zadań, A–E, kara 25% | zgodna |
+| Alfik 2026/27 (SP) | jednokrotny wybór; 21/24/27/30 pytań, bloki 3/4/5; kl. 1 A–D, pozostałe A–E; start = liczba pytań; kara 1/4; 75 min | zgodna |
+| Olimpus jesień/wiosna | 30 pytań, 80 min, A–D, 0–4 poprawnych, start 4·30 = 120, ±1 za decyzję, wstrzymanie 0 | zgodna |
+| Olimpus zima | **jednokrotny wybór**, 30 pytań, 80 min | sesji brak w aplikacji |
+| OMJ 2026/27 | test 15 zadań/75 min (3 trafne = 1 pkt), część otwarta 7 zadań/100 min | zgodna |
+| LEON 2026/27 | **45 min potwierdzone**; zadania zamknięte i/lub otwarte; 1 pkt, **niektóre za 2 pkt** | 45 min zgodne; brak zadań za 2 pkt i otwartych |
+| Puchacz 2025/26 | zakres tematów wg klas; **klucze odpowiedzi niejawne** (nie są publikowane) | czas/liczba zadań zgodne (§5) |
+
+Klucze Olimpusa (zamalowane na czerwono kółka; zliczone automatycznie, kontrola na sesji zimowej: 17/18 kluczy
+dokładnie 30 zaznaczeń, 1 × 31): średnio **1,72** poprawnej odpowiedzi na pytanie jesienią i **1,77** wiosną
+(SP). Generator offline: **1,83**, rozkład 0/1/2/3/4 poprawnych = 2,3/45,5/23,8/23,4/5,0 % — zbliżony do
+oryginału. Do rozważenia: sesja zimowa (jednokrotny wybór), Olimpusek (kl. 1–3; arkusz „zintegrowany” —
+nie wyłącznie matematyka) i Logika (26 zadań, 4 poziomy) jako nowe profile.
