@@ -16,7 +16,7 @@ export function profileFor(contestId,grade,stage='1'){
     const p=kangurProfile(Number(grade));
     return {...profile,count:p.count,options:5,minutes:75,profileVersion:KANGUR_VERSION,category:p.name,visualTargetFull:visualTargetFull('kangur',Number(grade),p.name),
       editionId:'practice-sources-2023-2025',sourceIds:p.sourceIds,
-      notice:'Kangur: autorski trening na podstawie trzech arkuszy tej kategorii z lat 2023-2025. Bank lokalny jest ograniczony; brak wolnych konstrukcji zatrzymuje generowanie. Nie odtwarza wszystkich zadan obrazkowych ani nie potwierdza regulaminu nowej edycji.'};
+      notice:'Kangur: autorski trening na podstawie trzech arkuszy tej kategorii z lat 2023-2025. Bank lokalny jest ograniczony; kolejne arkusze rotuja konstrukcje (nigdy z poprzedniego arkusza) z nowymi liczbami. Nie odtwarza wszystkich zadan obrazkowych ani nie potwierdza regulaminu nowej edycji.'};
   }
   if(contestId==='leon'){
     if(String(stage)!=='1')throw Error('LEON nie ma wybranego etapu.');

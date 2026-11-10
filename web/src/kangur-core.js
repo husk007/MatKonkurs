@@ -1,3 +1,4 @@
+import {rotating,rotatingUnion} from './offline-rotation.js';
 import {isVisualFamily,sourceVisual,scaledVisualTarget,visualTargetFull} from './source-visual.js';
 import catalog from '../../shared/generation/kangur.v1.json' with {type:'json'};
 export {catalog};
@@ -26,6 +27,6 @@ export function kangurSourceContext(grade){const p=kangurProfile(grade),sources=
 }
 export function commitKangur(exam,scope,storage){if(exam.profile.contestId!=='kangur'||exam.isDemoOffline!==true)return exam;ensure(storage&&typeof storage.getItem==='function'&&typeof storage.setItem==='function','Brak dostepu do historii Kangura.');const p=kangurProfile(exam.profile.grade),key=`matkonkurs:kangur-offline:v1:${encodeURIComponent(scope)}:${p.category}`;let recent;
  try{const raw=storage.getItem(key);recent=raw===null?[]:JSON.parse(raw)}catch{throw Error('Nie odczytano historii Kangura. Nie wyczyszczono jej ani nie rozpoczeto arkusza.')}
- const rows=selectKangur(exam.profile.grade,exam.questions.map(q=>q.points),exam.kangurSeed,recent,exam.kangurLevel||0),text=JSON.stringify([rows.map(q=>q.family),...recent].slice(0,3));storage.setItem(key,text);ensure(storage.getItem(key)===text,'Nie potwierdzono zapisu historii Kangura. Nie rozpoczeto testu.');
+ const rows=rotating(recent,r=>selectKangur(exam.profile.grade,exam.questions.map(q=>q.points),exam.kangurSeed,r,exam.kangurLevel||0)),text=JSON.stringify([rows.map(q=>q.family),...recent].slice(0,3));storage.setItem(key,text);ensure(storage.getItem(key)===text,'Nie potwierdzono zapisu historii Kangura. Nie rozpoczeto testu.');
  return{...exam,questions:rows.map((r,i)=>({...exam.questions[i],prompt:r.prompt,visual:sourceVisual('kangur',r.family,r.values,r.prompt),correct:r.answer,numericCorrect:r.answer,options:r.options,explanation:r.solution,skill:r.topic,template:`kangur:${r.family}`}))};
 }

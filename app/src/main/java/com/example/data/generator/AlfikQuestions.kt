@@ -35,9 +35,10 @@ object AlfikQuestions {
         // Application installs the adapter before allowing user generation.
         val durable = GenerationMemory.read != null && GenerationMemory.write != null
         val recent = if (durable) GenerationMemory.recent(scope) else emptyList()
+        val seed = rng.nextLong()
         val selected = try {
-            AlfikCore.select(catalog, grade, points, rng.nextLong(), recent,
-                when (level) { DifficultyLevel.GENTLE -> -1; DifficultyLevel.HARD -> 1; else -> 0 })
+            OfflineRotation.rotating(recent) { r -> AlfikCore.select(catalog, grade, points, seed, r,
+                when (level) { DifficultyLevel.GENTLE -> -1; DifficultyLevel.HARD -> 1; else -> 0 }) }
         } catch (error: AlfikCore.Exhausted) { onExhausted(); throw error }
         val questions = selected.mapIndexed { index, item -> asQuestion(item, index + 1) }
         if (durable) GenerationMemory.remember(scope, selected.map { it.family })

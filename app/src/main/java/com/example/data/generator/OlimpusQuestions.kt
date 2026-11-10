@@ -28,8 +28,9 @@ object OlimpusQuestions {
         val durable = GenerationMemory.read != null && GenerationMemory.write != null
         val used = if (durable) GenerationMemory.recent(scope).firstOrNull().orEmpty() else emptyList()
         return try {
-            val rows = OlimpusCore.select(catalog, grade, count, rng.nextLong(), listOf(used), level(difficulty))
-            if (durable) GenerationMemory.remember(scope, (used + rows.map { it.family }).distinct())
+            val seed = rng.nextLong()
+            val (rows, base) = OfflineRotation.union(used, count) { u -> OlimpusCore.select(catalog, grade, count, seed, listOf(u), level(difficulty)) }
+            if (durable) GenerationMemory.remember(scope, (base + rows.map { it.family }).distinct())
             rows.mapIndexed { i, x -> adapt(x, i + 1) }
         } catch (e: OlimpusCore.Exhausted) { onExhausted(); throw e }
     }

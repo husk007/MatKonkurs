@@ -30,9 +30,10 @@ object LeonQuestions {
         val scope = "leon:$grade:bank-v1:offline"
         val durable = GenerationMemory.read != null && GenerationMemory.write != null
         val recent = if (durable) GenerationMemory.recent(scope) else emptyList()
+        val seed = rng.nextLong()
         val rows = try {
-            LeonCore.select(catalog, grade, count, rng.nextLong(), recent,
-                when (level) { DifficultyLevel.GENTLE -> -1; DifficultyLevel.HARD -> 1; else -> 0 })
+            OfflineRotation.rotating(recent) { r -> LeonCore.select(catalog, grade, count, seed, r,
+                when (level) { DifficultyLevel.GENTLE -> -1; DifficultyLevel.HARD -> 1; else -> 0 }) }
         } catch (e: LeonCore.Exhausted) { onExhausted(); throw e }
         val result = rows.mapIndexed { i, x -> question(x, i + 1) }
         if (durable) GenerationMemory.remember(scope, rows.map { it.family })

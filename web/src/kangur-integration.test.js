@@ -13,7 +13,7 @@ test('public constructors reject non-primary grade, invalid stage/count/mode',()
  assert.throws(()=>makeQuestions('kangur',3,100));
 });
 test('starting or printing local session commits exclusions, not merely creating AI slots',()=>{
- const s=store();const e=exam(3,'full',1);assert.equal(s.m.size,0);const a=newSession(e,'a',1000,s);const b=newSession(exam(4,'full',2),'a',2000,s);assert(!a.exam.questions.some(x=>b.exam.questions.some(y=>x.template===y.template)));assert.throws(()=>newSession(exam(3,'full',3),'a',3000,s));
+ const s=store();const e=exam(3,'full',1);assert.equal(s.m.size,0);const a=newSession(e,'a',1000,s);const b=newSession(exam(4,'full',2),'a',2000,s);assert(!a.exam.questions.some(x=>b.exam.questions.some(y=>x.template===y.template)));const c=newSession(exam(3,'full',3),'a',3000,s);assert(!b.exam.questions.some(x=>c.exam.questions.some(y=>x.template===y.template)));
  const size=s.m.size;newSession({...e,isDemoOffline:false},'new-scope',1000,s);assert.equal(s.m.size,size);
 });
 test('all three source years only, with no unsupported junior/student or source keys',()=>{

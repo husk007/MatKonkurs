@@ -41,3 +41,24 @@ object GenerationMemory {
         write?.invoke(scope, next)
     }
 }
+
+/**
+ * Offline banks are finite, so a long series of papers rotates construction families instead of
+ * stopping: a new paper always avoids the previous one and as many earlier papers as the bank allows.
+ * Numbers are drawn afresh every time, so a reused family is a new instance, never a copied paper.
+ */
+object OfflineRotation {
+    private fun exhausted(e: Throwable) = e is IllegalStateException && e.javaClass.simpleName == "Exhausted"
+    fun <T> rotating(recent: List<List<String>>, select: (List<List<String>>) -> T): T {
+        var k = recent.size
+        while (true) {
+            try { return select(recent.take(k)) } catch (e: IllegalStateException) { if (k <= 1 || !exhausted(e)) throw e; k-- }
+        }
+    }
+    /** Union histories (OMJ, Olimpus): when every family was used, keep only the previous paper's ids. */
+    fun <T> union(used: List<String>, previousCount: Int, select: (List<String>) -> T): Pair<T, List<String>> =
+        try { select(used) to used } catch (e: IllegalStateException) {
+            if (!exhausted(e)) throw e
+            val previous = used.takeLast(previousCount); select(previous) to previous
+        }
+}

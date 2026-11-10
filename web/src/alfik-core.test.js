@@ -29,10 +29,10 @@ test('level and tier selection stays within grade; no old all-grade mean/powers'
 test('a single full sheet never reuses a structural family',()=>{
  for(let g=1;g<=8;g++){const p=alfikProfile(g);for(let seed=0;seed<30;seed++){const q=selectAlfik(g,p.blocks.flatMap(b=>Array(b.count).fill(b.points)),seed);assert.equal(new Set(q.map(x=>x.family)).size,p.questionCount)}}
 });
-test('two accepted full sheets disjoint and third exhaustion leaves history untouched',()=>{
+test('two accepted full sheets disjoint; later sheets rotate and never repeat the previous one',()=>{
  const s=store(),a=commitAlfik(paper(8,1),'owner:student',s),b=commitAlfik(paper(8,2),'owner:student',s);
  assert.equal(new Set([...a.questions,...b.questions].map(q=>q.template)).size,60);
- const before=s.dump();assert.throws(()=>commitAlfik(paper(8,3),'owner:student',s),/nowych wzorc/);assert.equal(s.dump(),before);
+ let prev=b;for(let i=3;i<=12;i++){const c=commitAlfik(paper(8,i),'owner:student',s);assert(c.questions.every(q=>!prev.questions.some(x=>x.template===q.template)));prev=c}
 });
 test('scopes isolate pupils, and reload reads previous completed-or-print-only generation',()=>{
  const s=store(),a=commitAlfik(paper(),'a',s),b=commitAlfik(paper(),'b',s);assert.deepEqual(a.questions,b.questions);

@@ -7,11 +7,11 @@ import { generateSourced, sourceContext, observation } from './source-profile.js
 import { ALFIK_VERSION } from './alfik-core.js';
 const memory = () => {const rows=new Map();return {getItem:k=>rows.get(k)??null,setItem:(k,v)=>rows.set(k,v),rows};};
 const config=grade=>({contestId:'alfik',grade,mode:'full',seed:123});
-test('all eight UI session routes reserve two disjoint sheets then fail closed',()=>{
+test('all eight UI session routes give disjoint consecutive sheets in a long series',()=>{
  for(let grade=1;grade<=8;grade++){
   const store=memory(),a=newSession(createExam(config(grade)),'owner:child',1000,store),b=newSession(createExam(config(grade)),'owner:child',2000,store);
   assert(!a.exam.questions.some(q=>b.exam.questions.some(x=>x.template===q.template)));
-  const before=[...store.rows];assert.throws(()=>newSession(createExam(config(grade)),'owner:child',3000,store));assert.deepEqual([...store.rows],before);
+  let prev=b;for(let i=0;i<8;i++){const c=newSession(createExam(config(grade)),'owner:child',3000+i,store);assert(!c.exam.questions.some(q=>prev.exam.questions.some(x=>x.template===q.template)));prev=c}
  }
 });
 test('owner/student scopes do not consume one another offline stocks',()=>{
