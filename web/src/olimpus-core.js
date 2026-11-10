@@ -1,3 +1,4 @@
+import {rotating,rotatingUnion} from './offline-rotation.js';
 import {isVisualFamily,sourceVisual,scaledVisualTarget} from './source-visual.js';
 import catalog from '../../shared/generation/olimpus.v1.json' with {type:'json'};
 export {catalog};
@@ -72,7 +73,7 @@ export function commitOlimpus(exam,scope,storage){
  if(exam.profile.contestId!=='olimpus'||exam.isDemoOffline!==true)return exam;ensure(storage&&typeof storage.getItem==='function'&&typeof storage.setItem==='function','Brak dostępu do historii Olimpus.');
  const grade=exam.profile.grade,key=`matkonkurs:olimpus-offline:v1:${encodeURIComponent(scope)}:${grade}`;let recent;
  try{const raw=storage.getItem(key);recent=raw===null?[]:JSON.parse(raw)}catch{throw Error('Nie odczytano historii Olimpus. Nie rozpoczęto arkusza.')}
- const used=Array.isArray(recent?.[0])?recent[0]:[],rows=selectOlimpus(grade,exam.questions.length,exam.olimpusSeed,[used],exam.olimpusLevel||0);
- const text=JSON.stringify([[...new Set([...used,...rows.map(x=>x.family)])]]);storage.setItem(key,text);ensure(storage.getItem(key)===text,'Nie potwierdzono zapisu historii Olimpus. Nie rozpoczęto arkusza.');
+ const used=Array.isArray(recent?.[0])?recent[0]:[],[rows,base]=rotatingUnion(used,exam.questions.length,u=>selectOlimpus(grade,exam.questions.length,exam.olimpusSeed,[u],exam.olimpusLevel||0));
+ const text=JSON.stringify([[...new Set([...base,...rows.map(x=>x.family)])]]);storage.setItem(key,text);ensure(storage.getItem(key)===text,'Nie potwierdzono zapisu historii Olimpus. Nie rozpoczęto arkusza.');
  return{...exam,questions:rows.map((x,i)=>({...exam.questions[i],type:'multi',prompt:x.prompt,visual:sourceVisual('olimpus',x.family,x.values,x.prompt),options:x.options,correct:x.correct,numericCorrect:x.answer,explanation:x.solution,skill:x.topic,template:`olimpus:${x.family}`,points:4}))};
 }

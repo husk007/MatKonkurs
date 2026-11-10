@@ -47,7 +47,7 @@ test('young categories never use senior extensions',()=>{
 test('same-category grade switch preserves exclusion history; different pupils stay independent',()=>{
  const s=store(),a=commitKangur(paper(3,2),'pupilA',s),b=commitKangur(paper(4,3),'pupilA',s);
  assert(!a.questions.some(q=>b.questions.some(r=>r.template===q.template)));
- assert.throws(()=>commitKangur(paper(3,4),'pupilA',s),/Brak nowych/);
+ const c=commitKangur(paper(3,4),'pupilA',s);assert(!b.questions.some(q=>c.questions.some(r=>r.template===q.template)),'rotation never repeats the previous sheet');
  assert.doesNotThrow(()=>commitKangur(paper(3,4),'pupilB',s));
 });
 test('preview and AI do not spend offline stock',()=>{

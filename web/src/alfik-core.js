@@ -1,3 +1,4 @@
+import {rotating,rotatingUnion} from './offline-rotation.js';
 import catalog from '../../shared/generation/alfik.v1.json' with { type: 'json' };
 import { alfikVisual } from './alfik-visual.js';
 export { catalog };
@@ -100,7 +101,7 @@ export function commitAlfik(exam,scope,storage){
   const key=`matkonkurs:alfik-offline:alfik-sources-2026-v1:${encodeURIComponent(scope)}:${exam.profile.grade}`;
   let recent;
   try{const raw=storage.getItem(key);recent=raw===null?[]:JSON.parse(raw)}catch{throw Error('Nie odczytano historii Alfika. Nie rozpoczęto testu ani nie wyczyszczono historii.')}
-  const rows=selectAlfik(exam.profile.grade,exam.questions.map(q=>q.points),exam.alfikSeed,recent,exam.alfikLevel||0);
+  const rows=rotating(recent,r=>selectAlfik(exam.profile.grade,exam.questions.map(q=>q.points),exam.alfikSeed,r,exam.alfikLevel||0));
   const text=JSON.stringify([rows.map(x=>x.family),...recent].slice(0,3));
   // Store BEFORE handing out questions, including print-only sessions.
   storage.setItem(key,text);require(storage.getItem(key)===text,'Nie potwierdzono zapisu historii Alfika. Nie rozpoczęto testu.');

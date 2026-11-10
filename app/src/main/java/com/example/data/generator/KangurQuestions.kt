@@ -26,8 +26,9 @@ object KangurQuestions {
         val scope="kangur:${catalog.profile(grade).category}:bank-v1:offline"
         val durable=GenerationMemory.read!=null&&GenerationMemory.write!=null
         val recent=if(durable)GenerationMemory.recent(scope)else emptyList()
-        val rows=try{KangurCore.select(catalog,grade,points,rng.nextLong(),recent,
-            when(level){DifficultyLevel.GENTLE->-1;DifficultyLevel.HARD->1;else->0})}
+        val seed=rng.nextLong()
+        val rows=try{OfflineRotation.rotating(recent){r->KangurCore.select(catalog,grade,points,seed,r,
+            when(level){DifficultyLevel.GENTLE->-1;DifficultyLevel.HARD->1;else->0})}}
             catch(e:KangurCore.Exhausted){onExhausted();throw e}
         val result=rows.mapIndexed{i,x->question(x,i+1)}
         // Reserve only after successful complete generation, including print-only sheets.

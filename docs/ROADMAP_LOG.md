@@ -11430,3 +11430,8 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - `leon.v1.json` (shared + Android, identyczne): +50 rodzin z minimalną klasą 4–8 (procenty, NWW, kąty, bryły, prędkość, skala, równania, liczby całkowite, pola, proporcje, Pitagoras); profile kl. 4–8 przebudowane, kl. 1–3 bez zmian.
 - Udział rodzin z kl. ≥ 4 w arkuszu: kl. 4 ≈ 44%, kl. 5 ≈ 60%, kl. 6–8 ≈ 89–94%. Odpowiedzi zgodne z niezależnymi wzorami (217 tys. losowań), poprawna odmiana liczebników w nowych szablonach.
 - Testy: `web/src/leon-grade-fit.test.js`, `LeonCatalogTest.olderGradesUseGradeAppropriateFamilies`; walidator Kotlin: 110 rodzin.
+
+## 2026-11-10 — offline bez limitu arkuszy (polecenie właściciela)
+- Koniec twardej odmowy po 2 arkuszach (OMJ 4): rotacja rodzin — nowy arkusz nigdy nie powtarza poprzedniego, wyklucza tyle wcześniejszych, ile pozwala bank; WWW `offline-rotation.js`, Android `OfflineRotation` (LEON, Kangur, Alfik, OMJ, Olimpus).
+- Testy masowe: 43 kombinacje konkurs × klasa × etap, 25 (WWW) / 15 (Android) arkuszy z rzędu, kontrola kluczy, opcji, arytmetyki i powtórek. 9 starych testów „trzeci arkusz = odmowa” przepisano na rotację.
+- LEON `elapsed-minutes` z godziną 9:MM — usunięta znana luka grafik kl. 1 na Androidzie. Testy: OFFLINE 8/8, `check:local` 618/618, Gradle 155/155.

@@ -19,8 +19,8 @@ test('none correct is an explicit answer and differs from whole-question abstent
   const s={version:e.version,scope:'x',exam:answered,answers:{},index:0,startedAt:1,finishedAt:null,result:null};assert.equal(selectAnswer(s,q.id,'NONE'),true);assert.equal(s.answers[q.id],'NONE');
 });
 
-test('two accepted full sessions are disjoint and third fails closed per pupil and grade',()=>{
-  const s=store();for(let g=4;g<=8;g++){const a=newSession(exam(g,10+g),'pupil',1,s),b=newSession(exam(g,20+g),'pupil',2,s);assert(!a.exam.questions.some(x=>b.exam.questions.some(y=>x.template===y.template)));const before=[...s.m];assert.throws(()=>newSession(exam(g,30+g),'pupil',3,s),/Brak nowych/);assert.deepEqual([...s.m],before);}
+test('two accepted full sessions are disjoint and third rotates per pupil and grade',()=>{
+  const s=store();for(let g=4;g<=8;g++){const a=newSession(exam(g,10+g),'pupil',1,s),b=newSession(exam(g,20+g),'pupil',2,s);assert(!a.exam.questions.some(x=>b.exam.questions.some(y=>x.template===y.template)));const c=newSession(exam(g,30+g),'pupil',3,s);assert(!b.exam.questions.some(x=>c.exam.questions.some(y=>x.template===y.template)));}
 });
 
 test('different pupils and grades have isolated local history',()=>{const s=store();assert.doesNotThrow(()=>newSession(exam(4,1),'a',1,s));assert.doesNotThrow(()=>newSession(exam(4,1),'b',1,s));assert.doesNotThrow(()=>newSession(exam(5,1),'a',1,s));assert.equal(s.m.size,3)});

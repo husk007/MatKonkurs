@@ -26,8 +26,9 @@ object OMJQuestions {
         val durable=GenerationMemory.read!=null&&GenerationMemory.write!=null
         val used=if(durable)GenerationMemory.recent(scope).firstOrNull().orEmpty() else emptyList()
         return try{
-            if(mode==OMJCore.TEST){val rows=OMJCore.selectTest(catalog,grade,count,rng.nextLong(),listOf(used),level(difficulty));if(durable)GenerationMemory.remember(scope,(used+rows.map{it.family}).distinct());rows.mapIndexed{i,x->testQuestion(x,i+1)}}
-            else{val rows=OMJCore.selectOpen(catalog,grade,count,rng.nextLong(),listOf(used),level(difficulty));if(durable)GenerationMemory.remember(scope,(used+rows.map{it.family}).distinct());rows.mapIndexed{i,x->openQuestion(x,i+1)}}
+            val seed=rng.nextLong()
+            if(mode==OMJCore.TEST){val(rows,base)=OfflineRotation.union(used,count){u->OMJCore.selectTest(catalog,grade,count,seed,listOf(u),level(difficulty))};if(durable)GenerationMemory.remember(scope,(base+rows.map{it.family}).distinct());rows.mapIndexed{i,x->testQuestion(x,i+1)}}
+            else{val(rows,base)=OfflineRotation.union(used,count){u->OMJCore.selectOpen(catalog,grade,count,seed,listOf(u),level(difficulty))};if(durable)GenerationMemory.remember(scope,(base+rows.map{it.family}).distinct());rows.mapIndexed{i,x->openQuestion(x,i+1)}}
         }catch(e:OMJCore.Exhausted){onExhausted();throw e}
     }
     /** CUSTOM legacy calls deliberately use the test bank and no persistent history. */
