@@ -24,7 +24,8 @@ object OfflineQuestionBank {
             KangurQuestions.select(grade, rules.map { it.pointsPerQuestion }, rng, difficultyLevel)
                 .mapIndexed { i, raw -> adaptQuestionToRule(raw, rules[i], profile, rng).copy(number = i + 1) }
         } else if (contestType == ContestType.LEON) {
-            LeonQuestions.select(grade, desiredCount, rng, difficultyLevel)
+            // Hardest families last, where the open 2-point tasks are.
+            LeonQuestions.select(grade, desiredCount, rng, difficultyLevel).sortedBy { it.difficulty }
                 .mapIndexed { i, raw -> adaptQuestionToRule(raw, rules[i], profile, rng).copy(number = i + 1) }
         } else if (contestType == ContestType.OMJ) {
             OMJQuestions.select(grade, desiredCount, profile.stageName, rng, difficultyLevel)

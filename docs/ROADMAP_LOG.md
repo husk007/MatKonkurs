@@ -11463,3 +11463,7 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 ## 2026-11-10 — Olimpus Logika jako nowy konkurs (audyt §6)
 - `logika` na WWW (`logika-core.js`, lista konkursów, sesja) i Androidzie (`ContestType.LOGIKA`, `LogikaCore.kt`, profil, punktacja jak Olimpus): 26 pytań, 45 min, 1–4 prawdziwe stwierdzenia, 104–208 pkt; 48 rodzin w 3 poziomach (kl. 1–3, 4–6, 7–8).
 - Tylko tryb offline (bez zmian backendu). Testy: OFFLINE 8/8, `check:local` 633/633, Gradle 162/162.
+
+## 2026-11-10 — LEON: zadania otwarte za 2 pkt (audyt §6)
+- `leon.v1.json` → `openTasks` {3, 2 pkt, numeric}; WWW i Android: trzy ostatnie (najtrudniejsze) zadania pełnego arkusza otwarte po 2 pkt, ocena bez AI; maks. = liczba zadań + 3.
+- Testy: OFFLINE 8/8, `check:local` 634/634, Gradle zielony.

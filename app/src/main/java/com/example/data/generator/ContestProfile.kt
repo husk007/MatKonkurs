@@ -190,8 +190,10 @@ object ContestRegistry {
         return ContestProfile(
             contestType = ContestType.LEON, grade = grade, categoryName = "LEON - Klasa $grade",
             durationMinutes = 45, scoringModel = "leon", startPoints = 0,
-            questionBlocks = listOf(QuestionBlockRule(count, 1, difficulty, QuestionType.MULTIPLE_CHOICE)),
-            optionCount = 4, allowMultipleChoice = true,
+            // Regulamin 2026/27: także zadania otwarte i za 2 pkt — trzy ostatnie zadania otwarte (liczba) po 2 pkt.
+            questionBlocks = listOf(QuestionBlockRule(count - LeonCatalog.openTaskCount, 1, difficulty, QuestionType.MULTIPLE_CHOICE),
+                QuestionBlockRule(LeonCatalog.openTaskCount, LeonCatalog.openTaskPoints, (difficulty + 1).coerceAtMost(5), QuestionType.NUMERIC)),
+            optionCount = 4, allowMultipleChoice = true, allowNumericOpen = true,
             description = "Profil treningowy z jednego dostarczonego arkusza LEON Wiosna 2025 dla klasy $grade: $count zadań i odpowiedzi A-D. Źródło miesza zadania z jedną i kilkoma poprawnymi odpowiedziami. 45 minut jest wyłącznie ustawieniem treningowym aplikacji - PDF nie podaje czasu ani kompletnej oficjalnej punktacji. Lokalny bank offline jest samowystarczalnym podzbiorem z jedną poprawną odpowiedzią; nie odtwarza pełnej warstwy obrazkowej.",
             skillsFocus = listOf("Działania i liczby", "Czas, kalendarz i miary", "Geometria", "Ułamki i procenty", "Algebra, wzory i zadania tekstowe"),
             profileVersion = "leon-sources-2026-v1"
