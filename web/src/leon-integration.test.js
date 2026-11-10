@@ -3,12 +3,12 @@ import {createExam,makeQuestions,profileFor,evaluateExam} from './questions.js';
 import {newSession} from './session.js';import {sourceContext,generateSourced,observation} from './source-profile.js';
 const store=()=>{const m=new Map();return{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),m}};
 const exam=(g=3,mode='short',seed=1)=>createExam({contestId:'leon',grade:g,mode,seed});
-test('LEON public profiles use exact source counts and A-D local subset',()=>{for(const g of [1,2,3,4,5,6,7,8]){const p=profileFor('leon',g);assert.equal(p.count,[25,25,26,25,29,29,29,29][g-1]);assert.equal(p.options,4);assert.equal(p.type,'multi');assert.equal(p.sourceIds.length,1);const e=exam(g,'full',g);assert.equal(e.questions.length,p.count);assert(e.questions.every(q=>q.template.startsWith('leon:')&&q.options.length===4));const answers=Object.fromEntries(e.questions.map(q=>[q.id,q.correct]));assert.equal(evaluateExam(e,answers).correctCount,p.count)}});
+test('LEON public profiles use exact source counts and A-D local subset',()=>{for(const g of [1,2,3,4,5,6,7,8]){const p=profileFor('leon',g);assert.equal(p.count,[25,25,26,25,29,29,29,29][g-1]);assert.equal(p.options,4);assert.equal(p.type,'multi');assert.equal(p.sourceIds.length,1);const e=exam(g,'full',g);assert.equal(e.questions.length,p.count);assert(e.questions.every(q=>q.template.startsWith('leon:')&&q.options.length===(q.type==='numeric'?0:4)));const answers=Object.fromEntries(e.questions.map(q=>[q.id,q.correct]));assert.equal(evaluateExam(e,answers).correctCount,p.count)}});
 test('reserved LEON offline sheet keeps exactly one valid correct index',()=>{
  const s=newSession(exam(3,'full',7),'student',1000,store());
- assert(s.exam.questions.every(q=>q.type==='multi'&&Array.isArray(q.correct)&&q.correct.length===1&&
+ assert(s.exam.questions.filter(q=>q.type!=='numeric').every(q=>q.type==='multi'&&Array.isArray(q.correct)&&q.correct.length===1&&
    Number.isInteger(q.correct[0])&&q.correct[0]>=0&&q.correct[0]<q.options.length));
- const answers=Object.fromEntries(s.exam.questions.map(q=>[q.id,[...q.correct]]));
+ const answers=Object.fromEntries(s.exam.questions.map(q=>[q.id,q.type==="numeric"?String(q.correct):[...q.correct]]));
  const result=evaluateExam(s.exam,answers);
  assert.equal(result.correctCount,s.exam.questions.length);
  assert.equal(result.wrongCount,0);

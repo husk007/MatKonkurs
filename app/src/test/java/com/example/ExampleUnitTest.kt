@@ -329,8 +329,8 @@ class ExampleUnitTest {
             ContestType.LEON, 3, "full", null
         )
         assertEquals(26, leon.questions.size)
-        assertTrue(leon.questions.all { it.type == "multiple_choice" })
-        assertTrue(leon.questions.all { it.options.size == 4 })
+        assertTrue(leon.questions.dropLast(3).all { it.type == "multiple_choice" } && leon.questions.takeLast(3).all { it.type == "numeric" && it.points == 2 })
+        assertTrue(leon.questions.dropLast(3).all { it.options.size == 4 } && leon.questions.takeLast(3).all { it.options.isEmpty() && it.correctAnswer.toIntOrNull() != null })
         assertTrue(leon.questions.all { it.correctAnswer.split(',').filter(String::isNotBlank).size == 1 })
     }
 

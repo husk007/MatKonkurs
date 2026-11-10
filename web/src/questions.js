@@ -3,7 +3,7 @@ import * as legacy from './generic-questions.js';
 import {catalog,alfikProfile,selectAlfik,ALFIK_VERSION} from './alfik-core.js';
 import {alfikVisual} from './alfik-visual.js';
 import {kangurProfile,selectKangur,KANGUR_VERSION} from './kangur-core.js';
-import {leonProfile,selectLeon,LEON_VERSION} from './leon-core.js';
+import {catalog as leonCatalog,leonProfile,selectLeon,LEON_VERSION} from './leon-core.js';
 import {omjProfile,selectOmjTest,selectOmjOpen,OMJ_VERSION} from './omj-core.js';
 import {olimpusProfile,selectOlimpus,olimpusSingleChoice,OLIMPUS_VERSION} from './olimpus-core.js';
 import {catalog as logikaCatalog,logikaLevel,selectLogika,LOGIKA_VERSION} from './logika-core.js';
@@ -124,7 +124,12 @@ export function createExam(config){
   const profile=profileFor(contestId,grade,stage),count=mode==='full'?profile.count:mode==='ten'?Math.min(10,profile.count):Math.min(5,profile.count);
   // AI receives provisional slots only; offline history is reserved in newSession.
   let questions=makeQuestions(contestId,Number(grade),count,seed,{stage,level});
-  if(contestId==='leon') questions=questions.map(q=>({...q,type:'multi',numericCorrect:q.correct,correct:[q.options.indexOf(q.correct)]}));
+  if(contestId==='leon'){
+    // Regulamin 2026/27 dopuszcza zadania otwarte i za 2 pkt: w pełnym arkuszu trzy ostatnie są otwarte (liczba) po 2 pkt.
+    const open=mode==='full'?leonCatalog.openTasks.count:0;
+    questions=questions.map((q,i)=>i>=count-open?{...q,type:'numeric',points:leonCatalog.openTasks.points,numericCorrect:q.correct,options:[]}
+      :{...q,type:'multi',numericCorrect:q.correct,correct:[q.options.indexOf(q.correct)]});
+  }
   const startPoints=['alfik','kangur'].includes(contestId)?count:contestId==='olimpus'?(profile.stage==='zima'?count:count*4):contestId==='logika'?count*4:0;
   return {id:globalThis.crypto?.randomUUID?.()||`${seed}-${Math.random()}`,version:legacy.VERSION,profile,mode,
     questions,startPoints,maxPoints:startPoints+questions.reduce((sum,q)=>sum+q.points,0),rankingEligible:false,

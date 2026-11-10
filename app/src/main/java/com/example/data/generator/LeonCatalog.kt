@@ -27,6 +27,9 @@ object LeonCatalog {
         }
         LeonCore.Catalog(profiles,families).validate()
     }
+    @Suppress("UNCHECKED_CAST") private val openTasks get() = root["openTasks"].obj()
+    val openTaskCount: Int get() = openTasks["count"].num()
+    val openTaskPoints: Int get() = openTasks["points"].num()
     fun contextFor(grade:Int):String {
         val p=data.profile(grade)
         val sources=root["sources"].list().map{it.obj()}.filter{it["id"] in p.sources}
