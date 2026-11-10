@@ -32,6 +32,8 @@ object OfflineQuestionBank {
         } else if (contestType == ContestType.OLIMPUS) {
             OlimpusQuestions.select(grade, desiredCount, rng, difficultyLevel, winter = profile.scoringModel == "olimpus_winter")
                 .mapIndexed { i, raw -> raw.copy(number = i + 1) }
+        } else if (contestType == ContestType.LOGIKA) {
+            LogikaQuestions.select(grade, desiredCount, rng).mapIndexed { i, raw -> raw.copy(number = i + 1) }
         } else generateUniqueQuestionList(contestType, grade, profile, rules, rng)
         val startPoints = GenerationRules.scaledStartPoints(profile, mode, questions.size)
         val totalMax = if (mode == "full" && questions.size == profile.totalQuestions) profile.maxPoints
@@ -143,6 +145,7 @@ object OfflineQuestionBank {
         ContestType.PUCHACZ -> PuchaczQuestions.getGenerators(grade)
         ContestType.OMJ -> OMJQuestions.getGenerators(grade)
         ContestType.OLIMPUS -> OlimpusQuestions.getGenerators(grade)
+        ContestType.LOGIKA -> LogikaQuestions.getGenerators(grade)
         ContestType.CUSTOM -> KangurQuestions.getGenerators(grade) + AlfikQuestions.getGenerators(grade) + LeonQuestions.getGenerators(grade)
     }
 }

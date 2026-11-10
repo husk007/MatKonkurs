@@ -34,7 +34,7 @@ object DeterministicScorer {
                     review.awardedPoints.isFinite() && review.awardedPoints in 0.0..review.maxPoints)
                 points = review.awardedPoints
                 correct = points == review.maxPoints
-            } else if (scoringModel == "olimpus" && q.type == "multiple_choice") {
+            } else if ((scoringModel == "olimpus" || scoringModel == "logika") && q.type == "multiple_choice") {
                 val expected = extractAllLetters(q.correctAnswer)
                 val actual = extractAllLetters(raw!!)
                 points = listOf("A", "B", "C", "D").sumOf { if ((it in expected) == (it in actual)) 1.0 else -1.0 }

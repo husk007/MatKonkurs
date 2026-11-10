@@ -35,7 +35,7 @@ data class DiagnosticContext(
         }
         if (run != null) add("run=" + (if (run.matches(Regex("[a-f0-9]{8}"))) run else "invalid"))
         addToken("source", source, setOf("ai", "offline", "review"))
-        addToken("contest", contest, setOf("kangur", "alfik", "leon", "puchacz", "olimpus", "omj", "custom"))
+        addToken("contest", contest, setOf("kangur", "alfik", "leon", "puchacz", "olimpus", "logika", "omj", "custom"))
         addCount("grade", grade, 1..8)
         if (stage != null) {
             // Derive a category only. A custom/user-entered stage is never logged.

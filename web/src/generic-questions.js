@@ -10,7 +10,8 @@ export const contests = [
  {id:'leon',name:'LEON',grades:[1,2,3,4,5,6,7,8],label:'Matematyka szkolna'},
  {id:'puchacz',name:'Puchacz Piotr',grades:[1,2,3],label:'Odpowiedzi otwarte'},
  {id:'omj',name:'OMJ',grades:[6,7,8],label:'Trening odpowiedzi T/N'},
- {id:'olimpus',name:'Olimpus',grades:[4,5,6,7,8],label:'Matematyka · sesja jesienna'}
+ {id:'olimpus',name:'Olimpus',grades:[4,5,6,7,8],label:'Matematyka · sesja jesienna'},
+ {id:'logika',name:'Olimpus Logika',grades:[1,2,3,4,5,6,7,8],label:'Zadania logiczne'}
 ];
 export function counted(n,one,few,many) {
  const a=Math.abs(n), t=a%100;
