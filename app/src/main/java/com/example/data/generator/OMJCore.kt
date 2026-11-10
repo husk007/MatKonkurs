@@ -52,12 +52,31 @@ object OMJCore {
     fun render(text:String,v:Map<String,Long>):String=Regex("\\{([^{}]+)}").replace(text){m->
         val p=m.groupValues[1].split('|');val n=v.getValue(p[0]);require(p.size==1||p.size==4)
         if(p.size==1)n.toString() else {val a=abs(n);val word=if(a==1L)p[1] else if(a%10 in 2..4&&a%100 !in 12..14)p[2] else p[3];"$n $word"}}
-    private fun claims(ans:Long,style:Int):Pair<List<String>,List<Boolean>> = when(style){
-        0->listOf("Wynik jest równy $ans.","Wynik jest większy od ${ans+1}.","Wynik jest co najmniej ${ans-1}.") to listOf(true,false,true)
-        1->listOf("Wynik jest parzysty.","Wynik jest podzielny przez 3.","Wynik jest większy od 0.") to listOf(ans%2==0L,ans%3==0L,ans>0)
-        2->listOf("Wynik jest podzielny przez 2.","Wynik jest podzielny przez 5.","Wynik jest mniejszy od ${ans+2}.") to listOf(ans%2==0L,ans%5==0L,true)
-        3->listOf("Wynik jest większy niż ${ans-1}.","Wynik jest równy ${ans+2}.","Wynik nie przekracza ${ans+1}.") to listOf(true,false,true)
-        else->listOf("Reszta z dzielenia wyniku przez 2 jest równa ${ans%2}.","Wynik jest wielokrotnością 6.","Wynik jest dodatni.") to listOf(true,ans%6==0L,ans>0)
+    // Audit 2026-11-10: unpredictable T/N key — all 8 patterns equally likely, varied checkable properties.
+    private fun modp(x:Long,d:Long)=((x%d)+d)%d
+    private fun isPrime(x:Long):Boolean{if(x<2)return false;var d=2L;while(d*d<=x){if(x%d==0L)return false;d++};return true}
+    private fun isSquare(x:Long):Boolean{if(x<0)return false;val q=Math.round(Math.sqrt(x.toDouble()));return q*q==x}
+    private val claimKinds=listOf("eq","gt","lt","parity","div","rem","digits","prime","square")
+    private fun claim(kind:String,ans:Long,want:Boolean,r:Random32):String?=when(kind){
+        "eq"->"Wynik jest równy ${if(want)ans else ans+(if(r.next(2)==1)1 else -1)*(1+r.next(3))}."
+        "gt"->"Wynik jest większy od ${if(want)ans-1-r.next(5) else ans+r.next(5)}."
+        "lt"->"Wynik jest mniejszy od ${if(want)ans+1+r.next(5) else ans-r.next(5)}."
+        "parity"->"Wynik jest liczbą ${if(want==(modp(ans,2)==0L))"parzystą" else "nieparzystą"}."
+        "div"->{val ds=listOf(3L,4L,5L,6L,7L,9L).filter{(modp(ans,it)==0L)==want};if(ds.isEmpty())null else "Wynik jest podzielny przez ${ds[r.next(ds.size)]}."}
+        else->if(ans<0)null else when(kind){
+            "rem"->{val d=3+r.next(5);val real=(ans%d).toInt();"Reszta z dzielenia wyniku przez $d jest równa ${if(want)real else (real+1+r.next(d-1))%d}."}
+            "digits"->{val s=ans.toString().sumOf{it-'0'};"Suma cyfr wyniku wynosi ${if(want)s else s+1+r.next(3)}."}
+            "prime"->if(isPrime(ans)==want)"Wynik jest liczbą pierwszą." else null
+            "square"->if(isSquare(ans)==want)"Wynik jest kwadratem liczby całkowitej." else null
+            else->null
+        }
+    }
+    fun claims(ans:Long,r:Random32):Pair<List<String>,List<Boolean>>{
+        val truth=List(3){r.next(2)==1};val used=mutableSetOf<String>();val out=mutableListOf<String>()
+        for(want in truth){var text:String?=null
+            for(k in r.shuffle(claimKinds.filter{it !in used})){text=claim(k,ans,want,r);if(text!=null){used+=k;break}}
+            out+=requireNotNull(text)}
+        return out to truth
     }
     fun instantiate(c:Catalog,f:TestFamily,grade:Int,r:Random32,level:Int=0):TestItem{
         require(grade in 6..8&&grade>=f.minimumGrade&&level in -1..1)
@@ -70,7 +89,7 @@ object OMJCore {
             v[name]=(lo+r.next(hi-lo+1)).toLong()
         }
         for(entry in f.formulas.split(';')){val x=entry.split('=',limit=2);require(x.size==2&&x[0].matches(Regex("[a-zA-Z][a-zA-Z0-9_]*"))&&x[0] !in v);v[x[0]]=expression(x[1],v)}
-        val ans=v.getValue("ans");val cs=claims(ans,f.claimStyle)
+        val ans=v.getValue("ans");val cs=claims(ans,r)
         return TestItem(f.id,f.topic,render(f.prompt,v),cs.first,cs.second,render(f.solution,v),(f.difficulty+level).coerceIn(1,5),ans,v.toMap())
     }
     private fun <T> weighted(pool:MutableList<T>,count:Int,r:Random32,topic:(T)->String,weights:Map<String,Int>):List<T>{
