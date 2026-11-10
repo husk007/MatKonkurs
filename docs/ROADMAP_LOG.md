@@ -11447,3 +11447,7 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 ## 2026-11-10 — OMJ: nieprzewidywalny klucz T/N (zalecenie audytu 3)
 - `claims` (WWW `omj-core.js`, Android `OMJCore.kt`): wzór T/N losowany równomiernie z 8 możliwości, stwierdzenia z 10 rodzajów własności; wcześniej TNT 70%. `nt-remainder`: poprawne wyjaśnienie reszty.
 - Testy: niezależny parser prawdziwości + rozkład wzorów (WWW i Android). OFFLINE 8/8, `check:local` 624/624, Gradle zielony.
+
+## 2026-11-10 — odmiana liczebników w szablonach (zalecenie audytu 7)
+- ~75 szablonów poprawionych (katalogi wspólne + Puchacz WWW/Android); znacznik `{~n|…}` w 5 silnikach WWW i 5 Android do uzgadniania czasowników.
+- Test na wspólnym słowniku form dla obu platform; skan arkuszy wszystkich konkursów bez błędów. OFFLINE 8/8, `check:local` 627/627, Gradle zielony.

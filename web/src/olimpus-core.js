@@ -31,7 +31,7 @@ export function expression(text,v){
  }
  ensure(st.length===1);return st[0]
 }
-export function render(text,v){return String(text).replace(/\{([^{}]+)\}/g,(_,token)=>{const p=token.split('|'),n=v[p[0]];ensure(Number.isInteger(n)&&(p.length===1||p.length===4));if(p.length===1)return String(n);const a=Math.abs(n);return `${n} ${a===1?p[1]:a%10>=2&&a%10<=4&&!(a%100>=12&&a%100<=14)?p[2]:p[3]}`})}
+export function render(text,v){return String(text).replace(/\{([^{}]+)\}/g,(_,token)=>{const p=token.split('|'),bare=p[0][0]==='~',n=v[bare?p[0].slice(1):p[0]];ensure(Number.isInteger(n)&&(p.length===1&&!bare||p.length===4));if(p.length===1)return String(n);const a=Math.abs(n),w=a===1?p[1]:a%10>=2&&a%10<=4&&!(a%100>=12&&a%100<=14)?p[2]:p[3];return bare?w:`${n} ${w}`})}
 export function decisions(answer,style,r){
  ensure(Number.isSafeInteger(answer)&&Number.isInteger(style)&&style>=0&&style<=6);
  let rows;

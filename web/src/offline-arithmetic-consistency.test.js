@@ -26,7 +26,7 @@ test('olimpus capacity-jars divides the total by the number of containers', () =
   for (const grade of [4, 5, 6, 7, 8]) for (let seed = 1; seed <= 60; seed++) {
     const exam = createExam({contestId: 'olimpus', grade, mode: 'full', seed});
     for (const q of exam.questions.filter(x => x.template === 'olimpus:capacity-jars')) {
-      const [, total, jars] = q.prompt.match(/Mamy (\d+) litrów soku i (\d+) jednakowych/).map(Number);
+      const [, total, jars] = q.prompt.match(/Mamy (\d+) litr\S* soku i (\d+) (?:pojemnik|jednakowe|jednakowych)/).map(Number);
       const [, shown] = q.explanation.match(/=(\d+) l\./).map(Number);
       assert.equal(shown, total / jars, q.prompt);
       seen++;

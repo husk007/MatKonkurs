@@ -94,11 +94,11 @@ object OlimpusCore {
     }
 
     fun render(text: String, values: Map<String, Long>): String = Regex("\\{([^{}]+)}").replace(text) { m ->
-        val p = m.groupValues[1].split('|'); val n = values.getValue(p[0]); require(p.size == 1 || p.size == 4)
+        val p = m.groupValues[1].split('|'); val bare = p[0].startsWith("~"); val n = values.getValue(p[0].removePrefix("~")); require(p.size == 1 && !bare || p.size == 4)
         if (p.size == 1) n.toString() else {
             val a = abs(n)
             val word = if (a == 1L) p[1] else if (a % 10 in 2..4 && a % 100 !in 12..14) p[2] else p[3]
-            "$n $word"
+            if (bare) word else "$n $word"
         }
     }
 
