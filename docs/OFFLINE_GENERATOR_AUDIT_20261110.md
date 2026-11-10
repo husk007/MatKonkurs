@@ -68,3 +68,27 @@ brak duplikatów opcji i zadań w arkuszu, rozkład liter A–E zrównoważony.
 Dowody: `node tools/run-offline-tests.mjs` 8/8, `web npm run check:local` 615/615 + build,
 `gradle :app:testDebugUnitTest` 152/153 (jedyna porażka — punkt 10). Pełnych treści historycznych zadań nie
 kopiowano do repozytorium.
+
+## 5. Uzupełnienie: prywatne repozytorium `husk007/MatKonkurs-sources` (2026-11-10)
+
+Właściciel dodał prywatne repo z 445 PDF (Alfik, Kangur, LEON, OMJ, Puchacz Piotr; bez Olimpusa). Porównanie
+SHA-256 z katalogami w `shared/generation`: Alfik 110/110, Kangur 22/22, LEON 8/8, OMJ 214/214 — **identyczne**
+z archiwum, z którego zbudowano generatory. Nowe są wyłącznie arkusze **Puchacza: 88 plików, klasy 1–3,
+lata 2016–2026** (dotąd w katalogu były tylko 3 arkusze kl. 3 z 2026). Plik `regulamin_matematyka-obiektywnie…`
+dotyczy innego konkursu MathRiders (fotograficznego) i nie opisuje zasad Puchacza.
+
+Cechy archiwum Puchacza (87 arkuszy z warstwą tekstową, po 29 na klasę; 3 bez tekstu):
+
+| | kl. 1 | kl. 2 | kl. 3 |
+| --- | --- | --- | --- |
+| Czas | 60 min | 60 min | 60 min |
+| Zadań w arkuszu | 7–11 (śr. 8,5) | do 12 (śr. 9,1) | 8–12 (śr. 10,2) |
+| Punkty za zadanie | 2–12 | 2–12 | 2–12 |
+| Suma punktów | 33–59 | 41–60 | 46–68 |
+
+Zadanie to blok kilku pozycji do uzupełnienia (punkty = liczba pozycji): obliczenia/wpisywanie (prawie każdy
+arkusz), zegar i czas, pieniądze, pokoloruj/dorysuj, prawda/fałsz, połącz; w kl. 3 także ułamki (16/29 arkuszy)
+i liczby rzymskie (13/29). Wniosek dla punktu 3.4: czas i liczba zadań offline są zgodne, ale forma (1 pozycja
+po 1 pkt; WWW wybór A–D) i zakres tematów kl. 3 (brak ułamków i liczb rzymskich) nie odpowiadają archiwum;
+zadania rysunkowe wymagają odrębnej, deterministycznej formy (np. wybór/wskazanie) albo pominięcia z adnotacją.
+Pełnych treści zadań nie kopiowano do repozytorium aplikacji.
