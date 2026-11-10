@@ -11417,3 +11417,7 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Parametry arkuszy (liczba zadań, opcje, czas, punktacja) zgodne na obu platformach; 386/387 szablonów poprawnych matematycznie, 23 623 działań przeliczonych.
 - P0 naprawione: `olimpus:capacity-jars` (zły klucz) + testy WWW i Android. Pozostałe wady (poziom klas, OMJ TNT, Puchacz, odmiana, dystraktory) opisane do kolejnych prac.
 - Testy: OFFLINE 8/8, `check:local` 615/615, Gradle 152/153 (znana luka grafik LEON kl. 1).
+
+## 2026-11-10 — prywatne archiwum PDF właściciela (`MatKonkurs-sources`)
+- Dołączono prywatne repo (445 PDF). SHA-256: Alfik 110, Kangur 22, LEON 8, OMJ 214 identyczne z katalogami; nowe tylko 88 arkuszy Puchacza kl. 1–3 (2016–2026); brak Olimpusa.
+- Cechy Puchacza (60 min, 7–12 zadań, 2–12 pkt/zadanie, suma 33–68, bloki do uzupełnienia; kl. 3 ułamki i liczby rzymskie) dopisane do `docs/OFFLINE_GENERATOR_AUDIT_20261110.md` §5. Bez zmian kodu.
