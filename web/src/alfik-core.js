@@ -40,9 +40,9 @@ export function expression(text,values) {
   require(stack.length===1);return stack[0];
 }
 export function render(text,values){return text.replace(/\{([^{}]+)}/g,(_,token)=>{
-  const p=token.split('|'),n=values[p[0]];require(Number.isInteger(n)&&(p.length===1||p.length===4));
+  const p=token.split('|'),bare=p[0][0]==='~',n=values[bare?p[0].slice(1):p[0]];require(Number.isInteger(n)&&(p.length===1&&!bare||p.length===4));
   if(p.length===1)return String(n);
-  const a=Math.abs(n);return `${n} ${a===1?p[1]:a%10>=2&&a%10<=4&&!(a%100>=12&&a%100<=14)?p[2]:p[3]}`;
+  const a=Math.abs(n),w=a===1?p[1]:a%10>=2&&a%10<=4&&!(a%100>=12&&a%100<=14)?p[2]:p[3];return bare?w:`${n} ${w}`;
 });}
 export function instantiate(f,grade,points,r,level=0){
   const p=alfikProfile(grade);require(f.grades.includes(grade)&&p.allowedFamilies.includes(f.id)&&p.sourceTopicIds.includes(f.topic)&&[-1,0,1].includes(level));

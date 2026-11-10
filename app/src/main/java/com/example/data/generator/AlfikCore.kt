@@ -74,11 +74,11 @@ object AlfikCore {
         return stack.single()
     }
     fun render(text: String, values: Map<String, Long>): String = Regex("\\{([^{}]+)\\}").replace(text) { match ->
-        val parts = match.groupValues[1].split('|'); val number = values.getValue(parts[0])
-        require(parts.size == 1 || parts.size == 4)
+        val parts = match.groupValues[1].split('|'); val bare = parts[0].startsWith("~"); val number = values.getValue(parts[0].removePrefix("~"))
+        require(parts.size == 1 && !bare || parts.size == 4)
         if (parts.size == 1) number.toString() else {
             val a = abs(number); val word = if (a == 1L) parts[1] else if (a % 10 in 2..4 && a % 100 !in 12..14) parts[2] else parts[3]
-            "$number $word"
+            if (bare) word else "$number $word"
         }
     }
     fun instantiate(catalog: Catalog, family: Family, grade: Int, points: Int, rng: Random32, level: Int = 0): Item {
