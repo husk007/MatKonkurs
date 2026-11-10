@@ -323,7 +323,7 @@ class ExampleUnitTest {
             ContestType.PUCHACZ, 1, "full", "Etap 1"
         )
         assertEquals(8, puchacz.questions.size)
-        assertTrue(puchacz.questions.all { it.type == "open_reasoning" })
+        assertTrue(puchacz.questions.all { it.type == "numeric" })
 
         val leon = OfflineQuestionBank.generateOfflineTest(
             ContestType.LEON, 3, "full", null

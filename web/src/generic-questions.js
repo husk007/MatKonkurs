@@ -1,4 +1,7 @@
 import {isVisualFamily,scaledVisualTarget,sourceVisual} from './source-visual.js';
+import puchaczFormat from '../../shared/generation/puchacz.v1.json' with {type:'json'};
+export {puchaczFormat};
+const roman=n=>[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']].reduce((out,[v,sym])=>{while(n>=v){out+=sym;n-=v}return out},'');
 // Original practice material. Local fallback only; never eligible for central rankings.
 export const VERSION = 'web-practice-2.0';
 export const contests = [
@@ -27,7 +30,7 @@ export function profileFor(contestId,grade,stage='1') {
  return {contestId,grade,stage:contestId==='puchacz'?String(stage):'1',category,count,minutes,options,type,scoring,
   visualTargetFull:contestId==='puchacz'?scaledVisualTarget('puchacz',grade,String(stage),count,count):0,
   profileVersion:VERSION,editionId:contestId==='olimpus'?'2026-27':contestId==='puchacz'?'2026':contestId==='omj'?'test-2026':'reference-2025',
-  notice:contests.find(c=>c.id===contestId).name+' — autorski profil treningowy. Generator lokalny ma ograniczoną trudność i nie odtwarza oficjalnego konkursu.'+(contestId==='leon'?' LEON: 20 zadań i 45 minut to niepotwierdzone parametry treningowe.':'')+(contestId==='puchacz'?' Wagi uproszczone: 1 punkt za zadanie.':'')};
+  notice:contests.find(c=>c.id===contestId).name+' — autorski profil treningowy. Generator lokalny ma ograniczoną trudność i nie odtwarza oficjalnego konkursu.'+(contestId==='leon'?' LEON: 20 zadań i 45 minut to niepotwierdzone parametry treningowe.':'')+(contestId==='puchacz'?' Odpowiedzi liczbowe oceniane automatycznie; punkty zadań (2–12, razem 33–68) jak w arkuszach archiwalnych.':'')};
 }
 function rng(seed){let s=Number(seed)>>>0;return n=>{s=(Math.imul(1664525,s)+1013904223)>>>0;return Math.floor(s/4294967296*n);};}
 function shuffle(a,r){a=[...a];for(let i=a.length-1;i>0;i--){const j=r(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
@@ -75,6 +78,8 @@ function templates(g,r){
  q('triangle-count','geometria',`Każdy trójkąt ma 3 boki. Rozważ zestaw złożony z ${c} oddzielnych trójkątów. Jaka jest suma liczb ich boków?`,3*c,`Dodajemy 3 boki dla każdego trójkąta: ${c} × 3 = ${3*c}.`),
  q('return-to-start','logika',`Robot przeszedł po prostej ${counted(b+c,'krok','kroki','kroków')} do przodu, a potem ${counted(b,'krok','kroki','kroków')} do tyłu. Ile kroków do tyłu musi zrobić, aby wrócić do punktu startu?`,c,`Odległość od startu wyrażona w krokach wynosi ${b+c} − ${b} = ${c}.`),
  q('same-total','dzialania',`Liczba książek na pierwszej półce wynosi ${a}, a na drugiej ${b}. Przełożono jedną książkę z pierwszej półki na drugą. Ile książek jest teraz na obu półkach razem?`,a+b,`Przekładanie nie zmienia sumy: ${a} + ${b} = ${a+b}.`)
+ ,(()=>{const k=2+r(7),d=[2,3,4,5][r(4)],m=1+r(d-1),whole=d*k;return q('fraction-of','ulamki',`Ile wynosi ${m}/${d} liczby ${whole}?`,m*k,`1/${d} liczby ${whole} to ${whole} : ${d} = ${k}, więc ${m}/${d} to ${m} · ${k} = ${m*k}.`)})()
+ ,(()=>{const v=12+r(78),t=roman(v);return q('roman-number','liczby',`Liczbę zapisano znakami rzymskimi: ${t}. Zapisz ją cyframi arabskimi.`,v,`${t} = ${v}.`)})()
  ];
 }
 export function makeQuestions(contestId,grade,count=5,seed=Date.now(),settings={}){
@@ -84,13 +89,17 @@ export function makeQuestions(contestId,grade,count=5,seed=Date.now(),settings={
  // Distinct mechanisms, not only distinct numbers. Keep recent templates last.
  let pool=shuffle(templates(Number(grade),r),r);
  // Keep advanced concepts out of the youngest grade's short/full training.
- if(Number(grade)===1) pool=pool.filter(x=>!['overlap','unit-conversion','choices','containers','borders','grid','perimeter','symmetric'].includes(x.template));
+ if(Number(grade)===1) pool=pool.filter(x=>!['overlap','unit-conversion','choices','containers','borders','grid','perimeter','symmetric','fraction-of','roman-number'].includes(x.template));
+ if(Number(grade)===2) pool=pool.filter(x=>x.template!=='roman-number');
  if(count>pool.length) throw Error('Brak wystarczającej liczby różnych zadań dla tej klasy.');
  pool.sort((a,b)=>Number(recent.has(a.template))-Number(recent.has(b.template)));
  if(contestId==='puchacz'){
   const target=scaledVisualTarget('puchacz',Number(grade),String(settings.stage||'1'),count,p.count);
   const visual=pool.filter(x=>isVisualFamily(x.template)).slice(0,target),used=new Set(visual.map(x=>x.template));
-  pool=[...visual,...pool.filter(x=>!used.has(x.template))];
+  // Grade 3 archive papers include fractions and Roman numerals: keep one of each in every full paper.
+  const required=Number(grade)===3&&count>=target+2?pool.filter(x=>['fraction-of','roman-number'].includes(x.template)&&!used.has(x.template)):[];
+  for(const x of required)used.add(x.template);
+  pool=[...visual,...required,...pool.filter(x=>!used.has(x.template))];
   if(visual.length<target)throw Error('Brak wystarczającej liczby nowych konstrukcji obrazkowych Puchacza. Wybierz AI.');
  }
  const numberOfOptions=settings.options||4;
@@ -118,7 +127,7 @@ export function createExam({contestId,grade,stage='1',mode='short',seed=Date.now
  const qs=makeQuestions(contestId,grade,count,seed,{stage,options:p.options,recent});
  for(const [i,x] of qs.entries()){
   x.type=p.type;
-  x.points=p.scoring==='quarter'?3+Math.floor(i*3/count):p.scoring==='decisions'?4:1;
+  x.points=p.scoring==='quarter'?3+Math.floor(i*3/count):p.scoring==='decisions'?4:contestId==='puchacz'?puchaczFormat.schedules[p.stage][String(p.grade)][i]:1;
   if(p.type==='multi'||p.type==='tf'){
    const z=x.correct;
    const claims=[['Wynik jest liczbą parzystą.',z%2===0],['Wynik jest większy od '+(z-1)+'.',true],['Wynik jest mniejszy od '+(z-2)+'.',false],['Wynik jest równy '+z+'.',true]];

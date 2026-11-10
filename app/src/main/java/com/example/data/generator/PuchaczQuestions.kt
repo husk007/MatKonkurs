@@ -43,14 +43,18 @@ object PuchaczQuestions {
         }
         val target = SourceVisualPolicy.scaledTarget("puchacz",grade,normalizedStage,count,fullCount)
         val visualFirst = ordered.filter(SourceVisualPolicy::isVisualFamily).take(target)
-        val order = (visualFirst + ordered).distinct().take(count)
+        // Grade 3 archive papers include fractions and Roman numerals: keep one of each in every full paper.
+        val required = if (grade == 3 && count >= target + 2) listOf("fraction-remaining", "roman-value") else emptyList()
+        val order = (visualFirst + required + ordered).distinct().take(count)
         require(order.size == count && order.count(SourceVisualPolicy::isVisualFamily) >= target)
         val result = order.mapIndexed { i, id -> question(problem(id, grade, random), i + 1, pointsAt(i), random) }
         GenerationMemory.remember(scope, order)
         return result
     }
     private fun question(p: Problem, number: Int, points: Int, rng: Random): Question {
-        val choices = listOf(p.answer, p.answer + 1, p.answer + 2, p.answer + 3, p.answer + 4).shuffled(rng)
+        // Distractors on both sides of the answer, so the key is not always the smallest option.
+        val choices = buildSet { add(p.answer); var d = 1
+            while (size < 5) { for (x in listOf(p.answer - d, p.answer + d)) if (x >= 0 && size < 5) add(x); d++ } }.toList().shuffled(rng)
         return Question(id = UUID.randomUUID().toString(), number = number, type = "single_choice", prompt = p.prompt,
             options = choices.mapIndexed { i, value -> QuestionOption(('A' + i).toString(), value.toString()) },
             points = points, difficulty = 2, skill = p.topic, visual = SourceVisualFactory.forFamily("puchacz",p.family,prompt=p.prompt), subskills = listOf("mechanism:${p.family}"),

@@ -214,34 +214,22 @@ object ContestRegistry {
         // The 2026 official papers do not use a fixed 15-question multiple-choice
         // layout. They contain numbered open / semi-open tasks and the count
         // differs by grade and stage.
-        val questionCount = when (cleanStage) {
-            "Etap 1" -> if (validGrade == 1) 8 else 9
-            "Etap 2" -> when (validGrade) {
-                1 -> 9
-                2 -> 8
-                else -> 10
-            }
-            else -> when (validGrade) {
-                1 -> 11
-                2 -> 9
-                else -> 11
-            }
-        }
+        // Archive-derived format: numbered numeric tasks worth 2-12 points, 33-68 in total.
+        val schedule = PuchaczFormat.schedule(cleanStage.filter(Char::isDigit).ifEmpty { "1" }, validGrade)
+        val questionCount = schedule.size
 
         return ContestProfile(
             contestType = ContestType.PUCHACZ,
             grade = validGrade,
             categoryName = "Puchacz Piotr – $cleanStage",
             stageName = cleanStage,
-            durationMinutes = 60,
+            durationMinutes = PuchaczFormat.durationMinutes,
             scoringModel = "puchacz_training",
             startPoints = 0,
-            questionBlocks = listOf(
-                QuestionBlockRule(questionCount, 1, difficulty, QuestionType.OPEN_REASONING)
-            ),
+            questionBlocks = schedule.map { QuestionBlockRule(1, it, difficulty, QuestionType.NUMERIC) },
             allowNumericOpen = true,
             allowReasoningOpen = true,
-            description = "Profil 2026: 60 minut i $questionCount numerowanych zadań otwartych lub półotwartych. W arkuszach oficjalnych zadania mają różne wagi punktowe; w treningu aplikacji każde numerowane zadanie liczy się jako 1 pkt, aby nie udawać nieistniejącej stałej punktacji.",
+            description = "Profil 2026: 60 minut i $questionCount numerowanych zadań z odpowiedzią liczbową. Punkty zadań (2–12, razem ${schedule.sum()}) odwzorowują arkusze archiwalne; ocena offline jest automatyczna, bez AI.",
             skillsFocus = listOf(
                 "Zegar, upływ czasu i godziny",
                 "Pieniądze, zakupy i reszta",
