@@ -11439,3 +11439,7 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 ## 2026-11-10 — Kangur Beniamin/Kadet: zadania na poziomie kategorii (zalecenie audytu 2)
 - `kangur.v1.json` (shared + Android): +48 rodzin (24 kl. 5+, 24 kl. 7+, po 8 na każdy próg punktowy); Beniamin 60, Kadet 78 rodzin; Żaczek/Maluch bez zmian. `clock-drift` zastąpione `weighted-shares` (Android nie rysuje zegara bez godziny).
 - Udział rodzin kl. ≥ 5 w arkuszu ≈ 70–73%; odpowiedzi zgodne z niezależnymi wzorami (129 600 losowań). Testy: OFFLINE 8/8, `check:local` 620/620, Gradle 155/155.
+
+## 2026-11-10 — Alfik kl. 4–8: zadania na poziomie klasy (zalecenie audytu 2, koniec)
+- `alfik.v1.json` (shared + Android): +48 rodzin (24 dla kl. 4–6, 24 dla kl. 7–8, po 8 na każdy blok punktowy); wspólne rodziny w kl. 4–8 ograniczone z 36 do 12.
+- Odpowiedzi zgodne z niezależnymi wzorami (108 000 losowań). Testy: OFFLINE 8/8, `check:local` 622/622, Gradle 155/155.
