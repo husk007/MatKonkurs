@@ -11443,3 +11443,7 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 ## 2026-11-10 — Alfik kl. 4–8: zadania na poziomie klasy (zalecenie audytu 2, koniec)
 - `alfik.v1.json` (shared + Android): +48 rodzin (24 dla kl. 4–6, 24 dla kl. 7–8, po 8 na każdy blok punktowy); wspólne rodziny w kl. 4–8 ograniczone z 36 do 12.
 - Odpowiedzi zgodne z niezależnymi wzorami (108 000 losowań). Testy: OFFLINE 8/8, `check:local` 622/622, Gradle 155/155.
+
+## 2026-11-10 — OMJ: nieprzewidywalny klucz T/N (zalecenie audytu 3)
+- `claims` (WWW `omj-core.js`, Android `OMJCore.kt`): wzór T/N losowany równomiernie z 8 możliwości, stwierdzenia z 10 rodzajów własności; wcześniej TNT 70%. `nt-remainder`: poprawne wyjaśnienie reszty.
+- Testy: niezależny parser prawdziwości + rozkład wzorów (WWW i Android). OFFLINE 8/8, `check:local` 624/624, Gradle zielony.
