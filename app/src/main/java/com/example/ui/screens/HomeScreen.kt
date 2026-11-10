@@ -233,6 +233,16 @@ fun HomeScreen(
                         }
                     }
                 }
+                ContestType.OLIMPUS -> {
+                    Text(text = "Sesja Olimpusa", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(listOf("Sesja jesienna", "Sesja zimowa")) { session ->
+                            val isSelected = uiState.selectedStage == session || (uiState.selectedStage == null && session == "Sesja jesienna")
+                            FilterChip(selected = isSelected, onClick = { viewModel.selectStageOrCategory(session) }, label = { Text(session) })
+                        }
+                    }
+                }
                 ContestType.OMJ -> {
                     Text(
                         text = "Podtryb OMJ",

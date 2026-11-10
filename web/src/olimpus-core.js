@@ -55,6 +55,8 @@ export function instantiate(f,grade,r,level=0){
  return{family:f[0],topic:f[2],prompt:render(f[6],v),answer,solution:render(f[7],v),options:d.options,correct:d.correct,points:4,difficulty:Math.max(1,Math.min(5,f[1]+level)),values:{...v}};
 }
 function weighted(pool,count,r,weights){const seen=new Map(),out=[];for(let k=0;k<count;k++){let best=0;for(let i=1;i<pool.length;i++){const a=pool[i],b=pool[best],ta=a[2],tb=b[2],lhs=((weights[ta]||0)+2)*(1+5*(seen.get(tb)||0)),rhs=((weights[tb]||0)+2)*(1+5*(seen.get(ta)||0));if(lhs>rhs)best=i}const[f]=pool.splice(best,1);seen.set(f[2],(seen.get(f[2])||0)+1);out.push(f)}return out}
+/** Winter session: exactly one correct numeric option among four, distractors on both sides. */
+export function olimpusSingleChoice(answer,seed){ensure(Number.isSafeInteger(answer));const r=random32(Number(seed)>>>0),pool=shuffle([-3,-2,-1,1,2,3].map(d=>answer+d).filter(x=>answer<0||x>=0),r).slice(0,3),options=shuffle([...pool,answer],r);return{options,correct:answer}}
 export function selectOlimpus(grade,count,seed,recent=[],level=0){
  const p=olimpusProfile(grade);ensure(Number.isInteger(count)&&count>=1&&count<=p.count&&Array.isArray(recent)&&recent.length<=3&&[-1,0,1].includes(level));
  const eligible=catalog.bank.filter(f=>f[3]<=grade),ids=new Set(eligible.map(f=>f[0]));
@@ -75,5 +77,6 @@ export function commitOlimpus(exam,scope,storage){
  try{const raw=storage.getItem(key);recent=raw===null?[]:JSON.parse(raw)}catch{throw Error('Nie odczytano historii Olimpus. Nie rozpoczęto arkusza.')}
  const used=Array.isArray(recent?.[0])?recent[0]:[],[rows,base]=rotatingUnion(used,exam.questions.length,u=>selectOlimpus(grade,exam.questions.length,exam.olimpusSeed,[u],exam.olimpusLevel||0));
  const text=JSON.stringify([[...new Set([...base,...rows.map(x=>x.family)])]]);storage.setItem(key,text);ensure(storage.getItem(key)===text,'Nie potwierdzono zapisu historii Olimpus. Nie rozpoczęto arkusza.');
+ if(exam.profile.stage==='zima')return{...exam,questions:rows.map((x,i)=>({...exam.questions[i],type:'single',prompt:x.prompt,visual:sourceVisual('olimpus',x.family,x.values,x.prompt),...olimpusSingleChoice(x.answer,exam.olimpusSeed+i),numericCorrect:x.answer,explanation:x.solution,skill:x.topic,template:`olimpus:${x.family}`,points:1}))};
  return{...exam,questions:rows.map((x,i)=>({...exam.questions[i],type:'multi',prompt:x.prompt,visual:sourceVisual('olimpus',x.family,x.values,x.prompt),options:x.options,correct:x.correct,numericCorrect:x.answer,explanation:x.solution,skill:x.topic,template:`olimpus:${x.family}`,points:4}))};
 }

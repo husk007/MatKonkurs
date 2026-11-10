@@ -7,7 +7,7 @@ import {contradictions} from './offline-arith-check.js';
 // Owner requirement 2026-11-10: offline generation must work for every contest, grade and stage
 // and keep producing correct papers in long series (no hard stop after two papers).
 const memory=()=>{const m=new Map();return{getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v))}};
-const stagesOf=id=>id==='puchacz'?['1','2','3']:id==='omj'?['1','open']:['1'];
+const stagesOf=id=>id==='puchacz'?['1','2','3']:id==='omj'?['1','open']:id==='olimpus'?['1','zima']:['1'];
 const PAPERS=25;
 
 test('every contest, grade and stage yields a long series of correct offline papers',()=>{
@@ -33,5 +33,5 @@ test('every contest, grade and stage yields a long series of correct offline pap
    papers++;
   }
  }
- assert(papers>=43*PAPERS);
+ assert(papers>=48*PAPERS);
 });

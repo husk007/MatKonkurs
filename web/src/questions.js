@@ -5,12 +5,12 @@ import {alfikVisual} from './alfik-visual.js';
 import {kangurProfile,selectKangur,KANGUR_VERSION} from './kangur-core.js';
 import {leonProfile,selectLeon,LEON_VERSION} from './leon-core.js';
 import {omjProfile,selectOmjTest,selectOmjOpen,OMJ_VERSION} from './omj-core.js';
-import {olimpusProfile,selectOlimpus,OLIMPUS_VERSION} from './olimpus-core.js';
+import {olimpusProfile,selectOlimpus,olimpusSingleChoice,OLIMPUS_VERSION} from './olimpus-core.js';
 import {sourceVisual,visualTargetFull} from './source-visual.js';
 export {VERSION,contests,counted,normalNumber,sameAnswer,score,evaluateExam,rankingKey} from './generic-questions.js';
 export function profileFor(contestId,grade,stage='1'){
   const omjOpen=contestId==='omj'&&(String(stage).toLowerCase()==='open'||String(stage).toLowerCase().includes('otwarte'));
-  const profile=legacy.profileFor(contestId,grade,omjOpen?'1':stage);
+  const profile=legacy.profileFor(contestId,grade,omjOpen||(contestId==='olimpus'&&String(stage)==='zima')?'1':stage);
   if(contestId==='kangur'){
     if(String(stage)!=='1')throw Error('Kangur nie ma wybranego etapu.');
     const p=kangurProfile(Number(grade));
@@ -26,8 +26,13 @@ export function profileFor(contestId,grade,stage='1'){
       notice:'LEON: trening z jednego dostarczonego arkusza Wiosna 2025 dla tej klasy. Liczba zadań i A-D pochodzą ze źródła; 45 minut pozostaje ustawieniem treningowym, bo PDF nie podaje czasu. Źródło miesza zadania z jedną i kilkoma poprawnymi odpowiedziami; lokalny bank jest samowystarczalnym podzbiorem z jedną poprawną odpowiedzią.'};
   }
   if(contestId==='olimpus'){
-    if(String(stage)!=='1')throw Error('Olimpus nie ma wybranego etapu.');
+    if(!['1','zima'].includes(String(stage)))throw Error('Olimpus nie ma wybranego etapu.');
     const p=olimpusProfile(Number(grade));
+    // Regulamin 2026/27, sesja zimowa: 30 pytań jednokrotnego wyboru A-D, 80 min, start 30 pkt, +1/-1/0.
+    if(String(stage)==='zima')return {...profile,count:p.count,options:4,minutes:80,type:'single',scoring:'plusminus',
+      profileVersion:OLIMPUS_VERSION,editionId:'winter-2026-27-practice',category:'Matematyka · sesja zimowa',stage:'zima',
+      sourceIds:p.sourceIds,visualTargetFull:p.visualTargetFull,
+      notice:'Olimpus matematyka, sesja zimowa: 30 pytań jednokrotnego wyboru A-D i 80 minut (regulamin 2026/27). Start 30 pkt, +1 za poprawną odpowiedź, -1 za błędną, 0 za brak odpowiedzi. Treści z banku sesji jesiennej dla tej klasy.'};
     return {...profile,count:p.count,options:p.optionCount,minutes:p.durationMinutes,type:'multi',scoring:'decisions',
       profileVersion:OLIMPUS_VERSION,editionId:'autumn-2026-source-profile',category:'Matematyka · sesja jesienna',stage:'1',
       sourceIds:p.sourceIds,visualTargetFull:p.visualTargetFull,
@@ -72,6 +77,9 @@ export function makeQuestions(contestId,grade,count=5,seed=Date.now(),settings={
   if(contestId==='olimpus'){
     const p=profileFor(contestId,grade,settings.stage||'1');
     if(!Number.isInteger(count)||count<1||count>p.count)throw Error('Nieprawidłowa liczba zadań Olimpus.');
+    if(p.stage==='zima')return selectOlimpus(Number(grade),count,Number(seed),[],settings.level||0)
+      .map((r,i)=>({id:OLIMPUS_VERSION+'-'+Number(seed)+'-'+i,type:'single',points:1,template:'olimpus:'+r.family,
+        skill:r.topic,prompt:r.prompt,visual:sourceVisual('olimpus',r.family,r.values,r.prompt),...olimpusSingleChoice(r.answer,Number(seed)+i),numericCorrect:r.answer,explanation:r.solution}));
     return selectOlimpus(Number(grade),count,Number(seed),[],settings.level||0)
       .map((r,i)=>({id:OLIMPUS_VERSION+'-'+Number(seed)+'-'+i,type:'multi',points:4,template:'olimpus:'+r.family,
         skill:r.topic,prompt:r.prompt,visual:sourceVisual('olimpus',r.family,r.values,r.prompt),correct:r.correct,numericCorrect:r.answer,options:r.options,explanation:r.solution}));
@@ -103,7 +111,7 @@ export function createExam(config){
   // AI receives provisional slots only; offline history is reserved in newSession.
   let questions=makeQuestions(contestId,Number(grade),count,seed,{stage,level});
   if(contestId==='leon') questions=questions.map(q=>({...q,type:'multi',numericCorrect:q.correct,correct:[q.options.indexOf(q.correct)]}));
-  const startPoints=['alfik','kangur'].includes(contestId)?count:contestId==='olimpus'?count*4:0;
+  const startPoints=['alfik','kangur'].includes(contestId)?count:contestId==='olimpus'?(profile.stage==='zima'?count:count*4):0;
   return {id:globalThis.crypto?.randomUUID?.()||`${seed}-${Math.random()}`,version:legacy.VERSION,profile,mode,
     questions,startPoints,maxPoints:startPoints+questions.reduce((sum,q)=>sum+q.points,0),rankingEligible:false,
     isDemoOffline:true,...(contestId==='kangur'?{kangurSeed:Number(seed),kangurLevel:level}:contestId==='alfik'?{alfikSeed:Number(seed),alfikLevel:level}:contestId==='leon'?{leonSeed:Number(seed),leonLevel:level}:contestId==='omj'?{omjSeed:Number(seed),omjLevel:level}:{olimpusSeed:Number(seed),olimpusLevel:level})};

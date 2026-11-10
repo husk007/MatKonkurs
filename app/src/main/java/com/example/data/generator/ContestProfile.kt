@@ -57,7 +57,7 @@ object ContestRegistry {
             ContestType.LEON -> getLeonProfile(grade)
             ContestType.PUCHACZ -> getPuchaczProfile(grade, stageOrCategory ?: "Etap 1")
             ContestType.OMJ -> getOmjProfile(grade, stageOrCategory ?: "Test OMJ")
-            ContestType.OLIMPUS -> getOlimpusProfile(grade)
+            ContestType.OLIMPUS -> getOlimpusProfile(grade, stageOrCategory)
             ContestType.CUSTOM -> getCustomProfile(grade)
         }
     }
@@ -284,9 +284,21 @@ object ContestRegistry {
     }
 
 
-    private fun getOlimpusProfile(grade: Int): ContestProfile {
+    private fun getOlimpusProfile(grade: Int, stage: String? = null): ContestProfile {
         require(grade in 4..8)
         val source = OlimpusCatalog.data.profile(grade)
+        if (stage?.contains("zim", ignoreCase = true) == true) return ContestProfile(
+            // Regulamin 2026/27, sesja zimowa: 30 pytań jednokrotnego wyboru A-D, 80 min,
+            // 30 pkt na start, +1 za poprawną, -1 za błędną, 0 za brak odpowiedzi.
+            contestType = ContestType.OLIMPUS, grade = grade,
+            categoryName = "Olimpus – Matematyka, sesja zimowa – klasa $grade", stageName = "Sesja zimowa",
+            durationMinutes = 80, scoringModel = "olimpus_winter", startPoints = source.count,
+            questionBlocks = listOf(QuestionBlockRule(source.count, 1, when (grade) { 4 -> 2; 5 -> 3; 6 -> 3; 7 -> 4; else -> 5 }, QuestionType.SINGLE_CHOICE)),
+            optionCount = 4,
+            description = "Sesja zimowa 2026/27: 30 pytań jednokrotnego wyboru A-D i 80 minut. Start 30 pkt, +1 za poprawną odpowiedź, -1 za błędną, 0 za brak odpowiedzi (wynik 0-60).",
+            skillsFocus = listOf("Arytmetyka i liczby", "Geometria i miary", "Zadania tekstowe i matematyka w praktyce", "Logika, wzory i kombinatoryka"),
+            profileVersion = OlimpusCore.VERSION
+        )
         return ContestProfile(
             contestType = ContestType.OLIMPUS,
             grade = grade,

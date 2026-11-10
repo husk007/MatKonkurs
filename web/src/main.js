@@ -60,6 +60,7 @@ function home() {
   <label>Konkurs<select id="contest">${options(contests.map(c => [c.id, c.name]), state.contest)}</select></label>
   <label>Klasa<select id="grade">${options(contest.grades.map(g => [g, `Klasa ${g}`]), state.grade)}</select></label>
   ${state.contest === 'puchacz' ? `<label>Etap<select id="stage">${options(['1', '2', '3'].map(s => [s, `Etap ${s}`]), state.stage)}</select></label>` : ''}
+  ${state.contest === 'olimpus' ? `<label>Sesja<select id="stage">${options([['1', 'Sesja jesienna'], ['zima', 'Sesja zimowa']], state.stage)}</select></label>` : ''}
   <label>D\u0142ugo\u015b\u0107<select id="mode">${options([['short', 'Do 5 zada\u0144'], ['ten', 'Do 10 zada\u0144'], ['full', `Pe\u0142na d\u0142ugo\u015b\u0107: ${p.count} zada\u0144`]], state.mode)}</select></label>
   <label>Trudność<select id="difficulty">${options(state.contest === 'puchacz'
     ? [['mixed', 'Mieszana (lokalny profil treningowy)']]
