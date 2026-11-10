@@ -11425,3 +11425,8 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 ## 2026-11-10 — regulaminy 2026/27 i pełne archiwum Olimpusa
 - `MatKonkurs-sources` (645 plików): 12 regulaminów, 129 PDF Olimpusa z kluczami, Logika 24, Olimpusek 6. Parametry aplikacji zgodne z regulaminami Kangura, Alfika, Olimpusa (jesień/wiosna) i OMJ; LEON 45 min potwierdzone, ale regulamin dopuszcza zadania za 2 pkt i otwarte; Olimpus zima = jednokrotny wybór (brak w aplikacji).
 - Klucze Olimpusa: 1,72–1,77 poprawnej odpowiedzi/pytanie (detektor skalibrowany na zimie: 17/18 × 30); offline 1,83. Szczegóły: `docs/OFFLINE_GENERATOR_AUDIT_20261110.md` §6. Bez zmian kodu.
+
+## 2026-11-10 — LEON kl. 4–8: zadania na poziomie klasy (zalecenie audytu 2)
+- `leon.v1.json` (shared + Android, identyczne): +50 rodzin z minimalną klasą 4–8 (procenty, NWW, kąty, bryły, prędkość, skala, równania, liczby całkowite, pola, proporcje, Pitagoras); profile kl. 4–8 przebudowane, kl. 1–3 bez zmian.
+- Udział rodzin z kl. ≥ 4 w arkuszu: kl. 4 ≈ 44%, kl. 5 ≈ 60%, kl. 6–8 ≈ 89–94%. Odpowiedzi zgodne z niezależnymi wzorami (217 tys. losowań), poprawna odmiana liczebników w nowych szablonach.
+- Testy: `web/src/leon-grade-fit.test.js`, `LeonCatalogTest.olderGradesUseGradeAppropriateFamilies`; walidator Kotlin: 110 rodzin.

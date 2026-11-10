@@ -17,7 +17,7 @@ object LeonCore {
         fun profile(grade: Int) = profiles.single { it.grade == grade }
         fun validate(): Catalog {
             require(profiles.map { it.grade }.sorted() == (1..8).toList())
-            require(families.size == 60 && families.map { it.id }.toSet().size == families.size)
+            require(families.size == 110 && families.map { it.id }.toSet().size == families.size)
             for (p in profiles) {
                 require(p.count == listOf(25,25,26,25,29,29,29,29)[p.grade - 1])
                 require(p.optionCount == 4 && p.sources.size == 1)

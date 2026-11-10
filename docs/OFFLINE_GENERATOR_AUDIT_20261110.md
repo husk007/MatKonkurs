@@ -117,3 +117,9 @@ dokładnie 30 zaznaczeń, 1 × 31): średnio **1,72** poprawnej odpowiedzi na py
 (SP). Generator offline: **1,83**, rozkład 0/1/2/3/4 poprawnych = 2,3/45,5/23,8/23,4/5,0 % — zbliżony do
 oryginału. Do rozważenia: sesja zimowa (jednokrotny wybór), Olimpusek (kl. 1–3; arkusz „zintegrowany” —
 nie wyłącznie matematyka) i Logika (26 zadań, 4 poziomy) jako nowe profile.
+
+## 7. Realizacja zaleceń
+
+| # | Zalecenie | Stan |
+|---|---|---|
+| 2 (LEON) | Rodziny dla kl. 4–8 | **Zrobione.** 50 nowych rodzin (kl. 4: 15, kl. 5: 11, kl. 6: 16, kl. 7: 6, kl. 8: 2) — m.in. procenty, NWW, kąty, objętość, prędkość, skala, równania, liczby całkowite, pola figur, proporcje, średnia, wielokąty, ciąg arytmetyczny, Pitagoras. Kl. 1–3 bez zmian. Udział rodzin z kl. ≥ 4 w pełnym arkuszu: kl. 4 ≈ 44%, kl. 5 ≈ 60%, kl. 6 ≈ 89%, kl. 7–8 ≈ 93–94% (wcześniej kl. 8: 4 z 60). Każda odpowiedź sprawdzona niezależnym wzorem (217 tys. losowań; `web/src/leon-grade-fit.test.js`, `LeonCatalogTest.kt`). |
