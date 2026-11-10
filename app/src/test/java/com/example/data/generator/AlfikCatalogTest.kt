@@ -9,7 +9,7 @@ class AlfikCatalogTest {
  @Test fun loadsCanonicalResourceWithRealMoshi(){
   val data=AlfikBuiltinCatalog.data.validate()
   assertEquals(8,data.profiles.size)
-  assertEquals(108,data.families.size)
+  assertEquals(156,data.families.size)
   assertEquals(60,data.profile(1).families.size)
  }
  @Test fun contextHasOnlyMatchingReviewedPrimarySources(){
