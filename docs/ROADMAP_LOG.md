@@ -11410,3 +11410,10 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Przyczyna: testowa APK bez `google-services.json` (zgodnie z opisem wydania). Wada UX: mylący komunikat i zbędne wywołania.
 - Poprawka: `GenerationEnvironment.firebaseConfigured` ustawiane przy starcie; AI kończy się przed jakimkolwiek żądaniem (`FirebaseNotConfiguredException`) z komunikatem „brak konfiguracji Firebase… trening offline”; synchronizacja biblioteki pomijana. Pozostałe ścieżki Firebase były już chronione `FirebaseApp.getApps`.
 - Gradle: `testDebugUnitTest` 151/152 (nowe 2 PASS; znana luka LEON kl. 1), OFFLINE 8/8. Nowa testowa APK `1.0.422797486-58e17064` tym samym kluczem testowym (aktualizuje poprzednią).
+
+## 2026-11-10 — audyt generatorów offline vs archiwa (polecenie właściciela)
+- Raport: `docs/OFFLINE_GENERATOR_AUDIT_20261110.md`. Środowisko: dodano hosty stron konkursów (zgoda właściciela).
+- SHA-256: 12/12 arkuszy Kangura 2023–2025, 16/16 PDF Alfika 2022–2025 i test OMJ 22 zgodne z archiwum w repo; regulamin Kangura zgodny.
+- Parametry arkuszy (liczba zadań, opcje, czas, punktacja) zgodne na obu platformach; 386/387 szablonów poprawnych matematycznie, 23 623 działań przeliczonych.
+- P0 naprawione: `olimpus:capacity-jars` (zły klucz) + testy WWW i Android. Pozostałe wady (poziom klas, OMJ TNT, Puchacz, odmiana, dystraktory) opisane do kolejnych prac.
+- Testy: OFFLINE 8/8, `check:local` 615/615, Gradle 152/153 (znana luka grafik LEON kl. 1).
