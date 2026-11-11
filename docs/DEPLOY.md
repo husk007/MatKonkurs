@@ -30,10 +30,13 @@ Wycofanie: Firebase Console → Hosting → historia wydań → „Rollback”.
 
 Jednorazowo (Termux z F-Droid/GitHub):
 ```bash
-pkg install -y git && git clone https://github.com/husk007/MatKonkurs-.git ~/MatKonkurs-
-bash ~/MatKonkurs-/tools/deploy/termux-deploy-web.sh setup   # nodejs-lts, .env, firebase login --no-localhost
-nano ~/MatKonkurs-/web/.env.production.local                  # publiczna konfiguracja WWW
+pkg upgrade -y && pkg install -y git && git clone https://github.com/husk007/MatKonkurs-.git ~/MatKonkurs-
+bash ~/MatKonkurs-/tools/deploy/termux-deploy-web.sh setup   # Node LTS, firebase login --no-localhost, konfiguracja
 ```
+`setup` sam pobiera publiczną konfigurację aplikacji Web (`tools/deploy/firebase-web-config.mjs`,
+także na komputerze) i tworzy aplikację Web w projekcie, jeśli jej nie ma. Klucz App Check jest opcjonalny.
+Błąd `CANNOT LINK EXECUTABLE "node": library "libicui18n.so.NN" not found` oznacza niepełną aktualizację
+Termuxa: `pkg upgrade -y && pkg install -y nodejs-lts`.
 Wdrożenie: `bash ~/MatKonkurs-/tools/deploy/termux-deploy-web.sh --preview`, potem `--live`.
 Skrypt robi `git pull` na `main`, trzyma telefon wybudzony (`termux-wake-lock`) i uruchamia
 `deploy-web.sh` z tymi samymi kontrolami (czysty `main`, pełne testy i build, tylko Hosting).

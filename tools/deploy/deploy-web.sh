@@ -20,7 +20,8 @@ die() { echo "deploy-web: $*" >&2; exit 1; }
 
 # 1. Toolchain.
 command -v node >/dev/null || die "Node.js is not installed"
-[[ "$(node -p 'process.versions.node.split(".")[0]')" -ge 22 ]] || die "Node >= 22 is required"
+NODE_MAJOR="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null)" || die "node does not start (on Termux run: pkg upgrade -y && pkg install -y nodejs-lts)"
+[[ "$NODE_MAJOR" -ge 22 ]] || die "Node >= 22 is required"
 command -v npm >/dev/null || die "npm is not installed"
 
 # 2. Source state: deploy only a committed, pushed main.
@@ -32,9 +33,12 @@ git fetch -q origin main
 # 3. Public web config (these values are public client config, not secrets).
 [[ -f "$ENV_FILE" ]] || die "missing web/.env.production.local (copy web/.env.example and fill it in)"
 get() { sed -n "s/^$1=//p" "$ENV_FILE" | tail -1 | tr -d '"' ; }
-for key in VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PROJECT_ID VITE_FIREBASE_APP_ID VITE_APPCHECK_RECAPTCHA_SITE_KEY; do
-  [[ -n "$(get "$key")" ]] || die "$key is empty in web/.env.production.local"
+for key in VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PROJECT_ID VITE_FIREBASE_APP_ID; do
+  [[ -n "$(get "$key")" ]] || die "$key is empty in web/.env.production.local (fill it with: node tools/deploy/firebase-web-config.mjs)"
 done
+# App Check is optional: without it offline practice works, App Check-protected cloud features stay off.
+[[ -n "$(get VITE_APPCHECK_RECAPTCHA_SITE_KEY)" ]] || echo "deploy-web: uwaga — brak klucza App Check (VITE_APPCHECK_RECAPTCHA_SITE_KEY); funkcje chmurowe chronione App Check będą wyłączone."
+
 [[ "$(get VITE_FIREBASE_PROJECT_ID)" == "$PROJECT" ]] || die "VITE_FIREBASE_PROJECT_ID does not match project $PROJECT"
 # Server papers need deployed Callables (WP-08/15). Refuse to switch them on by accident.
 if [[ "$(get VITE_SERVER_PAPERS_ENABLED)" == "true" && "${ALLOW_SERVER_PAPERS:-}" != "yes" ]]; then

@@ -17,19 +17,19 @@ die() { echo "termux-deploy-web: $*" >&2; exit 1; }
 
 case "${1:-}" in
   setup)
-    pkg update -y
+    # Full upgrade first: a partial one leaves node linked against an old libicu
+    # ("CANNOT LINK EXECUTABLE node: library libicui18n.so.NN not found").
+    pkg upgrade -y
     pkg install -y nodejs-lts git
+    node --version >/dev/null 2>&1 || { pkg reinstall -y libicu nodejs-lts; node --version >/dev/null 2>&1 || die "node nadal nie startuje"; }
     if [[ ! -d "$REPO_DIR/.git" ]]; then
       echo "Klonuję $REPO_URL do $REPO_DIR (repozytorium prywatne: podaj login GitHub i token jako hasło)."
       git clone "$REPO_URL" "$REPO_DIR"
     fi
-    if [[ ! -f "$REPO_DIR/web/.env.production.local" ]]; then
-      cp "$REPO_DIR/web/.env.example" "$REPO_DIR/web/.env.production.local"
-      echo "Uzupełnij publiczną konfigurację: nano $REPO_DIR/web/.env.production.local"
-      echo "(Firebase Console → Ustawienia projektu → Twoje aplikacje → Web; klucz reCAPTCHA Enterprise z App Check)"
-    fi
     # Termux has no local browser callback: log in with a code pasted from the browser.
     npx --yes "$FIREBASE_TOOLS" login --no-localhost
+    # Public web config (apiKey, authDomain, projectId, appId) is fetched automatically.
+    node "$REPO_DIR/tools/deploy/firebase-web-config.mjs"
     echo "Gotowe. Teraz: bash $0 --preview   (a po sprawdzeniu: bash $0 --live)"
     ;;
   --preview|--live)
