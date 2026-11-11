@@ -11480,3 +11480,7 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 ## 2026-11-11 — przegląd zrozumiałości treści (zgłoszenie właściciela: dziecko nie rozumiało poleceń)
 - Przepisane prostym językiem: Kangur Żaczek/Maluch (35 szablonów, m.in. „Trzy linie…”, „współrzędna”, „pole w cm²” → kratki), Alfik kl. 1–3 (60 szablonów, koniec stylu „Liczba X wynosi N”), Puchacz Android (20, m.in. karty A–D i zaokrąglanie) i WWW (22), LEON kl. 1–2 (7), Olimpus (11, np. „dni po poniedziałku w cyklu”), OMJ (13; `nt-clock` daje 1–12 zamiast „0 jako 12”).
 - Wszystkie nowe treści przechodzą testy odmiany i arytmetyki wyjaśnień. OFFLINE 8/8, `check:local` 634/634, Gradle zielony.
+
+## 2026-11-11 — Android: LEON/OMJ/Olimpus/Logika offline (PatternSyntaxException)
+- `render` w LeonCore/OMJCore/OlimpusCore/LogikaCore miał nieescapowane `}` — JVM w testach akceptuje, ICU na Androidzie nie; arkusze offline tych konkursów nie powstawały. Poprawione + `AndroidRegexCompatibilityTest`.
+- WWW: `resolveTestConfiguration` odrzucał etap `zima` Olimpusa — poprawione z testem. `check:local` 635/635, Gradle zielony.

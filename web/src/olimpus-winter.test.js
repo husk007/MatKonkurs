@@ -19,3 +19,11 @@ test('winter papers have exactly one correct option and +1/-1/0 scoring from 30 
   assert.equal(evaluateExam(e,right).totalPoints,60);assert.equal(evaluateExam(e,wrong).totalPoints,0);assert.equal(evaluateExam(e,{}).totalPoints,30);
   const positions=new Set(e.questions.map(q=>q.options.indexOf(q.correct)));assert(positions.size>=3,'key position varies')}
 });
+
+test('the web form configuration accepts the winter session (owner report 2026-11-11)',async()=>{
+ const {resolveTestConfiguration,practiceConfigurationForRequest}=await import('./test-configuration.js');
+ const {contests}=await import('./questions.js');
+ const c=resolveTestConfiguration({contestId:'olimpus',grade:5,stage:'zima',mode:'full',difficulty:'mixed'},profileFor,contests);
+ assert.equal(c.publicProfile.stage,'zima');assert.equal(practiceConfigurationForRequest(c).profile.stage,'zima');
+ assert.throws(()=>resolveTestConfiguration({contestId:'kangur',grade:5,stage:'zima',mode:'full',difficulty:'mixed'},profileFor,contests));
+});
