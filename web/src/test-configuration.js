@@ -15,7 +15,7 @@ export function resolveTestConfiguration(selection, profileFor, contests) {
   if (!contest || !Array.isArray(contest.grades) ||
       !Number.isInteger(grade) || !contest.grades.includes(grade) ||
       typeof stage !== 'string' ||
-      (contestId === 'puchacz' ? !['1', '2', '3'].includes(stage) : stage !== '1') ||
+      (contestId === 'puchacz' ? !['1', '2', '3'].includes(stage) : contestId === 'olimpus' ? !['1', 'zima'].includes(stage) : stage !== '1') ||
       !MODES.has(mode) || !DIFFICULTIES.has(difficulty) ||
       (contestId === 'puchacz' && difficulty !== 'mixed')) {
     throw new TypeError('Nieobsługiwany konkurs, klasa, etap, tryb lub trudność.');

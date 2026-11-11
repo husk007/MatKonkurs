@@ -93,7 +93,7 @@ object OlimpusCore {
         return stack.single()
     }
 
-    fun render(text: String, values: Map<String, Long>): String = Regex("\\{([^{}]+)}").replace(text) { m ->
+    fun render(text: String, values: Map<String, Long>): String = Regex("\\{([^{}]+)\\}").replace(text) { m ->
         val p = m.groupValues[1].split('|'); val bare = p[0].startsWith("~"); val n = values.getValue(p[0].removePrefix("~")); require(p.size == 1 && !bare || p.size == 4)
         if (p.size == 1) n.toString() else {
             val a = abs(n)
