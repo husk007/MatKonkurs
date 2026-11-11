@@ -37,8 +37,8 @@ object SourceVisualFactory {
                 VisualSpec("number_line", "Pozycja startowa pionka", numberLine = NumberLineSpec(0.0, a + b + 1, 1.0, linkedMapOf("start" to a)))
             }
             "reflection-position" -> { val x = n("x"); val m = n("mirror")
-                if (x == null || m == null) null else VisualSpec("number_line", "Punkt A i środek odbicia",
-                    numberLine = NumberLineSpec(0.0, (2 * m - x + 1).toDouble(), 1.0, linkedMapOf("A" to x.toDouble(), "środek" to m.toDouble()))) }
+                if (x == null || m == null) null else VisualSpec("number_line", "Ania i Bartek na osi",
+                    numberLine = NumberLineSpec(0.0, (2 * m - x + 1).toDouble(), 1.0, linkedMapOf("Ania" to x.toDouble(), "Bartek" to m.toDouble()))) }
             "number-line-distance" -> { val x = n("x"); val y = n("y")
                 if (x == null || y == null) null else VisualSpec("number_line", "Punkty A i B na osi",
                     numberLine = NumberLineSpec((x - 1).toDouble(), (y + 1).toDouble(), 1.0, linkedMapOf("A" to x.toDouble(), "B" to y.toDouble()))) }

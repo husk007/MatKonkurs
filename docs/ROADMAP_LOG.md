@@ -11476,3 +11476,7 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Usunięte wypełniacze (WWW `source-visual.js`, Android `SourceVisualFactory`): tabela liczb z treści, puste wielokąty, siatki sześcianu, tekst „zapałek”, wykresy z przypadkowych liczb, siatki o zgadywanych/przyciętych wymiarach, zegar bez godziny, osie obejmujące wynik.
 - Alfik (`alfik-visual.js`, `AlfikVisualFactory`): dokładne wymiary albo brak rysunku; usunięte wycieki odpowiedzi (`three-equivalent-tokens`, `opposite-equal-sides`, krok pośredni graniastosłupa) i błędne dane (`gcd-tiling` 15×14 zamiast 210×30, łańcuch 9 zamiast 11 kwadratów).
 - Testy: zamiast minimalnej liczby grafik — kontrola, że każda grafika jest wierna i nie zdradza wyniku. OFFLINE 8/8, `check:local` 634/634, Gradle zielony.
+
+## 2026-11-11 — przegląd zrozumiałości treści (zgłoszenie właściciela: dziecko nie rozumiało poleceń)
+- Przepisane prostym językiem: Kangur Żaczek/Maluch (35 szablonów, m.in. „Trzy linie…”, „współrzędna”, „pole w cm²” → kratki), Alfik kl. 1–3 (60 szablonów, koniec stylu „Liczba X wynosi N”), Puchacz Android (20, m.in. karty A–D i zaokrąglanie) i WWW (22), LEON kl. 1–2 (7), Olimpus (11, np. „dni po poniedziałku w cyklu”), OMJ (13; `nt-clock` daje 1–12 zamiast „0 jako 12”).
+- Wszystkie nowe treści przechodzą testy odmiany i arytmetyki wyjaśnień. OFFLINE 8/8, `check:local` 634/634, Gradle zielony.

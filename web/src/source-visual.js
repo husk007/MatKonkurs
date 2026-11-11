@@ -31,7 +31,7 @@ export function sourceVisual(contestId,family,values={},prompt=''){const kind=vi
  if(family==='number-line'){const m=text.match(/stoi na liczbie (\d+)\. Przesunięto go o (\d+)/);if(!m)return null;const a=Number(m[1]),b=Number(m[2]);
   return{type:'number_line',title:'Pozycja startowa pionka',min:0,max:a+b+1,step:1,points:{start:a}}}
  if(family==='reflection-position'&&Number.isInteger(num('x'))&&Number.isInteger(num('mirror'))){const x=num('x'),m=num('mirror');
-  return{type:'number_line',title:'Punkt A i środek odbicia',min:0,max:2*m-x+1,step:1,points:{A:x,'środek':m}}}
+  return{type:'number_line',title:'Ania i Bartek na osi',min:0,max:2*m-x+1,step:1,points:{Ania:x,Bartek:m}}}
  if(family==='number-line-distance'&&Number.isInteger(num('x'))&&Number.isInteger(num('y')))
   return{type:'number_line',title:'Punkty A i B na osi',min:num('x')-1,max:num('y')+1,step:1,points:{A:num('x'),B:num('y')}};
  if(family==='table-sum'&&['a','b','c'].every(k=>Number.isInteger(num(k))))
