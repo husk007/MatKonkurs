@@ -67,8 +67,10 @@ else
 fi
 
 # Verify version and signature, then package with checksums.
-"$BT/aapt" dump badging "$APK" | grep -qF "versionName='${VERSION}'" || die "unexpected versionName"
-"$BT/aapt" dump badging "$APK" | grep -qF "versionCode='${CODE}'" || die "unexpected versionCode"
+# Capture first: with pipefail, `aapt | grep -q` fails on SIGPIPE when grep exits early.
+BADGING="$("$BT/aapt" dump badging "$APK")"
+grep -qF "versionName='${VERSION}'" <<<"$BADGING" || die "unexpected versionName"
+grep -qF "versionCode='${CODE}'" <<<"$BADGING" || die "unexpected versionCode"
 OUT="$ROOT/dist-android"; mkdir -p "$OUT"
 SUFFIX=""; [[ "$MODE" == "--play-release" ]] && SUFFIX="-play"
 NAME="MatKonkurs-${VERSION}${SUFFIX}.apk"
