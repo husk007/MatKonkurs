@@ -17,7 +17,7 @@ object LeonCore {
         fun profile(grade: Int) = profiles.single { it.grade == grade }
         fun validate(): Catalog {
             require(profiles.map { it.grade }.sorted() == (1..8).toList())
-            require(families.size == 110 && families.map { it.id }.toSet().size == families.size)
+            require(families.size == 126 && families.map { it.id }.toSet().size == families.size)
             for (p in profiles) {
                 require(p.count == listOf(25,25,26,25,29,29,29,29)[p.grade - 1])
                 require(p.optionCount == 4 && p.sources.size == 1)
@@ -131,8 +131,9 @@ object LeonCore {
             var best = candidates.first()
             for (i in candidates.drop(1)) {
                 val a=pool[i]; val b=pool[best]
-                val lhs=(p.weights.getOrDefault(a.topic,0)+2).toLong()*(1+5*seen.getOrDefault(b.topic,0))
-                val rhs=(p.weights.getOrDefault(b.topic,0)+2).toLong()*(1+5*seen.getOrDefault(a.topic,0))
+                // Owner report 2026-11-11: prefer families written for the higher grade.
+                val lhs=(p.weights.getOrDefault(a.topic,0)+2).toLong()*(1+a.minimumGrade)*(1+5*seen.getOrDefault(b.topic,0))
+                val rhs=(p.weights.getOrDefault(b.topic,0)+2).toLong()*(1+b.minimumGrade)*(1+5*seen.getOrDefault(a.topic,0))
                 if(lhs>rhs) best=i
             }
             val f=pool.removeAt(best); seen[f.topic]=seen.getOrDefault(f.topic,0)+1

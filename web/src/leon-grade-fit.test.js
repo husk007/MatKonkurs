@@ -37,5 +37,6 @@ test('older LEON grades are built mostly from grade-appropriate families',()=>{
  for(let g=4;g<=8;g++){assert(leonProfile(g).familyIds.filter(id=>min[id]>=4).length>=15);
   for(let seed=0;seed<40;seed++){const qs=selectLeon(g,leonProfile(g).count,seed);
    assert(qs.filter(q=>min[q.family]>=4).length/qs.length>=floor[g],`grade ${g} seed ${seed}`)}}
- for(const g of [1,2,3])assert(leonProfile(g).familyIds.every(id=>min[id]<=2));
+ for(const g of [1,2])assert(leonProfile(g).familyIds.every(id=>min[id]<=2));
+ assert(leonProfile(3).familyIds.every(id=>min[id]<=3)&&leonProfile(3).familyIds.filter(id=>min[id]===3).length>=16);
 });

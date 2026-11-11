@@ -138,9 +138,10 @@ object AlfikCore {
             var best = candidateIndexes.first()
             for (i in candidateIndexes.drop(1)) {
                 val candidate = bucket[i]; val chosen = bucket[best]
-                val lhs = (profile.topicWeights.getOrDefault(candidate.topic, 0) + 8).toLong() *
+                // Owner report 2026-11-11: families written for fewer (older) grades beat the shared ones.
+                val lhs = (profile.topicWeights.getOrDefault(candidate.topic, 0) + 8).toLong() * (9 - candidate.grades.size) *
                     (1 + 6 * seen.getOrDefault(chosen.topic, 0))
-                val rhs = (profile.topicWeights.getOrDefault(chosen.topic, 0) + 8).toLong() *
+                val rhs = (profile.topicWeights.getOrDefault(chosen.topic, 0) + 8).toLong() * (9 - chosen.grades.size) *
                     (1 + 6 * seen.getOrDefault(candidate.topic, 0))
                 if (lhs > rhs) best = i
             }
