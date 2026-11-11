@@ -13,54 +13,32 @@ export function visualTargetFull(contestId,grade,stage='1'){grade=Number(grade);
 export function scaledVisualTarget(contestId,grade,stage,count,fullCount){if(count<5||!fullCount)return 0;const full=visualTargetFull(contestId,grade,stage);return full?Math.max(1,Math.min(count,Math.ceil(count*full/fullCount))):0}
 const nums=s=>[...String(s||'').matchAll(/-?\d+(?:[.,]\d+)?/g)].map(m=>Number(m[0].replace(',','.'))).filter(Number.isFinite).slice(0,8);
 const clean=n=>Number.isInteger(n)?String(n):String(n);
-export function sourceVisual(contestId,family,values={},prompt=''){const kind=visualKind(family);if(!kind)return null;const ns=nums(prompt),vs=Object.values(values||{}).filter(Number.isFinite).map(Number),title='Autorski schemat do zadania';
+// Owner review 2026-11-11: only diagrams that faithfully draw what the task states and do not reveal the
+// answer. Generic fillers (lists of numbers from the text, blank shapes, cube nets, matchstick text,
+// grids with guessed or clamped sizes, axes spanning the result) were misleading and are gone.
+export function sourceVisual(contestId,family,values={},prompt=''){const kind=visualKind(family);if(!kind)return null;
+ const v=values||{},num=k=>Number(v[k]),text=String(prompt||''),fits=(...xs)=>xs.every(x=>Number.isInteger(x)&&x>=2&&x<=8);
+ const time=text.match(/(\d{1,2}):(\d{2})/);
  if(kind==='clock'){
-  const m=String(prompt).match(/(\d{1,2}):(\d{2})/);
-  if(m)return{type:'clock',title:'Godzina podana w zadaniu',hours:Number(m[1]),minutes:Number(m[2])};
+  if(time)return{type:'clock',title:'Godzina podana w zadaniu',hours:Number(time[1]),minutes:Number(time[2])};
+  const ns=nums(text);
   if(family==='clock-offset'&&ns.length>=2)return{type:'table',title:'Odchylenia obu zegarów',headers:['Zegar','Odchylenie'],rows:[['Pierwszy','+'+clean(ns[0])+' min'],['Drugi','-'+clean(ns[1])+' min']]};
-  return{type:'polygon',title:'Symbol zegara bez wymyślonej godziny',shape:'circle',labels:{}};
-}
- if(kind==='number_line'){
-  const all=[...new Set([...vs,...ns])].slice(0,6);
-  const lo=Math.floor(Math.min(...(all.length?all:[0]))-1),hi=Math.ceil(Math.max(...(all.length?all:[10]))+1);
-  const start=String(prompt).match(/(?:zaczynamy w punkcie|stoi na liczbie|od liczby)\s*(-?\d+(?:[.,]\d+)?)/iu);
-  const n=start?Number(start[1].replace(',','.')):null;
-  return{type:'number_line',title:'Oś liczbowa',min:lo,max:hi<=lo?lo+10:hi,step:1,
-    points:n!==null&&n>=lo&&n<=hi?{start:n}:{}};
-}
- if(kind==='grid'){
-  const pick=(...keys)=>keys.map(k=>Number(values?.[k])).find(Number.isInteger);
-  const bound=n=>Math.max(2,Math.min(8,n||4));
-  const rows=family==='growing-rectangle'?3:family==='grid-complement'?
-    bound(pick('n')):bound(pick('r','rows','a')||Math.trunc(ns[0]));
-  const cols=family==='growing-rectangle'?4:family==='grid-complement'||family==='triangular-rows'?
-    rows:bound(pick('col','cols','c2','b')||Math.trunc(ns[1])||rows);
-  const filled=[];
-  for(let r=0;r<rows;r++)for(let k=0;k<cols;k++){
-    const show=family==='grid-border'?(r===0||k===0||r===rows-1||k===cols-1):
-      family==='growing-rectangle'?true:family==='triangular-rows'?k<=r:false;
-    if(show)filled.push([r,k]);
-  }
-  const caption=family==='grid-complement'?'Plansza przed usunięciem pól':
-    family==='grid-border'?'Pola na brzegu planszy':
-    family==='growing-rectangle'?'Trzeci przykład: 3 rzędy po 4 pola':
-    family==='triangular-rows'?'Układ trójkątny':'Siatka pomocnicza bez zaznaczonych pól';
-  return{type:'grid',title:caption,rows,cols,filledCells:filled};
-}
- if(kind==='polygon'){
-  const f=String(family),shape=f.includes('triangle')||f.includes('iso')||f.includes('pythag')?'triangle':
-    f.includes('square')?'square':'rectangle',labels={};
-  if(f==='rectangle-perimeter'){if(ns.length)labels.top=clean(ns[0])+' cm';labels.left='? cm';}
-  else if(f==='rectangle-cut'){if(ns[0]!=null)labels.top=clean(ns[0])+' cm';if(ns[1]!=null)labels.left=clean(ns[1])+' cm';}
-  return{type:'polygon',title,shape,labels};
-}
- if(kind==='cube_net')return{type:'cube_net',title:'Pomocnicza siatka sześcianu',faceLabels:['','','','','','']};
- if(kind==='bar_chart'){if(!ns.length)return null;const vals=ns.slice(0,6).map(Math.abs);return{type:'bar_chart',title,categories:vals.map((_,i)=>String.fromCharCode(65+i)),values:vals,yMax:Math.max(1,...vals)}}
- if(kind==='matchsticks')return{type:'matchsticks',title,text:String(prompt||'□ □ □').slice(0,100)};
- if(family==='overlap-count'&&Number.isInteger(Number(values.first))&&Number.isInteger(Number(values.second))&&Number.isInteger(Number(values.both))&&/plastyczn/i.test(prompt)&&/teatraln/i.test(prompt)){
-  return{type:'table',title:'Liczebność kół zainteresowań',headers:['Koło','Liczba osób'],
-    rows:[['Plastyczne',String(values.first)],['Teatralne',String(values.second)],['Oba koła',String(values.both)]]};
+  return null;
  }
- const rows=[...new Set(ns)].slice(0,6).map((v,i)=>['Liczba z treści '+(i+1),clean(v)]);
- return rows.length?{type:'table',title:'Liczby podane w treści',headers:['Dane','Wartość'],rows}:null;
+ if(family==='grid-complement'&&fits(num('n')))return{type:'grid',title:'Plansza przed wyjęciem pól',rows:num('n'),cols:num('n'),filledCells:[]};
+ if(family==='cross-stripes'&&fits(num('r'),num('col')))return{type:'grid',title:'Plansza przed zamalowaniem',rows:num('r'),cols:num('col'),filledCells:[]};
+ if(family==='grid-two-dimensional'&&fits(num('r'),num('c2')))return{type:'grid',title:'Siatka z treści zadania',rows:num('r'),cols:num('c2'),filledCells:[]};
+ if(family==='number-line'){const m=text.match(/stoi na liczbie (\d+)\. Przesunięto go o (\d+)/);if(!m)return null;const a=Number(m[1]),b=Number(m[2]);
+  return{type:'number_line',title:'Pozycja startowa pionka',min:0,max:a+b+1,step:1,points:{start:a}}}
+ if(family==='reflection-position'&&Number.isInteger(num('x'))&&Number.isInteger(num('mirror'))){const x=num('x'),m=num('mirror');
+  return{type:'number_line',title:'Punkt A i środek odbicia',min:0,max:2*m-x+1,step:1,points:{A:x,'środek':m}}}
+ if(family==='number-line-distance'&&Number.isInteger(num('x'))&&Number.isInteger(num('y')))
+  return{type:'number_line',title:'Punkty A i B na osi',min:num('x')-1,max:num('y')+1,step:1,points:{A:num('x'),B:num('y')}};
+ if(family==='table-sum'&&['a','b','c'].every(k=>Number.isInteger(num(k))))
+  return{type:'table',title:'Tabela z treści zadania',headers:['Wartość','Liczba'],rows:[['pierwsza',String(num('a'))],['druga',String(num('b'))],['trzecia',String(num('c'))]]};
+ if(family==='data-difference'&&Number.isInteger(num('high'))&&Number.isInteger(num('a')))
+  return{type:'bar_chart',title:'Wykres z treści zadania',categories:['pierwsza','druga'],values:[num('high'),num('a')],yMax:num('high')};
+ if(family==='overlap-count'&&Number.isInteger(num('first'))&&Number.isInteger(num('second'))&&Number.isInteger(num('both'))&&/plastyczn/i.test(text)&&/teatraln/i.test(text))
+  return{type:'table',title:'Liczebność kół zainteresowań',headers:['Koło','Liczba osób'],rows:[['Plastyczne',String(num('first'))],['Teatralne',String(num('second'))],['Oba koła',String(num('both'))]]};
+ return null;
 }

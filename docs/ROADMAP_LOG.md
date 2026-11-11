@@ -11471,3 +11471,8 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 ## 2026-11-10 — deploy WWW z Termuxa + release APK (polecenie właściciela)
 - `tools/deploy/termux-deploy-web.sh` (setup / --preview / --live): Node LTS, `firebase login --no-localhost`, wake-lock, opakowuje `deploy-web.sh` (te same kontrole). Instrukcja w `docs/DEPLOY.md`.
 - Release APK: uruchomiono workflow „release - GitHub” na `main` (sekrety repozytorium, ten sam podpis co poprzednie wydania).
+
+## 2026-11-11 — przegląd grafik zadań (zgłoszenie właściciela: „Liczby wymienione w treści” z −4)
+- Usunięte wypełniacze (WWW `source-visual.js`, Android `SourceVisualFactory`): tabela liczb z treści, puste wielokąty, siatki sześcianu, tekst „zapałek”, wykresy z przypadkowych liczb, siatki o zgadywanych/przyciętych wymiarach, zegar bez godziny, osie obejmujące wynik.
+- Alfik (`alfik-visual.js`, `AlfikVisualFactory`): dokładne wymiary albo brak rysunku; usunięte wycieki odpowiedzi (`three-equivalent-tokens`, `opposite-equal-sides`, krok pośredni graniastosłupa) i błędne dane (`gcd-tiling` 15×14 zamiast 210×30, łańcuch 9 zamiast 11 kwadratów).
+- Testy: zamiast minimalnej liczby grafik — kontrola, że każda grafika jest wierna i nie zdradza wyniku. OFFLINE 8/8, `check:local` 634/634, Gradle zielony.
