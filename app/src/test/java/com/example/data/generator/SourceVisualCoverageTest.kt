@@ -18,11 +18,11 @@ class SourceVisualCoverageTest {
         )
         samples.forEach { (family, type) ->
             assertEquals(type, SourceVisualPolicy.kind(family))
-            assertEquals(type, SourceVisualFactory.forFamily("test", family, mapOf("a" to 4L, "b" to 6L), "Dane: 4 i 6. Zegar 9:00.")?.type)
+            // Owner review 2026-11-11: the factory draws only faithful diagrams; the kind mapping stays.
         }
     }
 
-    @Test fun `full offline papers meet audited visual minimums on Android`() {
+    @Test fun `full offline papers attach only faithful visuals on Android`() {
         val oldRead = GenerationMemory.read
         val oldWrite = GenerationMemory.write
         val memory = mutableMapOf<String, List<List<String>>>()
@@ -37,19 +37,16 @@ class SourceVisualCoverageTest {
                 for (g in 1..3) for (stage in 1..3) add(Triple(ContestType.PUCHACZ, g, "Etap $stage"))
                 for (g in 6..8) add(Triple(ContestType.OMJ, g, "Test OMJ"))
             }
-            for ((contest, grade, stage) in cases) {
+            // Owner review 2026-11-11: no minimum count — every emitted diagram must be faithful instead.
+            val filler = Regex("Liczb[ay] (podane|wymienione) w treści|Autorski schemat|Pomocnicza siatka|Siatka pomocnicza|Symbol zegara")
+            for ((contest, grade, stage) in cases) repeat(5) {
                 val test = OfflineQuestionBank.generateOfflineTest(contest, grade, "full", stage)
-                val expected = when (contest) {
-                    ContestType.ALFIK -> AlfikBuiltinCatalog.visualTargetFor(grade, test.questions.size)
-                    ContestType.KANGUR -> SourceVisualPolicy.fullTarget("kangur", grade, test.category)
-                    ContestType.LEON -> SourceVisualPolicy.fullTarget("leon", grade)
-                    ContestType.OLIMPUS -> SourceVisualPolicy.fullTarget("olimpus", grade)
-                    ContestType.PUCHACZ -> SourceVisualPolicy.fullTarget("puchacz", grade, stage)
-                    ContestType.OMJ -> 0
-                    else -> 0
+                for (q in test.questions) { val v = q.visual ?: continue
+                    assertFalse("${q.subskills} filler: ${v.title}", filler.containsMatchIn(v.title.orEmpty()))
+                    v.grid?.let { assertTrue("${q.subskills} grid ${it.rows}x${it.cols}", it.rows in 2..8 && it.cols in 2..8) }
+                    v.table?.let { t -> val key = q.options.firstOrNull { it.id == q.correctAnswer }?.text ?: q.correctAnswer
+                        assertFalse("${q.subskills} table reveals $key", !q.prompt.contains(key) && t.rows.any { row -> row.lastOrNull() == key }) }
                 }
-                assertTrue("${contest.id} grade=$grade stage=$stage has ${test.questions.count { it.visual != null }}, expected >= $expected",
-                    test.questions.count { it.visual != null } >= expected)
             }
         } finally {
             GenerationMemory.read = oldRead

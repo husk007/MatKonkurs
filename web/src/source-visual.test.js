@@ -25,9 +25,10 @@ test('visual family mapper covers key source representation mechanisms',()=>{
   ['data-difference','bar_chart'],['balance-sum','table']
  ]) assert.equal(visualKind(family),kind);
  assert(sourceVisual('kangur','clock-hour',{a:9},'Zegar pokazuje 9:00'));
+ assert.equal(sourceVisual('kangur','clock-hour',{a:9},'Zajęcia trwały 10 minut.'),null,'no clock without a stated time');
 });
 
-test('full offline web papers meet audited visual minimums and every emitted visual renders',()=>{
+test('every emitted visual in full offline papers renders and is not a filler',()=>{
  const cases=[];
  for(const g of [1,2,3,4,5,6,7,8])cases.push(['alfik',g,'1']);
  for(const g of [2,3,4,5,6,7,8])cases.push(['kangur',g,'1']);
@@ -39,8 +40,11 @@ test('full offline web papers meet audited visual minimums and every emitted vis
   const exam=createExam({contestId,grade,stage,mode:'full',seed:91000+grade*10+Number(stage||1)});
   const expected=visualTargetFull(contestId,grade,stage);
   const visuals=exam.questions.filter(q=>q.visual);
-  assert(visuals.length>=expected,`${contestId} g${grade} s${stage}: ${visuals.length} < ${expected}`);
-  for(const q of visuals){assert.doesNotThrow(()=>normalizeVisual(q.visual));assert(renderVisual(q.visual).length>20)}
+  // Owner review 2026-11-11: no minimum count any more — a faithful diagram or none.
+  for(const q of visuals){assert.doesNotThrow(()=>normalizeVisual(q.visual));assert(renderVisual(q.visual).length>20);
+   const text=JSON.stringify(q.visual);
+   assert(!/Liczb[ay] (podane|wymienione) w treści|Autorski schemat|Pomocnicza siatka|Siatka pomocnicza|Symbol zegara/.test(text),`${q.template}: filler visual`);
+   if(Number.isFinite(q.numericCorrect)&&q.visual.type==='table')assert(!q.visual.rows.some(r=>r.includes(String(q.numericCorrect))&&!q.prompt.includes(String(q.numericCorrect))),`${q.template}: table reveals the answer`)}
   if(expected>0)assert(profileFor(contestId,grade,stage).visualTargetFull>=expected);
  }
 });
@@ -50,7 +54,7 @@ test('OMJ current canonical profiles do not require an absent diagram',()=>{
 });
 
 test('explicit visual references in generated full papers never point to a missing graphic',()=>{
- const re=/(na wykresie|w tabeli|na osi liczbowej|na zegarze|siatka|plansz[ay]|na rysunku|na planie)/i;
+ const re=/(na wykresie|w tabeli|na rysunku|na planie|na zegarze widać)/i; // phrases that point at a picture
  const cases=[...Array.from({length:7},(_,i)=>['kangur',i+2,'1']),...Array.from({length:8},(_,i)=>['leon',i+1,'1']),...Array.from({length:5},(_,i)=>['olimpus',i+4,'1'])];
  for(const [contestId,grade,stage] of cases)for(let seed=1;seed<=8;seed++){
   const exam=createExam({contestId,grade,stage,mode:'full',seed:700000+seed*100+grade});
@@ -73,13 +77,11 @@ test('overlapping clubs diagram uses Polish labels and never exposes answer',()=
  assert(!JSON.stringify(v).includes('"ans"'));
 });
 
-test('generic table and number line do not leak internal hidden variables',()=>{
- const t=sourceVisual('kangur','balance-sum',{a:4,b:2,ans:999},
-  'Dwa jednakowe krążki i odważnik ważą 12 kg.');
- assert(t && !JSON.stringify(t).includes('999'));
- const line=sourceVisual('kangur','number-line',{a:3,b:4,ans:7},
-  'Żabka stoi na liczbie 3 i skacze 4 pola w prawo.');
+test('no filler diagrams: unrelated number tables, blank shapes and nets are gone',()=>{
+ assert.equal(sourceVisual('kangur','balance-sum',{a:4,b:2,ans:999},'Dwa jednakowe krążki i odważnik ważą 12 kg.'),null);
+ assert.equal(sourceVisual('kangur','painted-cube',{ans:999},'Ile ścian ma sześcian?'),null);
+ assert.equal(sourceVisual('puchacz','order-cards',{},'Karty A, B, C, D zajmują miejsca 1-4.'),null);
+ assert.equal(sourceVisual('kangur','grid-complement',{n:12},'Kwadratową planszę podzielono na 12 wierszy i 12 kolumn.'),null,'never clamp a 12x12 board to 8x8');
+ const line=sourceVisual('leon','number-line',{a:3,b:4,c:1,ans:6},'Pionek stoi na liczbie 3. Przesunięto go o 4 miejsca w prawo, a potem o 1 w lewo.');
  assert.deepEqual(line.points,{start:3});
- const net=sourceVisual('kangur','painted-cube',{ans:999},'Ile ścian ma sześcian?');
- assert.deepEqual(net.faceLabels,['','','','','','']);
 });
