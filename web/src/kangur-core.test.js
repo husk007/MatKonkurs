@@ -41,7 +41,8 @@ test('retired square-halving duplicate correct answer cannot reappear',()=>{
  for(let seed=0;seed<1000;seed++){const q=instantiate(f,3,4,random32(seed));assert.equal(q.answer,3*q.values.side);assert.equal(q.options.filter(x=>x===3*q.values.side).length,1)}
 });
 test('young categories never use senior extensions',()=>{
- for(const g of [2,3,4])assert(catalog.bank.filter(f=>kangurProfile(g).familyIds.includes(f[0])).every(f=>f[3]===2));
+ assert(catalog.bank.filter(f=>kangurProfile(2).familyIds.includes(f[0])).every(f=>f[3]===2));
+ for(const g of [3,4])assert(catalog.bank.filter(f=>kangurProfile(g).familyIds.includes(f[0])).every(f=>f[3]<=3));
  assert.throws(()=>instantiate(catalog.bank.find(f=>f[0]==='painted-cube'),2,5,random32(1)));
 });
 test('same-category grade switch preserves exclusion history; different pupils stay independent',()=>{

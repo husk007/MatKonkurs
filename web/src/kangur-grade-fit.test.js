@@ -34,5 +34,6 @@ test('Beniamin and Kadet papers are mostly built from grade 5+ families',()=>{
  for(const g of [5,6,7,8])for(let seed=0;seed<30;seed++){const qs=selectKangur(g,pts,seed);
   assert(qs.filter(q=>min[q.family]>=5).length>=19,`grade ${g} seed ${seed}`);
   if(g>=7)assert(qs.filter(q=>min[q.family]>=7).length>=5,`kadet ${seed}`)}
- for(const g of [2,3,4])assert(kangurProfile(g).familyIds.every(id=>min[id]===2));
+ assert(kangurProfile(2).familyIds.every(id=>min[id]===2));
+ for(const g of [3,4])assert(kangurProfile(g).familyIds.filter(id=>min[id]===3).length===24);
 });

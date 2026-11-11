@@ -11484,3 +11484,8 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 ## 2026-11-11 — Android: LEON/OMJ/Olimpus/Logika offline (PatternSyntaxException)
 - `render` w LeonCore/OMJCore/OlimpusCore/LogikaCore miał nieescapowane `}` — JVM w testach akceptuje, ICU na Androidzie nie; arkusze offline tych konkursów nie powstawały. Poprawione + `AndroidRegexCompatibilityTest`.
 - WWW: `resolveTestConfiguration` odrzucał etap `zima` Olimpusa — poprawione z testem. `check:local` 635/635, Gradle zielony.
+
+## 2026-11-11 — zadania na poziomie kl. 3 (zgłoszenie właściciela: „to nie był poziom 3 klasy”, konkursy podobne)
+- +64 rodziny kl. 3 (LEON 16, Kangur Maluch 24, Alfik 24) + 8 szablonów kl. 3 Puchacza WWW: tabliczka mnożenia, dzielenie (z resztą), działania do 1000, zł/gr, godziny/minuty, kalendarz, m/cm, kg/dag, obwód, „o ile/ile razy”, zadania dwudziałaniowe, łamigłówki konkursowe. Odpowiedzi sprawdzone niezależnie.
+- Selekcja preferuje rodziny dla wyższej klasy (LEON, Alfik); cele „obrazkowe” Kangur kl. 3–4: 4, Puchacz: 1 (po usunięciu wypełniaczy). Test: kl. 3 ≥ 45–60% nowych rodzin, różne konkursy bez wspólnych typów zadań.
+- Testy: OFFLINE 8/8, `check:local` 638/638, Gradle zielony.

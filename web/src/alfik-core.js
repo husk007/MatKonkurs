@@ -77,7 +77,8 @@ export function selectAlfik(grade,points,seed,recent=[],level=0){
     const visual=[...pool.keys()].filter(i=>pool[i].visualKind);
     if(needed>0&&remaining<=needed&&!visual.length)throw exhausted();
     const candidates=needed>0&&visual.length?visual:[...pool.keys()];
-    let best=candidates[0],weight=f=>(p.topicWeights[f.topic]||0)+8;
+    // Owner report 2026-11-11: families written for fewer (older) grades beat the shared all-grade ones.
+    let best=candidates[0],weight=f=>((p.topicWeights[f.topic]||0)+8)*(9-f.grades.length);
     for(const i of candidates.slice(1)){const candidate=pool[i],chosen=pool[best];const lhs=weight(candidate)*(1+6*(seen.get(chosen.topic)||0));const rhs=weight(chosen)*(1+6*(seen.get(candidate.topic)||0));if(lhs>rhs)best=i}
     const [family]=pool.splice(best,1);seen.set(family.topic,(seen.get(family.topic)||0)+1);if(family.visualKind)visualCount++;return instantiate(family,grade,n,r,level);
   });

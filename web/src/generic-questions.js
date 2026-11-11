@@ -79,6 +79,15 @@ function templates(g,r){
  q('triangle-count','geometria',`Na kartce narysowano ${counted(c,'trójkąt','oddzielne trójkąty','oddzielnych trójkątów')}. Ile boków mają razem wszystkie trójkąty?`,3*c,`Dodajemy 3 boki dla każdego trójkąta: ${c} × 3 = ${3*c}.`),
  q('return-to-start','logika',`Robot przeszedł po prostej ${counted(b+c,'krok','kroki','kroków')} do przodu, a potem ${counted(b,'krok','kroki','kroków')} do tyłu. Ile kroków do tyłu musi zrobić, aby wrócić do punktu startu?`,c,`Odległość od startu wyrażona w krokach wynosi ${b+c} − ${b} = ${c}.`),
  q('same-total','dzialania',`Liczba książek na pierwszej półce wynosi ${a}, a na drugiej ${b}. Przełożono jedną książkę z pierwszej półki na drugą. Ile książek jest teraz na obu półkach razem?`,a+b,`Przekładanie nie zmienia sumy: ${a} + ${b} = ${a+b}.`)
+ // Owner report 2026-11-11: grade 3 needs grade-3 arithmetic (times table, money in groszy, time, measures).
+ ,(()=>{const x=3+r(7),y=3+r(7);return q('g3-times','dzialania',`Oblicz ${x} · ${y}.`,x*y,`${x} · ${y} = ${x*y}.`)})()
+ ,(()=>{const x=3+r(4),y=3+r(6),z=1+r(x-1),n=x*y+z;return q('g3-remainder','dzialania',`${counted(n,'cukierek','cukierki','cukierków')} rozdzielono po równo między ${x} dzieci tak, aby każde dostało jak najwięcej. Ile cukierków zostało?`,z,`Każde dziecko dostało ${y}, rozdano ${x} · ${y} = ${x*y}, zostało ${n} − ${x*y} = ${z}.`)})()
+ ,(()=>{const zl=1+r(4),gr=10*(1+r(9)),p=100*zl+gr;return q('g3-change','pieniadze',`Sok kosztuje ${zl} zł ${gr} gr. Płacimy banknotem 10 zł. Ile groszy reszty dostaniemy?`,1000-p,`10 zł = 1000 gr, sok kosztuje ${p} gr, reszta: 1000 − ${p} = ${1000-p} gr.`)})()
+ ,(()=>{const h=1+r(2),m=5*(1+r(11));return q('g3-minutes','czas',`Wycieczka trwała ${h} h i ${m} min. Ile to minut?`,60*h+m,`1 h = 60 min, więc ${h} · 60 + ${m} = ${60*h+m} min.`)})()
+ ,(()=>{const m=1+r(4),cm=10+r(80);return q('g3-meters','miary',`Skakanka ma ${m} m ${cm} cm. Ile to centymetrów?`,100*m+cm,`1 m = 100 cm, więc ${m} m ${cm} cm = ${100*m+cm} cm.`)})()
+ ,(()=>{const x=3+r(10),k=2+r(4);return q('g3-times-more','porownania',`Ola przeczytała ${counted(x,'książkę','książki','książek')}, a Kuba ${k} razy więcej. Ile książek przeczytał Kuba?`,x*k,`${x} · ${k} = ${x*k}.`)})()
+ ,(()=>{const x=3+r(7),y=3+r(7);return q('g3-window','liczby',`Jaką liczbę trzeba wpisać w okienko: ${x} · [ ] = ${x*y}?`,y,`${x*y} : ${x} = ${y}.`)})()
+ ,(()=>{const x=120+r(300),y=110+r(300);return q('g3-hundreds','dzialania',`Oblicz ${x+y} − ${y}.`,x,`${x+y} − ${y} = ${x}.`)})()
  ,(()=>{const k=2+r(7),d=[2,3,4,5][r(4)],m=1+r(d-1),whole=d*k;return q('fraction-of','ulamki',`Ile wynosi ${m}/${d} liczby ${whole}?`,m*k,`1/${d} liczby ${whole} to ${whole} : ${d} = ${k}, więc ${m}/${d} to ${m} · ${k} = ${m*k}.`)})()
  ,(()=>{const v=12+r(78),t=roman(v);return q('roman-number','liczby',`Liczbę zapisano znakami rzymskimi: ${t}. Zapisz ją cyframi arabskimi.`,v,`${t} = ${v}.`)})()
  ];
@@ -92,6 +101,8 @@ export function makeQuestions(contestId,grade,count=5,seed=Date.now(),settings={
  // Keep advanced concepts out of the youngest grade's short/full training.
  if(Number(grade)===1) pool=pool.filter(x=>!['overlap','unit-conversion','choices','containers','borders','grid','perimeter','symmetric','fraction-of','roman-number'].includes(x.template));
  if(Number(grade)===2) pool=pool.filter(x=>x.template!=='roman-number');
+ if(Number(grade)<3) pool=pool.filter(x=>!['g3-times','g3-remainder','g3-change','g3-minutes','g3-meters','g3-times-more','g3-window','g3-hundreds'].includes(x.template));
+ if(Number(grade)===3) pool.sort((x,y)=>Number(['g3-times','g3-remainder','g3-change','g3-minutes','g3-meters','g3-times-more','g3-window','g3-hundreds'].includes(y.template))-Number(['g3-times','g3-remainder','g3-change','g3-minutes','g3-meters','g3-times-more','g3-window','g3-hundreds'].includes(x.template))); // grade-3 tasks first
  if(count>pool.length) throw Error('Brak wystarczającej liczby różnych zadań dla tej klasy.');
  pool.sort((a,b)=>Number(recent.has(a.template))-Number(recent.has(b.template)));
  if(contestId==='puchacz'){
