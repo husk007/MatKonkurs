@@ -42,6 +42,33 @@ Skrypt robi `git pull` na `main`, trzyma telefon wybudzony (`termux-wake-lock`) 
 `deploy-web.sh` z tymi samymi kontrolami (czysty `main`, pełne testy i build, tylko Hosting).
 Repozytorium jest prywatne: przy klonowaniu podaj login GitHub i token (PAT) jako hasło.
 
+## Telefon: APK + strona jednym skryptem (`tools/deploy/termux-matkonkurs.sh`)
+
+Jednorazowo w Termuxie (ok. 2–3 GB miejsca: JDK 21, Gradle 9.3.1, Android SDK, cache Gradle):
+```bash
+pkg upgrade -y && pkg install -y git
+git clone https://github.com/husk007/MatKonkurs-.git ~/MatKonkurs-      # login GitHub + token (PAT)
+bash ~/MatKonkurs-/tools/deploy/termux-matkonkurs.sh setup
+```
+`setup` instaluje `openjdk-21`, `aapt`, `aapt2`, `apksigner`, Node LTS i Pythona, pobiera Gradle 9.3.1 i Android SDK
+(`platforms;android-36.1`, `build-tools;36.0.0`) do `~/.matkonkurs`, loguje do Firebase (kod z przeglądarki),
+zapisuje konfigurację WWW i pobiera `google-services.json` aplikacji Android przez Firebase CLI. Klucz podpisu
+trzeba skopiować samemu do `~/.android/debug.keystore` — ten sam, którym podpisano zainstalowaną aplikację.
+
+Użycie:
+```bash
+bash ~/MatKonkurs-/tools/deploy/termux-matkonkurs.sh apk            # APK -> Pobrane/MatKonkurs/
+bash ~/MatKonkurs-/tools/deploy/termux-matkonkurs.sh web --preview  # strona: podgląd
+bash ~/MatKonkurs-/tools/deploy/termux-matkonkurs.sh all            # APK, potem strona na produkcję
+```
+Skrypt wywołuje `build-android-apk.sh` z narzędziami ARM z Termuxa (`ANDROID_BUILD_TOOLS_BIN`,
+`android.aapt2FromMavenOverride`), bo `build-tools` z SDK są tylko na x86-64. Bez dostępu do API GitHub
+(repozytorium prywatne) `versionCode` liczony jest z zegara (rośnie co minutę), więc każda kolejna kompilacja
+instaluje się jako aktualizacja. `GRADLE_XMX=2g` zmniejsza pamięć Gradle. Testy jednostkowe Androida używają
+bibliotek natywnych dla glibc, których Termux nie ma; jeśli padają z `UnsatisfiedLinkError`, użyj
+`SKIP_UNIT_TESTS=1 bash … apk` (`main` jest testowany przed scaleniem). Budowanie na telefonie nie zostało
+jeszcze sprawdzone na urządzeniu — gdy zawiedzie, APK można zbudować w sesji Claude Code.
+
 ## APK Androida (`tools/deploy/build-android-apk.sh`)
 
 Ścieżka zalecana, gdy działa GitHub Actions: workflow **release - GitHub** (ręcznie w zakładce Actions)
