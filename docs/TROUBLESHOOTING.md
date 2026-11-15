@@ -25,9 +25,7 @@ Na 12 października 2026 użytkownik miał Android `1.0.129-698f3dc3` o `version
 
 ## Nieczytelne działania matematyczne / OMJ Prawda-Fałsz
 
-Diagnostyka ze zrzutów i dziennika APK `1.0.129-698f3dc3` (Android 16, 2026-10-12): dawniej teksty matematyczne z generatora AI zawierały nieprzetworzony LaTeX, np. `$AB# Troubleshooting
-
-, `\times`, `\le`, `\ldots` i `\circ`. Ekran wyników OMJ pokazywał techniczny kod `a:T,b:N,c:N` zamiast zdań a/b/c i pełnych odpowiedzi. Również druk nie umieszczał wszystkich stwierdzeń.
+Diagnostyka ze zrzutów i dziennika APK `1.0.129-698f3dc3` (Android 16, 2026-10-12): dawniej teksty matematyczne z generatora AI zawierały nieprzetworzony LaTeX, np. `$AB$`, `\times`, `\le`, `\ldots` i `\circ`. Ekran wyników OMJ pokazywał techniczny kod `a:T,b:N,c:N` zamiast zdań a/b/c i pełnych odpowiedzi. Również druk nie umieszczał wszystkich stwierdzeń.
 
 Naprawa w kolejnej wersji obejmuje wspólne, bezpieczne tłumaczenie **obsługiwanego podzbioru** LaTeX na symbole matematyczne w widoku, historii, podglądzie PDF, udostępnianiu i HTML wydruku. Nieznane komendy LaTeX w nowych zadaniach AI powodują odrzucenie arkusza (nie jego ciche przycięcie). PDF jest generowany z HTML po escapowaniu, więc model nie może wstrzyknąć HTML.
 
@@ -59,11 +57,26 @@ Jest to odmowa wywołania wybranego dostawcy AI Logic dla projektu Firebase, a n
 
 Nie kopiuj prywatnego klucza Gemini do kodu Androida. Nazwa `gemini-3.8-flash` jest obsługiwana przez Firebase AI Logic (stan na październik 2026), ale sam poprawny identyfikator modelu nie włącza API.
 
-### `PatternSyntaxException` w KangurCore / AlfikCore
+### `PatternSyntaxException` — LEON, OMJ, Olimpus lub Logika nie tworzą arkusza offline
 
-Starszy kod tworzył regex z nieescapowanym zamykającym nawiasem klamrowym, który Android ICU odrzucał. Poprawiony parser używa `\\{([^{}]+)\\}` we wzorcu regex; do weryfikacji po aktualizacji APK służy test instrumentacyjny na Androidzie. Nie wymaga to czyszczenia danych ani usuwania aplikacji.
+Android (ICU) odrzuca regex z nieescapowanym zamykającym nawiasem klamrowym, a testy JVM na komputerze go
+akceptują. W APK do `1.0.430003329` włącznie LeonCore, OMJCore, OlimpusCore i LogikaCore używały takiego wzorca, więc
+te cztery konkursy nie generowały arkusza offline na telefonie (Kangur i Alfik działały). Poprawka (PR #387):
+wszystkie silniki szablonów używają `Regex("\\{([^{}]+)\\}")`, a `AndroidRegexCompatibilityTest` pilnuje,
+by żaden plik `*Core.kt` nie wrócił do nieescapowanego `}`. Wystarczy zainstalować nowszy APK; nie trzeba
+czyścić danych ani odinstalowywać aplikacji.
 
-W logach szukaj typów wyjątków z `GeminiExamService` i `KangurCore/AlfikCore`, ale nie dodawaj do logów prywatnej treści ucznia ani materiałów PDF.
+W logach szukaj typów wyjątków z `GeminiExamService` i `*Core`, ale nie dodawaj do logów prywatnej treści
+ucznia ani materiałów PDF.
+
+### `ServerException` z Gemini w ciągu ~1 s
+
+Szybki „błąd serwera” przy każdym generowaniu AI zwykle oznacza odrzucenie żądania przed modelem, a nie
+przeciążenie. Najczęstsza przyczyna po instalacji APK podpisanego innym kluczem: odcisk certyfikatu nie jest
+zarejestrowany w Firebase. Dodaj SHA-1 i SHA-256 z pliku `SIGNING_CERTIFICATE.txt` danego wydania w konsoli
+Firebase → Ustawienia projektu → aplikacja Android → „Dodaj odcisk cyfrowy”, potem pobierz nowy
+`google-services.json` tylko jeśli konsola tego wymaga. Jeśli nadal występuje — sprawdź limity i dostępność
+modelu w AI Logic (patrz `QuotaExceededException` wyżej) oraz App Check. Tryb offline działa niezależnie.
 
 ## Wspólna baza pokazuje 0 arkuszy
 
@@ -143,6 +156,24 @@ Projekt ma strategię pozwalającą kompilować build bez pliku Firebase, aby mo
 
 Pełna funkcjonalność Firebase nie będzie jednak działać.
 
+## APK nie instaluje się jako aktualizacja („konflikt pakietu” / „aplikacja nie została zainstalowana”)
+
+Android przyjmuje aktualizację tylko z tym samym certyfikatem podpisu i wyższym `versionCode`. Wydania GitHub
+(workflow „release - GitHub”) i APK budowane lokalnie skryptem `tools/deploy/build-android-apk.sh` mogą być
+podpisane **różnymi** kluczami — sprawdź SHA-256 w `SIGNING_CERTIFICATE.txt` obu plików. Przy różnym kluczu
+jedyną drogą jest odinstalowanie (lokalna historia prób w Room zostanie utracona, wspólna biblioteka pobierze
+się ponownie). Po zmianie klucza dodaj nowy odcisk w Firebase (sekcja `ServerException` wyżej).
+
+## Strona WWW pokazuje starą wersję
+
+Zmiany w `main` nie trafiają na stronę automatycznie. Wdrożenie wykonuje właściciel: z Termuxa
+`bash tools/deploy/termux-deploy-web.sh --preview`, potem `--live`, albo z komputera
+`tools/deploy/deploy-web.sh` (szczegóły: [DEPLOY.md](DEPLOY.md)). Po wdrożeniu odśwież stronę; service worker
+może trzymać poprzednią powłokę do pierwszego przeładowania.
+
+Termux: błąd `CANNOT LINK EXECUTABLE "node": library "libicui18n.so.NN" not found` oznacza niepełną
+aktualizację pakietów — `pkg upgrade -y && pkg install -y nodejs-lts`.
+
 ## GitHub Actions kończy się natychmiast na czerwono
 
 Sprawdź job.
@@ -159,14 +190,15 @@ Nie wykonuj wielokrotnych rerunów bez sprawdzenia limitu/dostępności runnera.
 
 ## Testy lokalne
 
-Podstawowa walidacja:
+Podstawowa walidacja (pełna lista w [DEVELOPMENT.md](DEVELOPMENT.md)):
 
 ```bash
-gradle --no-daemon testDebugUnitTest
-gradle --no-daemon assembleDebug
+gradle --no-daemon testDebugUnitTest      # Android
+(cd web && npm run check:local)           # WWW: lint, typecheck, testy, build
+node tools/run-offline-tests.mjs          # shared/backend/importer bez sieci
 ```
 
-Jeżeli pojawi się Gradle wrapper, używaj odpowiednio `./gradlew` lub `gradlew.bat`.
+Repozytorium nie ma Gradle wrappera; używaj Gradle 9.3.1 (jak CI).
 
 ## Problemy po zmianie schematu Room
 

@@ -1,15 +1,15 @@
 # MatKonkurs
 
-MatKonkurs to aplikacja Android do treningu przed polskimi konkursami matematycznymi dla szkoły podstawowej. Łączy profile konkretnych konkursów, generator AI, lokalny generator awaryjny, historię wyników oraz wspólną bibliotekę abstrakcyjnych profili rzeczywistych arkuszy.
+MatKonkurs to aplikacja Android i strona WWW/PWA do treningu przed polskimi konkursami matematycznymi dla szkoły podstawowej. Łączy profile konkretnych konkursów, generator AI, lokalny generator awaryjny, historię wyników oraz wspólną bibliotekę abstrakcyjnych profili rzeczywistych arkuszy.
 
 Aplikacja nie ma kopiować historycznych zadań. Materiały referencyjne służą wyłącznie do rozpoznania stylu, poziomu trudności, mechanizmów rozumowania i struktury konkursu, a nowe zadania są generowane od podstaw.
 
 ## Najważniejsze funkcje
 
-- profile konkursów: Kangur, Alfik, LEON, Puchacz Piotr, OMJ i Olimpus,
+- profile konkursów: Kangur, Alfik, LEON, Puchacz Piotr, OMJ, Olimpus – Matematyka (sesja jesienna i zimowa) oraz Olimpus – Logika (Olimpiada Zadań Logicznych),
 - pełne arkusze oraz krótsze tryby treningowe,
 - generowanie zadań przez Firebase AI Logic / Gemini, z doborem modeli Lite/Flash do trudności i niezależną weryfikacją,
-- niezależna walidacja wygenerowanych zadań i fallback offline,
+- niezależna walidacja wygenerowanych zadań oraz pełny generator offline (bez AI i bez sieci) dla każdego konkursu i klasy — patrz niżej,
 - deterministic scoring zgodny z profilem konkursu,
 - historia prób i statystyki umiejętności,
 - import historycznych arkuszy PDF z urządzenia lub bezpośredniego HTTPS URL,
@@ -19,6 +19,28 @@ Aplikacja nie ma kopiować historycznych zadań. Materiały referencyjne służ�
 - App Check: Play Integrity dla release oraz debug provider dla buildów debug.
 
 Zasady wyboru modeli AI (w tym Gemini 3.5 Flash-Lite, limity i Firebase Remote Config) opisano w [docs/AI_MODEL_ROUTING.md](docs/AI_MODEL_ROUTING.md). Zmiany modelu dla Androida nie aktualizują jeszcze generatora WWW.
+
+## Generator offline
+
+Każdy konkurs ma własny katalog szablonów w `shared/generation/*.v1.json` (Android czyta ten sam plik z `app/src/main/resources/`; obie kopie muszą być identyczne bajt w bajt). Silniki: `web/src/*-core.js` i `app/src/main/java/com/example/data/generator/*Core.kt`. Stan katalogów (11.11.2026):
+
+| Konkurs | Katalog | Rodziny / szablony |
+| --- | --- | ---: |
+| Kangur (Żaczek, Maluch, Beniamin, Kadet) | `kangur.v1.json` | 132 |
+| Alfik (kl. 1–8) | `alfik.v1.json` | 180 |
+| LEON (kl. 1–8) | `leon.v1.json` | 126 + 4 otwarte |
+| OMJ (test T/N i zadania otwarte) | `omj.v1.json` | 60 + 30 |
+| Olimpus – Matematyka | `olimpus.v1.json` | 81 |
+| Olimpus – Logika | `logika.v1.json` | 48 |
+| Puchacz Piotr (kl. 1–3) | `puchacz.v1.json` + szablony w kodzie | — |
+
+Zasady:
+- arkusz bierze rodziny przypisane do klasy w profilu katalogu; LEON i Alfik dodatkowo preferują rodziny o wyższym poziomie (`minGrade`, mniej klas), a kl. 3 ma osobne rodziny z programu kl. 3 (LEON, Kangur Maluch, Alfik, Puchacz na WWW),
+- kolejne arkusze tego samego konkursu i klasy rotują rodziny (`web/src/offline-rotation.js`, Kotlin `OfflineRotation`), więc można wygenerować dowolnie wiele arkuszy bez blokady po kilku próbach,
+- grafika jest dołączana tylko wtedy, gdy wiernie przedstawia dane z treści i nie zdradza odpowiedzi,
+- testy sprawdzają arytmetykę treści i wyjaśnień, odmianę liczebników (`shared/generation/numeral-lexicon.json`), unikalność opcji i dopasowanie do klasy.
+
+Szczegóły audytu: [docs/OFFLINE_GENERATOR_AUDIT_20261110.md](docs/OFFLINE_GENERATOR_AUDIT_20261110.md).
 
 ## Jak działa wspólna baza arkuszy
 
@@ -48,19 +70,24 @@ Więcej: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATA_MODEL.md](docs
 
 Wymagane:
 
-- JDK 17,
+- JDK 21 (jak CI; kod kompiluje się do bajtkodu Java 11),
+- Gradle 9.3.1 (repozytorium nie ma wrappera),
 - Android SDK 36,
 - Android Studio lub działające środowisko Gradle,
 - dla funkcji Firebase: poprawny `app/google-services.json` z projektu Firebase.
 
 Repozytorium celowo nie zawiera `google-services.json`.
 
-Podstawowe komendy zgodne z CI:
+Podstawowe komendy:
 
 ```bash
-gradle --no-daemon testDebugUnitTest
-gradle --no-daemon assembleDebug
+gradle --no-daemon testDebugUnitTest      # testy Androida (jak CI)
+gradle --no-daemon assembleDebug          # debug APK
+(cd web && npm ci && npm run check:local) # WWW: lint, typecheck, testy, build
+node tools/run-offline-tests.mjs          # shared/backend/importer bez sieci
 ```
+
+Wydanie APK i wdrożenie strony: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 Bez konfiguracji Firebase aplikacja powinna nadal kompilować się i korzystać z generatora offline, natomiast funkcje AI oraz współdzielona biblioteka Firestore wymagają właściwej konfiguracji projektu Firebase.
 
@@ -112,6 +139,9 @@ Szczegółowy opis odpowiedzialności warstw: [docs/ARCHITECTURE.md](docs/ARCHIT
 - [SECURITY_AND_PRIVACY.md](docs/SECURITY_AND_PRIVACY.md) — granice danych, bezpieczeństwo importu i zasady prywatności.
 - [DEVELOPMENT.md](docs/DEVELOPMENT.md) — środowisko, build, testy i zasady zmian.
 - [FIREBASE_REFERENCE_LIBRARY.md](docs/FIREBASE_REFERENCE_LIBRARY.md) — wdrożenie wspólnej biblioteki Firestore.
+- [DEPLOY.md](docs/DEPLOY.md) — budowanie APK (GitHub lub lokalnie) i wdrożenie strony WWW (komputer lub Termux).
+- [AI_MODEL_ROUTING.md](docs/AI_MODEL_ROUTING.md) i [AI_FIREBASE_ACTIVATION.md](docs/AI_FIREBASE_ACTIVATION.md) — modele Gemini i włączenie AI.
+- [OFFLINE_GENERATOR_AUDIT_20261110.md](docs/OFFLINE_GENERATOR_AUDIT_20261110.md) — audyt generatorów offline.
 - [USER_GUIDE.md](docs/USER_GUIDE.md) — obsługa aplikacji z perspektywy użytkownika.
 - [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) — diagnozowanie typowych problemów.
 - [AGENTS.md](AGENTS.md) — instrukcje dla agentów AI i automatycznych zmian w repo.
@@ -120,7 +150,7 @@ Szczegółowy opis odpowiedzialności warstw: [docs/ARCHITECTURE.md](docs/ARCHIT
 
 ## Zastrzeżenie
 
-Stopień potwierdzenia parametrów różni się między konkursami. LEON ma obecnie profil treningowy. Aktualne parametry Olimpus 2026/27 i punktacja testu OMJ zostały dodatkowo zweryfikowane w oficjalnych regulaminach, ale nadal powinny być wersjonowane per edycja zamiast traktowane jako niezmienne. Szczegóły i ograniczenia są opisane w [docs/CONTEST_MATRIX.md](docs/CONTEST_MATRIX.md).
+Stopień potwierdzenia parametrów różni się między konkursami. LEON ma obecnie profil treningowy (czas i punktacja nie wynikają z arkuszy). Aktualne parametry Olimpus 2026/27 (Matematyka i Logika) i punktacja testu OMJ zostały dodatkowo zweryfikowane w oficjalnych regulaminach, ale nadal powinny być wersjonowane per edycja zamiast traktowane jako niezmienne. Szczegóły i ograniczenia są opisane w [docs/CONTEST_MATRIX.md](docs/CONTEST_MATRIX.md).
 
 MatKonkurs jest niezależnym narzędziem treningowym i nie jest oficjalną aplikacją organizatorów wymienionych konkursów. Nazwy konkursów służą do identyfikacji formatów treningowych. Aktualny regulamin, terminy, kategorie i zasady punktacji należy zawsze potwierdzić w oficjalnych materiałach organizatora.
 
@@ -134,7 +164,9 @@ Kod parsera celowo odrzuca pola spoza dozwolonego schematu i nie przechowuje tre
 
 Workflow `.github/workflows/android-ci.yml` uruchamia testy jednostkowe i debug build dla pull requestów do `main` oraz pushy do `main`.
 
-Jeżeli job kończy się bez żadnych wykonanych kroków, należy najpierw zweryfikować dostępność/limit runnera GitHub Actions zamiast traktować taki status jako błąd kompilacji.
+Workflow `release - GitHub` (`.github/workflows/release-github.yml`) buduje podpisany APK na ręczne polecenie właściciela.
+
+Jeżeli job kończy się bez żadnych wykonanych kroków, należy najpierw zweryfikować dostępność/limit runnera GitHub Actions zamiast traktować taki status jako błąd kompilacji. Od listopada 2026 Actions nie przydziela runnera (limit konta), dlatego testy uruchamia się lokalnie, a APK buduje skryptem `tools/deploy/build-android-apk.sh` (patrz [docs/DEPLOY.md](docs/DEPLOY.md)).
 
 Testy reguł Firestore można uruchomić osobno przez emulator; instrukcja znajduje się w [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
@@ -148,4 +180,4 @@ Projekt jest aktywnie rozwijany. Bieżące priorytety znajdują się w [ROADMAP.
 
 ## Wersja WWW
 
-Pierwszy zakres strony znajduje się w [`web/`](web/README.md): autorski trening lokalny i odczyt wspólnych profili Firestore. Nie jest jeszcze pełnym odpowiednikiem generatora Androida.
+Strona znajduje się w [`web/`](web/README.md) (Vite, PWA). Ma te same konkursy, katalogi szablonów i zasady punktacji offline co Android, a także opcjonalne generowanie AI, logowanie, profile uczniów, historię i wydruk/PDF. Wdrożenie na Firebase Hosting wykonuje właściciel ([docs/DEPLOY.md](docs/DEPLOY.md)). Serwerowy generator i ranking nadal czekają na bramki manualne opisane w [ROADMAP.md](ROADMAP.md).

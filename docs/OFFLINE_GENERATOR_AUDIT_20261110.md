@@ -1,5 +1,10 @@
 # Audyt generatorów offline względem archiwów konkursów (2026-11-10)
 
+> **Stan po audycie (2026-11-11):** wszystkie wady z sekcji 3 zostały naprawione w PR #368–#388 (rodziny
+> dopasowane do klas 3–8, OMJ z nieprzewidywalnym kluczem, Puchacz w formacie archiwum, rotacja zamiast limitu
+> arkuszy, odmiana liczebników, czytelne treści i wierne grafiki). Dokument opisuje stan z dnia audytu; liczby
+> szablonów są teraz wyższe — aktualne zestawienie w `README.md` („Generator offline”).
+
 Zakres: banki offline WWW (`web/src/*-core.js`, `questions.js`) i Androida (`OfflineQuestionBank`, katalogi
 `shared/generation/*.v1.json` — te same pliki czytają obie platformy, Android z `app/src/main/resources`).
 Metoda: masowe generowanie pełnych arkuszy (WWW: 40–80 ziaren na konkurs/klasę/etap; Android: test JUnit

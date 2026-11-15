@@ -58,5 +58,12 @@ Skrypt odmawia, gdy brakuje klucza (Gradle utworzyłby nowy, a takiej APK nie da
 aktualizacji), uruchamia `testDebugUnitTest`, ustawia `versionCode` powyżej ostatniego buildu GitHub,
 weryfikuje wersję i podpis i zapisuje w `dist-android/` APK, `SIGNING_CERTIFICATE.txt`, `SHA256SUMS.txt`
 i `BUILD_INFO.txt`. **Porównaj odcisk SHA-256 certyfikatu z `SIGNING_CERTIFICATE.txt` ostatniego wydania
-GitHub** — musi być identyczny. `--play-release` buduje `assembleRelease` kluczem uploadu
+GitHub** — musi być identyczny.
+
+**Stan na listopad 2026:** GitHub Actions nie przydziela runnera (limit konta), więc APK są budowane lokalnie
+(także w sesji Claude Code) kluczem `~/.android/debug.keystore` o SHA-1
+`e5:99:dc:d0:8d:e6:98:a8:80:a3:3a:7a:fe:8f:8b:72:2c:e0:bb:09`. Ten klucz **różni się** od klucza wydań GitHub:
+kolejne lokalne APK instalują się jako aktualizacje, ale przejście między lokalnym a GitHubowym APK wymaga
+jednorazowego odinstalowania. Oba odciski (SHA-1 i SHA-256 z `SIGNING_CERTIFICATE.txt`) muszą być dodane
+w Firebase → Ustawienia projektu → aplikacja Android, inaczej generowanie AI kończy się `ServerException`. `--play-release` buduje `assembleRelease` kluczem uploadu
 (`KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_PASSWORD`) dla Google Play; ma inny podpis niż wydania GitHub.

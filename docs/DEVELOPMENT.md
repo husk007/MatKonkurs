@@ -2,17 +2,16 @@
 
 ## Wymagania
 
-Projekt jest aplikacją Android.
+Projekt składa się z aplikacji Android (`app/`), strony WWW/PWA (`web/`), wspólnych kontraktów i katalogów (`shared/`) oraz backendu (`backend/`, jeszcze niewdrożony).
 
 Rekomendowane środowisko:
 
-- JDK 17,
-- Android SDK 36,
-- build-tools 36.0.0,
+- JDK 21 (jak CI; moduł `app` kompiluje się do Java 11),
+- Gradle 9.3.1 — repozytorium nie ma wrappera, CI instaluje go przez `gradle/actions/setup-gradle`,
+- Android SDK 36 (`platforms;android-36.1`), build-tools 36.0.0,
+- Node.js ≥ 22 (WWW, shared, backend, narzędzia),
 - Android Studio zgodne z używaną wersją AGP/Kotlin,
 - Git.
-
-CI używa obecnie Gradle 9.3.1 przez `gradle/actions/setup-gradle`.
 
 ## Firebase
 
@@ -36,7 +35,26 @@ gradle --no-daemon testDebugUnitTest
 gradle --no-daemon assembleDebug
 ```
 
-Jeżeli lokalne środowisko używa wrappera Gradle w przyszłości, należy preferować `./gradlew` / `gradlew.bat` i zaktualizować również CI.
+Na maszynie z małą ilością pamięci: `gradle --no-daemon --max-workers=1 --no-configuration-cache -q :app:testDebugUnitTest`.
+
+WWW i kontrole bez sieci:
+
+```bash
+cd web && npm ci && npm run check:local   # lint AST, typecheck, wszystkie testy Node, build Vite
+node tools/run-offline-tests.mjs           # shared, backend, importer, model bezpieczeństwa (8 zestawów)
+```
+
+Budowanie podpisanego APK i wdrożenie strony: [DEPLOY.md](DEPLOY.md). Gdy GitHub Actions nie przydziela runnera, APK buduje się lokalnie skryptem `tools/deploy/build-android-apk.sh`.
+
+## Katalogi szablonów offline
+
+Źródłem prawdy są pliki `shared/generation/*.v1.json`. Android czyta kopie z `app/src/main/resources/`, które muszą być **identyczne bajt w bajt** (testy WWW sprawdzają to dla Kangura, Alfika, LEON i Olimpusa; pozostałe sprawdzaj `cmp`) — po każdej zmianie skopiuj plik do obu miejsc. Zasady pisania szablonów:
+
+- wyrażenia odpowiedzi są w RPN; liczebniki odmieniaj tokenem `{n|1|2-4|5+}` (lub `{~n|...}`, gdy ma być tylko forma bez liczby); słownik form: `shared/generation/numeral-lexicon.json`, kontrola: `web/src/numeral-agreement-check.js`,
+- arytmetykę treści i wyjaśnień sprawdza `web/src/offline-arith-check.js` (test na wszystkich konkursach),
+- polecenie ma być zrozumiałe dla ucznia danej klasy; grafikę dołączaj tylko, gdy wiernie przedstawia dane i nie zdradza odpowiedzi (`web/src/source-visual.js`, `alfik-visual.js` i odpowiedniki `*VisualFactory.kt`),
+- zmiana liczby rodzin wymaga aktualizacji testów katalogów (`LeonCatalogTest`, `AlfikCatalogTest`, testy `*-grade-fit` na WWW),
+- **regex w Kotlinie:** Android (ICU) odrzuca nieescapowany `}` — używaj `Regex("\\{([^{}]+)\\}")`. Testy JVM tego nie wykrywają; pilnuje tego `AndroidRegexCompatibilityTest`.
 
 ## Testy
 
@@ -146,7 +164,9 @@ Jeśli GitHub Actions kończy job z `steps=[]`, oznacza to, że nie ma dowodu na
 
 ## Release signing
 
-Release używa:
+Wydania GitHub i lokalne APK są podpisywane trwałym kluczem debug (`~/.android/debug.keystore`, sekret `ANDROID_DEBUG_KEYSTORE_BASE64`); aktualizacja instaluje się tylko przy tym samym certyfikacie — patrz [DEPLOY.md](DEPLOY.md). Odcisk SHA-1/SHA-256 każdego używanego klucza musi być dodany w Firebase (aplikacja Android), inaczej AI Logic odrzuca żądania.
+
+Build `--play-release` dla Google Play używa:
 
 - `KEYSTORE_PATH`
 - `STORE_PASSWORD`
