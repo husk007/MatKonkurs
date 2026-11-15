@@ -1,6 +1,6 @@
 # ROADMAP — MatKonkurs: Android + WWW + wspólny backend
 
-Stan na 2026-11-02. To jest **kolejka zadań dla runnera**, nie dziennik. Dziennik cykli (do 2026-11-02 dopisywany tutaj) jest w [`docs/ROADMAP_LOG.md`](docs/ROADMAP_LOG.md) i nie jest czytany przy wyborze zadania. Pełne definicje WP-00…WP-22 (zakres, zależności, kryteria akceptacji): [`docs/ROADMAP_PLATFORM.md`](docs/ROADMAP_PLATFORM.md).
+Stan na 2026-11-11. To jest **kolejka zadań dla runnera**, nie dziennik. Dziennik cykli (do 2026-11-02 dopisywany tutaj) jest w [`docs/ROADMAP_LOG.md`](docs/ROADMAP_LOG.md) i nie jest czytany przy wyborze zadania. Pełne definicje WP-00…WP-22 (zakres, zależności, kryteria akceptacji): [`docs/ROADMAP_PLATFORM.md`](docs/ROADMAP_PLATFORM.md).
 
 ## Jak runner wybiera zadanie
 
@@ -67,4 +67,8 @@ Otwarte odbiory z paczek P0 (APK, kwoty AI, wizualne uziemienie, OMJ, drukowanie
 
 ## Następny krok
 
-Brak WP wykonalnego przez agenta w obecnym środowisku: **WP-11** (podpięcie `SharedOnlineExamFlow` w ViewModel) wymaga Android SDK i Google Maven; po jego odblokowaniu **WP-20**, potem 21 i 22. Pozostałe pakiety czekają na bramki MANUAL (tabela wyżej). Przed każdym cyklem: `git checkout -B <branch> origin/main` i `node tools/run-offline-tests.mjs`; regresja 8/8 to P0.
+Następny pakiet wykonalny przez agenta: **WP-11** (podpięcie `SharedOnlineExamFlow` w ViewModel; środowisko z Android SDK jest dostępne), potem **WP-20**, 21 i 22. Pozostałe pakiety czekają na bramki MANUAL (tabela wyżej). Przed każdym cyklem: `git checkout -B <branch> origin/main` i `node tools/run-offline-tests.mjs`; regresja 8/8 to P0.
+
+## Prace poza WP (zgłoszenia właściciela, 2026-11)
+
+Zamknięte w `main` (PR #368–#388): audyt i naprawa generatorów offline (rotacja bez limitu arkuszy, odmiana liczebników, OMJ z nieprzewidywalnym kluczem T/N, Puchacz z punktami z archiwum, LEON z zadaniami otwartymi za 2 pkt, Olimpus sesja zimowa, nowy konkurs Olimpus – Logika), zadania na poziomie kl. 3, czytelność treści i wierność grafik, naprawa regexu Androida (LEON/OMJ/Olimpus/Logika offline), skrypty wdrożenia WWW (także Termux) i lokalnego budowania APK. GitHub Actions nie przydziela runnera — APK budowane lokalnie ([docs/DEPLOY.md](docs/DEPLOY.md)). Do odbioru przez właściciela: wdrożenie WWW, test APK na telefonie, odcisk klucza w Firebase dla AI.

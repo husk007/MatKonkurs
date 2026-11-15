@@ -6,6 +6,22 @@ MatKonkurs pomaga ćwiczyć matematykę w formatach zbliżonych do wybranych pol
 
 Aplikacja nie jest oficjalnym produktem organizatorów wymienionych konkursów.
 
+MatKonkurs działa jako aplikacja Android oraz jako strona WWW (można ją dodać do ekranu głównego jak aplikację). Obie wersje mają te same konkursy i ten sam generator offline.
+
+## Konkursy
+
+| Konkurs | Klasy | Format w aplikacji |
+| --- | --- | --- |
+| Kangur (Żaczek, Maluch, Beniamin, Kadet) | 2–8 | 21/24/30 zadań, 75 min, A–E, bloki 3/4/5 pkt, kara ¼ za błąd |
+| Alfik | 1–8 | 21–30 zadań, 75 min, A–D (kl. 1) lub A–E, bloki 3/4/5 pkt |
+| LEON | 1–8 | 25–29 zadań A–D (czasem kilka poprawnych) + 3 zadania otwarte za 2 pkt, 45 min (ustawienie treningowe) |
+| Puchacz Piotr | 1–3 | etapy 1–3, 60 min, odpowiedzi liczbowe, punkty zadań jak w archiwum |
+| OMJ | 6–8 | test 15 zadań × 3 stwierdzenia Prawda/Fałsz oraz zadania otwarte |
+| Olimpus – Matematyka | 4–8 | sesja jesienna: 30 pytań, w każdym 4 decyzje A–D; sesja zimowa: 30 pytań jednokrotnego wyboru; 80 min |
+| Olimpus – Logika | 1–8 | 26 pytań, 45 min, A–D (1–4 poprawne), poziomy I–III |
+
+Szczegóły i stopień potwierdzenia parametrów: [CONTEST_MATRIX.md](CONTEST_MATRIX.md).
+
 ## Ekran Nowy test
 
 Przed rozpoczęciem wybierz:
@@ -38,9 +54,13 @@ Generator:
 2. generuje nowe zadania,
 3. sprawdza format i powtórzenia,
 4. niezależnie weryfikuje rozwiązania,
-5. uzupełnia odrzucone lub brakujące pytania generatorem offline.
+5. odrzuca zestaw, który nie przeszedł kontroli.
 
-Jeżeli usługa AI jest niedostępna albo wynik nie przejdzie kontroli, aplikacja może przejść na generator offline.
+Jeżeli usługa AI jest niedostępna albo wynik nie przejdzie kontroli, aplikacja pokazuje przyczynę i proponuje **osobno** trening offline. Zadania AI i offline nie są po cichu mieszane w jednym arkuszu.
+
+### Generator offline
+
+Generator offline działa bez internetu i bez AI dla każdego konkursu i klasy. Tworzy nowe zadania z szablonów przygotowanych na podstawie archiwalnych arkuszy (nie kopiuje historycznych zadań). Kolejne arkusze tego samego konkursu i klasy dobierają inne rodzaje zadań, więc można ich wygenerować dowolnie dużo. Rysunki i tabelki pojawiają się tylko wtedy, gdy wiernie pokazują dane z treści.
 
 ## Rozwiązywanie testu
 
@@ -132,6 +152,10 @@ Do Firestore nie trafia:
 - historia wyników.
 
 Profil typu „Własny / CUSTOM” pozostaje lokalny.
+
+## Wydruk i PDF
+
+Arkusz można wydrukować albo zapisać jako PDF (Android: systemowy dialog drukowania → „Zapisz jako PDF”; WWW: drukowanie przeglądarki). Wydruk przygotowany przed rozwiązaniem nie zawiera odpowiedzi.
 
 ## Działanie bez internetu
 

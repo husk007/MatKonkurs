@@ -1,10 +1,16 @@
-# MatKonkurs WWW - Firebase/AI recovery 2026-10-09
+# MatKonkurs WWW
 
-This is a training client, not Android feature parity and not a trusted contest/ranking backend. A full-length paper or two model calls do not guarantee contest-level difficulty or mathematical correctness.
+This is a training client (Vite, PWA), not a trusted contest/ranking backend. A full-length paper or two model calls do not guarantee contest-level difficulty or mathematical correctness.
 
-## Implemented
+## Implemented (state 2026-11-11)
 
-The existing 38-template local bank, 5/10/full length profiles, four answer formats, deterministic scoring, stable IDs, autosave/resume/navigation/timer, submitted/correct answer review, browser A4 Print / Save as PDF, Google/email authentication, student pseudonyms, private summary history and export remain available. LEON 20 questions/45 minutes remains an unverified training profile; Puchacz weights are simplified; OMJ proof grading is not implemented.
+- Contests: Kangur, Alfik, LEON, Puchacz Piotr, OMJ, Olimpus Mathematics (autumn and winter session) and Olimpus Logic. Each has its own offline engine (`src/kangur-core.js`, `alfik-core.js`, `leon-core.js`, `omj-core.js`, `olimpus-core.js`, `logika-core.js`, Puchacz in `generic-questions.js`) reading the same catalogs as Android (`shared/generation/*.v1.json`).
+- Offline papers for every contest and grade with family rotation (`src/offline-rotation.js`), so any number of papers can be generated; grade 3 uses dedicated grade-3 families. Visuals are attached only when they faithfully show the task data (`source-visual.js`, `alfik-visual.js`).
+- 5/10/full length profiles, all answer formats (single/multiple choice, numeric, OMJ true/false), deterministic scoring identical to Android (LEON open tasks 2 pts, Olimpus ±1 per decision, Puchacz task points from the archive), stable IDs, autosave/resume/navigation/timer, answer review, browser A4 Print / Save as PDF.
+- Google/email authentication, student pseudonyms, private summary history and export.
+- OMJ proof grading is not implemented; LEON timing is a training setting.
+
+Checks: `npm ci && npm run check:local` (lint, typecheck, all Node tests, Vite build). Deployment to Firebase Hosting: [docs/DEPLOY.md](../docs/DEPLOY.md) (computer or Termux).
 
 The new explicit AI option invokes Firebase AI Logic through firebase/ai. One call creates new questions; an independent call solves public questions without the proposed answer key. Structural, repeated-mechanism, recent-text and answer-agreement checks reject invalid output. A rejected or failed AI call is reported, never silently replaced with offline exercises. These client-generated exams remain rankingEligible=false, and their answers stay on the device, just like local practice. They are NOT the future server exam contract.
 
@@ -14,9 +20,9 @@ History first uses the indexed owner/date query. Only a recognized missing/build
 
 ## Build and activation
 
-Use the existing package-lock.json: `npm ci`, `npm test`, `npm run build` in web/. No new dependency is required. Public Firebase web configuration goes in .env.local. No service-account or private Gemini API key belongs there.
+Use the existing package-lock.json: `npm ci`, `npm test`, `npm run build` in web/. No new dependency is required. Public Firebase web configuration goes in .env.local (development) or .env.production.local (deployment; `tools/deploy/firebase-web-config.mjs` can write it). No service-account or private Gemini API key belongs there.
 
-See [AI/Firebase activation](../docs/AI_FIREBASE_ACTIVATION.md). AI defaults off until Firebase AI Logic and a matching production App Check provider are configured. The phone publisher deploys indexes and Hosting only; it does not change security rules, accounts, billing or student data. A named database must be explicitly configured; the default is (default).
+See [AI/Firebase activation](../docs/AI_FIREBASE_ACTIVATION.md). AI defaults off until Firebase AI Logic and a matching production App Check provider are configured. The deploy scripts (`tools/deploy/deploy-web.sh`, Termux wrapper `termux-deploy-web.sh`) deploy Hosting only; it does not change security rules, accounts, billing or student data. A named database must be explicitly configured; the default is (default).
 
 ## Still missing
 
