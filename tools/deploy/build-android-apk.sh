@@ -12,8 +12,7 @@
 #   GOOGLE_SERVICES_JSON_FILE  path to app's google-services.json (project matkonkurs-wvxq)
 #   ANDROID_KEYSTORE_FILE      path to the persistent debug keystore (default ~/.android/debug.keystore)
 #   --play-release only: KEYSTORE_PATH (upload .jks), STORE_PASSWORD, KEY_PASSWORD
-#   BUILD_RUN_ID (optional)    override the version source; default = latest GitHub run id + 100,
-#                              or (private repo / no network) a clock-based id, see below
+#   BUILD_RUN_ID (optional)    override the version source; default = clock-based id, see below
 #   ANDROID_BUILD_TOOLS_BIN    dir with aapt + apksigner (default build-tools;36.0.0; Termux: $PREFIX/bin)
 #   GRADLE_EXTRA_ARGS          extra Gradle arguments (Termux: aapt2 override, smaller heap)
 #   SKIP_UNIT_TESTS=1          skip :app:testDebugUnitTest (only where test natives cannot load, e.g. Termux)
@@ -49,19 +48,11 @@ GOOGLE_SERVICES_JSON="$(cat "$GS")" ANDROID_DEBUG_KEYSTORE_BASE64="$(base64 < "$
 keytool -list -keystore "$HOME/.android/debug.keystore" -alias androiddebugkey -storepass android >/dev/null \
   || die "signing key is not a valid androiddebugkey keystore"
 
-# Monotonic version above every published GitHub build (build.gradle.kts divides by 100).
-RUN_ID="${BUILD_RUN_ID:-}"
-if [[ -z "$RUN_ID" ]]; then
-  if RUN_ID="$(curl -fsS 'https://api.github.com/repos/husk007/MatKonkurs-/actions/runs?per_page=1' 2>/dev/null \
-      | python3 -c 'import json,sys;print(json.load(sys.stdin)["workflow_runs"][0]["id"])' 2>/dev/null)"; then
-    RUN_ID=$((RUN_ID + 100))
-  else
-    # Private repo without a token: clock-based code, one step per minute since 2026-11-11 00:00 UTC,
-    # above the last local build (430003330). Monotonic for every local/Termux build with this key.
-    RUN_ID=$(( (430003330 + ($(date -u +%s) - 1794355200) / 60) * 100 ))
-    echo "build-android-apk: GitHub API unavailable; clock-based versionCode $((RUN_ID / 100))"
-  fi
-fi
+# Version (build.gradle.kts divides GITHUB_RUN_ID by 100).
+# Local/Termux builds use one clock-based source so every build with this key is an update:
+# one step per minute since 2026-11-11 00:00 UTC, above every local build so far (436905958).
+# (GitHub run ids grow faster and in jumps; mixing both sources would produce downgrades.)
+RUN_ID="${BUILD_RUN_ID:-$(( (437000000 + ($(date -u +%s) - 1794355200) / 60) * 100 ))}"
 export GITHUB_RUN_ID="$RUN_ID" GITHUB_SHA="$(git rev-parse HEAD)"
 CODE=$((RUN_ID / 100)); VERSION="1.0.${CODE}-${GITHUB_SHA:0:8}"
 
