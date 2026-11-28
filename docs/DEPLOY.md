@@ -62,9 +62,9 @@ bash ~/MatKonkurs-/tools/deploy/termux-matkonkurs.sh web --preview  # strona: po
 bash ~/MatKonkurs-/tools/deploy/termux-matkonkurs.sh all            # APK, potem strona na produkcję
 ```
 Skrypt wywołuje `build-android-apk.sh` z narzędziami ARM z Termuxa (`ANDROID_BUILD_TOOLS_BIN`,
-`android.aapt2FromMavenOverride`), bo `build-tools` z SDK są tylko na x86-64. Bez dostępu do API GitHub
-(repozytorium prywatne) `versionCode` liczony jest z zegara (rośnie co minutę), więc każda kolejna kompilacja
-instaluje się jako aktualizacja. `GRADLE_XMX=2g` zmniejsza pamięć Gradle. Testy jednostkowe Androida używają
+`android.aapt2FromMavenOverride`), bo `build-tools` z SDK są tylko na x86-64. `versionCode` lokalnych
+buildów (telefon i komputer) liczony jest z zegara (rośnie co minutę, od 437000000), więc każda kolejna
+kompilacja tym samym kluczem instaluje się jako aktualizacja. `GRADLE_XMX=2g` zmniejsza pamięć Gradle. Testy jednostkowe Androida używają
 bibliotek natywnych dla glibc, których Termux nie ma; jeśli padają z `UnsatisfiedLinkError`, użyj
 `SKIP_UNIT_TESTS=1 bash … apk` (`main` jest testowany przed scaleniem). Budowanie na telefonie nie zostało
 jeszcze sprawdzone na urządzeniu — gdy zawiedzie, APK można zbudować w sesji Claude Code.
@@ -82,7 +82,7 @@ Wymagania: JDK 21, Gradle 9.3.1, Android SDK (`platforms;android-36.1`, `build-t
 GOOGLE_SERVICES_JSON_FILE=~/secrets/google-services.json tools/deploy/build-android-apk.sh
 ```
 Skrypt odmawia, gdy brakuje klucza (Gradle utworzyłby nowy, a takiej APK nie da się zainstalować jako
-aktualizacji), uruchamia `testDebugUnitTest`, ustawia `versionCode` powyżej ostatniego buildu GitHub,
+aktualizacji), uruchamia `testDebugUnitTest`, ustawia `versionCode` z zegara (powyżej wszystkich dotychczasowych lokalnych buildów),
 weryfikuje wersję i podpis i zapisuje w `dist-android/` APK, `SIGNING_CERTIFICATE.txt`, `SHA256SUMS.txt`
 i `BUILD_INFO.txt`. **Porównaj odcisk SHA-256 certyfikatu z `SIGNING_CERTIFICATE.txt` ostatniego wydania
 GitHub** — musi być identyczny.
