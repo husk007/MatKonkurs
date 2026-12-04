@@ -1,8 +1,8 @@
 {
  "schemaVersion": 1,
- "version": "fenek-2026-27-v1",
+ "version": "fenek-2026-27-v2",
  "contestId": "fenek",
- "source": "Original authored tasks modeled on the publicly described Fenek 2026/27 regulamin and format (no PDF content copied); see docs/CONTEST_MATRIX.md.",
+ "source": "Original authored tasks modeled on 44 real Fenek sample papers (2022-2026, klasy I-IV, archived in MatKonkurs-sources/Fenek) and the publicly described 2026/27 regulamin; no PDF content copied, see docs/CONTEST_MATRIX.md.",
  "profile": {
   "questionCount": 24,
   "optionCount": 4,
@@ -26,7 +26,8 @@
   "params",
   "rpn",
   "prompt",
-  "solution"
+  "solution",
+  "options"
  ],
  "bank": [
   [
@@ -38,7 +39,8 @@
    "a:2:6,b:2:6",
    "sum=a b +;ans=sum 4 *",
    "W zagrodzie są {a|słoń|słonie|słoni} i {b|żyrafa|żyrafy|żyraf}. Ile nóg mają razem te zwierzęta?",
-   "Zwierząt jest {a} + {b} = {sum}. Każde ma 4 nogi: {sum} × 4 = {ans}."
+   "Zwierząt jest {a} + {b} = {sum}. Każde ma 4 nogi: {sum} × 4 = {ans}.",
+   ""
   ],
   [
    "blocks-remaining",
@@ -49,7 +51,8 @@
    "a:3:10,b:3:10,e:1:15",
    "sum=a b +;t=sum e +;ans=e",
    "Kuba miał {t|klocek|klocki|klocków}. Zbudował dwie wieże: pierwsza miała {a}, druga {b}. Ile klocków mu zostało?",
-   "Na wieże zużył {a} + {b} = {sum} klocków. Zostało {t} − {sum} = {ans}."
+   "Na wieże zużył {a} + {b} = {sum} klocków. Zostało {t} − {sum} = {ans}.",
+   ""
   ],
   [
    "apples-given",
@@ -60,7 +63,8 @@
    "k:3:10,m:1:8,e:1:15",
    "used=k m +;t=used e +;ans=e",
    "Antek miał {t|jabłko|jabłka|jabłek}. Rozdał po jednym jabłku {k} kolegom, a potem dał jeszcze {m|jabłko|jabłka|jabłek} siostrze. Ile jabłek mu zostało?",
-   "Rozdał {k} + {m} = {used|jabłko|jabłka|jabłek}. Zostało {t} − {used} = {ans}."
+   "Rozdał {k} + {m} = {used|jabłko|jabłka|jabłek}. Zostało {t} − {used} = {ans}.",
+   ""
   ],
   [
    "queue-from-end",
@@ -71,7 +75,8 @@
    "n:8:20,k:2:9",
    "ans=n k - 1 +",
    "W kolejce stoi {n|osoba|osoby|osób}. Ola jest {k}. licząc od początku. Która jest licząc od końca?",
-   "Licząc od końca: {n} − {k} + 1 = {ans}."
+   "Licząc od końca: {n} − {k} + 1 = {ans}.",
+   ""
   ],
   [
    "stairs-left",
@@ -82,7 +87,8 @@
    "a:5:12,b:3:10",
    "t=a b +;ans=b",
    "Schody mają {t|stopień|stopnie|stopni}. Kuba stoi na {a}. stopniu. Ile stopni musi jeszcze pokonać, aby wejść na górę?",
-   "{t} − {a} = {ans}."
+   "{t} − {a} = {ans}.",
+   ""
   ],
   [
    "balloons-total",
@@ -93,7 +99,8 @@
    "n:3:9,k:2:4",
    "ans=n k *",
    "Na boisku bawiło się {n|osoba|osoby|osób}. Każda osoba miała {k|balon|balony|balonów}. Ile balonów miały wszystkie osoby razem?",
-   "{n} × {k} = {ans}."
+   "{n} × {k} = {ans}.",
+   ""
   ],
   [
    "sweets-left",
@@ -104,7 +111,8 @@
    "n:4:9,k:2:3,e:1:7",
    "total=n k *;ans=total e -",
    "Na placu zabaw było {n|osoba|osoby|osób}. Każda osoba miała po {k|cukierek|cukierki|cukierków}. Zjedzono {e|cukierek|cukierki|cukierków}. Ile cukierków zostało?",
-   "{n} × {k} = {total}. {total} − {e} = {ans}."
+   "{n} × {k} = {total}. {total} − {e} = {ans}.",
+   ""
   ],
   [
    "shopping-total",
@@ -115,7 +123,8 @@
    "p:2:9,k:2:4,q:3:12",
    "sub=p k *;ans=sub q +",
    "Mama kupiła {k|jogurt|jogurty|jogurtów} po {p} zł każdy i bułki za {q} zł. Ile zapłaciła razem?",
-   "{k} × {p} zł = {sub} zł. {sub} + {q} = {ans} zł."
+   "{k} × {p} zł = {sub} zł. {sub} + {q} = {ans} zł.",
+   ""
   ],
   [
    "coins-total",
@@ -126,7 +135,8 @@
    "a:2:8,b:1:5",
    "part1=a 2 *;part2=b 5 *;ans=part1 part2 +",
    "Basia ma {a|monetę|monety|monet} o nominale 2 zł i {b|monetę|monety|monet} o nominale 5 zł. Ile złotych ma razem?",
-   "{a} × 2 zł = {part1} zł, {b} × 5 zł = {part2} zł. Razem {ans} zł."
+   "{a} × 2 zł = {part1} zł, {b} × 5 zł = {part2} zł. Razem {ans} zł.",
+   ""
   ],
   [
    "minutes-to-hour",
@@ -137,7 +147,8 @@
    "m:10:55",
    "ans=60 m -",
    "Zegar wskazuje {m|minuta|minuty|minut} po pełnej godzinie. Ile minut zostało do najbliższej pełnej godziny?",
-   "60 − {m} = {ans}."
+   "60 − {m} = {ans}.",
+   ""
   ],
   [
    "minutes-in-hours",
@@ -148,7 +159,8 @@
    "h:2:5",
    "ans=h 60 *",
    "Ile minut mają {h|godzina|godziny|godzin}?",
-   "{h} × 60 = {ans}."
+   "{h} × 60 = {ans}.",
+   ""
   ],
   [
    "seconds-in-minutes",
@@ -159,7 +171,8 @@
    "m:2:8",
    "ans=m 60 *",
    "Ile sekund ma {m|minuta|minuty|minut}?",
-   "{m} × 60 = {ans}."
+   "{m} × 60 = {ans}.",
+   ""
   ],
   [
    "days-in-weeks",
@@ -170,7 +183,8 @@
    "w:2:6",
    "ans=w 7 *",
    "Ile dni ma {w|tydzień|tygodnie|tygodni}?",
-   "{w} × 7 = {ans}."
+   "{w} × 7 = {ans}.",
+   ""
   ],
   [
    "hours-in-days",
@@ -181,7 +195,8 @@
    "d:2:5",
    "ans=d 24 *",
    "Ile godzin mają {d|doba|doby|dób}?",
-   "{d} × 24 = {ans}."
+   "{d} × 24 = {ans}.",
+   ""
   ],
   [
    "ribbon-remaining-cm",
@@ -192,7 +207,8 @@
    "m:1:3,cm1:10:90,cm2:5:70",
    "total=m 100 *;total2=total cm1 +;ans=total2 cm2 -",
    "Ania miała wstążkę o długości {m} m i {cm1} cm. Zużyła {cm2} cm wstążki. Ile centymetrów wstążki jej zostało?",
-   "{m} m {cm1} cm to {total2} cm. {total2} − {cm2} = {ans} cm."
+   "{m} m {cm1} cm to {total2} cm. {total2} − {cm2} = {ans} cm.",
+   ""
   ],
   [
    "two-boxes-apples",
@@ -203,7 +219,8 @@
    "a:10:40,b:5:30",
    "t=a b +;ans=b",
    "W dwóch skrzynkach jest razem {t|jabłko|jabłka|jabłek}. W pierwszej skrzynce jest {a}. Ile jabłek jest w drugiej skrzynce?",
-   "{t} − {a} = {ans}."
+   "{t} − {a} = {ans}.",
+   ""
   ],
   [
    "double-number",
@@ -214,18 +231,8 @@
    "h:5:40",
    "ans=h 2 *",
    "Pewna liczba jest dwa razy większa od {h}. Jaka to liczba?",
-   "{h} × 2 = {ans}."
-  ],
-  [
-   "sum-diff-larger",
-   1,
-   "liczby",
-   "single",
-   "",
-   "s_half:15:40,d_half:2:14",
-   "sum=s_half 2 *;diff=d_half 2 *;ans=s_half d_half +",
-   "Suma dwóch liczb wynosi {sum}, a ich różnica wynosi {diff}. Jaka jest większa z tych liczb?",
-   "Większa liczba to połowa sumy plus połowa różnicy: {s_half} + {d_half} = {ans}."
+   "{h} × 2 = {ans}.",
+   ""
   ],
   [
    "seats-filled",
@@ -236,7 +243,8 @@
    "rows:5:10,cols:5:9,empty:1:20",
    "total=rows cols *;ans=total empty -",
    "W sali jest {rows|rząd|rzędy|rzędów} po {cols|miejsce|miejsca|miejsc} w każdym. Podczas przedstawienia {empty|miejsce|miejsca|miejsc} było puste. Ile osób zajmowało miejsca?",
-   "{rows} × {cols} = {total}. {total} − {empty} = {ans}."
+   "{rows} × {cols} = {total}. {total} − {empty} = {ans}.",
+   ""
   ],
   [
    "notebooks-cost",
@@ -247,7 +255,8 @@
    "price:3:12,qty:2:6,extra:2:15",
    "sub=price qty *;ans=sub extra +",
    "Jeden zeszyt kosztuje {price} zł. Olek kupił {qty|zeszyt|zeszyty|zeszytów} i długopis za {extra} zł. Ile zapłacił razem?",
-   "{qty} × {price} zł = {sub} zł. {sub} + {extra} = {ans} zł."
+   "{qty} × {price} zł = {sub} zł. {sub} + {extra} = {ans} zł.",
+   ""
   ],
   [
    "mark-even",
@@ -258,7 +267,8 @@
    "a:10:60,b:10:60,c:10:60",
    "v0=a;v1=b;v2=c;v3=a b +;ans=v0",
    "Zaznacz wszystkie liczby parzyste spośród: {v0}, {v1}, {v2}, {v3}.",
-   "Liczba jest parzysta, gdy dzieli się przez 2 bez reszty."
+   "Liczba jest parzysta, gdy dzieli się przez 2 bez reszty.",
+   ""
   ],
   [
    "mark-odd",
@@ -269,7 +279,8 @@
    "a:10:60,b:10:60,c:10:60",
    "v0=a;v1=b;v2=c;v3=a b +;ans=v0",
    "Zaznacz wszystkie liczby nieparzyste spośród: {v0}, {v1}, {v2}, {v3}.",
-   "Liczba jest nieparzysta, gdy nie dzieli się przez 2 bez reszty."
+   "Liczba jest nieparzysta, gdy nie dzieli się przez 2 bez reszty.",
+   ""
   ],
   [
    "mark-greater",
@@ -280,7 +291,8 @@
    "a:10:50,b:1:70,c:1:70",
    "v0=b;v1=c;v2=b c +;v3=b c - 0 max;ans=a",
    "Zaznacz wszystkie liczby większe niż {ans} spośród: {v0}, {v1}, {v2}, {v3}.",
-   "Sprawdź, które liczby są większe niż {ans}."
+   "Sprawdź, które liczby są większe niż {ans}.",
+   ""
   ],
   [
    "mark-less",
@@ -291,7 +303,20 @@
    "a:10:50,b:1:70,c:1:70",
    "v0=b;v1=c;v2=b c +;v3=b c - 0 max;ans=a",
    "Zaznacz wszystkie liczby mniejsze niż {ans} spośród: {v0}, {v1}, {v2}, {v3}.",
-   "Sprawdź, które liczby są mniejsze niż {ans}."
+   "Sprawdź, które liczby są mniejsze niż {ans}.",
+   ""
+  ],
+  [
+   "think-of-number",
+   1,
+   "liczby",
+   "single",
+   "",
+   "x:5:40,add:10:20,sub:1:9",
+   "mid=x add +;shown=mid sub -;ans=x",
+   "Pomyślałam liczbę. Dodałam do niej {add}, a potem odjęłam {sub}. Otrzymałam {shown}. Jaką liczbę pomyślałam?",
+   "Odwracając kroki: {shown} + {sub} − {add} = {ans}.",
+   ""
   ],
   [
    "candy-remainder",
@@ -302,7 +327,8 @@
    "k:3:9,q:3:9,rawr:1:50",
    "r=rawr k %;part=k q *;n=part r +;ans=r",
    "{n|cukierek|cukierki|cukierków} podzielono do paczek po {k} sztuk. Ile cukierków zostanie, gdy zapełnimy pełne paczki?",
-   "Pełnych paczek jest {q} (bo {k} × {q} = {part}). Reszta to {n} − {part} = {ans}."
+   "Pełnych paczek jest {q} (bo {k} × {q} = {part}). Reszta to {n} − {part} = {ans}.",
+   ""
   ],
   [
    "warehouse-balance",
@@ -313,7 +339,8 @@
    "start:50:200,inflow:10:80,outflow:10:55",
    "t1=start inflow +;ans=t1 outflow -",
    "W magazynie było {start} paczek. Rano dostarczono jeszcze {inflow}, a po południu wysłano {outflow}. Ile paczek zostało?",
-   "{start} + {inflow} − {outflow} = {ans}."
+   "{start} + {inflow} − {outflow} = {ans}.",
+   ""
   ],
   [
    "subtract-sum",
@@ -324,7 +351,8 @@
    "a:150:300,b:5:40,c:5:40",
    "sum=b c +;ans=a sum -",
    "Od liczby {a} odejmij sumę liczb {b} i {c}. Jaki wynik otrzymasz?",
-   "{b} + {c} = {sum}; {a} − {sum} = {ans}."
+   "{b} + {c} = {sum}; {a} − {sum} = {ans}.",
+   ""
   ],
   [
    "rectangle-perimeter",
@@ -335,7 +363,8 @@
    "w:3:20,h:3:20",
    "ans=w h + 2 *",
    "Prostokąt ma długość {w} cm i szerokość {h} cm. Oblicz jego obwód.",
-   "({w} + {h}) × 2 = {ans} cm."
+   "({w} + {h}) × 2 = {ans} cm.",
+   ""
   ],
   [
    "square-side-from-perimeter",
@@ -346,7 +375,8 @@
    "s:3:25",
    "p=s 4 *;ans=s",
    "Kwadratowy plac ma obwód {p} m. Jaka jest długość jego boku?",
-   "Obwód ÷ 4 = bok: {p} ÷ 4 = {ans} m."
+   "Obwód ÷ 4 = bok: {p} ÷ 4 = {ans} m.",
+   ""
   ],
   [
    "meters-to-cm",
@@ -357,7 +387,8 @@
    "m:1:9,extra_cm:0:99",
    "ans=m 100 * extra_cm +",
    "Odcinek ma długość {m} m i {extra_cm} cm. Ile to centymetrów?",
-   "{m} × 100 + {extra_cm} = {ans} cm."
+   "{m} × 100 + {extra_cm} = {ans} cm.",
+   ""
   ],
   [
    "mark-divisible",
@@ -368,18 +399,20 @@
    "a:2:5,b:10:99,c:2:9",
    "v0=b;v1=c;v2=b c +;v3=b c - 0 max;ans=a",
    "Zaznacz wszystkie liczby podzielne przez {ans} spośród: {v0}, {v1}, {v2}, {v3}.",
-   "Sprawdź, które liczby dzielą się przez {ans} bez reszty."
+   "Sprawdź, które liczby dzielą się przez {ans} bez reszty.",
+   ""
   ],
   [
-   "mark-two-digit",
+   "claims-verify-basic",
    2,
-   "liczby",
-   "multi",
-   "digits2",
-   "p:1:9,q:10:99,r:100:999",
-   "v0=p;v1=q;v2=r;v3=p q +;ans=v0",
-   "Zaznacz liczby dwucyfrowe spośród: {v0}, {v1}, {v2}, {v3}.",
-   "Liczba dwucyfrowa to liczba od 10 do 99."
+   "dzialania",
+   "claims",
+   "",
+   "a0:10:40,b0:5:30,a1:10:40,b1:5:30,a2:30:90,b2:5:29,a3:2:9,b3:2:9,d1:1:6,d3:1:6",
+   "true0=a0 b0 +;shown0=true0;true1=a1 b1 +;shown1=true1 d1 +;true2=a2 b2 -;shown2=true2;true3=a3 b3 *;shown3=true3 d3 +;ans=shown0",
+   "Które z poniższych działań są prawidłowe?",
+   "Prawidłowe działanie to takie, w którym lewa strona jest równa prawej. Oblicz obie strony każdego działania i porównaj.",
+   "{a0} + {b0} = {shown0}|{a1} + {b1} = {shown1}|{a2} − {b2} = {shown2}|{a3} × {b3} = {shown3}"
   ],
   [
    "quarter-month",
@@ -390,18 +423,8 @@
    "k:1:4,m:1:3",
    "start=k 1 - 3 *;ans=start m +",
    "Pewne wydarzenie odbyło się w {m}. miesiącu {k}. kwartału roku. W którym miesiącu roku to było (licząc od stycznia)?",
-   "Kwartał {k} zaczyna się od miesiąca {start} + 1. {start} + {m} = {ans}."
-  ],
-  [
-   "roman-sum",
-   3,
-   "rzymskie",
-   "single",
-   "",
-   "a:1:20,b:1:20",
-   "ans=a b +",
-   "Oblicz: {R:a} + {R:b} = ?",
-   "{R:a} to {a}, {R:b} to {b}. {a} + {b} = {ans}."
+   "Kwartał {k} zaczyna się od miesiąca {start} + 1. {start} + {m} = {ans}.",
+   ""
   ],
   [
    "candy-full-boxes",
@@ -412,7 +435,8 @@
    "k:4:9,q:4:15,rawr:1:80",
    "r=rawr k %;part=k q *;n=part r +;ans=q",
    "{n|cukierek|cukierki|cukierków} podzielono po {k} do każdej paczki. Ile pełnych paczek powstało?",
-   "{k} × {q} = {part} mieści się w {n}; reszta to {r}. Pełnych paczek jest {ans}."
+   "{k} × {q} = {part} mieści się w {n}; reszta to {r}. Pełnych paczek jest {ans}.",
+   ""
   ],
   [
    "square-area",
@@ -423,7 +447,8 @@
    "s:3:25",
    "ans=s s *",
    "Oblicz pole kwadratu o boku {s} cm.",
-   "{s} × {s} = {ans} cm²."
+   "{s} × {s} = {ans} cm².",
+   ""
   ],
   [
    "train-speed",
@@ -434,7 +459,8 @@
    "v:20:80,t1:1:4,t2:2:8",
    "base=v t1 *;ans=v t2 *",
    "Pociąg jadący ze stałą prędkością pokonuje {base} km w {t1} h. Ile kilometrów pokona w {t2} h?",
-   "Prędkość to {base} ÷ {t1} = {v} km/h. {v} × {t2} = {ans} km."
+   "Prędkość to {base} ÷ {t1} = {v} km/h. {v} × {t2} = {ans} km.",
+   ""
   ],
   [
    "rectangle-area",
@@ -445,7 +471,8 @@
    "w:4:30,h:4:30",
    "ans=w h *",
    "Oblicz pole prostokąta o bokach {w} cm i {h} cm.",
-   "{w} × {h} = {ans} cm²."
+   "{w} × {h} = {ans} cm².",
+   ""
   ],
   [
    "mark-divisible-harder",
@@ -456,18 +483,32 @@
    "a:6:9,b:20:300,c:2:19",
    "v0=b;v1=c;v2=b c +;v3=b c - 0 max;ans=a",
    "Zaznacz wszystkie liczby podzielne przez {ans} spośród: {v0}, {v1}, {v2}, {v3}.",
-   "Sprawdź, które liczby dzielą się przez {ans} bez reszty."
+   "Sprawdź, które liczby dzielą się przez {ans} bez reszty.",
+   ""
   ],
   [
-   "mark-three-digit",
+   "mark-divisible-both",
    3,
    "liczby",
    "multi",
-   "digits3",
-   "p:1:9,q:10:99,r:100:999",
-   "v0=p;v1=q;v2=r;v3=r 100 %;ans=v0",
-   "Zaznacz liczby trzycyfrowe spośród: {v0}, {v1}, {v2}, {v3}.",
-   "Liczba trzycyfrowa to liczba od 100 do 999."
+   "div",
+   "raw:0:3,b:40:300,c:5:39",
+   "q=raw 2 * 3 +;ans=4 q *;v0=b;v1=c;v2=b c +;v3=b c -",
+   "Zaznacz wszystkie liczby, które dzielą się bez reszty zarówno przez 4, jak i przez {q}, spośród: {v0}, {v1}, {v2}, {v3}.",
+   "Liczba podzielna przez 4 i przez {q} jest podzielna przez {ans} (4 razy {q} to {ans}, a liczby 4 i {q} są względnie pierwsze). Sprawdź, które z podanych liczb dzielą się przez {ans}.",
+   ""
+  ],
+  [
+   "roman-sum",
+   3,
+   "rzymskie",
+   "single",
+   "roman",
+   "a:15:80,b:15:80",
+   "ans=a b +",
+   "Oblicz: {R:a} + {R:b} = ?",
+   "{R:a} to {a}, {R:b} to {b}. {a} + {b} = {ans}, czyli {R:ans}.",
+   ""
   ],
   [
    "roman-value",
@@ -478,7 +519,8 @@
    "a:40:150",
    "ans=a",
    "Jaką liczbę oznacza zapis rzymski {R:a}?",
-   "Zapis {R:a} to {ans}."
+   "Zapis {R:a} to {ans}.",
+   ""
   ],
   [
    "square-area-to-side",
@@ -489,7 +531,8 @@
    "s:4:20",
    "area=s s *;ans=s",
    "Pole kwadratu wynosi {area} cm². Jaka jest długość jego boku?",
-   "{s} × {s} = {area}, więc bok ma {ans} cm."
+   "{s} × {s} = {area}, więc bok ma {ans} cm.",
+   ""
   ],
   [
    "total-weight-grams",
@@ -500,7 +543,8 @@
    "p:50:900,k:2:9,extra:100:2000",
    "sub=p k *;ans=sub extra +",
    "Jeden przedmiot waży {p} g. Kupiono {k|sztukę|sztuki|sztuk} takich przedmiotów oraz paczkę o wadze {extra} g. Ile gramów ważą razem wszystkie te rzeczy?",
-   "{k} × {p} g = {sub} g. {sub} + {extra} = {ans} g."
+   "{k} × {p} g = {sub} g. {sub} + {extra} = {ans} g.",
+   ""
   ],
   [
    "train-speed-harder",
@@ -511,18 +555,8 @@
    "v:30:120,t1:1:3,t2:4:12",
    "base=v t1 *;ans=v t2 *",
    "Samochód jadący ze stałą prędkością pokonuje {base} km w {t1} h. Ile kilometrów pokona w {t2} h?",
-   "Prędkość to {base} ÷ {t1} = {v} km/h. {v} × {t2} = {ans} km."
-  ],
-  [
-   "roman-diff",
-   4,
-   "rzymskie",
-   "single",
-   "",
-   "a:30:150,b:1:29",
-   "ans=a b -",
-   "Oblicz: {R:a} − {R:b} = ?",
-   "{R:a} to {a}, {R:b} to {b}. {a} − {b} = {ans}."
+   "Prędkość to {base} ÷ {t1} = {v} km/h. {v} × {t2} = {ans} km.",
+   ""
   ],
   [
    "weight-kg-grams-total",
@@ -533,7 +567,8 @@
    "kg:1:9,g:0:999",
    "ans=kg 1000 * g +",
    "Worek waży {kg} kg i {g} g. Ile to gramów?",
-   "{kg} × 1000 + {g} = {ans} g."
+   "{kg} × 1000 + {g} = {ans} g.",
+   ""
   ],
   [
    "mark-divisible-hardest",
@@ -544,18 +579,32 @@
    "a:7:9,b:100:900,c:2:99",
    "v0=b;v1=c;v2=b c +;v3=b c - 0 max;ans=a",
    "Zaznacz wszystkie liczby podzielne przez {ans} spośród: {v0}, {v1}, {v2}, {v3}.",
-   "Sprawdź, które liczby dzielą się przez {ans} bez reszty."
+   "Sprawdź, które liczby dzielą się przez {ans} bez reszty.",
+   ""
   ],
   [
-   "mark-greater-harder",
+   "claims-verify-harder",
    4,
-   "liczby",
-   "multi",
-   "gt",
-   "a:50:400,b:1:800,c:1:800",
-   "v0=b;v1=c;v2=b c +;v3=b c - 0 max;ans=a",
-   "Zaznacz wszystkie liczby większe niż {ans} spośród: {v0}, {v1}, {v2}, {v3}.",
-   "Sprawdź, które liczby są większe niż {ans}."
+   "dzialania",
+   "claims",
+   "",
+   "a0:80:300,b0:30:250,a1:150:600,b1:20:140,a2:6:12,b2:6:12,a4q:2:9,k:3:9,d1:2:9,d2:1:30",
+   "true0=a0 b0 +;shown0=true0;true1=a1 b1 -;shown1=true1 d1 +;true2=a2 b2 *;shown2=true2 d2 +;a3=a4q k *;true3=k;shown3=k;ans=shown0",
+   "Które z poniższych czterech równań są prawdziwe?",
+   "Równanie jest prawdziwe, gdy lewa strona jest równa prawej. Oblicz obie strony każdego równania i porównaj.",
+   "{a0} + {b0} = {shown0}|{a1} − {b1} = {shown1}|{a2} × {b2} = {shown2}|{a3} ÷ {a4q} = {shown3}"
+  ],
+  [
+   "roman-diff",
+   4,
+   "rzymskie",
+   "single",
+   "roman",
+   "a:40:150,b:1:29",
+   "ans=a b -",
+   "Oblicz: {R:a} − {R:b} = ?",
+   "{R:a} to {a}, {R:b} to {b}. {a} − {b} = {ans}, czyli {R:ans}.",
+   ""
   ]
  ]
 }

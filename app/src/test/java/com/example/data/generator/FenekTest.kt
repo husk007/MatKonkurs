@@ -68,4 +68,42 @@ class FenekTest {
         assertEquals(48, FenekCore.families.count { it.minGrade <= 4 })
         assertEquals(48, FenekCore.families.map { it.id }.toSet().size)
     }
+
+    @Test fun claimsStyleAlwaysHasExactlyTwoTrueEquations() {
+        for (id in listOf("claims-verify-basic", "claims-verify-harder")) {
+            val f = FenekCore.families.first { it.id == id }
+            assertEquals("claims", f.style)
+            val r = FenekCore.Random32(123L)
+            repeat(500) {
+                val item = FenekCore.instantiate(f, f.minGrade, r)
+                assertEquals(4, item.options.size)
+                assertEquals(2, item.correct.size)
+                assertTrue(item.correct.all { it in 0..3 })
+                assertFalse(item.options.any { it.contains('{') || it.contains('}') })
+            }
+        }
+    }
+
+    @Test fun markDivisibleBothNeverHasAZeroCandidate() {
+        val f = FenekCore.families.first { it.id == "mark-divisible-both" }
+        val r = FenekCore.Random32(7L)
+        repeat(500) {
+            val item = FenekCore.instantiate(f, f.minGrade, r)
+            assertFalse(item.options.any { it == "0" })
+        }
+    }
+
+    @Test fun romanSumAndDiffRenderOptionsAsRomanNumerals() {
+        val romanPattern = Regex("^[MDCLXVI]+$")
+        for (id in listOf("roman-sum", "roman-diff")) {
+            val f = FenekCore.families.first { it.id == id }
+            assertEquals("roman", f.kind)
+            val r = FenekCore.Random32(55L)
+            repeat(300) {
+                val item = FenekCore.instantiate(f, f.minGrade, r)
+                assertEquals(4, item.options.size)
+                assertTrue(item.options.all { romanPattern.matches(it) })
+            }
+        }
+    }
 }

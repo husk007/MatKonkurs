@@ -17,7 +17,7 @@ import kotlin.random.Random
 object FenekCore {
     data class Family(
         val id: String, val minGrade: Int, val topic: String, val style: String, val kind: String,
-        val params: String, val rpn: String, val prompt: String, val solution: String
+        val params: String, val rpn: String, val prompt: String, val solution: String, val optTemplate: String
     )
     data class Item(
         val family: String, val topic: String, val minGrade: Int, val style: String,
@@ -38,9 +38,9 @@ object FenekCore {
     @Suppress("UNCHECKED_CAST")
     val families: List<Family> by lazy {
         (root["bank"] as List<List<Any?>>).map { f ->
-            require(f.size == 9)
-            Family(f[0] as String, (f[1] as Number).toInt(), f[2] as String, f[3] as String, f[4] as String, f[5] as String, f[6] as String, f[7] as String, f[8] as String)
-        }.also { fs -> require(fs.map { it.id }.toSet().size == fs.size && fs.all { it.minGrade in 1..4 && it.style in setOf("single", "multi") }) }
+            require(f.size == 10)
+            Family(f[0] as String, (f[1] as Number).toInt(), f[2] as String, f[3] as String, f[4] as String, f[5] as String, f[6] as String, f[7] as String, f[8] as String, f[9] as String)
+        }.also { fs -> require(fs.map { it.id }.toSet().size == fs.size && fs.all { it.minGrade in 1..4 && it.style in setOf("single", "multi", "claims") }) }
     }
 
     class Random32(seed: Long) {
@@ -107,17 +107,28 @@ object FenekCore {
             val x = e.split('=', limit = 2); require(x.size == 2 && x[0] !in v); v[x[0]] = expression(x[1], v)
         }
         val prompt = render(f.prompt, v); val solution = render(f.solution, v)
-        return if (f.style == "single") {
-            val ans = v.getValue("ans")
-            val opts = linkedSetOf(ans); var d = 1L
-            while (opts.size < 4) { for (x in listOf(ans - d, ans + d)) if (x >= 0 && opts.size < 4) opts.add(x); d++ }
-            val shuffled = r.shuffle(opts.toList())
-            Item(f.id, f.topic, f.minGrade, f.style, prompt, solution, shuffled.map { it.toString() }, listOf(shuffled.indexOf(ans)))
-        } else {
-            val ans = v.getValue("ans")
-            val candidates = listOf(v.getValue("v0"), v.getValue("v1"), v.getValue("v2"), v.getValue("v3"))
-            val correct = candidates.indices.filter { checkKind(f.kind, candidates[it], ans) }
-            Item(f.id, f.topic, f.minGrade, f.style, prompt, solution, candidates.map { it.toString() }, correct)
+        return when (f.style) {
+            "single" -> {
+                val ans = v.getValue("ans")
+                val opts = linkedSetOf(ans); var d = 1L
+                while (opts.size < 4) { for (x in listOf(ans - d, ans + d)) if (x >= 1 && opts.size < 4) opts.add(x); d++ }
+                val shuffled = r.shuffle(opts.toList())
+                val formatted = if (f.kind == "roman") shuffled.map { toRoman(it) } else shuffled.map { it.toString() }
+                Item(f.id, f.topic, f.minGrade, f.style, prompt, solution, formatted, listOf(shuffled.indexOf(ans)))
+            }
+            "claims" -> {
+                require(f.optTemplate.contains('|'))
+                val opts = f.optTemplate.split('|').map { render(it, v) }
+                require(opts.size == 4)
+                val correct = (0..3).filter { v.getValue("shown$it") == v.getValue("true$it") }
+                Item(f.id, f.topic, f.minGrade, f.style, prompt, solution, opts, correct)
+            }
+            else -> {
+                val ans = v.getValue("ans")
+                val candidates = listOf(v.getValue("v0"), v.getValue("v1"), v.getValue("v2"), v.getValue("v3"))
+                val correct = candidates.indices.filter { checkKind(f.kind, candidates[it], ans) }
+                Item(f.id, f.topic, f.minGrade, f.style, prompt, solution, candidates.map { it.toString() }, correct)
+            }
         }
     }
 
@@ -138,7 +149,7 @@ object FenekQuestions {
         options = x.options.mapIndexed { i, t -> QuestionOption(('A' + i).toString(), t) }, points = 1,
         difficulty = x.minGrade, skill = x.topic,
         subskills = listOf("mechanism:fenek-${x.family}", "source:${FenekCore.version}"),
-        correctAnswer = if (x.style == "multi" && x.correct.isEmpty()) "NONE" else x.correct.joinToString(",") { ('A' + it).toString() },
+        correctAnswer = if (x.style != "single" && x.correct.isEmpty()) "NONE" else x.correct.joinToString(",") { ('A' + it).toString() },
         fullSolution = x.solution
     )
     @Synchronized fun select(grade: Int, count: Int, rng: Random): List<Question> {
