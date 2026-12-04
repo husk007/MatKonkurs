@@ -365,7 +365,7 @@
    "liczby",
    "multi",
    "div",
-   "a:2:5,b:10:99,c:10:99",
+   "a:2:5,b:10:99,c:2:9",
    "v0=b;v1=c;v2=b c +;v3=b c - 0 max;ans=a",
    "Zaznacz wszystkie liczby podzielne przez {ans} spośród: {v0}, {v1}, {v2}, {v3}.",
    "Sprawdź, które liczby dzielą się przez {ans} bez reszty."
@@ -453,7 +453,7 @@
    "liczby",
    "multi",
    "div",
-   "a:6:9,b:20:300,c:20:300",
+   "a:6:9,b:20:300,c:2:19",
    "v0=b;v1=c;v2=b c +;v3=b c - 0 max;ans=a",
    "Zaznacz wszystkie liczby podzielne przez {ans} spośród: {v0}, {v1}, {v2}, {v3}.",
    "Sprawdź, które liczby dzielą się przez {ans} bez reszty."
@@ -541,7 +541,7 @@
    "liczby",
    "multi",
    "div",
-   "a:7:9,b:100:900,c:100:900",
+   "a:7:9,b:100:900,c:2:99",
    "v0=b;v1=c;v2=b c +;v3=b c - 0 max;ans=a",
    "Zaznacz wszystkie liczby podzielne przez {ans} spośród: {v0}, {v1}, {v2}, {v3}.",
    "Sprawdź, które liczby dzielą się przez {ans} bez reszty."
