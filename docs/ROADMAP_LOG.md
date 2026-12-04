@@ -11494,3 +11494,9 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - `fenek` na WWW (`fenek-core.js`, lista konkursów, sesja, UI „Ø Żadna z A–D") i Androidzie (`ContestType.FENEK`, `FenekCore.kt`, profil, `DeterministicScorer` punktacja podzbiorowa): 24 zadania A–D, 45 min, 0–24 pkt; 48 autorskich konstrukcji, pula kumulatywna 24/32/40/48 (kl. 1–4).
 - Jednolicie `multiple_choice`/`multi` niezależnie od liczby poprawnych opcji (konwencja LEON/Olimpus/Logika). Nowy token `{R:x}` (cyfry rzymskie) w obu silnikach render.
 - Tylko tryb offline (bez zmian backendu). Testy: OFFLINE 8/8, `check:local` 638/638, Gradle zielony.
+
+## 2026-12-04 — Fenek: pełne dopasowanie do prawdziwych arkuszy (polecenie właściciela)
+- Pobrano 44 oficjalne arkusze Fenka (2022-2026, kl. I-IV) do `MatKonkurs-sources/Fenek/`; naprawiono błąd trailing-`%20` w `import_fenek.py` blokujący 1 plik.
+- Audyt 4 arkuszy (po jednym z kl. I-IV) → nowy styl silnika `claims` (Kotlin+JS): „zweryfikuj podane działania", zawsze 2/4 prawdziwe. `mark-divisible-both` (podzielność przez dwa dzielniki, bez zmian silnika, ans=p*q względnie pierwszych). roman-sum/roman-diff: opcje również w zapisie rzymskim.
+- Katalog wciąż 48 rodzin, pula 24/32/40/48; wersja fenek-2026-27-v2.
+- Testy: 576 000 symulacji bez błędu, WWW 641/641, Android 51/51 klas (0 failures/errors) po dwóch przejściowych 429 z Maven Central (niezwiązane z kodem, potwierdzone retestem).
