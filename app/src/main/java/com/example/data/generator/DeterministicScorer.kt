@@ -39,6 +39,12 @@ object DeterministicScorer {
                 val actual = extractAllLetters(raw!!)
                 points = listOf("A", "B", "C", "D").sumOf { if ((it in expected) == (it in actual)) 1.0 else -1.0 }
                 correct = points == 4.0
+            } else if (scoringModel == "fenek" && q.type == "multiple_choice") {
+                val expected = if (q.correctAnswer.equals("NONE", true)) emptySet() else extractAllLetters(q.correctAnswer)
+                val actual = if (raw.equals("NONE", true)) emptySet() else extractAllLetters(raw!!)
+                val ok = if (expected.isEmpty()) actual.isEmpty() else actual.isNotEmpty() && actual.all { it in expected }
+                points = if (ok) q.points.toDouble() else 0.0
+                correct = ok
             } else if (scoringModel == "omj_test" && q.type == "true_false_statements") {
                 val expected = parseStatementsAnswer(q.correctAnswer)
                 val actual = parseStatementsAnswer(raw!!)

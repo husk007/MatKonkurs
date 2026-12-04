@@ -19,6 +19,7 @@ class OfflineMassGenerationTest {
                 for (g in 1..8) add(Triple(ContestType.LEON, g, null))
                 for (g in 4..8) { add(Triple(ContestType.OLIMPUS, g, null)); add(Triple(ContestType.OLIMPUS, g, "Sesja zimowa")) }
                 for (g in 1..8) add(Triple(ContestType.LOGIKA, g, null))
+                for (g in 1..4) add(Triple(ContestType.FENEK, g, null))
                 for (g in 1..3) for (stage in 1..3) add(Triple(ContestType.PUCHACZ, g, "Etap $stage"))
                 for (g in 6..8) { add(Triple(ContestType.OMJ, g, "Test OMJ")); add(Triple(ContestType.OMJ, g, "Zadania otwarte")) }
             }
@@ -36,7 +37,7 @@ class OfflineMassGenerationTest {
                         }
                     }
                     val mechanisms = test.questions.mapNotNull { q -> q.subskills.firstOrNull { it.startsWith("mechanism:") } }.toSet()
-                    if (contest != ContestType.PUCHACZ && contest != ContestType.LOGIKA && previous != null)
+                    if (contest != ContestType.PUCHACZ && contest != ContestType.LOGIKA && contest != ContestType.FENEK && previous != null)
                         assertTrue("$label repeats the previous paper", mechanisms.intersect(previous!!).isEmpty())
                     previous = mechanisms
                 }

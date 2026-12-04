@@ -7,6 +7,7 @@ import {catalog as leonCatalog,leonProfile,selectLeon,LEON_VERSION} from './leon
 import {omjProfile,selectOmjTest,selectOmjOpen,OMJ_VERSION} from './omj-core.js';
 import {olimpusProfile,selectOlimpus,olimpusSingleChoice,OLIMPUS_VERSION} from './olimpus-core.js';
 import {catalog as logikaCatalog,logikaLevel,selectLogika,LOGIKA_VERSION} from './logika-core.js';
+import {catalog as fenekCatalog,selectFenek,FENEK_VERSION} from './fenek-core.js';
 import {sourceVisual,visualTargetFull} from './source-visual.js';
 export {VERSION,contests,counted,normalNumber,sameAnswer,score,evaluateExam,rankingKey} from './generic-questions.js';
 export function profileFor(contestId,grade,stage='1'){
@@ -32,6 +33,13 @@ export function profileFor(contestId,grade,stage='1'){
     return {...profile,count:p.questionCount,options:p.optionCount,minutes:p.durationMinutes,type:'multi',scoring:'decisions',
       profileVersion:LOGIKA_VERSION,editionId:'logika-2026-27-practice',category:`Poziom ${level} (kl. ${p.levels[level][0]}–${p.levels[level].at(-1)})`,stage:'1',visualTargetFull:0,
       notice:'Olimpus Logika (Olimpiada Zadań Logicznych): 26 pytań, 4 odpowiedzi A-D, z których poprawna jest jedna, dwie, trzy lub wszystkie, 45 minut. Start 104 pkt, +1/-1 za każdą decyzję, pominięte pytanie 0 pkt (maks. 208). Zadania autorskie, zgodne z regulaminem 2026/27.'};
+  }
+  if(contestId==='fenek'){
+    if(String(stage)!=='1')throw Error('Fenek nie ma wybranego etapu.');
+    const p=fenekCatalog.profile;
+    return {...profile,count:p.questionCount,options:p.optionCount,minutes:p.durationMinutes,type:'multi',scoring:'fenek',
+      profileVersion:FENEK_VERSION,editionId:'fenek-2026-27-practice',category:`Fenek – klasa ${grade}`,stage:'1',visualTargetFull:0,
+      notice:'Fenek (Ogólnopolski Konkurs Przedmiotowy): 24 zadania zamknięte A-D i 45 minut. Większość zadań ma jedną poprawną odpowiedź; część poleceń każe zaznaczyć wszystkie poprawne — może ich być zero, jedna, kilka albo wszystkie cztery. Punkt za zadanie tylko wtedy, gdy zaznaczono wyłącznie poprawne opcje (i tylko je); start 0 pkt, maks. 24. Zadania autorskie, wzorowane na publicznie opisanym formacie i regulaminie 2026/27, bez kopiowania PDF-ów arkuszy.'};
   }
   if(contestId==='olimpus'){
     if(!['1','zima'].includes(String(stage)))throw Error('Olimpus nie ma wybranego etapu.');
@@ -98,6 +106,12 @@ export function makeQuestions(contestId,grade,count=5,seed=Date.now(),settings={
     return selectLogika(Number(grade),count,Number(seed),[]).map((r,i)=>({id:LOGIKA_VERSION+'-'+Number(seed)+'-'+i,type:'multi',points:4,template:'logika:'+r.family,
       skill:r.topic,prompt:r.prompt,correct:r.correct,numericCorrect:r.answer,options:r.options,explanation:r.solution}));
   }
+  if(contestId==='fenek'){
+    const p=profileFor(contestId,grade,'1');
+    if(!Number.isInteger(count)||count<1||count>p.count)throw Error('Nieprawidłowa liczba zadań Fenka.');
+    return selectFenek(Number(grade),count,Number(seed),[]).map((r,i)=>({id:FENEK_VERSION+'-'+Number(seed)+'-'+i,type:'multi',points:1,template:'fenek:'+r.family,
+      skill:r.topic,prompt:r.prompt,correct:r.correct,numericCorrect:r.answer,options:r.options,explanation:r.solution}));
+  }
   if(contestId==='omj'){
     const p=profileFor(contestId,grade,settings.stage||'1');
     if(!Number.isInteger(count)||count<1||count>p.count)throw Error('Nieprawidłowa liczba zadań OMJ.');
@@ -118,7 +132,7 @@ export function makeQuestions(contestId,grade,count=5,seed=Date.now(),settings={
     skill:r.topic,prompt:r.prompt,visual:alfikVisual(r),correct:r.answer,numericCorrect:r.answer,options:r.options,explanation:r.solution}));
 }
 export function createExam(config){
-  if(!['alfik','kangur','leon','omj','olimpus','logika'].includes(config.contestId))return legacy.createExam(config);
+  if(!['alfik','kangur','leon','omj','olimpus','logika','fenek'].includes(config.contestId))return legacy.createExam(config);
   const {contestId,grade,mode='short',stage='1',seed=Date.now(),level=0}=config;
   if(!['short','ten','full'].includes(mode))throw Error('Nieobs\u0142ugiwany tryb');
   const profile=profileFor(contestId,grade,stage),count=mode==='full'?profile.count:mode==='ten'?Math.min(10,profile.count):Math.min(5,profile.count);
@@ -133,5 +147,5 @@ export function createExam(config){
   const startPoints=['alfik','kangur'].includes(contestId)?count:contestId==='olimpus'?(profile.stage==='zima'?count:count*4):contestId==='logika'?count*4:0;
   return {id:globalThis.crypto?.randomUUID?.()||`${seed}-${Math.random()}`,version:legacy.VERSION,profile,mode,
     questions,startPoints,maxPoints:startPoints+questions.reduce((sum,q)=>sum+q.points,0),rankingEligible:false,
-    isDemoOffline:true,...(contestId==='kangur'?{kangurSeed:Number(seed),kangurLevel:level}:contestId==='alfik'?{alfikSeed:Number(seed),alfikLevel:level}:contestId==='leon'?{leonSeed:Number(seed),leonLevel:level}:contestId==='omj'?{omjSeed:Number(seed),omjLevel:level}:contestId==='logika'?{logikaSeed:Number(seed)}:{olimpusSeed:Number(seed),olimpusLevel:level})};
+    isDemoOffline:true,...(contestId==='kangur'?{kangurSeed:Number(seed),kangurLevel:level}:contestId==='alfik'?{alfikSeed:Number(seed),alfikLevel:level}:contestId==='leon'?{leonSeed:Number(seed),leonLevel:level}:contestId==='omj'?{omjSeed:Number(seed),omjLevel:level}:contestId==='logika'?{logikaSeed:Number(seed)}:contestId==='fenek'?{fenekSeed:Number(seed)}:{olimpusSeed:Number(seed),olimpusLevel:level})};
 }

@@ -2,9 +2,9 @@
 
 This is a training client (Vite, PWA), not a trusted contest/ranking backend. A full-length paper or two model calls do not guarantee contest-level difficulty or mathematical correctness.
 
-## Implemented (state 2026-11-11)
+## Implemented (state 2026-12-04)
 
-- Contests: Kangur, Alfik, LEON, Puchacz Piotr, OMJ, Olimpus Mathematics (autumn and winter session) and Olimpus Logic. Each has its own offline engine (`src/kangur-core.js`, `alfik-core.js`, `leon-core.js`, `omj-core.js`, `olimpus-core.js`, `logika-core.js`, Puchacz in `generic-questions.js`) reading the same catalogs as Android (`shared/generation/*.v1.json`).
+- Contests: Kangur, Alfik, LEON, Puchacz Piotr, OMJ, Olimpus Mathematics (autumn and winter session), Olimpus Logic and Fenek (grades 1-4). Each has its own offline engine (`src/kangur-core.js`, `alfik-core.js`, `leon-core.js`, `omj-core.js`, `olimpus-core.js`, `logika-core.js`, `fenek-core.js`, Puchacz in `generic-questions.js`) reading the same catalogs as Android (`shared/generation/*.v1.json`).
 - Offline papers for every contest and grade with family rotation (`src/offline-rotation.js`), so any number of papers can be generated; grade 3 uses dedicated grade-3 families. Visuals are attached only when they faithfully show the task data (`source-visual.js`, `alfik-visual.js`).
 - 5/10/full length profiles, all answer formats (single/multiple choice, numeric, OMJ true/false), deterministic scoring identical to Android (LEON open tasks 2 pts, Olimpus ±1 per decision, Puchacz task points from the archive), stable IDs, autosave/resume/navigation/timer, answer review, browser A4 Print / Save as PDF.
 - Google/email authentication, student pseudonyms, private summary history and export.

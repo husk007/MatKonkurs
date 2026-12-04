@@ -35,6 +35,8 @@ object OfflineQuestionBank {
                 .mapIndexed { i, raw -> raw.copy(number = i + 1) }
         } else if (contestType == ContestType.LOGIKA) {
             LogikaQuestions.select(grade, desiredCount, rng).mapIndexed { i, raw -> raw.copy(number = i + 1) }
+        } else if (contestType == ContestType.FENEK) {
+            FenekQuestions.select(grade, desiredCount, rng).mapIndexed { i, raw -> raw.copy(number = i + 1) }
         } else generateUniqueQuestionList(contestType, grade, profile, rules, rng)
         val startPoints = GenerationRules.scaledStartPoints(profile, mode, questions.size)
         val totalMax = if (mode == "full" && questions.size == profile.totalQuestions) profile.maxPoints
@@ -56,11 +58,13 @@ object OfflineQuestionBank {
         val leon = contestType == ContestType.LEON
         val omj = contestType == ContestType.OMJ
         val olimpus = contestType == ContestType.OLIMPUS
+        val fenek = contestType == ContestType.FENEK
         val version = when { alfik -> "${profile.profileVersion}-${AlfikCore.VERSION}-offline"
             kangur -> "${profile.profileVersion}-${KangurCore.VERSION}-offline"
             leon -> "${profile.profileVersion}-${LeonCore.VERSION}-offline"
             omj -> "${profile.profileVersion}-${OMJCore.VERSION}-offline"
             olimpus -> "${profile.profileVersion}-${OlimpusCore.VERSION}-offline"
+            fenek -> "${profile.profileVersion}-offline"
             else -> "${profile.profileVersion}-offline-v2" }
         return GeneratedTest(
             testId = UUID.randomUUID().toString(), contestId = contestType.id, contestName = contestType.displayName,
@@ -78,6 +82,7 @@ object OfflineQuestionBank {
                 else if (omj) "OMJ: matryca ${OMJCore.VERSION}. Tryb ${if (profile.scoringModel == "omj_open") "otwarty" else "testowy"} korzysta z osobnego skończonego banku. Raz zaakceptowana konstrukcja nie wraca po zmianie klasy ani liczb; po wyczerpaniu banku wybierz AI. Bieżące kanoniczne materiały OMJ są samowystarczalne tekstowo; dla wybranych rodzin geometrycznych bank może dodać pomocniczy autorski schemat. Bank nie odtwarza pełnej głębi historycznych etapów."
                 else if (olimpus) "Olimpus: matryca ${OlimpusCore.VERSION}, dwa dostarczone arkusze sesji jesiennej (2024 i 2025) dla klasy $grade oraz osobno przypięty bieżący profil 2026. Bank offline ma cztery decyzje A-D i obsługuje także przypadek, gdy żadna odpowiedź nie jest poprawna. Po dwóch pełnych arkuszach bez powtórek kolejny pełny zestaw może zostać jawnie odrzucony."
                 else if (contestType == ContestType.PUCHACZ) "Różne mechanizmy w arkuszu; mechanizmy wizualne otrzymują autorskie diagramy strukturalne, bez kopiowania grafik źródłowych. Ostatnie trzy zestawy wpływają na wybór. To nie jest wierna kopia punktacji konkursu."
+                else if (fenek) "Fenek: matryca ${FenekCore.version}, 48 autorskich konstrukcji (klasa $grade widzi tylko te z poziomu co najwyżej odpowiadającego klasie). Zadania tworzone na podstawie publicznie opisanego formatu i regulaminu, nie z PDF-ów arkuszy. Wybór preferuje konstrukcje nieużyte w poprzednim arkuszu, ale przy klasie 1 pula ma dokładnie 24 konstrukcje, więc pełny arkusz może je powtórzyć z nowymi liczbami."
                 else "Lokalne \u0107wiczenia nie gwarantuj\u0105 nowych mechanizm\u00f3w mi\u0119dzy kolejnymi arkuszami."
             ), questions = questions, isDemoOffline = true
         )
@@ -147,6 +152,7 @@ object OfflineQuestionBank {
         ContestType.OMJ -> OMJQuestions.getGenerators(grade)
         ContestType.OLIMPUS -> OlimpusQuestions.getGenerators(grade)
         ContestType.LOGIKA -> LogikaQuestions.getGenerators(grade)
+        ContestType.FENEK -> FenekQuestions.getGenerators(grade)
         ContestType.CUSTOM -> KangurQuestions.getGenerators(grade) + AlfikQuestions.getGenerators(grade) + LeonQuestions.getGenerators(grade)
     }
 }

@@ -27,8 +27,8 @@ test('every contest, grade and stage yields a long series of correct offline pap
     if(q.type==='multi'&&Array.isArray(q.correct))assert(q.correct.every(k=>Number.isInteger(k)&&k>=0&&k<q.options.length),where);
     if(q.type==='tf')assert(q.correct.length===3&&q.correct.every(x=>x==='T'||x==='N'),where);
    }
-   // Puchacz and Logika banks are small by design: families repeat with new numbers.
-   if(!['puchacz','logika'].includes(c.id)){const now=new Set(paper.questions.map(q=>q.template));
+   // Puchacz, Logika and Fenek banks are small by design: families repeat with new numbers.
+   if(!['puchacz','logika','fenek'].includes(c.id)){const now=new Set(paper.questions.map(q=>q.template));
     if(previous)assert.equal([...now].filter(t=>previous.has(t)).length,0,`${label}: powtórka konstrukcji z poprzedniego arkusza`);
     previous=now}
    papers++;

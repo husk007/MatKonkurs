@@ -59,6 +59,7 @@ object ContestRegistry {
             ContestType.OMJ -> getOmjProfile(grade, stageOrCategory ?: "Test OMJ")
             ContestType.OLIMPUS -> getOlimpusProfile(grade, stageOrCategory)
             ContestType.LOGIKA -> getLogikaProfile(grade)
+            ContestType.FENEK -> getFenekProfile(grade)
             ContestType.CUSTOM -> getCustomProfile(grade)
         }
     }
@@ -338,6 +339,29 @@ object ContestRegistry {
             description = "Olimpiada Zadań Logicznych 2026/27: 26 pytań i 45 minut. Cztery odpowiedzi A-D, poprawna jest jedna, dwie, trzy lub wszystkie. Start 104 pkt, +1/-1 za każdą decyzję, pominięte pytanie 0 pkt (maks. 208).",
             skillsFocus = listOf("Rycerze i kłamcy", "Zasada szufladkowa", "Ciągi i wzory", "Ważenie i porównywanie", "Liczenie i kolejność"),
             profileVersion = LogikaCore.version
+        )
+    }
+
+    private fun getFenekProfile(grade: Int): ContestProfile {
+        val validGrade = grade.coerceIn(1, 4)
+        return ContestProfile(
+            contestType = ContestType.FENEK,
+            grade = validGrade,
+            categoryName = "Fenek – klasa $validGrade",
+            durationMinutes = FenekCore.durationMinutes,
+            scoringModel = "fenek",
+            startPoints = FenekCore.startPoints,
+            questionBlocks = listOf(QuestionBlockRule(FenekCore.questionCount, 1, validGrade, QuestionType.MULTIPLE_CHOICE)),
+            optionCount = 4,
+            allowMultipleChoice = true,
+            description = "Fenek 2026/27: 24 zadania zamknięte A-D i 45 minut. Większość zadań ma jedną poprawną odpowiedź; część poleceń każe zaznaczyć wszystkie poprawne (może ich być zero, jedna, kilka albo wszystkie cztery). Punkt za zadanie tylko wtedy, gdy zaznaczono wyłącznie poprawne opcje (i tylko je); start 0 pkt, maks. ${FenekCore.questionCount}.",
+            skillsFocus = listOf(
+                "Działania i zadania tekstowe",
+                "Czas, kalendarz i jednostki",
+                "Geometria i figury",
+                "Liczby, podzielność i cyfry rzymskie"
+            ),
+            profileVersion = FenekCore.version
         )
     }
 
