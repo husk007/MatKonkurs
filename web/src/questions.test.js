@@ -7,6 +7,9 @@ test('ka\u017cda klasa konkursu tworzy poprawne autorskie \u0107wiczenia',()=>{
     assert.equal(qs.length,12);
     if(contest.id==='omj') qs.forEach(q=>{assert.equal(q.type,'tf');assert.equal(q.options.length,3);assert.equal(q.correct.length,3);});
     else if(contest.id==='olimpus'||contest.id==='logika') qs.forEach(q=>{assert.equal(q.type,'multi');assert.equal(q.options.length,4);assert.equal(new Set(q.options).size,4);assert(Array.isArray(q.correct));assert(q.correct.every(i=>Number.isInteger(i)&&i>=0&&i<4));});
+    // Fenek's "mark all correct" style derives 4 candidate numbers from only 3 random
+    // variables; they may legitimately coincide, unlike Olimpus/Logika's distinct claims.
+    else if(contest.id==='fenek') qs.forEach(q=>{assert.equal(q.type,'multi');assert.equal(q.options.length,4);assert(Array.isArray(q.correct));assert(q.correct.every(i=>Number.isInteger(i)&&i>=0&&i<4));});
     else {const count=['alfik','kangur'].includes(contest.id)?profileFor(contest.id,grade).options:4;qs.forEach(q=>{assert.equal(q.options.length,count);assert.equal(new Set(q.options).size,count);assert.ok(q.options.includes(q.correct));});}
     assert.equal(score(qs,qs.map(q=>q.correct)),12);
     assert.equal(score(qs,[]),0);

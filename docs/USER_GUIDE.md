@@ -19,6 +19,7 @@ MatKonkurs działa jako aplikacja Android oraz jako strona WWW (można ją doda�
 | OMJ | 6–8 | test 15 zadań × 3 stwierdzenia Prawda/Fałsz oraz zadania otwarte |
 | Olimpus – Matematyka | 4–8 | sesja jesienna: 30 pytań, w każdym 4 decyzje A–D; sesja zimowa: 30 pytań jednokrotnego wyboru; 80 min |
 | Olimpus – Logika | 1–8 | 26 pytań, 45 min, A–D (1–4 poprawne), poziomy I–III |
+| Fenek | 1–4 | 24 zadania zamknięte A–D, 45 min; poprawna może być jedna, kilka, wszystkie albo żadna z czterech odpowiedzi; punkt tylko za wybór wyłącznie poprawnych opcji |
 
 Szczegóły i stopień potwierdzenia parametrów: [CONTEST_MATRIX.md](CONTEST_MATRIX.md).
 

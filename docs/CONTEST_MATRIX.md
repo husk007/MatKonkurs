@@ -1,6 +1,6 @@
 # Macierz konkursów z paczki Sources.zip
 
-Stan analizy paczki: 28.09.2026. Uzupełniająca weryfikacja oficjalnych regulaminów: 03.10.2026. Parametry profili aplikacji zaktualizowane 11.11.2026 (Olimpus jesień/zima, Logika, LEON, Puchacz). Przeanalizowano strukturę i tekst **445 PDF-ów** z dostarczonego `Sources.zip`; wszystkie pliki mają nagłówek PDF, a w obrębie paczki nie wykryto duplikatów SHA-256. Część plików to rozwiązania, klucze, statystyki, instrukcje lub materiały spoza klas 1–8. Liczby w tabeli pokrycia oznaczają pliki, nie liczbę niezależnych arkuszy dla ucznia. Trzy arkusze Puchacza z etapu 1 w 2026 r. są obrazami bez warstwy tekstowej; liczby zadań sprawdzono wizualnie i OCR.
+Stan analizy paczki: 28.09.2026. Uzupełniająca weryfikacja oficjalnych regulaminów: 03.10.2026. Parametry profili aplikacji zaktualizowane 11.11.2026 (Olimpus jesień/zima, Logika, LEON, Puchacz) oraz 04.12.2026 (Fenek). Przeanalizowano strukturę i tekst **445 PDF-ów** z dostarczonego `Sources.zip`; wszystkie pliki mają nagłówek PDF, a w obrębie paczki nie wykryto duplikatów SHA-256. Część plików to rozwiązania, klucze, statystyki, instrukcje lub materiały spoza klas 1–8. Liczby w tabeli pokrycia oznaczają pliki, nie liczbę niezależnych arkuszy dla ucznia. Trzy arkusze Puchacza z etapu 1 w 2026 r. są obrazami bez warstwy tekstowej; liczby zadań sprawdzono wizualnie i OCR.
 
 Nie kopiujemy PDF-ów ani historycznych zadań do aplikacji, repozytorium czy Firestore. Materiał służy do wyprowadzenia abstrakcyjnych profili. Parametry należy wiązać z rokiem, klasą/kategorią i etapem; nie są uniwersalnym regulaminem przyszłych edycji.
 
@@ -14,6 +14,7 @@ Nie kopiujemy PDF-ów ani historycznych zadań do aplikacji, repozytorium czy Fi
 | OMJ | 214 | Testy, zadania otwarte, rozwiązania i statystyki wielu edycji | Dobre dla formatu; różne epoki i dawne nazwy oddzielić |
 | Puchacz Piotr | 91 | Klasy 1–3, trzy etapy, wiele lat do 2026 | Dobre; część arkuszy wymaga OCR i kontroli wizualnej |
 | Olimpus | 0 | Brak w Sources.zip | Paczka nie daje podstaw do profilu; bieżące parametry zostały jednak niezależnie potwierdzone w oficjalnym regulaminie i archiwum Olimpus |
+| Fenek | 0 | Brak w Sources.zip | Paczka nie daje podstaw do profilu; parametry potwierdzone w publicznie opisanym formacie i regulaminie organizatora (2026/27) |
 
 ## Parametry potwierdzone w arkuszach
 
@@ -32,6 +33,7 @@ Nie kopiujemy PDF-ów ani historycznych zadań do aplikacji, repozytorium czy Fi
 | Olimpus – Matematyka, sesja jesienna, kl. 4–8 | Brak arkusza w paczce; profil z oficjalnej instrukcji 2026 i archiwum Olimpus. 30 pytań, 80 minut, cztery niezależne decyzje A–D na pytanie (poprawna może być żadna, jedna, kilka lub wszystkie), 120 pkt startowych, +1/−1 za decyzję, 0 za pominięte pytanie (wynik 0–240). | Wersjonować per edycja (`OlimpusCore.VERSION`); nie zakładać niezmienności przyszłych zasad. |
 | Olimpus – Matematyka, sesja zimowa, kl. 4–8 | Regulamin 2026/27: 30 pytań jednokrotnego wyboru A–D, 80 minut, 30 pkt startowych, +1 za poprawną, −1 za błędną, 0 za brak (wynik 0–60). | Osobny model punktacji `olimpus_winter`; etap wybierany w formularzu (Android i WWW). |
 | Olimpus – Logika (Olimpiada Zadań Logicznych), kl. 1–8 | Regulamin 2026/27: poziomy I (kl. 1–3), II (kl. 4–6), III (kl. 7–8); 26 pytań, 45 minut, cztery odpowiedzi A–D, poprawne jedna–cztery, 104 pkt startowych, +1/−1 za decyzję, 0 za pominięte pytanie (maks. 208). | Osobny konkurs `logika` z własnym katalogiem `shared/generation/logika.v1.json` (rycerze i kłamcy, szufladki, ciągi, ważenie, kolejność). |
+| Fenek, kl. 1–4 | Brak arkuszy w paczce; profil z publicznie opisanego formatu i regulaminu organizatora 2026/27: 24 zadania zamknięte, 45 minut, cztery odpowiedzi A–D. Większość zadań ma jedną poprawną odpowiedź; część poleceń każe zaznaczyć wszystkie poprawne opcje (może ich być zero, jedna, kilka albo wszystkie cztery). Punkt za zadanie tylko przy wyborze wyłącznie poprawnych opcji; brak kar za błąd, 0 pkt startowych, maks. 24. | Osobny konkurs `fenek` z własnym katalogiem `shared/generation/fenek.v1.json` (48 autorskich konstrukcji, kumulatywna pula według klasy: 24/32/40/48 dla kl. 1–4). Na Androidzie i WWW renderowany jednolicie jako wybór wielokrotny (`multiple_choice`/`multi`), zgodnie z konwencją już stosowaną przez LEON/Olimpus/Logikę niezależnie od liczby poprawnych opcji. |
 
 ## Macierz mechanizmów, bez treści historycznych zadań
 
@@ -42,6 +44,7 @@ Nie kopiujemy PDF-ów ani historycznych zadań do aplikacji, repozytorium czy Fi
 | LEON | Działania szkolne, porównania, liczby i cyfry, miary, geometria, zadania z treścią | Odróżniać jednokrotny i wielokrotny wybór na poziomie zadania. |
 | Puchacz Piotr | Monety, wzory, wypełnianie tabel i równości, figury, zależności ukrytych wartości, podzielność | Wieloczęściowa rubryka, kontrola widoczności rysunków i etap właściwy dla klasy. |
 | OMJ | Teoria liczb, geometria, algebra, kombinatoryka, dowodzenie i kontrprzykłady | Nie uznawać samego końcowego wyniku za pełne rozwiązanie; sprawdzać każde stwierdzenie T/N osobno. |
+| Fenek | Działania i zadania tekstowe, czas/kalendarz/jednostki, geometria i figury, liczby/podzielność/cyfry rzymskie | Rozróżniać zadania jednoznaczne (jedna poprawna odpowiedź wśród czterech zbliżonych liczb) od zadań „zaznacz wszystkie poprawne"; punktacja podzbiorowa nie przyznaje punktu za wybór zawierający choćby jedną niepoprawną opcję. |
 
 ## Wymagania implementacyjne
 
@@ -62,5 +65,6 @@ Nie kopiujemy PDF-ów ani historycznych zadań do aplikacji, repozytorium czy Fi
 - Stopnie II i III OMJ są niezaimplementowane jako osobne profile, mimo że aktualne materiały potwierdzają 5 zadań, 180 minut i skalę 0/2/5/6. Ich automatyczna ocena zależy od wiarygodnego modułu oceny dowodów.
 - Puchacz 2026 etap 1 jest skanem. Weryfikacja numeracji wymagała podglądu/OCR; szczegółowe proporcje umiejętności i punktacji należy audytować ręcznie.
 - Oficjalne archiwum Olimpus zawiera testy i klucze m.in. z lat 2023/24–2025/26. Można użyć ich do dalszej kalibracji abstrakcyjnych profili, bez kopiowania treści zadań.
+- Fenek nie występuje w `Sources.zip` i nie ma lokalnych PDF-ów referencyjnych; profil (24 zadania, 45 minut, A–D, punktacja podzbiorowa) pochodzi z publicznie opisanego formatu i regulaminu organizatora 2026/27. Jak Olimpus/LEON/Logika, katalog `fenek.v1.json` zawiera wyłącznie autorskie konstrukcje, bez kopiowania pytań z arkuszy.
 
-Źródła analizy: `Sources.zip` dostarczony przez użytkownika oraz uzupełniająca weryfikacja oficjalnych stron/regulaminów 03.10.2026: `https://www.olimpus.edu.pl/logika/regulamin`, `https://www.olimpus.edu.pl/logika/archiwum-testow`, `https://omj.edu.pl/uploads/attachments/regulamin.pdf` i `https://omj.edu.pl/o-olimpiadzie`. Paczka pozostaje poza repozytorium; dokument zawiera tylko wnioski zbiorcze.
+Źródła analizy: `Sources.zip` dostarczony przez użytkownika oraz uzupełniająca weryfikacja oficjalnych stron/regulaminów 03.10.2026: `https://www.olimpus.edu.pl/logika/regulamin`, `https://www.olimpus.edu.pl/logika/archiwum-testow`, `https://omj.edu.pl/uploads/attachments/regulamin.pdf` i `https://omj.edu.pl/o-olimpiadzie`; oraz 04.12.2026 dla Fenka: `https://fenek-konkursy.pl`. Paczka pozostaje poza repozytorium; dokument zawiera tylko wnioski zbiorcze.

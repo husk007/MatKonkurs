@@ -11,7 +11,8 @@ export const contests = [
  {id:'puchacz',name:'Puchacz Piotr',grades:[1,2,3],label:'Odpowiedzi otwarte'},
  {id:'omj',name:'OMJ',grades:[6,7,8],label:'Trening odpowiedzi T/N'},
  {id:'olimpus',name:'Olimpus',grades:[4,5,6,7,8],label:'Matematyka · sesja jesienna'},
- {id:'logika',name:'Olimpus Logika',grades:[1,2,3,4,5,6,7,8],label:'Zadania logiczne'}
+ {id:'logika',name:'Olimpus Logika',grades:[1,2,3,4,5,6,7,8],label:'Zadania logiczne'},
+ {id:'fenek',name:'Fenek',grades:[1,2,3,4],label:'Zadania zamknięte A-D'}
 ];
 export function counted(n,one,few,many) {
  const a=Math.abs(n), t=a%100;
@@ -162,6 +163,10 @@ export function evaluateExam(exam,answers){
   if(!skipped){
    if(x.type==='tf'){
     const right=x.correct.reduce((n,v,i)=>n+(a?.[i]===v?1:0),0);correct=right===3;points=right===3?1:right===2?0.5:0;
+   }else if(exam.profile.scoring==='fenek'){
+    const sel=a==='NONE'?[]:Array.isArray(a)?a:[];
+    correct=x.correct.length===0?sel.length===0:(sel.length>0&&sel.every(j=>x.correct.includes(j)));
+    points=correct?x.points:0;
    }else{
     correct=sameAnswer(a,x.correct);
     if(exam.profile.scoring==='decisions'){points=x.options.reduce((n,_,j)=>n+(((Array.isArray(a)&&a.includes(j))===x.correct.includes(j))?1:-1),0);correct=points===x.options.length;}

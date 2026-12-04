@@ -80,6 +80,16 @@ enum class ContestType(
         organizer = "Olimpus",
         officialUrl = "https://www.olimpus.edu.pl/logika"
     ),
+    FENEK(
+        id = "fenek",
+        displayName = "Ogólnopolski Konkurs Przedmiotowy Fenek",
+        shortName = "Fenek",
+        description = "Fenek: klasy 1-4, 24 zadania zamknięte A-D, 45 minut. Poprawna może być jedna, dwie, kilka, wszystkie albo żadna z czterech odpowiedzi; punkt za pytanie przyznawany tylko za wybór wyłącznie poprawnych opcji.",
+        defaultMinutes = 45,
+        grades = listOf(1, 2, 3, 4),
+        organizer = "Ogólnopolski Konkurs Przedmiotowy Fenek",
+        officialUrl = "https://fenek-konkursy.pl"
+    ),
     CUSTOM(
         id = "custom",
         displayName = "Własny profil / Inny konkurs",

@@ -11489,3 +11489,8 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - +64 rodziny kl. 3 (LEON 16, Kangur Maluch 24, Alfik 24) + 8 szablonów kl. 3 Puchacza WWW: tabliczka mnożenia, dzielenie (z resztą), działania do 1000, zł/gr, godziny/minuty, kalendarz, m/cm, kg/dag, obwód, „o ile/ile razy”, zadania dwudziałaniowe, łamigłówki konkursowe. Odpowiedzi sprawdzone niezależnie.
 - Selekcja preferuje rodziny dla wyższej klasy (LEON, Alfik); cele „obrazkowe” Kangur kl. 3–4: 4, Puchacz: 1 (po usunięciu wypełniaczy). Test: kl. 3 ≥ 45–60% nowych rodzin, różne konkursy bez wspólnych typów zadań.
 - Testy: OFFLINE 8/8, `check:local` 638/638, Gradle zielony.
+
+## 2026-12-04 — Fenek jako nowy konkurs (polecenie właściciela: „dodaj Fenka")
+- `fenek` na WWW (`fenek-core.js`, lista konkursów, sesja, UI „Ø Żadna z A–D") i Androidzie (`ContestType.FENEK`, `FenekCore.kt`, profil, `DeterministicScorer` punktacja podzbiorowa): 24 zadania A–D, 45 min, 0–24 pkt; 48 autorskich konstrukcji, pula kumulatywna 24/32/40/48 (kl. 1–4).
+- Jednolicie `multiple_choice`/`multi` niezależnie od liczby poprawnych opcji (konwencja LEON/Olimpus/Logika). Nowy token `{R:x}` (cyfry rzymskie) w obu silnikach render.
+- Tylko tryb offline (bez zmian backendu). Testy: OFFLINE 8/8, `check:local` 638/638, Gradle zielony.

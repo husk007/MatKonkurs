@@ -7,16 +7,17 @@ import {commitLeon} from './leon-core.js';
 import {commitOmj} from './omj-core.js';
 import {commitOlimpus} from './olimpus-core.js';
 import {commitLogika} from './logika-core.js';
+import {commitFenek} from './fenek-core.js';
 export const storageKey=(scope,kind)=>`matkonkurs-v2:${encodeURIComponent(scope)}:${kind}`;
 export function readStored(storage,key,fallback){try{return JSON.parse(storage.getItem(key))??fallback;}catch{return fallback;}}
 export function writeStored(storage,key,value){try{storage.setItem(key,JSON.stringify(value));return true;}catch{return false;}}
 export function newSession(exam,scope,now=Date.now(),generationStorage=null){
  if(!validClientTimestamp(now)) throw Error('Nieprawidłowy czas rozpoczęcia testu.');
- if(['alfik','kangur','leon','omj','olimpus','logika'].includes(exam.profile.contestId)&&exam.isDemoOffline===true){
+ if(['alfik','kangur','leon','omj','olimpus','logika','fenek'].includes(exam.profile.contestId)&&exam.isDemoOffline===true){
   if(generationStorage===null&&typeof window!=='undefined'){
    try{generationStorage=window.localStorage}catch{throw Error('Brak dostepu do historii generatora. Nie rozpocz\u0119to testu.')}
   }
-  if(generationStorage!==null)exam=exam.profile.contestId==='kangur'?commitKangur(exam,scope,generationStorage):exam.profile.contestId==='leon'?commitLeon(exam,scope,generationStorage):exam.profile.contestId==='omj'?commitOmj(exam,scope,generationStorage):exam.profile.contestId==='olimpus'?commitOlimpus(exam,scope,generationStorage):exam.profile.contestId==='logika'?commitLogika(exam,scope,generationStorage):commitAlfik(exam,scope,generationStorage);
+  if(generationStorage!==null)exam=exam.profile.contestId==='kangur'?commitKangur(exam,scope,generationStorage):exam.profile.contestId==='leon'?commitLeon(exam,scope,generationStorage):exam.profile.contestId==='omj'?commitOmj(exam,scope,generationStorage):exam.profile.contestId==='olimpus'?commitOlimpus(exam,scope,generationStorage):exam.profile.contestId==='logika'?commitLogika(exam,scope,generationStorage):exam.profile.contestId==='fenek'?commitFenek(exam,scope,generationStorage):commitAlfik(exam,scope,generationStorage);
  }
  return {version:VERSION,scope,exam,answers:{},index:0,startedAt:now,finishedAt:null,result:null};
 }
@@ -26,7 +27,7 @@ export function selectAnswer(session,questionId,value){
  if(!q) return false;
  if(q.type==='single'&&!q.options.some(x=>String(x)===String(value))) return false;
  if(q.type==='multi'&&value!=='NONE'&&(!Array.isArray(value)||value.some(x=>!Number.isInteger(x)||x<0||x>=q.options.length))) return false;
- if(q.type==='multi'&&value==='NONE'&&session.exam.profile.contestId!=='olimpus') return false;
+ if(q.type==='multi'&&value==='NONE'&&!['olimpus','fenek'].includes(session.exam.profile.contestId)) return false;
  if(q.type==='tf'&&(!Array.isArray(value)||value.length!==3||value.some(x=>!['T','N',''].includes(x)))) return false;
  if(q.type==='numeric'&&(typeof value!=='string'||value.length>100)) return false;
  session.answers[questionId]=Array.isArray(value)?[...new Set(value)]:value;
@@ -59,7 +60,7 @@ export function restoreSession(raw,scope){
  if(raw.exam.isDemoOffline!==true&&!(raw.exam.isDemoOffline===false&&raw.exam.generator?.provider==='firebase-ai')) return null;
  const qs=raw.exam.questions;
  if(!Array.isArray(qs)||!qs.length||qs.length>30||!raw.answers||typeof raw.answers!=='object'||Array.isArray(raw.answers)) return null;
- if(!raw.exam.profile||!['unit','quarter','omj','decisions'].includes(raw.exam.profile.scoring)||!Number.isFinite(raw.exam.startPoints)||!Number.isFinite(raw.exam.maxPoints)||raw.exam.maxPoints<=0)return null;
+ if(!raw.exam.profile||!['unit','quarter','omj','decisions','fenek'].includes(raw.exam.profile.scoring)||!Number.isFinite(raw.exam.startPoints)||!Number.isFinite(raw.exam.maxPoints)||raw.exam.maxPoints<=0)return null;
  if(qs.some(q=>!q||typeof q.id!=='string'||typeof q.prompt!=='string'||!Array.isArray(q.options)||!Number.isFinite(q.points)||q.points<=0||!('correct'in q)||!['single','multi','numeric','tf'].includes(q.type))) return null;
  if(!Number.isInteger(raw.index)||raw.index<0||raw.index>=qs.length||!validClientTimestamp(raw.startedAt)) return null;
  if(raw.finishedAt!==null&&(!validClientTimestamp(raw.finishedAt)||raw.finishedAt<raw.startedAt)) return null;

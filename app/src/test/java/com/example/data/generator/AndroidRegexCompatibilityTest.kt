@@ -25,7 +25,8 @@ class AndroidRegexCompatibilityTest {
         val v = mapOf("n" to 3L)
         for (out in listOf(LeonCore.render("{n|kot|koty|kotów}", v), OMJCore.render("{n|kot|koty|kotów}", v),
                 OlimpusCore.render("{n|kot|koty|kotów}", v), LogikaCore.render("{n|kot|koty|kotów}", v),
-                KangurCore.render("{n|kot|koty|kotów}", v), AlfikCore.render("{n|kot|koty|kotów}", v)))
+                KangurCore.render("{n|kot|koty|kotów}", v), AlfikCore.render("{n|kot|koty|kotów}", v),
+                FenekCore.render("{n|kot|koty|kotów}", v)))
             assertTrue(out, out == "3 koty")
     }
 }

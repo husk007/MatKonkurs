@@ -6,7 +6,7 @@ Aplikacja nie ma kopiować historycznych zadań. Materiały referencyjne służ�
 
 ## Najważniejsze funkcje
 
-- profile konkursów: Kangur, Alfik, LEON, Puchacz Piotr, OMJ, Olimpus – Matematyka (sesja jesienna i zimowa) oraz Olimpus – Logika (Olimpiada Zadań Logicznych),
+- profile konkursów: Kangur, Alfik, LEON, Puchacz Piotr, OMJ, Olimpus – Matematyka (sesja jesienna i zimowa), Olimpus – Logika (Olimpiada Zadań Logicznych) oraz Fenek (kl. 1–4),
 - pełne arkusze oraz krótsze tryby treningowe,
 - generowanie zadań przez Firebase AI Logic / Gemini, z doborem modeli Lite/Flash do trudności i niezależną weryfikacją,
 - niezależna walidacja wygenerowanych zadań oraz pełny generator offline (bez AI i bez sieci) dla każdego konkursu i klasy — patrz niżej,
@@ -22,7 +22,7 @@ Zasady wyboru modeli AI (w tym Gemini 3.5 Flash-Lite, limity i Firebase Remote C
 
 ## Generator offline
 
-Każdy konkurs ma własny katalog szablonów w `shared/generation/*.v1.json` (Android czyta ten sam plik z `app/src/main/resources/`; obie kopie muszą być identyczne bajt w bajt). Silniki: `web/src/*-core.js` i `app/src/main/java/com/example/data/generator/*Core.kt`. Stan katalogów (11.11.2026):
+Każdy konkurs ma własny katalog szablonów w `shared/generation/*.v1.json` (Android czyta ten sam plik z `app/src/main/resources/`; obie kopie muszą być identyczne bajt w bajt). Silniki: `web/src/*-core.js` i `app/src/main/java/com/example/data/generator/*Core.kt`. Stan katalogów (04.12.2026):
 
 | Konkurs | Katalog | Rodziny / szablony |
 | --- | --- | ---: |
@@ -32,6 +32,7 @@ Każdy konkurs ma własny katalog szablonów w `shared/generation/*.v1.json` (An
 | OMJ (test T/N i zadania otwarte) | `omj.v1.json` | 60 + 30 |
 | Olimpus – Matematyka | `olimpus.v1.json` | 81 |
 | Olimpus – Logika | `logika.v1.json` | 48 |
+| Fenek (kl. 1–4) | `fenek.v1.json` | 48 |
 | Puchacz Piotr (kl. 1–3) | `puchacz.v1.json` + szablony w kodzie | — |
 
 Zasady:
