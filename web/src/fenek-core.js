@@ -17,7 +17,7 @@ export function expression(text,v){const s=[],ts=text.split(' ').filter(Boolean)
   else x=/^-?\d+$/.test(t)?Number(t):Object.hasOwn(v,t)?v[t]:NaN;ensure(Number.isSafeInteger(x)&&Math.abs(x)<=1e9);s.push(x)}
  ensure(s.length===1);return s[0]}
 const ROMAN=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];
-function toRoman(n){ensure(Number.isInteger(n)&&n>=1&&n<=3999);let rest=n,out='';for(const[v,sym]of ROMAN)while(rest>=v){out+=sym;rest-=v}return out}
+export function toRoman(n){ensure(Number.isInteger(n)&&n>=1&&n<=3999);let rest=n,out='';for(const[v,sym]of ROMAN)while(rest>=v){out+=sym;rest-=v}return out}
 export function render(text,v){return text.replace(/\{([^{}]+)}/g,(_,token)=>{
  if(token.startsWith('R:'))return toRoman(v[token.slice(2)]);
  const p=token.split('|'),bare=p[0][0]==='~',n=v[bare?p[0].slice(1):p[0]];ensure(Number.isInteger(n)&&(p.length===1&&!bare||p.length===4));
@@ -30,16 +30,24 @@ function checkKind(kind,candidate,ans){
  if(kind==='digits3')return candidate>=100&&candidate<=999;
  throw Error('Unknown kind '+kind)}
 export function instantiate(f,grade,r){
- const[id,minGrade,topic,style,kind,params,rpn,prompt,solution]=f;
+ const[id,minGrade,topic,style,kind,params,rpn,prompt,solution,optTemplate]=f;
  ensure(grade>=1&&grade<=4&&grade>=minGrade);
  const ranges=Object.fromEntries(params.split(',').filter(Boolean).map(e=>{const a=e.split(':');ensure(a.length===3);return[a[0],a.slice(1).map(Number)]})),v=Object.create(null);
  for(const[name,rg]of Object.entries(ranges)){ensure(rg.length===2&&rg[0]<=rg[1]&&rg[1]-rg[0]<=2000);v[name]=rg[0]+r(rg[1]-rg[0]+1)}
  for(const e of rpn.split(';').filter(Boolean)){const a=e.split('=');ensure(a.length===2&&!Object.hasOwn(v,a[0]));v[a[0]]=expression(a[1],v)}
  const renderedPrompt=render(prompt,v),renderedSolution=render(solution,v),ans=v.ans;
  if(style==='single'){
-  const opts=new Set([ans]);let d=1;while(opts.size<4){for(const x of[ans-d,ans+d])if(x>=0&&opts.size<4)opts.add(x);d++}
+  const opts=new Set([ans]);let d=1;while(opts.size<4){for(const x of[ans-d,ans+d])if(x>=1&&opts.size<4)opts.add(x);d++}
   const shuffled=shuffle([...opts],r);
-  return{family:id,topic,minGrade,style,prompt:renderedPrompt,answer:ans,solution:renderedSolution,options:shuffled.map(String),correct:[shuffled.indexOf(ans)]};
+  const fmt=kind==='roman'?toRoman:String;
+  return{family:id,topic,minGrade,style,prompt:renderedPrompt,answer:ans,solution:renderedSolution,options:shuffled.map(fmt),correct:[shuffled.indexOf(ans)]};
+ }
+ if(style==='claims'){
+  ensure(optTemplate&&optTemplate.includes('|'));
+  const opts=optTemplate.split('|').map(t=>render(t,v));
+  ensure(opts.length===4);
+  const correct=[0,1,2,3].filter(i=>v[`shown${i}`]===v[`true${i}`]);
+  return{family:id,topic,minGrade,style,prompt:renderedPrompt,answer:ans,solution:renderedSolution,options:opts,correct};
  }
  const candidates=[v.v0,v.v1,v.v2,v.v3];
  const correct=candidates.flatMap((c,i)=>checkKind(kind,c,ans)?[i]:[]);

@@ -2,9 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createExam,evaluateExam,profileFor,contests} from './questions.js';
 import {newSession} from './session.js';
-import {catalog,render} from './fenek-core.js';
+import {catalog,render,instantiate,random32} from './fenek-core.js';
 
 // Audit 2026-12-04 (task 10): Fenek per the publicly described 2026/27 regulamin and format.
+// Redesign 2026-12-04 (task "pełne dopasowanie"): aligned against 4 real Fenek sample papers
+// (one per grade I-IV, 2026/27 edition, archived in MatKonkurs-sources/Fenek) read directly:
+// always 24 tasks, a rare (~1/paper) "mark all correct" task that is either a divisibility check
+// or a "which of these equations are true" check (new "claims" style), and genuine roman-numeral
+// arithmetic (not just display) at grades III-IV.
 const mem=()=>{const m=new Map();return{getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v))}};
 
 test('Fenek is a selectable contest for grades 1-4',()=>{
@@ -57,4 +62,44 @@ test('eligible family pool grows with grade',()=>{
  assert.equal(catalog.bank.filter(f=>f[1]<=3).length,40);
  assert.equal(catalog.bank.filter(f=>f[1]<=4).length,48);
  assert.equal(new Set(catalog.bank.map(f=>f[0])).size,48);
+});
+
+test('claims style ("zweryfikuj podane działania"): always exactly 2 of 4 shown equations are true',()=>{
+ for(const id of['claims-verify-basic','claims-verify-harder']){
+  const f=catalog.bank.find(x=>x[0]===id);assert(f,id);assert.equal(f[3],'claims');
+  const r=random32(123);
+  for(let i=0;i<500;i++){
+   const item=instantiate(f,f[1],r);
+   assert.equal(item.options.length,4);
+   assert.equal(item.correct.length,2);
+   assert(item.correct.every(k=>k>=0&&k<4));
+   for(const o of item.options)assert(!o.includes('{')&&!o.includes('}'),o);
+  }
+ }
+});
+
+test('mark-divisible-both marks numbers divisible by two coprime factors, never a zero candidate',()=>{
+ const f=catalog.bank.find(x=>x[0]==='mark-divisible-both');assert(f);
+ const r=random32(7);
+ for(let i=0;i<500;i++){
+  const item=instantiate(f,f[1],r);
+  assert.equal(item.options.length,4);
+  assert(!item.options.includes('0'));
+  for(let k=0;k<4;k++){
+   const divisible=Number(item.options[k])%item.answer===0;
+   assert.equal(item.correct.includes(k),divisible);
+  }
+ }
+});
+
+test('roman-sum/roman-diff render all four options as valid roman numerals',()=>{
+ for(const id of['roman-sum','roman-diff']){
+  const f=catalog.bank.find(x=>x[0]===id);assert(f,id);assert.equal(f[4],'roman');
+  const r=random32(55);
+  for(let i=0;i<300;i++){
+   const item=instantiate(f,f[1],r);
+   assert.equal(item.options.length,4);
+   for(const o of item.options)assert.match(o,/^[MDCLXVI]+$/,o);
+  }
+ }
 });
