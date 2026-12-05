@@ -31,3 +31,10 @@ google-services.json
 
 # Local APK builds (tools/deploy/build-android-apk.sh)
 dist-android/
+
+# Firebase CLI local cache/metadata and debug logs (npx firebase-tools@...),
+# written wherever the CLI resolves the project root from firebase.json.
+.firebase/
+firebase-debug.log
+firebase-debug.*.log
+ui-debug.log
