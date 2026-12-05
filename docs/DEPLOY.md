@@ -87,9 +87,11 @@ weryfikuje wersję i podpis i zapisuje w `dist-android/` APK, `SIGNING_CERTIFICA
 i `BUILD_INFO.txt`. **Porównaj odcisk SHA-256 certyfikatu z `SIGNING_CERTIFICATE.txt` ostatniego wydania
 GitHub** — musi być identyczny.
 
-**Stan na listopad 2026:** GitHub Actions nie przydziela runnera (limit konta), więc APK są budowane lokalnie
+**Stan na grudzień 2026:** GitHub Actions nie przydziela runnera (limit konta), więc APK są budowane lokalnie
 (także w sesji Claude Code) kluczem `~/.android/debug.keystore` o SHA-1
-`e5:99:dc:d0:8d:e6:98:a8:80:a3:3a:7a:fe:8f:8b:72:2c:e0:bb:09`. Ten klucz **różni się** od klucza wydań GitHub:
+`de:82:e8:58:d6:04:2a:50:0c:d0:7f:0f:ec:a6:30:ec:8d:62:03:f1` (odcisk potwierdzony z zainstalowaną aplikacją
+04.12.2026; poprzedni dokumentowany tu odcisk `e5:99:dc:...` był z wcześniejszego, od tamtej pory niedostępnego
+klucza). Ten klucz **różni się** od klucza wydań GitHub:
 kolejne lokalne APK instalują się jako aktualizacje, ale przejście między lokalnym a GitHubowym APK wymaga
 jednorazowego odinstalowania. Oba odciski (SHA-1 i SHA-256 z `SIGNING_CERTIFICATE.txt`) muszą być dodane
 w Firebase → Ustawienia projektu → aplikacja Android, inaczej generowanie AI kończy się `ServerException`. `--play-release` buduje `assembleRelease` kluczem uploadu
