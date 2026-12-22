@@ -41,7 +41,8 @@ fun MatKonkursApp(viewModel: MatKonkursViewModel) {
         }
     }
     val showBottomNav = currentScreen !is Screen.Exam && currentScreen !is Screen.Generating &&
-        currentScreen !is Screen.PrintPreview && currentScreen !is Screen.Result && currentScreen !is Screen.Settings
+        currentScreen !is Screen.PrintPreview && currentScreen !is Screen.Result && currentScreen !is Screen.Settings &&
+        currentScreen !is Screen.BulkPrintPreview
     Scaffold(modifier = Modifier.fillMaxSize(), bottomBar = {
         if (showBottomNav) {
             NavigationBar {
@@ -69,6 +70,7 @@ fun MatKonkursApp(viewModel: MatKonkursViewModel) {
             is Screen.Sources -> SourcesScreen(modifier = Modifier.padding(innerPadding))
             is Screen.Settings -> SettingsWithDiagnostics(viewModel, modifier = Modifier.padding(innerPadding))
             is Screen.PrintPreview -> PrintPreviewScreen(screen.test, screen.mode, screen.allowSolutions, viewModel, autoPrint = screen.autoPrint, modifier = Modifier.padding(innerPadding))
+            is Screen.BulkPrintPreview -> BulkPrintPreviewScreen(screen.tests, viewModel, modifier = Modifier.padding(innerPadding))
         }
     }
     AssessmentOverlay(viewModel)

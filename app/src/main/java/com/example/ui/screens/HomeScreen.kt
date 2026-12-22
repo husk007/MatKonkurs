@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -27,6 +28,8 @@ import com.example.data.model.DifficultyLevel
 import com.example.data.model.TestMode
 import com.example.ui.viewmodel.MatKonkursViewModel
 import com.example.ui.viewmodel.Screen
+import com.example.ui.viewmodel.MIN_BULK_PAPER_COUNT
+import com.example.ui.viewmodel.MAX_BULK_PAPER_COUNT
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -543,6 +546,62 @@ fun HomeScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                        }
+                    }
+                }
+
+                // Option 3: bulk, offline-only print of several different papers (teacher/guardian tool)
+                var bulkCount by rememberSaveable { mutableStateOf(10) }
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (isReady) 0.5f else 0.2f)
+                    ),
+                    shape = RoundedCornerShape(14.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.tertiary,
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Default.Print, contentDescription = null, tint = Color.White)
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(14.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "WYDRUKUJ WIELE ARKUSZY",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.tertiary
+                                )
+                                Text(
+                                    text = "Kilka różnych, niepowtarzających się arkuszy tej samej konkurencji i klasy naraz, bez AI — dla nauczyciela lub opiekuna do rozdania.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            IconButton(
+                                enabled = isReady,
+                                onClick = { bulkCount = (bulkCount - 1).coerceIn(MIN_BULK_PAPER_COUNT, MAX_BULK_PAPER_COUNT) }
+                            ) { Icon(Icons.Default.Remove, contentDescription = "Mniej arkuszy") }
+                            Text("$bulkCount arkuszy", fontWeight = FontWeight.Bold)
+                            IconButton(
+                                enabled = isReady,
+                                onClick = { bulkCount = (bulkCount + 1).coerceIn(MIN_BULK_PAPER_COUNT, MAX_BULK_PAPER_COUNT) }
+                            ) { Icon(Icons.Default.Add, contentDescription = "Więcej arkuszy") }
+                            Spacer(modifier = Modifier.weight(1f))
+                            Button(
+                                enabled = isReady,
+                                onClick = { viewModel.generateOfflineBulk(bulkCount) }
+                            ) { Text("Generuj") }
                         }
                     }
                 }

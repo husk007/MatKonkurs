@@ -431,30 +431,7 @@ internal fun mathForPrint(raw: String): String =
         .replace(Regex("""_\{([^{}]+)\}"""), "<sub>$1</sub>")
         .replace(Regex("""_([0-9]+)"""), "<sub>$1</sub>")
 
-fun launchAndroidPrint(
-    context: Context,
-    test: GeneratedTest,
-    studentName: String,
-    requestedMode: PrintMode,
-    dateStr: String,
-    allowSolutions: Boolean
-) {
-    val mode = securePrintMode(requestedMode, allowSolutions)
-    val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return
-
-    val safeTitle = escapeHtmlForPrint(test.title)
-    val safeContestName = escapeHtmlForPrint(test.contestName)
-    val safeStudentName = escapeHtmlForPrint(studentName.ifBlank { "......................." })
-    val safeDate = escapeHtmlForPrint(dateStr)
-
-    val htmlBuilder = StringBuilder()
-    htmlBuilder.append("""
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<title>$safeTitle</title>
-<style>
+private const val PRINT_CSS = """
   @page {
     size: A4;
     margin: 14mm;
@@ -506,20 +483,20 @@ fun launchAndroidPrint(
     color: #666;
     text-align: center;
   }
-</style>
-</head>
-<body>
-<div class="header">
-  <div>
-    <h2 style="margin: 0 0 4px 0;">$safeTitle</h2>
-    <div>Konkurs: $safeContestName • Klasa ${test.grade} • Czas: ${test.durationMinutes} min</div>
-  </div>
-  <div style="text-align: right;">
-    <div><strong>Uczeń:</strong> $safeStudentName</div>
-    <div><strong>Data:</strong> $safeDate</div>
-  </div>
-</div>
-    """.trimIndent())
+  .sheet + .sheet {
+    page-break-before: always;
+  }
+"""
+
+/** One test's header + questions, as a self-contained `<section class="sheet">` block. */
+private fun testSectionHtml(test: GeneratedTest, mode: PrintMode, headerRight: String): String {
+    val safeTitle = escapeHtmlForPrint(test.title)
+    val safeContestName = escapeHtmlForPrint(test.contestName)
+    val htmlBuilder = StringBuilder()
+    htmlBuilder.append("<section class=\"sheet\"><div class=\"header\">")
+    htmlBuilder.append("<div><h2 style=\"margin: 0 0 4px 0;\">$safeTitle</h2>")
+    htmlBuilder.append("<div>Konkurs: $safeContestName \u2022 Klasa ${test.grade} \u2022 Czas: ${test.durationMinutes} min</div></div>")
+    htmlBuilder.append("<div style=\"text-align: right;\">$headerRight</div></div>")
 
     if (mode == PrintMode.WITH_ANSWER_KEY) {
         htmlBuilder.append("<div class='bubble-grid'><strong>KARTA ODPOWIEDZI UCZNIA:</strong><br>")
@@ -564,19 +541,65 @@ fun launchAndroidPrint(
         }
         htmlBuilder.append("</div>")
     }
+    htmlBuilder.append("</section>")
+    return htmlBuilder.toString()
+}
 
-    htmlBuilder.append("""
+private fun printDocumentHtml(title: String, bodySections: String): String = """
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>${escapeHtmlForPrint(title)}</title>
+<style>$PRINT_CSS</style>
+</head>
+<body>
+$bodySections
 <div class="footer">MatKonkurs – Niezależne narzędzie treningowe do konkursów matematycznych</div>
 </body>
 </html>
-    """.trimIndent())
+""".trimIndent()
 
+private fun printViaWebView(context: Context, printJobTitle: String, html: String) {
+    val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return
     val webView = WebView(context)
     webView.webViewClient = object : WebViewClient() {
         override fun onPageFinished(view: WebView?, url: String?) {
-            val printAdapter = webView.createPrintDocumentAdapter("MatKonkurs-${test.contestId}")
+            val printAdapter = webView.createPrintDocumentAdapter(printJobTitle)
             printManager.print("MatKonkurs Arkusz", printAdapter, PrintAttributes.Builder().build())
         }
     }
-    webView.loadDataWithBaseURL(null, htmlBuilder.toString(), "text/html", "utf-8", null)
+    webView.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
+}
+
+fun launchAndroidPrint(
+    context: Context,
+    test: GeneratedTest,
+    studentName: String,
+    requestedMode: PrintMode,
+    dateStr: String,
+    allowSolutions: Boolean
+) {
+    val mode = securePrintMode(requestedMode, allowSolutions)
+    val safeStudentName = escapeHtmlForPrint(studentName.ifBlank { "......................." })
+    val safeDate = escapeHtmlForPrint(dateStr)
+    val headerRight = "<div><strong>Uczeń:</strong> $safeStudentName</div><div><strong>Data:</strong> $safeDate</div>"
+    val html = printDocumentHtml(test.title, testSectionHtml(test, mode, headerRight))
+    printViaWebView(context, "MatKonkurs-${test.contestId}", html)
+}
+
+/**
+ * Bulk print: several freshly generated, never-attempted papers in one PDF/print job, each
+ * on its own page. There is no active attempt to protect here (see AGENTS.md answer-key
+ * isolation: that rule guards a student's in-progress test, not an unused master copy), so
+ * the answer-key variant needs no completed-attempt check — the caller decides the mode.
+ */
+fun launchAndroidPrintBatch(context: Context, tests: List<GeneratedTest>, mode: PrintMode) {
+    if (tests.isEmpty()) return
+    val sections = tests.mapIndexed { i, test ->
+        val headerRight = "<div><strong>Arkusz:</strong> ${i + 1}/${tests.size}</div><div>Imi\u0119 i nazwisko: ......................</div>"
+        testSectionHtml(test, mode, headerRight)
+    }.joinToString("\n")
+    val html = printDocumentHtml("MatKonkurs – ${tests.size} arkuszy", sections)
+    printViaWebView(context, "MatKonkurs-bulk-${tests.first().contestId}", html)
 }

@@ -10,6 +10,7 @@ Aplikacja nie ma kopiować historycznych zadań. Materiały referencyjne służ�
 - pełne arkusze oraz krótsze tryby treningowe,
 - generowanie zadań przez Firebase AI Logic / Gemini, z doborem modeli Lite/Flash do trudności i niezależną weryfikacją,
 - niezależna walidacja wygenerowanych zadań oraz pełny generator offline (bez AI i bez sieci) dla każdego konkursu i klasy — patrz niżej,
+- masowe generowanie kilku–kilkudziesięciu różnych, niepowtarzających się arkuszy naraz (druk/PDF dla nauczyciela lub opiekuna; Android i WWW, bez AI),
 - deterministic scoring zgodny z profilem konkursu,
 - historia prób i statystyki umiejętności,
 - import historycznych arkuszy PDF z urządzenia lub bezpośredniego HTTPS URL,

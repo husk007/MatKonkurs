@@ -5,7 +5,8 @@ import { storageKey, readStored, writeStored, newSession, selectAnswer, finishSe
 import * as cloud from './firebase.js';
 import * as ai from './ai.js';
 import { synchronizeAccount } from './cloud-utils.js';
-import { escapeHtml as e, openPrint } from './print.js';
+import { escapeHtml as e, openPrint, openBatchPrint } from './print.js';
+import { generateUniquePapers, MIN_BULK_COUNT, MAX_BULK_COUNT } from './bulk-papers.js';
 import { renderVisual } from './visual.js';
 import { presentHistoryScore } from './history-score-text.js';
 import { withoutAttemptIdentity } from './attempt-identity.js';
@@ -24,7 +25,7 @@ try { store = window.localStorage; }
 catch { const memory = new Map(); store = { getItem: k => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v) }; }
 const state = { view: 'home', user: null, students: [], studentsStatus: 'loading', studentId: 'guest', scope: 'guest', authReady: false,
   contest: 'leon', grade: 3, stage: '1', mode: 'full', difficulty: 'mixed', source: 'local', session: null, serverSession: null, gameMasterChat: [], online: navigator.onLine !== false, history: [], busy: false, message: '',
-  cloudStatus: 'local', profiles: [], libraryState: 'loading', rankings: [], rankKey: null, diagnostic: null, analysis: null, sourceDraft: null,
+  cloudStatus: 'local', profiles: [], libraryState: 'loading', rankings: [], rankKey: null, diagnostic: null, analysis: null, sourceDraft: null, bulkCount: 10,
   settings: readStored(store, 'matkonkurs-settings-v2', { largeText: false, timer: false }) };
 let authEpoch = 0, syncing = null;
 const button = (action, label, primary = false) => `<button class="button ${primary ? 'primary' : 'secondary'}" data-action="${action}" ${state.busy ? 'disabled' : ''}>${label}</button>`;
@@ -70,7 +71,10 @@ function home() {
   <p class="muted">${e(p.notice)}</p>
   ${state.source === 'ai' ? `<p class="notice">Nowe zadania tworzy Firebase AI Logic, a osobne wywo\u0142anie sprawdza odpowiedzi i j\u0119zyk. AI mo\u017ce si\u0119 myli\u0107. To trening, nie ranking centralny. Wysy\u0142amy klas\u0119 i parametry arkusza, bez imienia ucznia. Wywo\u0142ania zu\u017cywaj\u0105 limit AI.</p><p>${e(ai.unavailableReason())}</p>` : ''}
   ${state.online ? '' : '<p class="notice">Jesteś offline. Działa lokalny bank treningowy i zapisane arkusze; nowe zadania AI, arkusze serwerowe, ranking i synchronizacja wymagają internetu. Wyniki zsynchronizują się po powrocie sieci.</p>'}
-  <div class="actions">${button('start', state.source === 'ai' ? 'Wygeneruj arkusz AI' : 'Rozpocznij trening', true)}${state.serverSession ? button('server-resume', state.serverSession.status === 'finished' ? 'Wynik arkusza serwerowego' : 'Wzn\u00f3w arkusz serwerowy') : ''}${state.session ? button('resume', state.session.finishedAt === null ? 'Wzn\u00f3w arkusz' : 'Ostatni wynik') : ''}</div></section>`;
+  <div class="actions">${button('start', state.source === 'ai' ? 'Wygeneruj arkusz AI' : 'Rozpocznij trening', true)}${state.serverSession ? button('server-resume', state.serverSession.status === 'finished' ? 'Wynik arkusza serwerowego' : 'Wzn\u00f3w arkusz serwerowy') : ''}${state.session ? button('resume', state.session.finishedAt === null ? 'Wzn\u00f3w arkusz' : 'Ostatni wynik') : ''}</div></section>
+  ${state.source === 'local' ? `<section class="panel"><h2>Drukowanie wielu arkuszy</h2><p class="muted">Dla nauczyciela lub opiekuna: od razu kilka r\u00f3\u017cnych, niepowtarzaj\u0105cych si\u0119 arkuszy tej samej konkurencji i klasy do wydrukowania. Nie zapisuje si\u0119 w historii ucznia.</p>
+  <label>Liczba arkuszy (od ${MIN_BULK_COUNT} do ${MAX_BULK_COUNT})<input type="number" id="bulk-count" min="${MIN_BULK_COUNT}" max="${MAX_BULK_COUNT}" value="${state.bulkCount}" ${state.busy ? 'disabled' : ''}></label>
+  <div class="actions">${button('bulk-print', `Generuj ${state.bulkCount} arkuszy (PDF)`, true)}${button('bulk-key', 'Pobierz klucz odpowiedzi (PDF)')}</div></section>` : ''}`;
 }
 function quiz() {
   const s = state.session; if (!s) return '<p>Najpierw utw\u00f3rz arkusz.</p>';
@@ -160,6 +164,7 @@ function render() {
   app.querySelectorAll('[data-nav]').forEach(el => el.onclick = ev => { ev.preventDefault(); if (!state.busy && isShellRoute(el.dataset.nav)) navigate(el.dataset.nav); });
   app.querySelectorAll('[data-action]').forEach(el => el.onclick = () => runAction(el.dataset.action));
   app.querySelector('#student-select')?.addEventListener('change', ev => { persist(); state.studentId = ev.target.value; writeStored(store, dataFor('selected'), state.studentId); restore(); render(); });
+  app.querySelector('#bulk-count')?.addEventListener('change', ev => { state.bulkCount = Math.min(MAX_BULK_COUNT, Math.max(MIN_BULK_COUNT, Math.round(Number(ev.target.value)) || state.bulkCount)); render(); });
   for (const id of ['contest', 'grade', 'stage', 'mode', 'difficulty', 'source']) app.querySelector('#' + id)?.addEventListener('change', ev => {
     state[id] = id === 'grade' ? Number(ev.target.value) : id === 'difficulty' && ev.target.value !== 'mixed' ? Number(ev.target.value) : ev.target.value;
     if (id === 'contest') { const c = contests.find(x => x.id === state.contest); if (!c.grades.includes(state.grade)) state.grade = c.grades[0]; state.stage = '1'; if (state.contest === 'puchacz') state.difficulty = 'mixed'; }
@@ -347,6 +352,16 @@ function runAction(action) {
   if ((action === 'server-print' || action === 'server-solutions') && state.serverSession) { try { openServerPrint(state.serverSession, action === 'server-solutions'); } catch (error) { state.message = cloud.friendlyError(error); render(); } return; }
   // window.open must stay in the user gesture, before asynchronous work.
   if (action === 'print' || action === 'solutions') { try { openPrint(state.session, action === 'solutions'); } catch (error) { state.message = cloud.friendlyError(error); render(); } return; }
+  if (action === 'bulk-print' || action === 'bulk-key') {
+    if (action === 'bulk-key' && !confirm('Plik b\u0119dzie zawiera\u0142 rozwi\u0105zania \u2014 nie rozdawaj go uczniom. Kontynuowa\u0107?')) return;
+    try {
+      const config = resolveTestConfiguration({contestId: state.contest, grade: state.grade,
+        stage: state.stage, mode: state.mode, difficulty: state.difficulty}, profileFor, contests);
+      const { exams } = generateUniquePapers(config, state.bulkCount);
+      openBatchPrint(exams, action === 'bulk-key');
+    } catch (error) { state.message = cloud.friendlyError(error); render(); }
+    return;
+  }
   if (action === 'export') { const url = URL.createObjectURL(new Blob([JSON.stringify(historyForStudent(), null, 2)], { type: 'application/json' })); const a = document.createElement('a'); a.href = url; a.download = 'matkonkurs-historia.json'; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); return; }
   if (action === 'discard-reference') { state.analysis = null; return render(); }
   if (action === 'confirm-reference' && state.analysis) { writeStored(store, dataFor('reference'), state.analysis); state.analysis = null; state.message = 'Metadane zapisane lokalnie. Umiej\u0119tno\u015bci b\u0119d\u0105 u\u017cyte przy generowaniu AI dla zgodnego konkursu i klasy.'; return render(); }
