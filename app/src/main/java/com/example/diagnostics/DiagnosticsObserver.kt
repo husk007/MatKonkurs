@@ -25,6 +25,7 @@ fun ObserveDiagnostics(viewModel: MatKonkursViewModel) {
                     is Screen.Sources -> DiagnosticEvent.SCREEN_SOURCES
                     is Screen.Settings -> DiagnosticEvent.SCREEN_SETTINGS
                     is Screen.PrintPreview -> DiagnosticEvent.SCREEN_PRINT
+                    is Screen.BulkPrintPreview -> DiagnosticEvent.SCREEN_PRINT
                     is Screen.Generating -> when {
                         screen.message.contains("offline", ignoreCase = true) -> DiagnosticEvent.OFFLINE_FALLBACK
                         screen.step == 1 -> DiagnosticEvent.STAGE_PLAN

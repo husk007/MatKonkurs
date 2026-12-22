@@ -69,7 +69,14 @@ sealed interface Screen {
         val allowSolutions: Boolean = false,
         val autoPrint: Boolean = false
     ) : Screen
+    data class BulkPrintPreview(
+        val tests: List<GeneratedTest>
+    ) : Screen
 }
+
+/** Owner requirement 2026-12: generate several different, non-repeating offline papers at once. */
+const val MIN_BULK_PAPER_COUNT = 2
+const val MAX_BULK_PAPER_COUNT = 30
 
 enum class PrintMode(val label: String) {
     WITHOUT_ANSWERS("Arkusz bez odpowiedzi"),
@@ -713,6 +720,31 @@ class MatKonkursViewModel(application: Application) : AndroidViewModel(applicati
                 if (openPrintDirectly) _currentScreen.value = Screen.PrintPreview(test, PrintMode.WITHOUT_ANSWERS, allowSolutions = true, autoPrint = true)
                 else startExam(test)
             }
+        }
+    }
+    /**
+     * Bulk, print-only generation of several different, non-repeating offline papers in one
+     * go (teacher/guardian tool; never saved to history). Each call to generateOfflineTest
+     * already rotates construction families via GenerationMemory (see GenerationEnvironment,
+     * proven in OfflineMassGenerationTest for a long single-scope series), so a plain loop
+     * gets the same guarantee a user would get by generating one paper after another.
+     */
+    fun generateOfflineBulk(count: Int) {
+        val state = _uiState.value
+        if (state.isGenerating || state.isAssessing) return
+        val safeCount = count.coerceIn(MIN_BULK_PAPER_COUNT, MAX_BULK_PAPER_COUNT)
+        _uiState.update { it.copy(isGenerating = true) }
+        _currentScreen.value = Screen.Generating(message = "Przygotowuj\u0119 $safeCount arkuszy offline...")
+        startGeneratingTimer()
+        launchGeneration(offline = true) {
+            val tests = withContext(Dispatchers.Default) {
+                (1..safeCount).map {
+                    OfflineQuestionBank.generateOfflineTest(contestType = state.selectedContest, grade = state.selectedGrade,
+                        mode = state.selectedMode.id, submodeOrStage = state.selectedStage,
+                        quickCount = state.quickQuestionCount, difficultyLevel = state.difficultyLevel)
+                }
+            }
+            publish { _currentScreen.value = Screen.BulkPrintPreview(tests) }
         }
     }
     private fun launchGeneration(

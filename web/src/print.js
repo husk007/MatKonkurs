@@ -59,18 +59,41 @@ function completedResultMatchesExam(session) {
     && samePoints(result.earnedPoints, earned)
     && samePoints(result.totalPoints, total) && samePoints(result.percentage, percentage);
 }
+function examBodyHtml(exam,solutions){
+ const e=escapeHtml;
+ return exam.questions.map((q,i)=>`<section><h2>Zadanie ${i+1} (${e(q.points)} pkt)</h2><p>${e(q.prompt)}</p>${renderVisual(q.visual)}${['numeric','open_reasoning','short_text'].includes(q.type)?'<p class="space">Odpowied\u017a: ................................................</p>':q.options.map((x,j)=>`<p class="option">${q.type==='tf'?'[ T / N ]':String.fromCharCode(65+j)+'.'} ${e(x)}</p>`).join('')}${q.type==='open_reasoning'&&!solutions?'<p class="space">Uzasadnienie: ..............................................</p>':''}${solutions?`<aside><strong>Rozwi\u0105zanie:</strong> ${e(q.explanation)}<p>Poprawna odpowied\u017a: ${e(solutionAnswer(q))}</p></aside>`:''}</section>`).join('');
+}
+const PRINT_STYLE='@page{size:A4;margin:18mm}body{font:12pt/1.5 Arial,sans-serif;max-width:180mm;margin:auto;color:#142d35}h1{font-size:22pt}h2{font-size:13pt}section{break-inside:avoid;margin:8mm 0;padding-bottom:5mm;border-bottom:1px solid #ccc}.option{margin:2mm 0}.space{padding:6mm 0}aside{background:#f2f3f0;padding:4mm}header p{font-size:10pt}.toolbar{padding:12px;background:#eee}button{padding:12px;font-size:16px}@media print{.toolbar{display:none}}.sheet+.sheet{page-break-before:always}';
 export function printableHtml(session,solutions=false){
  // Local WWW sessions keep their legacy answer key in memory. The export layer
  // must not unlock that key when a saved session lacks valid completion evidence.
  // This is a client-side safety check, NOT server-side answer-key isolation.
  if (solutions && !completedResultMatchesExam(session))
    throw Error('Rozwiązania są dostępne po zakończeniu testu.');
- const e=escapeHtml,{exam}=session,p=exam.profile;
- const body=exam.questions.map((q,i)=>`<section><h2>Zadanie ${i+1} (${e(q.points)} pkt)</h2><p>${e(q.prompt)}</p>${renderVisual(q.visual)}${['numeric','open_reasoning','short_text'].includes(q.type)?'<p class="space">Odpowied\u017a: ................................................</p>':q.options.map((x,j)=>`<p class="option">${q.type==='tf'?'[ T / N ]':String.fromCharCode(65+j)+'.'} ${e(x)}</p>`).join('')}${q.type==='open_reasoning'&&!solutions?'<p class="space">Uzasadnienie: ..............................................</p>':''}${solutions?`<aside><strong>Rozwi\u0105zanie:</strong> ${e(q.explanation)}<p>Poprawna odpowied\u017a: ${e(solutionAnswer(q))}</p></aside>`:''}</section>`).join('');
- return `<!doctype html><html lang="pl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MatKonkurs - arkusz</title><style>@page{size:A4;margin:18mm}body{font:12pt/1.5 Arial,sans-serif;max-width:180mm;margin:auto;color:#142d35}h1{font-size:22pt}h2{font-size:13pt}section{break-inside:avoid;margin:8mm 0;padding-bottom:5mm;border-bottom:1px solid #ccc}.option{margin:2mm 0}.space{padding:6mm 0}aside{background:#f2f3f0;padding:4mm}header p{font-size:10pt}.toolbar{padding:12px;background:#eee}button{padding:12px;font-size:16px}@media print{.toolbar{display:none}}</style></head><body><div class="toolbar"><p>W menu przegl\u0105darki wybierz Drukuj, a nast\u0119pnie Zapisz jako PDF.</p><button id="print-button">Drukuj / zapisz jako PDF</button></div><header><h1>MatKonkurs - ${e(p.contestId)}</h1><p>Klasa ${e(p.grade)} | ${e(p.category)} | Etap ${e(p.stage)} | ${exam.questions.length} zada\u0144</p><p>${e(p.notice)}</p><p>Wersja: ${e(p.profileVersion)}. ${solutions?'Arkusz z rozwi\u0105zaniami.':'Arkusz bez odpowiedzi.'}</p></header>${body}</body></html>`;
+ const e=escapeHtml,{exam}=session,p=exam.profile,body=examBodyHtml(exam,solutions);
+ return `<!doctype html><html lang="pl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MatKonkurs - arkusz</title><style>${PRINT_STYLE}</style></head><body><div class="toolbar"><p>W menu przegl\u0105darki wybierz Drukuj, a nast\u0119pnie Zapisz jako PDF.</p><button id="print-button">Drukuj / zapisz jako PDF</button></div><header><h1>MatKonkurs - ${e(p.contestId)}</h1><p>Klasa ${e(p.grade)} | ${e(p.category)} | Etap ${e(p.stage)} | ${exam.questions.length} zada\u0144</p><p>${e(p.notice)}</p><p>Wersja: ${e(p.profileVersion)}. ${solutions?'Arkusz z rozwi\u0105zaniami.':'Arkusz bez odpowiedzi.'}</p></header>${body}</body></html>`;
 }
 export function openPrint(session,solutions=false){
  const html=printableHtml(session,solutions);
+ const win=window.open('','_blank');
+ if(!win) throw Error('Przegl\u0105darka zablokowa\u0142a nowe okno. Zezw\u00f3l na nie i spr\u00f3buj ponownie.');
+ win.opener=null;win.document.open();win.document.write(html);win.document.close();
+ win.document.getElementById('print-button').addEventListener('click',()=>win.print());
+}
+// Bulk export: several freshly generated, never-attempted papers for printing a class
+// set. There is no active attempt to protect here (see AGENTS.md answer-key isolation:
+// that rule guards a student's in-progress test, not an unused master copy), so the
+// answer-key variant needs no completed-session check.
+export function batchPrintableHtml(exams,solutions=false){
+ const e=escapeHtml;
+ if(!Array.isArray(exams)||!exams.length) throw Error('Brak arkuszy do wydrukowania.');
+ const sheets=exams.map((exam,i)=>{const p=exam.profile;
+   return `<article class="sheet"><header><h1>MatKonkurs - ${e(p.contestId)} (arkusz ${i+1}/${exams.length})</h1><p>Klasa ${e(p.grade)} | ${e(p.category)} | Etap ${e(p.stage)} | ${exam.questions.length} zada\u0144</p><p>Imi\u0119 i nazwisko: ..............................................................</p></header>${examBodyHtml(exam,solutions)}</article>`;
+ }).join('');
+ return `<!doctype html><html lang="pl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MatKonkurs - arkusze</title><style>${PRINT_STYLE}</style></head><body><div class="toolbar"><p>${exams.length} r\u00f3\u017cnych arkuszy. W menu przegl\u0105darki wybierz Drukuj, a nast\u0119pnie Zapisz jako PDF.</p><button id="print-button">Drukuj / zapisz jako PDF</button></div>${sheets}</body></html>`;
+}
+export function openBatchPrint(exams,solutions=false){
+ const html=batchPrintableHtml(exams,solutions);
  const win=window.open('','_blank');
  if(!win) throw Error('Przegl\u0105darka zablokowa\u0142a nowe okno. Zezw\u00f3l na nie i spr\u00f3buj ponownie.');
  win.opener=null;win.document.open();win.document.write(html);win.document.close();

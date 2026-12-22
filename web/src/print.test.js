@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {printableHtml} from './print.js';
+import {printableHtml, batchPrintableHtml} from './print.js';
 
 function session({startedAt = 1000, finishedAt = null, result = null} = {}) {
   return {
@@ -209,4 +209,28 @@ test('completed descriptive review without partial credit remains exportable', (
   delete s.result.partialCount;
   // Legacy deterministic results without partialCount keep the old tally.
   assert.match(printableHtml(s, true), /PRYWATNE ROZWIAZANIE/);
+});
+
+function exam(n) {
+  return {
+    profile: {contestId: 'alfik', grade: 3, category: 'test', stage: '1', notice: 'Trening', profileVersion: 'v1'},
+    questions: [{id: `q${n}`, type: 'numeric', prompt: `Arkusz ${n}?`, points: 1,
+      correct: '4', explanation: 'PRYWATNE ROZWIAZANIE', options: [], visual: null}]
+  };
+}
+
+test('batchPrintableHtml renders every paper, each on its own page, without needing a completed attempt', () => {
+  const html = batchPrintableHtml([exam(1), exam(2), exam(3)]);
+  assert.match(html, /Arkusz 1\?/); assert.match(html, /Arkusz 2\?/); assert.match(html, /Arkusz 3\?/);
+  assert.equal((html.match(/class="sheet"/g) || []).length, 3);
+  assert.doesNotMatch(html, /PRYWATNE ROZWIAZANIE/);
+});
+
+test('batchPrintableHtml with solutions reveals the answer key for every paper', () => {
+  const html = batchPrintableHtml([exam(1), exam(2)], true);
+  assert.equal((html.match(/PRYWATNE ROZWIAZANIE/g) || []).length, 2);
+});
+
+test('batchPrintableHtml refuses an empty batch', () => {
+  assert.throws(() => batchPrintableHtml([]));
 });
