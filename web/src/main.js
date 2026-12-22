@@ -16,6 +16,7 @@ import { approvedCalibrationNotice } from './approved-practice-profile.js';
 import { newServerSession, setServerAnswer, restoreServerSession, finishServerSession, serverSheetHtml } from './server-session.js';
 import { renderServerQuiz, renderServerResult, serverPaperRenderable, composeStatements } from './server-quiz-view.js';
 import { prepareWebGeneratorRequest, invokeWebGenerator } from './generator-contract.ts';
+import { HUSK_MARK } from './husk-mark.js';
 import { askGameMaster, renderGameMasterPanel, GAME_MASTER_CALLABLE } from './game-master-client.js';
 import { changeRankingPublication, renderRankingPanel, RANKING_PUBLICATION_CALLABLE } from './ranking-publication-client.js';
 import { renderSourceImportPanel, importSourceFile, importSourceUrl, metadataFromForm, confirmSourceDraft } from './source-import-client.js';
@@ -158,7 +159,7 @@ function render() {
   const views = { home, quiz, result, history, account, settings, tools, rankings,
     'server-quiz': () => state.serverSession ? renderServerQuiz(state.serverSession, button) : '<p>Najpierw utw\u00f3rz arkusz.</p>',
     'server-result': () => renderServerResult(state.serverSession, button) + renderRankingPanel(state.serverSession, button) + renderGameMasterPanel(state.serverSession, state.gameMasterChat, state.busy) };
-  app.innerHTML = `<div class="shell"><header><a class="brand" href="#" data-nav="home">Mat<span>Konkurs</span></a>${renderPrimaryNavigation(state.view, state.busy)}</header><main aria-busy="${state.busy}"><div class="message" role="status" aria-live="polite">${e(state.message)}</div>${views[state.view]()}</main><footer><strong>MatKonkurs</strong><p>Autorskie materia\u0142y treningowe. To nie s\u0105 oficjalne arkusze konkurs\u00f3w.</p></footer></div>`;
+  app.innerHTML = `<div class="shell"><header><a class="brand" href="#" data-nav="home">Mat<span>Konkurs</span></a>${renderPrimaryNavigation(state.view, state.busy)}</header><main aria-busy="${state.busy}"><div class="message" role="status" aria-live="polite">${e(state.message)}</div>${views[state.view]()}</main><footer><strong>MatKonkurs</strong><p>Autorskie materia\u0142y treningowe. To nie s\u0105 oficjalne arkusze konkurs\u00f3w.</p>${HUSK_MARK}</footer></div>`;
   if (state.busy) app.querySelectorAll('input, select, button').forEach(el => { el.disabled = true; });
   if (!state.authReady) app.querySelector('[data-action="start"]')?.setAttribute('disabled', '');
   app.querySelectorAll('[data-nav]').forEach(el => el.onclick = ev => { ev.preventDefault(); if (!state.busy && isShellRoute(el.dataset.nav)) navigate(el.dataset.nav); });

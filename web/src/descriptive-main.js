@@ -1,4 +1,5 @@
 import './style.css';
+import { HUSK_MARK } from './husk-mark.js';
 import { contests, createExam } from './questions.js';
 import { storageKey, readStored, writeStored, mergeHistory } from './session.js';
 import { escapeHtml as e, openPrint } from './print.js';
@@ -39,7 +40,7 @@ function render() {
     body += s.result ? `<button class="button" data-action="print">Arkusz do PDF / druku</button><button class="button" data-action="solutions">Rozwi\u0105zania PDF / druk</button><button class="button" data-action="new">Nowy trening</button>` :
       `<p>Przed ocen\u0105 zapytamy o zgod\u0119 na wys\u0142anie tre\u015bci zada\u0144 i odpowiedzi do Google AI. Nie wpisuj danych osobowych.</p><button class="button primary" data-action="assess" ${disabled()}>Oce\u0144 odpowiedzi z AI</button>`;
   }
-  root.innerHTML = `<header><h1>MatKonkurs: trening opisowy</h1><a href="/">Powr\u00f3t: konkursy, konto i historia</a></header><p role="status" class="notice">${e(state.message)}</p>${memoryOnly ? '<p class="notice">Pami\u0119\u0107 przegl\u0105darki jest niedost\u0119pna. Nie zamykaj ani nie od\u015bwie\u017caj tej karty: lokalne odpowiedzi znikn\u0105.</p>' : ''}${body}`;
+  root.innerHTML = `<header><h1>MatKonkurs: trening opisowy</h1><a href="/">Powr\u00f3t: konkursy, konto i historia</a></header><p role="status" class="notice">${e(state.message)}</p>${memoryOnly ? '<p class="notice">Pami\u0119\u0107 przegl\u0105darki jest niedost\u0119pna. Nie zamykaj ani nie od\u015bwie\u017caj tej karty: lokalne odpowiedzi znikn\u0105.</p>' : ''}${body}${HUSK_MARK}`;
 }
 function operation(work) {
   if (state.busy) return;

@@ -183,3 +183,12 @@ Projekt jest aktywnie rozwijany. Bieżące priorytety znajdują się w [ROADMAP.
 ## Wersja WWW
 
 Strona znajduje się w [`web/`](web/README.md) (Vite, PWA). Ma te same konkursy, katalogi szablonów i zasady punktacji offline co Android, a także opcjonalne generowanie AI, logowanie, profile uczniów, historię i wydruk/PDF. Wdrożenie na Firebase Hosting wykonuje właściciel ([docs/DEPLOY.md](docs/DEPLOY.md)). Serwerowy generator i ranking nadal czekają na bramki manualne opisane w [ROADMAP.md](ROADMAP.md).
+
+---
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/husk/husk-lockup-light.svg">
+  <img src="brand/husk/husk-lockup-dark.svg" alt="huSk" width="120">
+</picture>
+
+Zrobione przez **huSk**

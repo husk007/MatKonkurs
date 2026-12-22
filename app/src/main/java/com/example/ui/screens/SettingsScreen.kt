@@ -315,6 +315,7 @@ fun SettingsScreen(
                     )
                 }
             }
+            item { HuskMark() }
         }
     }
 
