@@ -25,7 +25,7 @@ try { store = window.localStorage; }
 catch { const memory = new Map(); store = { getItem: k => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v) }; }
 const state = { view: 'home', user: null, students: [], studentsStatus: 'loading', studentId: 'guest', scope: 'guest', authReady: false,
   contest: 'leon', grade: 3, stage: '1', mode: 'full', difficulty: 'mixed', source: 'local', session: null, serverSession: null, gameMasterChat: [], online: navigator.onLine !== false, history: [], busy: false, message: '',
-  cloudStatus: 'local', profiles: [], libraryState: 'loading', rankings: [], rankKey: null, diagnostic: null, analysis: null, sourceDraft: null, bulkCount: 10,
+  cloudStatus: 'local', profiles: [], libraryState: 'loading', rankings: [], rankKey: null, diagnostic: null, analysis: null, sourceDraft: null, bulkCount: 10, bulkBatch: null,
   settings: readStored(store, 'matkonkurs-settings-v2', { largeText: false, timer: false }) };
 let authEpoch = 0, syncing = null;
 const button = (action, label, primary = false) => `<button class="button ${primary ? 'primary' : 'secondary'}" data-action="${action}" ${state.busy ? 'disabled' : ''}>${label}</button>`;
@@ -72,7 +72,7 @@ function home() {
   ${state.source === 'ai' ? `<p class="notice">Nowe zadania tworzy Firebase AI Logic, a osobne wywo\u0142anie sprawdza odpowiedzi i j\u0119zyk. AI mo\u017ce si\u0119 myli\u0107. To trening, nie ranking centralny. Wysy\u0142amy klas\u0119 i parametry arkusza, bez imienia ucznia. Wywo\u0142ania zu\u017cywaj\u0105 limit AI.</p><p>${e(ai.unavailableReason())}</p>` : ''}
   ${state.online ? '' : '<p class="notice">Jesteś offline. Działa lokalny bank treningowy i zapisane arkusze; nowe zadania AI, arkusze serwerowe, ranking i synchronizacja wymagają internetu. Wyniki zsynchronizują się po powrocie sieci.</p>'}
   <div class="actions">${button('start', state.source === 'ai' ? 'Wygeneruj arkusz AI' : 'Rozpocznij trening', true)}${state.serverSession ? button('server-resume', state.serverSession.status === 'finished' ? 'Wynik arkusza serwerowego' : 'Wzn\u00f3w arkusz serwerowy') : ''}${state.session ? button('resume', state.session.finishedAt === null ? 'Wzn\u00f3w arkusz' : 'Ostatni wynik') : ''}</div></section>
-  ${state.source === 'local' ? `<section class="panel"><h2>Drukowanie wielu arkuszy</h2><p class="muted">Dla nauczyciela lub opiekuna: od razu kilka r\u00f3\u017cnych, niepowtarzaj\u0105cych si\u0119 arkuszy tej samej konkurencji i klasy do wydrukowania. Nie zapisuje si\u0119 w historii ucznia.</p>
+  ${state.source === 'local' ? `<section class="panel"><h2>Drukowanie wielu arkuszy</h2><p class="muted">Dla nauczyciela lub opiekuna: od razu kilka r\u00f3\u017cnych, niepowtarzaj\u0105cych si\u0119 arkuszy tej samej konkurencji i klasy do wydrukowania. Nie zapisuje si\u0119 w historii ucznia. Najpierw \u201eGeneruj\u201d dla uczni\u00f3w, potem \u201eKlucz odpowiedzi\u201d \u2014 dotyczy dok\u0142adnie tej samej partii.</p>
   <label>Liczba arkuszy (od ${MIN_BULK_COUNT} do ${MAX_BULK_COUNT})<input type="number" id="bulk-count" min="${MIN_BULK_COUNT}" max="${MAX_BULK_COUNT}" value="${state.bulkCount}" ${state.busy ? 'disabled' : ''}></label>
   <div class="actions">${button('bulk-print', `Generuj ${state.bulkCount} arkuszy (PDF)`, true)}${button('bulk-key', 'Pobierz klucz odpowiedzi (PDF)')}</div></section>` : ''}`;
 }
@@ -353,12 +353,24 @@ function runAction(action) {
   // window.open must stay in the user gesture, before asynchronous work.
   if (action === 'print' || action === 'solutions') { try { openPrint(state.session, action === 'solutions'); } catch (error) { state.message = cloud.friendlyError(error); render(); } return; }
   if (action === 'bulk-print' || action === 'bulk-key') {
-    if (action === 'bulk-key' && !confirm('Plik b\u0119dzie zawiera\u0142 rozwi\u0105zania \u2014 nie rozdawaj go uczniom. Kontynuowa\u0107?')) return;
+    // The answer key must match exactly the papers already handed to students, so 'bulk-key'
+    // reuses the last 'bulk-print' batch instead of generating a fresh, different one.
+    const signature = JSON.stringify([state.contest, state.grade, state.stage, state.mode, state.difficulty, state.bulkCount]);
+    if (action === 'bulk-key') {
+      if (!confirm('Plik b\u0119dzie zawiera\u0142 rozwi\u0105zania \u2014 nie rozdawaj go uczniom. Kontynuowa\u0107?')) return;
+      if (!state.bulkBatch || state.bulkBatch.signature !== signature) {
+        state.message = 'Najpierw wygeneruj arkusze przyciskiem \u201eGeneruj\u201d \u2014 klucz odpowiedzi dotyczy ostatnio wygenerowanej partii.';
+        return render();
+      }
+      try { openBatchPrint(state.bulkBatch.exams, true); } catch (error) { state.message = cloud.friendlyError(error); render(); }
+      return;
+    }
     try {
       const config = resolveTestConfiguration({contestId: state.contest, grade: state.grade,
         stage: state.stage, mode: state.mode, difficulty: state.difficulty}, profileFor, contests);
       const { exams } = generateUniquePapers(config, state.bulkCount);
-      openBatchPrint(exams, action === 'bulk-key');
+      state.bulkBatch = { signature, exams };
+      openBatchPrint(exams, false);
     } catch (error) { state.message = cloud.friendlyError(error); render(); }
     return;
   }
