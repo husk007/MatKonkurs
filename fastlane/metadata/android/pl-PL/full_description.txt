@@ -1,0 +1,12 @@
+MatKonkurs pomaga uczniom szkół podstawowych ćwiczyć przed konkursami matematycznymi.
+
+• profile konkursów, m.in. Kangur, Alfik, LEON, OMJ i Olimpus
+• pełne arkusze i krótsze treningi
+• zadania generowane przez AI (Gemini) z weryfikacją
+• generator offline działający bez sieci
+• historia wyników i postępy
+• opcjonalne konto rodzica lub opiekuna z profilami uczniów
+
+Aplikacja jest niezależna i nie jest powiązana z organizatorami wymienionych konkursów.
+
+Zrobione przez huSk
