@@ -93,6 +93,24 @@ class FenekTest {
         }
     }
 
+    // Regression (owner report 2026-12): a plain random candidate is a multiple of `ans` with
+    // probability only 1/ans, so these "zaznacz wszystkie liczby podzielne przez..." questions
+    // almost always had zero correct options among the four once `ans` grew past ~4 - a printed
+    // paper with no right answer to find. Every "div" family must always have a real,
+    // non-trivial answer: at least one but not all four options divisible.
+    @Test fun everyMarkDivisibleFamilyAlwaysHasOneToThreeCorrectOptions() {
+        for (id in listOf("mark-divisible", "mark-divisible-harder", "mark-divisible-both", "mark-divisible-hardest")) {
+            val f = FenekCore.families.first { it.id == id }
+            assertEquals(id, "div", f.kind)
+            val r = FenekCore.Random32(31L)
+            repeat(500) {
+                val item = FenekCore.instantiate(f, f.minGrade, r)
+                assertEquals(4, item.options.size)
+                assertTrue("$id: ${item.correct.size} correct among ${item.options}", item.correct.size in 1..3)
+            }
+        }
+    }
+
     @Test fun romanSumAndDiffRenderOptionsAsRomanNumerals() {
         val romanPattern = Regex("^[MDCLXVI]+$")
         for (id in listOf("roman-sum", "roman-diff")) {
