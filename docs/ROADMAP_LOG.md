@@ -11500,3 +11500,9 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Audyt 4 arkuszy (po jednym z kl. I-IV) → nowy styl silnika `claims` (Kotlin+JS): „zweryfikuj podane działania", zawsze 2/4 prawdziwe. `mark-divisible-both` (podzielność przez dwa dzielniki, bez zmian silnika, ans=p*q względnie pierwszych). roman-sum/roman-diff: opcje również w zapisie rzymskim.
 - Katalog wciąż 48 rodzin, pula 24/32/40/48; wersja fenek-2026-27-v2.
 - Testy: 576 000 symulacji bez błędu, WWW 641/641, Android 51/51 klas (0 failures/errors) po dwóch przejściowych 429 z Maven Central (niezwiązane z kodem, potwierdzone retestem).
+
+## 2026-12-28 — Fenek: naprawa pustego klucza odpowiedzi w zadaniach „zaznacz podzielne" (zgłoszenie właściciela, zdjęcia wydrukowanego arkusza)
+- Przyczyna: `v0..v3` losowane niezależnie od `ans`; kandydat dzieli się przez `ans` z prawdopodobieństwem tylko 1/`ans` — dla `mark-divisible-both` (ans=4×q, 12-36) P(0 poprawnych z 4) sięgało ~90%. Potwierdzone niezależnym przeliczeniem 3 z 4 zadań ze zdjęć.
+- Fix (Kotlin `FenekCore.instantiate` + JS `fenek-core.js`, identyczny algorytm): dla `kind=="div"` wymuszamy 1-3 z 4 slotów `v0..v3` na prawdziwe wielokrotności `ans` (mutacja `v` przed renderem promptu, żeby tekst i opcje A-D pozostały spójne), resztę odpychamy od przypadkowej wielokrotności. Bez zmian w `fenek.v1.json` (obie kopie nadal bajt w bajt identyczne).
+- Nowy test regresyjny (Kotlin+JS) na 4 rodzinach `div` × 500 instancji: zawsze 1-3 poprawnych, nigdy 0 ani 4; potwierdzono, że bez fixu test faili. Stress-test 8000 instancji: 0 przypadków zero-correct.
+- Testy: WWW 655/655 + lint/typecheck, Android 171/171 (0 failures/errors).

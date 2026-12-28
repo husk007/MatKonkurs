@@ -35,6 +35,21 @@ export function instantiate(f,grade,r){
  const ranges=Object.fromEntries(params.split(',').filter(Boolean).map(e=>{const a=e.split(':');ensure(a.length===3);return[a[0],a.slice(1).map(Number)]})),v=Object.create(null);
  for(const[name,rg]of Object.entries(ranges)){ensure(rg.length===2&&rg[0]<=rg[1]&&rg[1]-rg[0]<=2000);v[name]=rg[0]+r(rg[1]-rg[0]+1)}
  for(const e of rpn.split(';').filter(Boolean)){const a=e.split('=');ensure(a.length===2&&!Object.hasOwn(v,a[0]));v[a[0]]=expression(a[1],v)}
+ if(kind==='div'){
+  // A plain candidate is a multiple of `ans` with probability only 1/ans, so this almost
+  // always produced zero correct options once `ans` grew past ~4 (owner report 2026-12:
+  // whole papers of "mark all divisible by N" questions with no correct answer among the
+  // four). Force a random 1-3 of the v0..v3 slots to be genuine multiples near their
+  // original magnitude, and nudge the rest off any accidental multiple, so the question
+  // always has a real, non-trivial answer to find. This mutates `v` itself, before
+  // rendering, so the prompt's inline list of numbers and the A-D options always show the
+  // identical, consistent values. Same fix as FenekCore.kt.
+  const divAns=v.ans,slots=new Set(shuffle([0,1,2,3],r).slice(0,1+r(3)));
+  for(let i=0;i<4;i++){
+   const key='v'+i,x0=v[key],x=x0===0?1:x0,rem=x%divAns;
+   v[key]=slots.has(i)?(rem===0?x:(x-rem>=divAns?x-rem:x+(divAns-rem))):(rem===0?x+1:x);
+  }
+ }
  const renderedPrompt=render(prompt,v),renderedSolution=render(solution,v),ans=v.ans;
  if(style==='single'){
   const opts=new Set([ans]);let d=1;while(opts.size<4){for(const x of[ans-d,ans+d])if(x>=1&&opts.size<4)opts.add(x);d++}

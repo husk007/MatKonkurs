@@ -92,6 +92,27 @@ test('mark-divisible-both marks numbers divisible by two coprime factors, never 
  }
 });
 
+// Regression (owner report 2026-12): a plain random candidate is a multiple of `ans` with
+// probability only 1/ans, so these "zaznacz wszystkie liczby podzielne przez..." questions
+// almost always had zero correct options among the four once `ans` grew past ~4 - a printed
+// paper with no right answer to find. Every "div" family must always have a real, non-trivial
+// answer: at least one but not all four options divisible.
+test('every "mark all divisible by..." family always has 1-3 correct options, never 0 or 4',()=>{
+ for(const id of['mark-divisible','mark-divisible-harder','mark-divisible-both','mark-divisible-hardest']){
+  const f=catalog.bank.find(x=>x[0]===id);assert(f,id);assert.equal(f[4],'div');
+  const r=random32(31);
+  for(let i=0;i<500;i++){
+   const item=instantiate(f,f[1],r);
+   assert.equal(item.options.length,4);
+   assert(item.correct.length>=1&&item.correct.length<=3,`${id}: ${item.correct.length} correct among ${item.options}`);
+   for(let k=0;k<4;k++){
+    const divisible=Number(item.options[k])%item.answer===0;
+    assert.equal(item.correct.includes(k),divisible,`${id} option ${k}`);
+   }
+  }
+ }
+});
+
 test('roman-sum/roman-diff render all four options as valid roman numerals',()=>{
  for(const id of['roman-sum','roman-diff']){
   const f=catalog.bank.find(x=>x[0]===id);assert(f,id);assert.equal(f[4],'roman');

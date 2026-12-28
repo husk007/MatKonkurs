@@ -106,6 +106,23 @@ object FenekCore {
         for (e in f.rpn.split(';').filter { it.isNotBlank() }) {
             val x = e.split('=', limit = 2); require(x.size == 2 && x[0] !in v); v[x[0]] = expression(x[1], v)
         }
+        if (f.kind == "div") {
+            // A plain candidate is a multiple of `ans` with probability only 1/ans, so this
+            // almost always produced zero correct options once `ans` grew past ~4 (owner report
+            // 2026-12: whole papers of "mark all divisible by N" questions with no correct
+            // answer among the four). Force a random 1-3 of the v0..v3 slots to be genuine
+            // multiples near their original magnitude, and nudge the rest off any accidental
+            // multiple, so the question always has a real, non-trivial answer to find. This
+            // mutates `v` itself, before rendering, so the prompt's inline list of numbers and
+            // the A-D options always show the identical, consistent values.
+            val ans = v.getValue("ans")
+            val slots = r.shuffle((0..3).toList()).take(1 + r.next(3)).toSet()
+            for (i in 0..3) {
+                val key = "v$i"; val x0 = v.getValue(key); val x = if (x0 == 0L) 1L else x0; val rem = x % ans
+                v[key] = if (i in slots) { if (rem == 0L) x else if (x - rem >= ans) x - rem else x + (ans - rem) }
+                else { if (rem == 0L) x + 1 else x }
+            }
+        }
         val prompt = render(f.prompt, v); val solution = render(f.solution, v)
         return when (f.style) {
             "single" -> {
