@@ -1,0 +1,12 @@
+MatKonkurs helps primary-school pupils practise for Polish maths competitions. Content is in Polish.
+
+• competition profiles including Kangur, Alfik, LEON, OMJ and Olimpus
+• full papers and shorter drills
+• AI-generated (Gemini) tasks with verification
+• offline generator that needs no network
+• result history and progress
+• optional parent/guardian account with pupil profiles
+
+The app is independent and not affiliated with the organisers of these competitions.
+
+Made by huSk
