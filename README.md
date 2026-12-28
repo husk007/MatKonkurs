@@ -184,6 +184,10 @@ Projekt jest aktywnie rozwijany. Bieżące priorytety znajdują się w [ROADMAP.
 
 Strona znajduje się w [`web/`](web/README.md) (Vite, PWA). Ma te same konkursy, katalogi szablonów i zasady punktacji offline co Android, a także opcjonalne generowanie AI, logowanie, profile uczniów, historię i wydruk/PDF. Wdrożenie na Firebase Hosting wykonuje właściciel ([docs/DEPLOY.md](docs/DEPLOY.md)). Serwerowy generator i ranking nadal czekają na bramki manualne opisane w [ROADMAP.md](ROADMAP.md).
 
+## Licencja
+
+Wszystkie prawa zastrzeżone — patrz [LICENSE](LICENSE). Widoczność repozytorium (publiczne/prywatne) nie zmienia tych warunków.
+
 ---
 
 <picture>
