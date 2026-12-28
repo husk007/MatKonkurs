@@ -1,5 +1,7 @@
 # MatKonkurs
 
+**[matkonkurs-wvxq.web.app](https://matkonkurs-wvxq.web.app/)** — wersja WWW/PWA na żywo.
+
 MatKonkurs to aplikacja Android i strona WWW/PWA do treningu przed polskimi konkursami matematycznymi dla szkoły podstawowej. Łączy profile konkretnych konkursów, generator AI, lokalny generator awaryjny, historię wyników oraz wspólną bibliotekę abstrakcyjnych profili rzeczywistych arkuszy.
 
 Aplikacja nie ma kopiować historycznych zadań. Materiały referencyjne służą wyłącznie do rozpoznania stylu, poziomu trudności, mechanizmów rozumowania i struktury konkursu, a nowe zadania są generowane od podstaw.
@@ -182,7 +184,7 @@ Projekt jest aktywnie rozwijany. Bieżące priorytety znajdują się w [ROADMAP.
 
 ## Wersja WWW
 
-Strona znajduje się w [`web/`](web/README.md) (Vite, PWA). Ma te same konkursy, katalogi szablonów i zasady punktacji offline co Android, a także opcjonalne generowanie AI, logowanie, profile uczniów, historię i wydruk/PDF. Wdrożenie na Firebase Hosting wykonuje właściciel ([docs/DEPLOY.md](docs/DEPLOY.md)). Serwerowy generator i ranking nadal czekają na bramki manualne opisane w [ROADMAP.md](ROADMAP.md).
+Strona na żywo: **[matkonkurs-wvxq.web.app](https://matkonkurs-wvxq.web.app/)**. Źródło znajduje się w [`web/`](web/README.md) (Vite, PWA). Ma te same konkursy, katalogi szablonów i zasady punktacji offline co Android, a także opcjonalne generowanie AI, logowanie, profile uczniów, historię i wydruk/PDF. Wdrożenie na Firebase Hosting wykonuje właściciel ([docs/DEPLOY.md](docs/DEPLOY.md)). Serwerowy generator i ranking nadal czekają na bramki manualne opisane w [ROADMAP.md](ROADMAP.md).
 
 ## Licencja
 
