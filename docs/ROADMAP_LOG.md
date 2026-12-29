@@ -11506,3 +11506,8 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Fix (Kotlin `FenekCore.instantiate` + JS `fenek-core.js`, identyczny algorytm): dla `kind=="div"` wymuszamy 1-3 z 4 slotów `v0..v3` na prawdziwe wielokrotności `ans` (mutacja `v` przed renderem promptu, żeby tekst i opcje A-D pozostały spójne), resztę odpychamy od przypadkowej wielokrotności. Bez zmian w `fenek.v1.json` (obie kopie nadal bajt w bajt identyczne).
 - Nowy test regresyjny (Kotlin+JS) na 4 rodzinach `div` × 500 instancji: zawsze 1-3 poprawnych, nigdy 0 ani 4; potwierdzono, że bez fixu test faili. Stress-test 8000 instancji: 0 przypadków zero-correct.
 - Testy: WWW 655/655 + lint/typecheck, Android 171/171 (0 failures/errors).
+
+## 2026-12-28 — Fenek: brakująca strona przejrzystości źródeł (polecenie właściciela)
+- Pozostałe 6 konkursów mają własną stronę `*-matrix.html` z SHA-256 i tematami analizowanego arkusza; Fenek nigdy jej nie dostał, mimo udokumentowanego audytu w `docs/CONTEST_MATRIX.md`.
+- Nowe `web/fenek-matrix.html` + `web/src/fenek-matrix.js`: per-klasa (1-4) SHA-256 jednego z czterech bezpośrednio odczytanych arkuszy edycji 2026/27-jesień (z prywatnego `MatKonkurs-sources/Fenek/`) i lista realnie zaobserwowanych tematów, bez treści zadań. Wpięte do `vite.config.js` i nawigacji ustawień (`platform-shell.ts`).
+- Testy: WWW 655/655 (zaktualizowano `platform-shell.test.js` z 7 na 8 linków narzędzi) + lint/typecheck czyste. Wizualnie zweryfikowano Playwrightem (0 błędów konsoli, poprawne przełączanie klas).
