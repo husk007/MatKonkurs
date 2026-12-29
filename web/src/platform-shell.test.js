@@ -24,7 +24,7 @@ test('tools are reached through settings; busy disables every primary destinatio
 test('auxiliary routes are explicit and contain no user-provided HTML', () => {
   const links = renderUtilityLinks();
   assert.match(links, /aria-label="Dodatkowe narzędzia"/);
-  assert.equal((links.match(/<a href=/g) || []).length, 7);
+  assert.equal((links.match(/<a href=/g) || []).length, 8);
   assert.doesNotMatch(links, /https?:|sourcePdf|correctAnswer/);
 });
 

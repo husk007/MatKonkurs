@@ -30,7 +30,8 @@ export function renderUtilityLinks(): string {
     ['/kangur-matrix.html', 'Matryca Kangura'],
     ['/leon-matrix.html', 'Matryca LEON'],
     ['/omj-matrix.html', 'Matryca OMJ'],
-    ['/olimpus-matrix.html', 'Matryca Olimpus']
+    ['/olimpus-matrix.html', 'Matryca Olimpus'],
+    ['/fenek-matrix.html', 'Matryca Fenka']
   ] as const;
   return `<nav class="utility-links" aria-label="Dodatkowe narzędzia">${tools.map(([url, label]) =>
     `<a href="${url}">${label}</a>`
