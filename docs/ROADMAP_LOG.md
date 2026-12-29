@@ -11517,3 +11517,8 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Sprawdzono do końca: `generationProfile`/`analysisJson` nie są dziś nigdzie czytane przez `GeminiExamService.kt` (prompt generatora) — brak ścieżki do wstrzyknięcia treści w generowane zadania. Ryzyko ograniczone do zaśmiecenia współdzielonej, niezmiennej po zapisie kolekcji.
 - Fix: dodano `signedIn()` do `allow create`. Zaktualizowano 3 testy w `tests/firestore.rules.test.cjs`, które wcześniej świadomie zakładały sukces niezalogowanego zapisu (była to przetestowana, zamierzona "legacy do migracji WP" decyzja, nie przeoczenie) — teraz zapis wymaga uwierzytelnienia, odczyt pozostaje publiczny.
 - Testy: `test:firestore` na emulatorze 18/19 (1 niepowiązany, przedistniejący fail w teście `attempt IDs for two owned pupils`, potwierdzony identyczny na `main` przed zmianą — nie dotyczy tego fixu).
+
+## 2026-12-29 — WWW: statystyki odwiedzin (polecenie właściciela)
+- Google Analytics po zgodzie rodzica/nauczyciela, w osobnej ramce `web/public/statystyki.html` (`web/src/statystyki.js`): tag nie widzi zadań, odpowiedzi, profili ani konta. Bez reklam, Google Signals i personalizacji. Zmiana decyzji: „Ustawienia statystyk” w stopce.
+- `firebase.json`: `frame-ancestors 'self'` tylko dla tej ramki; pozostałe strony zachowują `X-Frame-Options: DENY`.
+- Testy: WWW 655/655 + lint/typecheck i build. Przeglądarka z prawdziwym tagiem GA4 i nagłówkami jak na Hostingu: przed zgodą brak żądań do Google, po zgodzie tylko czysty adres strony. Bez wdrożenia.

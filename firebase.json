@@ -39,6 +39,15 @@
         ]
       },
       {
+        "source": "/statystyki.html",
+        "headers": [
+          {
+            "key": "Content-Security-Policy",
+            "value": "frame-ancestors 'self'"
+          }
+        ]
+      },
+      {
         "source": "/sw.js",
         "headers": [
           {
