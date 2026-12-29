@@ -11511,3 +11511,9 @@ ROADMAP: WP-09 PARTIAL; następne agentowe: bezpieczne kasowanie kont i profili 
 - Pozostałe 6 konkursów mają własną stronę `*-matrix.html` z SHA-256 i tematami analizowanego arkusza; Fenek nigdy jej nie dostał, mimo udokumentowanego audytu w `docs/CONTEST_MATRIX.md`.
 - Nowe `web/fenek-matrix.html` + `web/src/fenek-matrix.js`: per-klasa (1-4) SHA-256 jednego z czterech bezpośrednio odczytanych arkuszy edycji 2026/27-jesień (z prywatnego `MatKonkurs-sources/Fenek/`) i lista realnie zaobserwowanych tematów, bez treści zadań. Wpięte do `vite.config.js` i nawigacji ustawień (`platform-shell.ts`).
 - Testy: WWW 655/655 (zaktualizowano `platform-shell.test.js` z 7 na 8 linków narzędzi) + lint/typecheck czyste. Wizualnie zweryfikowano Playwrightem (0 błędów konsoli, poprawne przełączanie klas).
+
+## 2026-12-29 — Firestore: `reference_library_v1` wymaga logowania (audyt bezpieczeństwa na żądanie właściciela)
+- Jedyna kolekcja w `firestore.rules` bez `signedIn()` przy zapisie — niezalogowany klient mógł wrzucać dowolne (w granicach walidacji schematu) wpisy do współdzielonej biblioteki profili pobieranej przez innych użytkowników Androida.
+- Sprawdzono do końca: `generationProfile`/`analysisJson` nie są dziś nigdzie czytane przez `GeminiExamService.kt` (prompt generatora) — brak ścieżki do wstrzyknięcia treści w generowane zadania. Ryzyko ograniczone do zaśmiecenia współdzielonej, niezmiennej po zapisie kolekcji.
+- Fix: dodano `signedIn()` do `allow create`. Zaktualizowano 3 testy w `tests/firestore.rules.test.cjs`, które wcześniej świadomie zakładały sukces niezalogowanego zapisu (była to przetestowana, zamierzona "legacy do migracji WP" decyzja, nie przeoczenie) — teraz zapis wymaga uwierzytelnienia, odczyt pozostaje publiczny.
+- Testy: `test:firestore` na emulatorze 18/19 (1 niepowiązany, przedistniejący fail w teście `attempt IDs for two owned pupils`, potwierdzony identyczny na `main` przed zmianą — nie dotyczy tego fixu).

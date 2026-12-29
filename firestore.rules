@@ -490,7 +490,8 @@ service cloud.firestore {
     // compatibility until the migration WP. It never stores PDFs or answer keys.
     match /reference_library_v1/{hash} {
       allow read: if true;
-      allow create: if validReferenceFields(request.resource.data) &&
+      allow create: if signedIn() &&
+        validReferenceFields(request.resource.data) &&
         validReferenceTypes(request.resource.data, hash);
       allow update, delete: if false;
     }
