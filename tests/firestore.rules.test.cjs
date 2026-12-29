@@ -127,20 +127,24 @@ after(async () => {
   if (env) await env.cleanup();
 });
 
-test('legacy shared reference library remains readable and immutable after create', async () => {
-  const db = dbFor();
-  const doc = db.collection(COLLECTION).doc(HASH_A);
-  await assertSucceeds(doc.get());
-  await assertSucceeds(db.collection(COLLECTION).get());
+test('legacy shared reference library remains readable, requires sign-in to create, and is immutable after create', async () => {
+  const anonymous = dbFor();
+  const anonDoc = anonymous.collection(COLLECTION).doc(HASH_A);
+  await assertSucceeds(anonDoc.get());
+  await assertSucceeds(anonymous.collection(COLLECTION).get());
+  await assertFails(anonDoc.set(profile()));
+
+  const doc = dbFor(OWNER).collection(COLLECTION).doc(HASH_A);
   await assertSucceeds(doc.set(profile()));
-  assert.equal((await assertSucceeds(doc.get())).data().title, profile().title);
+  assert.equal((await assertSucceeds(anonDoc.get())).data().title, profile().title);
   await assertFails(doc.update({ title: 'Changed' }));
   await assertFails(doc.set(profile(HASH_A, { title: 'Overwritten' })));
   await assertFails(doc.delete());
+  await assertFails(anonDoc.delete());
 });
 
 test('legacy reference document id, allowlist and boundaries are enforced', async () => {
-  const collection = dbFor().collection(COLLECTION);
+  const collection = dbFor(OWNER).collection(COLLECTION);
   await assertFails(collection.doc('z'.repeat(64)).set(profile('z'.repeat(64))));
   await assertFails(collection.doc('A'.repeat(64)).set(profile('A'.repeat(64))));
   await assertFails(collection.doc('b'.repeat(64)).set(profile(HASH_A)));
@@ -178,8 +182,8 @@ test('legacy reference document id, allowlist and boundaries are enforced', asyn
 });
 
 test('two legacy clients publishing the same SHA leave one immutable canonical record', async () => {
-  const first = dbFor().collection(COLLECTION).doc(HASH_A);
-  const second = dbFor().collection(COLLECTION).doc(HASH_A);
+  const first = dbFor(OWNER).collection(COLLECTION).doc(HASH_A);
+  const second = dbFor(OTHER).collection(COLLECTION).doc(HASH_A);
   const outcomes = await Promise.allSettled([
     first.set(profile(HASH_A, { title: 'First' })),
     second.set(profile(HASH_A, { title: 'Second' })),
